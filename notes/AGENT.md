@@ -321,9 +321,16 @@ into proposals and into frames, which leans on what it reads, 5, and on
    written over; and every task's work on it follows it, its heads, proposals,
    requests and summaries, the tasks part's MOVE_FILE, nothing for you to
    accept, as it's your own. Either way the shell keeps each move, and an
-   editor showing the file follows it there, never told it's gone. Not yet: a
-   rename made while doctor isn't running, as tasks aren't kept on disk yet; a
-   file you edit or delete by hand, noticed but not yet read again; an
+   editor showing the file follows it there, never told it's gone. **A file it
+   keeps, edited by hand,** read in by the same watcher, its text on disk
+   differing from the document's and from what doctor last wrote, which it
+   skips, and left alone if doctor wrote it again while it was read, so a
+   keystroke's never undone: the documents part's read, every task's proposals
+   carried across your edit, one written on what you changed stale, drawn with
+   the forward hatch, the line as the file has it now, the file as you left
+   it, never written over; **deleted by hand,** and no rename, the document
+   absent, as a deletion leaves it, never written again. Not yet: a change
+   made while doctor isn't running, as tasks aren't kept on disk yet; an
    accepted rename in a later job's copy, the file given at its old path till
    the task's applied; the form edited, for files stored otherwise.
 

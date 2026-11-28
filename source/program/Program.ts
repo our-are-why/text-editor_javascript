@@ -770,7 +770,6 @@ class _Program_ {
     })
     const paths_Gone = this.files.filter((path) => !files_Now.includes(path))
     const paths_Made = files_Now.filter((path) => !this.files.includes(path))
-    if (paths_Gone.length === 0 && paths_Made.length === 0) return
     const mades = await Promise.all(paths_Made.map(async (path) => ({
       path,
       text: await Bun.file(join(this.dir_Project, path)).text()
@@ -804,7 +803,37 @@ class _Program_ {
         }
       })
     }
-    if (renames.length === 0) this.told(this.shell.state())
+    for (const path of paths_Gone) {
+      if (renames.some((rename_Each) => rename_Each.path === path) || !this.shell.isKept(path) || !this.shell.documentOf(path).isPresent) continue
+      this.texts_Written.delete(path)
+      this.shell.handle({
+        kind: "DELETE_FILE",
+        path
+      })
+    }
+    const reads = await Promise.all(this.documents.model_Documents.documents
+      .filter((document) => document.isPresent && files_Now.includes(document.path))
+      .map(async (document) => ({
+        path: document.path,
+        written: this.texts_Written.get(document.path),
+        text: await Bun.file(join(this.dir_Project, document.path)).text()
+      })))
+    for (const read of reads) {
+      if (this.texts_Written.get(read.path) !== read.written || read.text === read.written || !this.shell.isKept(read.path) || read.text === flatOf__Text(this.shell.documentOf(read.path).text)) continue
+      this.texts_Written.set(
+        read.path,
+        read.text
+      )
+      this.shell.handle({
+        kind: "READ_FILE",
+        path: read.path,
+        text: {
+          lines: parseTexts_Line(read.text),
+          marks: []
+        }
+      })
+    }
+    if (paths_Gone.length > 0 || paths_Made.length > 0) this.told(this.shell.state())
   }
 
   async stop(): Promise<void> {

@@ -33,6 +33,7 @@ export {
   type _READ_Command_Documents_,
   type _APPLY_Command_Documents_,
   type _RENAME_Command_Documents_,
+  type _DELETE_Command_Documents_,
   type _RELEASE_Command_Documents_,
   type _COLLECT_Command_Documents_,
   type _HandlerMap__Documents_,
@@ -120,7 +121,7 @@ interface _Edit_Documents_ {
   transaction_Inverse: _Transaction_Model_
 }
 
-type _Command_Documents_ = _OPEN_Command_Documents_ | _EDIT_Command_Documents_ | _READ_Command_Documents_ | _APPLY_Command_Documents_ | _RENAME_Command_Documents_ | _RELEASE_Command_Documents_ | _COLLECT_Command_Documents_
+type _Command_Documents_ = _OPEN_Command_Documents_ | _EDIT_Command_Documents_ | _READ_Command_Documents_ | _APPLY_Command_Documents_ | _RENAME_Command_Documents_ | _DELETE_Command_Documents_ | _RELEASE_Command_Documents_ | _COLLECT_Command_Documents_
 
 interface __BASE_Command_Documents_<Kind extends string> {
   kind: Kind
@@ -157,6 +158,10 @@ interface _RENAME_Command_Documents_ extends __BASE_Command_Documents_<"RENAME">
   text: _Text_Model_
 }
 
+interface _DELETE_Command_Documents_ extends __BASE_Command_Documents_<"DELETE"> {
+  path: string
+}
+
 interface _RELEASE_Command_Documents_ extends __BASE_Command_Documents_<"RELEASE"> {
   path: string
   versions: Array<string>
@@ -176,6 +181,7 @@ const HANDLERMAP__DOCUMENTS: _HandlerMap__Documents_ = {
   READ: READ_modelAfter__Command,
   APPLY: APPLY_modelAfter__Command,
   RENAME: RENAME_modelAfter__Command,
+  DELETE: DELETE_modelAfter__Command,
   RELEASE: RELEASE_modelAfter__Command,
   COLLECT: COLLECT_modelAfter__Command
 }
@@ -655,7 +661,7 @@ function RENAME_modelAfter__Command({
 }: _Api___modelAfter__Command_<"RENAME">): _Model_Documents_ {
   const document = model_Documents.documents.find((document_Each) => document_Each.path === command.path)
   if (document === undefined) throw new Error(`${command.path} isn't kept`)
-  return documentChangedIn__Model({
+  return DELETE_modelAfter__Command({
     model_Documents: READ_modelAfter__Command({
       model_Documents: OPEN_modelAfter__Command({
         model_Documents,
@@ -672,18 +678,31 @@ function RENAME_modelAfter__Command({
         text: command.text
       }
     }),
+    command: {
+      kind: "DELETE",
+      path: command.path
+    }
+  })
+}
+
+function DELETE_modelAfter__Command({
+  model_Documents,
+  command
+}: _Api___modelAfter__Command_<"DELETE">): _Model_Documents_ {
+  return documentChangedIn__Model({
+    model_Documents,
     path: command.path,
-    change: (document_Renamed) => {
+    change: (document_Deleted) => {
       const text_Empty = {
         lines: parseTexts_Line(""),
         marks: []
       }
       const transaction = transactionOf__Texts({
-        text_Before: document_Renamed.text,
+        text_Before: document_Deleted.text,
         text_After: text_Empty
       })
       const document_Absent = {
-        ...document_Renamed,
+        ...document_Deleted,
         isPresent: false
       }
       return transaction === null

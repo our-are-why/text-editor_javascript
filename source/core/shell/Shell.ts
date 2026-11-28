@@ -54,6 +54,8 @@ export {
   type _Document_Shell_,
   type _Rename_Shell_,
   type _MOVE_FILE__Command_Shell_,
+  type _READ_FILE__Command_Shell_,
+  type _DELETE_FILE__Command_Shell_,
   type _Dismissed_Task_,
   type _Stop_Shell_,
   type _Landing_Job_,
@@ -1034,7 +1036,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1155,6 +1157,15 @@ interface _MOVE_FILE__Command_Shell_ extends __BASE_Command_Shell_<"MOVE_FILE"> 
   path: string
   path_To: string
   text: _Text_Model_
+}
+
+interface _READ_FILE__Command_Shell_ extends __BASE_Command_Shell_<"READ_FILE"> {
+  path: string
+  text: _Text_Model_
+}
+
+interface _DELETE_FILE__Command_Shell_ extends __BASE_Command_Shell_<"DELETE_FILE"> {
+  path: string
 }
 
 interface _FRAME_Command_Shell_ extends __BASE_Command_Shell_<"FRAME"> {
@@ -1465,6 +1476,35 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         path_To: command_Shell.path_To
       }
     ]
+  },
+  READ_FILE: ({
+    shell,
+    command_Shell
+  }) => {
+    if (!shell.isKept(command_Shell.path)) return
+    shell.documents.handle({
+      kind: "READ",
+      path: command_Shell.path,
+      text: command_Shell.text
+    })
+    shell.carried({
+      path: command_Shell.path,
+      ids_Except: []
+    })
+  },
+  DELETE_FILE: ({
+    shell,
+    command_Shell
+  }) => {
+    if (!shell.isKept(command_Shell.path)) return
+    shell.documents.handle({
+      kind: "DELETE",
+      path: command_Shell.path
+    })
+    shell.carried({
+      path: command_Shell.path,
+      ids_Except: []
+    })
   }
 }
 
