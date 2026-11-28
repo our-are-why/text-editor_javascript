@@ -136,6 +136,8 @@ export {
   type _Side_Edge_,
   type _CUT_FRAME__Command_,
   type _NUDGE_EDGE__Command_,
+  type _RESTORE_FRAME__Command_,
+  type _KEEP_FRAME__Command_,
   type _MOVE_Command_,
   type _EXTEND_Command_,
   type _INSERT_Command_,
@@ -641,6 +643,7 @@ interface _SETTLE_Asked_Host_ extends __BASE_Asked_Host_<"SETTLE"> {
 
 interface _FRAMES_Asked_Host_ extends __BASE_Asked_Host_<"FRAMES"> {
   ranges: Array<_Range_Lines_>
+  ranges_Yours: Array<_Range_Lines_>
 }
 
 interface _EDIT_Asked_Host_ extends __BASE_Asked_Host_<"EDIT"> {
@@ -672,7 +675,7 @@ interface _Adapter_Event_ {
   commandOf__Event: (event: Event) => _Command_TextEditor_ | null
 }
 
-type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _GRAB_EDGE__Command_ | _CUT_FRAME__Command_ | _NUDGE_EDGE__Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
+type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _GRAB_EDGE__Command_ | _CUT_FRAME__Command_ | _NUDGE_EDGE__Command_ | _RESTORE_FRAME__Command_ | _KEEP_FRAME__Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
 
 interface __BASE_Command_<Kind extends string> {
   kind: Kind
@@ -851,6 +854,14 @@ interface _NUDGE_EDGE__Command_ extends __BASE_Command_<"NUDGE_EDGE"> {
   range_Frame: _Range_Lines_
   side: _Side_Edge_
   step: number
+}
+
+interface _RESTORE_FRAME__Command_ extends __BASE_Command_<"RESTORE_FRAME"> {
+  range_Frame: _Range_Lines_
+}
+
+interface _KEEP_FRAME__Command_ extends __BASE_Command_<"KEEP_FRAME"> {
+  range_Frame: _Range_Lines_
 }
 
 interface _MOVE_Command_ extends __BASE_Command_<"MOVE"> {
@@ -2604,7 +2615,8 @@ function askedOf__Frames({
       viewModel_TextEditor: state.viewModel_TextEditor,
       range_Frame,
       ranges_Next
-    })
+    }),
+    ranges_Yours: ranges_Next
   })
   const isFolded = state.ranges_Folded.some((range_Lines) => isSame__Range_Lines({
     range_Lines,
@@ -2640,6 +2652,57 @@ function rangesWith__Frame({
     : block_ViewModel.range.first === range_Frame.first && block_ViewModel.range.last === range_Frame.last
       ? ranges_Next
       : [block_ViewModel.range])
+}
+
+function RESTORE_FRAME_stateAfter__Command({
+  state,
+  command,
+  ask_View
+}: _Api___stateAfter__Command_<"RESTORE_FRAME">): _State__Viewer_TextEditor_ {
+  const part_Reshaped = state.viewModel_TextEditor.blocks
+    .flatMap((block_ViewModel) => block_ViewModel.kind === "FRAME" && isSame__Range_Lines({
+      range_Lines: block_ViewModel.range,
+      range_Lines_Other: command.range_Frame
+    })
+      ? block_ViewModel.parts
+      : [])
+    .find((part_Frame) => part_Frame.kind === "RESHAPED")
+  if (part_Reshaped?.kind !== "RESHAPED") return state
+  ask_View({
+    kind: "FRAMES",
+    ranges: rangesWith__Frame({
+      viewModel_TextEditor: state.viewModel_TextEditor,
+      range_Frame: command.range_Frame,
+      ranges_Next: [
+        part_Reshaped.range_Yours
+      ]
+    }),
+    ranges_Yours: [
+      part_Reshaped.range_Yours
+    ]
+  })
+  return state
+}
+
+function KEEP_FRAME_stateAfter__Command({
+  state,
+  command,
+  ask_View
+}: _Api___stateAfter__Command_<"KEEP_FRAME">): _State__Viewer_TextEditor_ {
+  ask_View({
+    kind: "FRAMES",
+    ranges: rangesWith__Frame({
+      viewModel_TextEditor: state.viewModel_TextEditor,
+      range_Frame: command.range_Frame,
+      ranges_Next: [
+        command.range_Frame
+      ]
+    }),
+    ranges_Yours: [
+      command.range_Frame
+    ]
+  })
+  return state
 }
 
 function MOVE_stateAfter__Command({
@@ -3776,6 +3839,8 @@ const HANDLERMAP__TEXTEDITOR: _HandlerMap__TextEditor_ = {
   GRAB_EDGE: GRAB_EDGE_stateAfter__Command,
   CUT_FRAME: CUT_FRAME_stateAfter__Command,
   NUDGE_EDGE: NUDGE_EDGE_stateAfter__Command,
+  RESTORE_FRAME: RESTORE_FRAME_stateAfter__Command,
+  KEEP_FRAME: KEEP_FRAME_stateAfter__Command,
   MOVE: MOVE_stateAfter__Command,
   EXTEND: EXTEND_stateAfter__Command,
   INSERT: INSERT_stateAfter__Command,

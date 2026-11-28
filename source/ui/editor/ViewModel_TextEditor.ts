@@ -51,6 +51,8 @@ export {
   type _PROPOSED_Part__Frame_,
   type _HEAD_Part__Frame_,
   type _Accept_Head_,
+  type _RESHAPED_Part__Frame_,
+  type _Button_Reshaped_,
   type _PROPOSALS_Part__Frame_,
   type _Item_Proposals_,
   type _State_Proposal_,
@@ -509,7 +511,7 @@ interface _FOLDED_Block__ViewModel_ extends __BASE_Block__ViewModel_<"FOLDED"> {
   run: _Run_Lines_
 }
 
-type _Part_Frame_ = _CURRENT_Part__Frame_ | _PROPOSED_Part__Frame_ | _HEAD_Part__Frame_ | _PROPOSALS_Part__Frame_
+type _Part_Frame_ = _CURRENT_Part__Frame_ | _PROPOSED_Part__Frame_ | _HEAD_Part__Frame_ | _RESHAPED_Part__Frame_ | _PROPOSALS_Part__Frame_
 
 interface __BASE_Part__Frame_<Kind extends string> {
   kind: Kind
@@ -531,6 +533,19 @@ interface _HEAD_Part__Frame_ extends __BASE_Part__Frame_<"PROPOSAL_HEAD"> {
 }
 
 interface _Accept_Head_ {
+  label: string
+  title: string
+}
+
+interface _RESHAPED_Part__Frame_ extends __BASE_Part__Frame_<"RESHAPED"> {
+  label: string
+  why: string
+  range_Yours: _Range_Lines_
+  restore: _Button_Reshaped_
+  keep: _Button_Reshaped_
+}
+
+interface _Button_Reshaped_ {
   label: string
   title: string
 }

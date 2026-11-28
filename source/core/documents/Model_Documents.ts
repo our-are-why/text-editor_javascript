@@ -44,10 +44,21 @@ export {
   carriedOf__Head,
   carriedOf__Frame,
   type _Api___carriedOf__Frame_,
+  carriedOf__Lines,
+  type _Api___carriedOf__Lines_,
   mergedOf__Frames,
+  joinedOf__Frames,
+  type _Api___joinedOf__Frames_,
+  type _WeightMap__Frame_,
+  WEIGHTMAP__FRAME,
   type _Api___carriedOf__Head_,
   type _Head_Document_,
   type _Frame_Head_,
+  type __BASE_Frame_Head_,
+  type _Lines_Frame_,
+  type _PROPOSED_Frame_Head_,
+  type _YOURS_Frame_Head_,
+  type _RESHAPED_Frame_Head_,
   type _Stale_Source_,
   type _Stale_Change_,
   type _Over_Change_,
@@ -691,9 +702,24 @@ interface _Head_Document_ {
   frames: Array<_Frame_Head_>
 }
 
-interface _Frame_Head_ {
+type _Frame_Head_ = _PROPOSED_Frame_Head_ | _YOURS_Frame_Head_ | _RESHAPED_Frame_Head_
+
+interface __BASE_Frame_Head_<Kind extends string> extends _Lines_Frame_ {
+  kind: Kind
+}
+
+interface _Lines_Frame_ {
   first: number
   last: number
+}
+
+interface _PROPOSED_Frame_Head_ extends __BASE_Frame_Head_<"PROPOSED"> {}
+
+interface _YOURS_Frame_Head_ extends __BASE_Frame_Head_<"YOURS"> {}
+
+interface _RESHAPED_Frame_Head_ extends __BASE_Frame_Head_<"RESHAPED"> {
+  lines_Yours: _Lines_Frame_
+  why: string
 }
 
 interface _Stale_Source_ {
@@ -770,6 +796,38 @@ function carriedOf__Frame({
   text_Head,
   transactions
 }: _Api___carriedOf__Frame_): _Frame_Head_ {
+  const lines = carriedOf__Lines({
+    lines: frame,
+    text_Head,
+    transactions
+  })
+  return frame.kind === "RESHAPED"
+    ? {
+      ...frame,
+      ...lines,
+      lines_Yours: carriedOf__Lines({
+        lines: frame.lines_Yours,
+        text_Head,
+        transactions
+      })
+    }
+    : {
+      ...frame,
+      ...lines
+    }
+}
+
+interface _Api___carriedOf__Lines_ {
+  lines: _Lines_Frame_
+  text_Head: _Text_Model_
+  transactions: Array<_Transaction_Model_>
+}
+
+function carriedOf__Lines({
+  lines,
+  text_Head,
+  transactions
+}: _Api___carriedOf__Lines_): _Lines_Frame_ {
   const range = transactions
     .flatMap((transaction) => transaction.steps)
     .flatMap((step_Transaction) => step_Transaction.kind === "TEXT" && step_Transaction.id_Text.kind === "DOCUMENT" ? [step_Transaction] : [])
@@ -790,12 +848,12 @@ function carriedOf__Frame({
       }),
       {
         from: {
-          line: frame.first,
+          line: lines.first,
           offset: 0
         },
         to: {
-          line: frame.last,
-          offset: Array.from(text_Head.lines[frame.last] ?? "").length
+          line: lines.last,
+          offset: Array.from(text_Head.lines[lines.last] ?? "").length
         }
       }
     )
@@ -819,10 +877,10 @@ function mergedOf__Frames(
         return frame_Last !== undefined && frame.first <= frame_Last.last
           ? [
             ...merged.slice(0, -1),
-            {
-              first: frame_Last.first,
-              last: Math.max(frame_Last.last, frame.last)
-            }
+            joinedOf__Frames({
+              frame,
+              frame_Other: frame_Last
+            })
           ]
           : [
             ...merged,
@@ -831,6 +889,32 @@ function mergedOf__Frames(
       },
       []
     )
+}
+
+interface _Api___joinedOf__Frames_ {
+  frame: _Frame_Head_
+  frame_Other: _Frame_Head_
+}
+
+function joinedOf__Frames({
+  frame,
+  frame_Other
+}: _Api___joinedOf__Frames_): _Frame_Head_ {
+  return {
+    ...WEIGHTMAP__FRAME[frame.kind] > WEIGHTMAP__FRAME[frame_Other.kind] ? frame : frame_Other,
+    first: Math.min(frame.first, frame_Other.first),
+    last: Math.max(frame.last, frame_Other.last)
+  }
+}
+
+type _WeightMap__Frame_ = {
+  [Kind in _Frame_Head_["kind"]]: number
+}
+
+const WEIGHTMAP__FRAME: _WeightMap__Frame_ = {
+  PROPOSED: 0,
+  YOURS: 1,
+  RESHAPED: 2
 }
 
 interface _Api___textAt__Version_ {

@@ -102,6 +102,7 @@ export {
   type _MANUAL_Mode_Host_,
   type _TASK_Mode_Host_,
   type _Standing_Task_,
+  type _Reshape_Frame_,
   type _Proposal_Host_,
   type _Request_Host_,
   type _Task_Host_,
@@ -135,6 +136,7 @@ interface _Api___viewModelOf__Model_<State> {
   isListening_Agent: boolean
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
+  reshapes_Frame: Array<_Reshape_Frame_>
   module_Language: _Module_Language_<State>
   module_Reading: _Module_Reading_
 }
@@ -164,6 +166,12 @@ interface _Standing_Task_ {
   count_Waiting: number
 }
 
+interface _Reshape_Frame_ {
+  range: _Range_Lines_
+  range_Yours: _Range_Lines_
+  why: string
+}
+
 function viewModelOf__Model<State>({
   model_TextEditor,
   name_Document,
@@ -175,6 +183,7 @@ function viewModelOf__Model<State>({
   isListening_Agent,
   source_Yours,
   ranges_Frame,
+  reshapes_Frame,
   module_Language,
   module_Reading
 }: _Api___viewModelOf__Model_<State>): _ViewModel_TextEditor_ {
@@ -224,7 +233,8 @@ function viewModelOf__Model<State>({
         changes_Placed,
         proposals,
         rounds_Landed,
-        source_Yours
+        source_Yours,
+        reshapes_Frame
       })
     )
     line_Next = Math.max(
@@ -3575,6 +3585,7 @@ interface _Api___frameOf__Drawn_ {
   proposals: Array<_Proposal_Host_>
   rounds_Landed: Array<_Landed_Round_>
   source_Yours: string
+  reshapes_Frame: Array<_Reshape_Frame_>
 }
 
 function frameOf__Drawn({
@@ -3583,7 +3594,8 @@ function frameOf__Drawn({
   changes_Placed,
   proposals,
   rounds_Landed,
-  source_Yours
+  source_Yours,
+  reshapes_Frame
 }: _Api___frameOf__Drawn_): _FRAME_Block__ViewModel_ {
   for (const source of frame_Drawn.sources) {
     if (!proposals.some((proposal_Host) => proposal_Host.source === source)) throw new Error(`no proposal for the source ${source}`)
@@ -3684,8 +3696,14 @@ function frameOf__Drawn({
     first: frame_Drawn.frame_Model.first + 1,
     last: frame_Drawn.frame_Model.last + 1
   }
+  const parts_Reshaped = reshapes_Frame
+    .filter((reshape_Frame) => reshape_Frame.range.first <= range_Frame.last && range_Frame.first <= reshape_Frame.range.last)
+    .map((reshape_Frame) => reshapedOf__Frame({
+      reshape_Frame,
+      range_Frame
+    }))
   const parts_Listed: Array<_Part_Frame_> = frame_Drawn.sources.every((source) => source === source_Yours)
-    ? []
+    ? parts_Reshaped
     : [
       headOf__Frame({
         range_Frame,
@@ -3696,6 +3714,7 @@ function frameOf__Drawn({
         proposals_Listed: proposals.filter((proposal_Host) => frame_Drawn.sources.includes(proposal_Host.source)),
         source_Yours
       }),
+      ...parts_Reshaped,
       part_List
     ]
   return {
@@ -3725,6 +3744,33 @@ function frameOf__Drawn({
         part_Proposed,
         ...parts_Listed
       ]
+  }
+}
+
+interface _Api___reshapedOf__Frame_ {
+  reshape_Frame: _Reshape_Frame_
+  range_Frame: _Range_Lines_
+}
+
+function reshapedOf__Frame({
+  reshape_Frame,
+  range_Frame
+}: _Api___reshapedOf__Frame_): _Part_Frame_ {
+  const label_Yours = labelOf__Range_Frame(reshape_Frame.range_Yours)
+  const label_Frame = labelOf__Range_Frame(range_Frame)
+  return {
+    kind: "RESHAPED",
+    label: `Your frame of ${label_Yours}, reshaped by the agent`,
+    why: reshape_Frame.why,
+    range_Yours: reshape_Frame.range_Yours,
+    restore: {
+      label: `Use ${label_Yours}`,
+      title: `Sets the frame back to ${label_Yours}, as you set it`
+    },
+    keep: {
+      label: `Use ${label_Frame}`,
+      title: `Keeps the frame at ${label_Frame}, as the agent reshaped it, as yours`
+    }
   }
 }
 

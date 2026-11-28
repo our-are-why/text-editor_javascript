@@ -505,8 +505,22 @@ into proposals and into frames, which leans on what it reads, 5, and on
    projection saying how far each edge may go and where a frame may be cut,
    the editor asking the host to set its frames as drawn, the host the
    task's through the shell's FRAME, frames sharing a line merged; a file
-   with no change left in the task has no frames. Not yet: your frames
-   marked yours, so the agent says why it changes one.
+   with no change left in the task has no frames. **Yours marked yours,
+   built 2026-11-28:** a head's frames each saying whose it is, the
+   documents part's, proposed, as an agent's are and the task's to begin
+   with, yours, the ones you shaped by hand, or reshaped, yours the agent
+   reshaped, keeping the lines you set and its why, carried across edits
+   with it; frames merged taking the weightiest's, reshaped over yours over
+   proposed; the editor's frames ask saying which ranges you shaped, the
+   host's FRAME sending them, the shell setting them yours and every other
+   frame what the head's frames it holds were. A job's frames listed with
+   whose, "by": "PERSON" for yours; an agent's frame reaching past one of
+   yours, or a change of its crossing its edge with no frame of its reaching
+   past it, refused till it says why, under the frame's "why"; landed, yours
+   reshaped. The editor drawing a reshaped frame's own part, under its head,
+   before its list: which frame of yours it was, the agent's why, and the
+   lines to use, each named, "Use lines 31–32", the lines you set, or "Use
+   lines 31–34", the frame's now, yours either way.
 
 ### what an agent reads, and what it remembers
 
@@ -894,9 +908,9 @@ the editor drawing it, questions, and frames kept with the task; the spike
 thrown away, its work the endpoint's now, kept in git at `1c729e6`. Details
 still open inside what's decided: how a revision's compared, 3; where a
 working copy lives, a folder per job or a whole worktree-like copy, 3 and
-5; frames' joining and splitting by hand, and the file's kinds' defaults,
-after frames kept with the task, 4; a session left waiting for hours, to
-watch in use. Later, noted as wanted or possible: an agent's own requests,
-12; jobs surviving a restart, 15; Claude Code's channels, 7; moves asked
-about, never hinted, 4; and a file edited as something other than how it's
-stored, under the documents part in `TASKS.md`.
+5; the file's kinds' defaults, frames kept with the task, joining and
+splitting them by hand and yours marked yours built, 4; a session left waiting
+for hours, to watch in use. Later, noted as wanted or possible: an agent's own
+requests, 12; jobs surviving a restart, 15; Claude Code's channels, 7; moves
+asked about, never hinted, 4; and a file edited as something other than how
+it's stored, under the documents part in `TASKS.md`.

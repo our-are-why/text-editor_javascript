@@ -7,6 +7,7 @@ import {
   type _Proposal_Host_,
   type _Request_Task_,
   type _Range_Lines_,
+  type _Reshape_Frame_,
   MODULE_WORDS_TEXT,
   PERSPECTIVE_CHANGES
 } from "../../source/ui/editor/index.ts"
@@ -635,6 +636,11 @@ const task_Timeout: _Other_Task_ = {
 // so the editor draws seven frames
 const ranges_retry: Array<_Range_Lines_> = [{ first: 13, last: 27 }, { first: 31, last: 34 }, { first: 36, last: 40 }]
 
+// backoff's frame as you set it, its first two lines, reshaped by the agent
+// to the whole function, with its reason, for you to use the lines you set
+// or keep its lines now
+const reshapes_retry: Array<_Reshape_Frame_> = [{ range: { first: 31, last: 34 }, range_Yours: { first: 31, last: 32 }, why: "Both proposals here change backoff's delay, from its signature to the line that returns it, so the frame holds the whole function, as it's read." }]
+
 // what the playground, as host, puts together for the editor, each piece
 // named once: the editor's own components, the mouse, the playground's
 // JavaScript, and the editor's changes perspective, its text reading in its
@@ -722,6 +728,7 @@ const javascript: _Example_ = {
         "tests/retry.test.js"
       ],
       ranges_Frame: ranges_retry,
+      reshapes_Frame: reshapes_retry,
       isListening_Agent: true,
       log
     })

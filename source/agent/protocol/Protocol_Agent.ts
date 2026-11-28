@@ -17,6 +17,7 @@ import {
   type _Grouping_Job_,
   type _Move_Grouped_,
   type _Frame_Grouped_,
+  type _Frame_Listed_,
   type _Proposal_Grouped_,
   type _Nothing_Grouped_,
   type _Checked_Landing_,
@@ -214,7 +215,7 @@ interface _STILL_ON__Answer_Agent_ extends __BASE_Answer_Agent_<"STILL_ON"> {}
 interface _CHANGES_Answer_Agent_ extends __BASE_Answer_Agent_<"CHANGES"> {
   stamp: string
   changes: Array<_Change_Said_>
-  frames: Array<_Frame_Grouped_>
+  frames: Array<_Frame_Listed_>
   issues: Array<string>
 }
 
@@ -953,16 +954,27 @@ function framesOf__Said({
     const path = frame_Record["path"]
     const first = frame_Record["first"]
     const last = frame_Record["last"]
+    const why = frame_Record["why"]
     return {
       path: typeof path === "string" ? path : "",
       first: typeof first === "number" && Number.isInteger(first) ? first : 0,
-      last: typeof last === "number" && Number.isInteger(last) ? last : 0
+      last: typeof last === "number" && Number.isInteger(last) ? last : 0,
+      why: typeof why === "string" ? why : ""
     }
   })
   return {
     issues: [
       ..."frames" in record && !Array.isArray(record["frames"]) ? ["\"frames\" isn't a list"] : [],
-      ...frames.flatMap((frame, index) => frame.path === "" || frame.first === 0 || frame.last === 0 ? [`frame ${index + 1} isn't {"path": "<a file>", "first": <its first line>, "last": <its last line>}`] : [])
+      ...frames.flatMap((frame, index) => frame.path === "" || frame.first === 0 || frame.last === 0 ? [`frame ${index + 1} isn't {"path": "<a file>", "first": <its first line>, "last": <its last line>}`] : []),
+      ...(Array.isArray(record["frames"]) ? record["frames"] : []).flatMap((
+        frame_Said,
+        index
+      ) => {
+        const why = recordOf({
+          value: frame_Said
+        })["why"]
+        return why === undefined || typeof why === "string" ? [] : [`frame ${index + 1}'s "why" isn't words`]
+      })
     ],
     frames: frames.filter((frame) => frame.path !== "" && frame.first !== 0 && frame.last !== 0)
   }
@@ -999,7 +1011,7 @@ function nextOf__Grouping({
     "These are your changes, numbered, each what was there and what's there now. Group them into proposals, each one idea, decided whole, in one file: give each a title, why, the numbers of its changes, and the ids of the requests it answers.",
     `Text you moved shows as a change taking it out and one putting it in: say every move, edited or not, under "moves", {"from": <the one taking it out>, "to": <the one putting it in>}, and put both in one proposal, which reviews it as a move. Any edits you made in the moved text are numbered after the rest once the move's said: ask \`${command_Agent} changes ${job_Shell.id} <file>\` with your file to see them; they go in a proposal apart from the move's, as they're drawn inside it.`,
     "A file you made or deleted is one change, the whole of its text, said \"made\" or \"deleted\": give it a proposal of its own, which reviews it as a new file or a deletion.",
-    "Each change is read in a frame, lines shown together for review, a function, say; the frames there now are listed, in your copy's lines. For a change on lines no frame holds, say its frame under \"frames\", {\"path\": \"<the file>\", \"first\": <its first line>, \"last\": <its last line>}, in your copy's lines, the narrowest whole unit holding it: a function, a loop, a branch of an if, or a declaration at the top level in code; a paragraph, a list, a code block or a table in Markdown. A frame reaching lines of another makes one frame with it.",
+    "Each change is read in a frame, lines shown together for review, a function, say; the frames there now are listed, in your copy's lines, those \"by\": \"PERSON\" set by the person themselves. For a change on lines no frame holds, say its frame under \"frames\", {\"path\": \"<the file>\", \"first\": <its first line>, \"last\": <its last line>}, in your copy's lines, the narrowest whole unit holding it: a function, a loop, a branch of an if, or a declaration at the top level in code; a paragraph, a list, a code block or a table in Markdown. A frame reaching lines of another makes one frame with it. A frame of yours reaching past one the person set, or a change crossing its edge, reshapes theirs: do it only where your changes give you reason, and say why under the frame's \"why\", {\"path\": \"<the file>\", \"first\": 10, \"last\": 34, \"why\": \"...\"}; they're shown it, to put theirs back if they'd rather.",
     job_Shell.sources.length > 0 ? `A change to a proposal you're revising, ${job_Shell.sources.join(", ")}, goes in its revision, with "revises" its id instead of a title, its why saying what this round changed.` : "",
     "For a request that needs nothing changed, say why under \"nothing\".",
     `Write it as JSON, to a file outside your copy: {"stamp": "<the stamp above>", "moves": [{"from": 3, "to": 7}], "frames": [{"path": "<the file>", "first": 12, "last": 30}], "proposals": [{"title": "...", "why": "...", "changes": [1, 2], "answers": ["<request id>"]}], "nothing": [{"request": "<request id>", "why": "..."}]}.`,

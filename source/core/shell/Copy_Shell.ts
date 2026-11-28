@@ -16,6 +16,7 @@ import {
   type _Position_Text_,
   type _Run_Comparison_,
   type _Frame_Head_,
+  type _Lines_Frame_,
   mergedOf__Frames
 } from "../documents/index.ts"
 import type {
@@ -48,14 +49,26 @@ export {
   type _Framed_Grouping_,
   linesOf__Given,
   type _Api___linesOf__Given_,
+  isReshaping__Frame,
+  type _Api___isReshaping__Frame_,
+  type _ByMap__Frame_,
+  BYMAP__FRAME,
+  type _By_Frame_,
+  linesIn__Copy,
+  type _Api___linesIn__Copy_,
   unframedOf__Changes,
   type _Api___unframedOf__Changes_,
+  linesOf__Span,
+  type _Api___linesOf__Span_,
   isFramed__Lines,
   type _Api___isFramed__Lines_,
+  crossedOf__Frames,
+  type _Api___crossedOf__Frames_,
   indexIn__Copy,
   type _Api___indexIn__Copy_,
   framesOf__Copy,
   type _Api___framesOf__Copy_,
+  type _Frame_Listed_,
   movedOf__Changes,
   type _Api___movedOf__Changes_,
   type _Moved_Changes_,
@@ -263,6 +276,7 @@ interface _Frame_Grouped_ {
   path: string
   first: number
   last: number
+  why: string
 }
 
 interface _Move_Grouped_ {
@@ -312,6 +326,7 @@ interface _Frame_Handed_ {
   version: string
   first: number
   last: number
+  why: string
 }
 
 interface _Proposal_Handed_ {
@@ -387,6 +402,13 @@ function landingOf__Grouping({
     })),
     ...framed.issues,
     ...unframedOf__Changes({
+      task,
+      job_Shell,
+      files,
+      changes,
+      frames: framed.frames
+    }),
+    ...crossedOf__Frames({
       task,
       job_Shell,
       files,
@@ -475,13 +497,27 @@ function framedOf__Grouping({
       last: frame.last - 1
     })
     return {
-      issues: [],
+      issues: frame.why.trim() === ""
+        ? given.frames
+          .filter((frame_Given) => BYMAP__FRAME[frame_Given.kind] === "PERSON" && isReshaping__Frame({
+            lines,
+            frame: frame_Given
+          }))
+          .map((frame_Person) => {
+            const lines_Person = linesIn__Copy({
+              given,
+              lines: frame_Person
+            })
+            return `frame ${index + 1}, lines ${frame.first}–${frame.last} of ${frame.path}, reaches past lines ${lines_Person.first}–${lines_Person.last}, a frame the person set: say why you reshape theirs, under its "why", or keep it inside theirs`
+          })
+        : [],
       frames: [
         {
           path: frame.path,
           version: given.version,
           first: lines.first,
-          last: lines.last
+          last: lines.last,
+          why: frame.why
         }
       ]
     }
@@ -502,7 +538,7 @@ function linesOf__Given({
   given,
   first,
   last
-}: _Api___linesOf__Given_): _Frame_Head_ {
+}: _Api___linesOf__Given_): _Lines_Frame_ {
   const indexIn__Document = (position: _Position_Text_) => indexOf__Position({
     text_Model: given.text_Document,
     position
@@ -552,6 +588,66 @@ function linesOf__Given({
   }
 }
 
+interface _Api___isReshaping__Frame_ {
+  lines: _Lines_Frame_
+  frame: _Lines_Frame_
+}
+
+function isReshaping__Frame({
+  lines,
+  frame
+}: _Api___isReshaping__Frame_): boolean {
+  return lines.first <= frame.last && frame.first <= lines.last && (lines.first < frame.first || frame.last < lines.last)
+}
+
+type _ByMap__Frame_ = {
+  [Kind in _Frame_Head_["kind"]]: _By_Frame_
+}
+
+type _By_Frame_ = "PERSON" | "TASK"
+
+const BYMAP__FRAME: _ByMap__Frame_ = {
+  PROPOSED: "TASK",
+  YOURS: "PERSON",
+  RESHAPED: "PERSON"
+}
+
+interface _Api___linesIn__Copy_ {
+  given: _Given_Job_
+  lines: _Lines_Frame_
+}
+
+function linesIn__Copy({
+  given,
+  lines
+}: _Api___linesIn__Copy_): _Lines_Frame_ {
+  const segments = segmentsOf__Given({
+    given
+  })
+  const indexIn__Document = (position: _Position_Text_) => indexOf__Position({
+    text_Model: given.text_Document,
+    position
+  })
+  const lineOf = (index_Document: number) => positionOf__Index({
+    text_Model: given.text,
+    index: indexIn__Copy({
+      given,
+      segments,
+      index_Document
+    })
+  }).line + 1
+  return {
+    first: lineOf(indexIn__Document({
+      line: lines.first,
+      offset: 0
+    })),
+    last: lineOf(indexIn__Document({
+      line: lines.last,
+      offset: Array.from(given.text_Document.lines[lines.last] ?? "").length
+    }))
+  }
+}
+
 interface _Api___unframedOf__Changes_ {
   task: _Task_Tasks_
   job_Shell: _Job_Shell_
@@ -574,9 +670,10 @@ function unframedOf__Changes({
     })
     const frames_File = mergedOf__Frames([
       ...given.frames,
-      ...frames.flatMap((frame) => frame.path === given.path
+      ...frames.flatMap((frame): Array<_Frame_Head_> => frame.path === given.path
         ? [
           {
+            kind: "PROPOSED",
             first: frame.first,
             last: frame.last
           }
@@ -592,20 +689,16 @@ function unframedOf__Changes({
         change
       })
       if (span.kind === "REFUSED") return []
-      const from = positionOf__Index({
-        text_Model: given.text_Document,
-        index: span.from
-      })
-      const to = positionOf__Index({
-        text_Model: given.text_Document,
-        index: span.to
+      const lines = linesOf__Span({
+        given,
+        span
       })
       const line_From = change.range.from.line + 1
       const line_To = change.range.to.line + 1
       return isFramed__Lines({
         frames: frames_File,
-        first: from.line,
-        last: to.offset === 0 && to.line > from.line ? to.line - 1 : to.line
+        first: lines.first,
+        last: lines.last
       })
         ? []
         : [`change ${change.number}, on ${line_From === line_To ? `line ${line_From}` : `lines ${line_From}–${line_To}`} of ${given.path}, is on lines no frame holds: say the frame it's read in under "frames", {"path": "${given.path}", "first": <line>, "last": <line>}, in your copy's lines, the narrowest whole unit holding it`]
@@ -613,8 +706,31 @@ function unframedOf__Changes({
   })
 }
 
+interface _Api___linesOf__Span_ {
+  given: _Given_Job_
+  span: _PLACED_Span_Change_
+}
+
+function linesOf__Span({
+  given,
+  span
+}: _Api___linesOf__Span_): _Lines_Frame_ {
+  const from = positionOf__Index({
+    text_Model: given.text_Document,
+    index: span.from
+  })
+  const to = positionOf__Index({
+    text_Model: given.text_Document,
+    index: span.to
+  })
+  return {
+    first: from.line,
+    last: to.offset === 0 && to.line > from.line ? to.line - 1 : to.line
+  }
+}
+
 interface _Api___isFramed__Lines_ {
-  frames: Array<_Frame_Head_>
+  frames: Array<_Lines_Frame_>
   first: number
   last: number
 }
@@ -629,6 +745,61 @@ function isFramed__Lines({
     if (frame.first <= line && line <= frame.last) line = frame.last + 1
   }
   return line > last
+}
+
+interface _Api___crossedOf__Frames_ {
+  task: _Task_Tasks_
+  job_Shell: _Job_Shell_
+  files: Array<_File_Copy_>
+  changes: Array<_Change_Copy_>
+  frames: Array<_Frame_Handed_>
+}
+
+function crossedOf__Frames({
+  task,
+  job_Shell,
+  files,
+  changes,
+  frames
+}: _Api___crossedOf__Frames_): Array<string> {
+  return files.flatMap((file) => {
+    const given = file.given
+    const segments = segmentsOf__Given({
+      given
+    })
+    const frames_Person = given.frames.filter((frame_Given) => BYMAP__FRAME[frame_Given.kind] === "PERSON")
+    return changes.filter((change) => change.path === given.path).flatMap((change) => {
+      const span = spanOf__Change({
+        task,
+        job_Shell,
+        given,
+        segments,
+        change
+      })
+      if (span.kind === "REFUSED") return []
+      const lines = linesOf__Span({
+        given,
+        span
+      })
+      const line_From = change.range.from.line + 1
+      const line_To = change.range.to.line + 1
+      return frames_Person
+        .filter((frame_Person) => isReshaping__Frame({
+          lines,
+          frame: frame_Person
+        }) && !frames.some((frame) => frame.path === given.path && isReshaping__Frame({
+          lines: frame,
+          frame: frame_Person
+        })))
+        .map((frame_Person) => {
+          const lines_Person = linesIn__Copy({
+            given,
+            lines: frame_Person
+          })
+          return `change ${change.number}, on ${line_From === line_To ? `line ${line_From}` : `lines ${line_From}–${line_To}`} of ${given.path}, crosses the edge of lines ${lines_Person.first}–${lines_Person.last}, a frame the person set: say the frame it's read in under "frames", holding it and reaching past theirs, with why you reshape theirs under its "why"`
+        })
+    })
+  })
 }
 
 interface _Api___indexIn__Copy_ {
@@ -666,35 +837,22 @@ interface _Api___framesOf__Copy_ {
 
 function framesOf__Copy({
   givens
-}: _Api___framesOf__Copy_): Array<_Frame_Grouped_> {
-  return givens.flatMap((given) => {
-    const segments = segmentsOf__Given({
-      given
-    })
-    const indexIn__Document = (position: _Position_Text_) => indexOf__Position({
-      text_Model: given.text_Document,
-      position
-    })
-    const lineOf = (index_Document: number) => positionOf__Index({
-      text_Model: given.text,
-      index: indexIn__Copy({
-        given,
-        segments,
-        index_Document
-      })
-    }).line + 1
-    return given.frames.map((frame) => ({
-      path: given.path,
-      first: lineOf(indexIn__Document({
-        line: frame.first,
-        offset: 0
-      })),
-      last: lineOf(indexIn__Document({
-        line: frame.last,
-        offset: Array.from(given.text_Document.lines[frame.last] ?? "").length
-      }))
-    }))
-  })
+}: _Api___framesOf__Copy_): Array<_Frame_Listed_> {
+  return givens.flatMap((given) => given.frames.map((frame) => ({
+    path: given.path,
+    ...linesIn__Copy({
+      given,
+      lines: frame
+    }),
+    by: BYMAP__FRAME[frame.kind]
+  })))
+}
+
+interface _Frame_Listed_ {
+  path: string
+  first: number
+  last: number
+  by: _By_Frame_
 }
 
 interface _Api___movedOf__Changes_ {

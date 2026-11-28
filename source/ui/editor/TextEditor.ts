@@ -8,6 +8,7 @@ import {
   type _Proposal_Host_,
   type _Mode_Host_,
   type _Standing_Task_,
+  type _Reshape_Frame_,
   type _Landed_Round_,
   type _Module_Reading_
 } from "./Projection_TextEditor.ts"
@@ -56,6 +57,7 @@ class _TextEditor_<State> {
   isListening_Agent: boolean
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
+  reshapes_Frame: Array<_Reshape_Frame_>
   observers: Array<_Observer_TextEditor_>
   perspective_Shown: _Perspective_TextEditor_
   history: _History_TextEditor_
@@ -74,6 +76,7 @@ class _TextEditor_<State> {
     isListening_Agent,
     source_Yours,
     ranges_Frame,
+    reshapes_Frame,
     observers
   }: _Api__TextEditor_<State>) {
     this.containerElement = containerElement
@@ -88,6 +91,7 @@ class _TextEditor_<State> {
     this.isListening_Agent = isListening_Agent
     this.source_Yours = source_Yours
     this.ranges_Frame = ranges_Frame
+    this.reshapes_Frame = reshapes_Frame
     this.observers = observers
     this.perspective_Shown = this.setup.perspectives[0]
     this.history = HISTORY_EMPTY
@@ -152,6 +156,7 @@ class _TextEditor_<State> {
     this.rounds_Landed = update_Host.rounds_Landed
     this.isListening_Agent = update_Host.isListening_Agent
     this.ranges_Frame = update_Host.ranges_Frame
+    this.reshapes_Frame = update_Host.reshapes_Frame
     if (!isKept_Model) this.history = HISTORY_EMPTY
     this.viewer.show(this.projected())
   }
@@ -177,6 +182,7 @@ class _TextEditor_<State> {
       isListening_Agent: this.isListening_Agent,
       source_Yours: this.source_Yours,
       ranges_Frame: this.ranges_Frame,
+      reshapes_Frame: this.reshapes_Frame,
       module_Language: this.setup.module_Language,
       module_Reading: this.perspective_Shown.module_Reading
     })
@@ -196,6 +202,7 @@ interface _Api__TextEditor_<State> {
   isListening_Agent: boolean
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
+  reshapes_Frame: Array<_Reshape_Frame_>
   observers: Array<_Observer_TextEditor_>
 }
 
@@ -224,6 +231,7 @@ interface _Update_Host_ {
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
   ranges_Frame: Array<_Range_Lines_>
+  reshapes_Frame: Array<_Reshape_Frame_>
 }
 
 interface _Setup_TextEditor_<State> {

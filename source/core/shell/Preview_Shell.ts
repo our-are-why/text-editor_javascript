@@ -12,7 +12,8 @@ import {
   type _Change_,
   type _Range_Text_,
   type _Lines_End_,
-  type _Kind_End_Drawn_
+  type _Kind_End_Drawn_,
+  type _Frame_Head_
 } from "../documents/index.ts"
 import type {
   _Task_Tasks_,
@@ -161,7 +162,15 @@ function previewOf__Landing({
       }))),
       ranges_Frame: mergedOf__Frames([
         ...given.frames,
-        ...landing.frames.filter((frame) => frame.path === given.path)
+        ...landing.frames.flatMap((frame): Array<_Frame_Head_> => frame.path === given.path
+          ? [
+            {
+              kind: "PROPOSED",
+              first: frame.first,
+              last: frame.last
+            }
+          ]
+          : [])
       ]).map((frame) => ({
         first: frame.first + 1,
         last: frame.last + 1

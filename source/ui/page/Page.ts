@@ -102,6 +102,7 @@ class _Page_<State> {
       isListening_Agent: shown_Host.update_Host.isListening_Agent,
       source_Yours: PROPOSAL_YOURS.source,
       ranges_Frame: shown_Host.update_Host.ranges_Frame,
+      reshapes_Frame: shown_Host.update_Host.reshapes_Frame,
       observers: [
         {
           applied: (applied_Edit) => this.applied(applied_Edit),

@@ -156,7 +156,9 @@ function drawnAs(
           ? [`  PROPOSAL_LIST`, ...part.items.map((item) => `    ${sortedOf(item)}`)]
           : part.kind === "PROPOSAL_HEAD"
             ? [`  PROPOSAL_HEAD ${sortedOf(part)}`]
-            : runOf(part.kind, part.run))
+            : part.kind === "RESHAPED"
+              ? [`  RESHAPED ${sortedOf(part)}`]
+              : runOf(part.kind, part.run))
       ]
     })
   ].join("\n")
@@ -183,6 +185,7 @@ test("frames are the lines changes touch, run together only where they share a l
     tasks: [],
     files: [],
     ranges_Frame,
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   }).blocks.flatMap((block) => block.kind === "FRAME" ? [`${block.range.first}-${block.range.last}`] : [])
@@ -208,6 +211,7 @@ test("lines put in at a frame's first line's start, or at its last line's end, a
       tasks: [],
       files: [],
       ranges_Frame: [],
+      reshapes_Frame: [],
       module_Language: MODULE_PLAINTEXT,
       module_Reading: MODULE_READING_TEXT
     })
@@ -235,6 +239,7 @@ test("a change inside another's span, where the other keeps its words, is no con
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -262,6 +267,7 @@ test("a change inside words another restyles is no condition of it either, as th
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -282,9 +288,9 @@ test("a change inside words another restyles is no condition of it either, as th
 // each example as the editor draws it, put together as the example puts it:
 // the JavaScript one in its one perspective, the editor's changes; the
 // Markdown one in that, and read as Markdown
-const viewModel_retry = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: model_retry, name_Document: "notes/digits.txt", proposals: proposals_retry, source_Yours: "yours", rounds_Landed: roundsOf__Stale({ stale: stale_retry }), mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: ranges_retry, module_Language: setup_retry.module_Language, module_Reading: setup_retry.perspectives[0].module_Reading })
-const viewModel_readme = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: model_readme, name_Document: "notes/digits.txt", proposals: proposals_readme, source_Yours: "yours", rounds_Landed: roundsOf__Stale({ stale: stale_readme }), mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: ranges_readme, module_Language: setup_readme.module_Language, module_Reading: PERSPECTIVE_CHANGES.module_Reading })
-const viewModel_readme_Markdown = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: model_readme, name_Document: "notes/digits.txt", proposals: proposals_readme, source_Yours: "yours", rounds_Landed: roundsOf__Stale({ stale: stale_readme }), mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: ranges_readme, module_Language: setup_readme.module_Language, module_Reading: perspective_Markdown.module_Reading })
+const viewModel_retry = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: model_retry, name_Document: "notes/digits.txt", proposals: proposals_retry, source_Yours: "yours", rounds_Landed: roundsOf__Stale({ stale: stale_retry }), mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: ranges_retry, reshapes_Frame: [], module_Language: setup_retry.module_Language, module_Reading: setup_retry.perspectives[0].module_Reading })
+const viewModel_readme = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: model_readme, name_Document: "notes/digits.txt", proposals: proposals_readme, source_Yours: "yours", rounds_Landed: roundsOf__Stale({ stale: stale_readme }), mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: ranges_readme, reshapes_Frame: [], module_Language: setup_readme.module_Language, module_Reading: PERSPECTIVE_CHANGES.module_Reading })
+const viewModel_readme_Markdown = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: model_readme, name_Document: "notes/digits.txt", proposals: proposals_readme, source_Yours: "yours", rounds_Landed: roundsOf__Stale({ stale: stale_readme }), mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: ranges_readme, reshapes_Frame: [], module_Language: setup_readme.module_Language, module_Reading: perspective_Markdown.module_Reading })
 
 test("the JavaScript example draws as it was drawn by hand", () => {
   expect(viewModel_retry.runs).toEqual(runsIn(viewModel_retry))
@@ -340,6 +346,7 @@ test("what's asked of a proposal: each request listed on its item, the words it 
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -393,6 +400,7 @@ test("the header over the document: how many of its proposals are decided, how m
     source_Yours: "yours",
     rounds_Landed: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   }).header
@@ -406,7 +414,7 @@ test("the header over the document: how many of its proposals are decided, how m
   expect(taskIn(headerOf([], "OPEN", inTask(task("CANCELED"))))).toEqual(header_Task("CANCELED", "Canceled", task_Open, here_Open))
   const parsed_Unproposed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed_Unproposed.kind === "REFUSED") throw new Error("refused")
-  const headerOf_Unproposed = (mode_Host: _Mode_Host_) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed_Unproposed.model_TextEditor, name_Document: "notes/digits.txt", proposals: [], mode: mode_Host, tasks: [], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header
+  const headerOf_Unproposed = (mode_Host: _Mode_Host_) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed_Unproposed.model_TextEditor, name_Document: "notes/digits.txt", proposals: [], mode: mode_Host, tasks: [], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header
   const header_Draft = headerOf_Unproposed(inTask({ ...task("DRAFT"), documents: [{ name: "notes/digits.txt", counts_Proposals: { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }] }))
   expect([taskIn(header_Draft).revisions_Level.ask, header_Draft.document.revisions_Level.ask, headerOf_Unproposed(MANUAL).document.revisions_Level.ask]).toEqual([
     { label: "Add a request", label_Form: "Add a request to the task" },
@@ -439,7 +447,7 @@ test("a task's own actions, at the end of its card's heading, the ways it ends: 
   const counts_None: _Counts_Proposals_ = { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }
   const taskOf = (state: _State_Task_, counts_Proposals: _Counts_Proposals_, counts_Requests: _Counts_Requests_): _Task_Host_ => ({ id: "tidy", name: "Tidy", state, summary: "", reason: "", documents: [{ name: "README.md", counts_Proposals, counts_Requests, isShown: false, actions: [] }], summary_Document: "", requests: [], actions: [], actions_Document: [] })
   const headOf = (task_Host: _Task_Host_, count_Conflicts: number) => {
-    const header = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "notes/digits.txt", proposals: [], mode: { kind: "TASK", task: task_Host }, tasks: [{ count_Quiet: 0, count_Waiting: 0, id: "tidy", name: "Tidy", state: task_Host.state, isOnDocument: false, count_Undecided: 0, count_Conflicts, count_Staged: 0, count_Running: 0 }], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header
+    const header = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "notes/digits.txt", proposals: [], mode: { kind: "TASK", task: task_Host }, tasks: [{ count_Quiet: 0, count_Waiting: 0, id: "tidy", name: "Tidy", state: task_Host.state, isOnDocument: false, count_Undecided: 0, count_Conflicts, count_Staged: 0, count_Running: 0 }], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header
     if (header.mode.kind !== "TASK") throw new Error("not in a task")
     return [...header.mode.task.ends.map((end_Task) => `${end_Task.label} ${end_Task.kind}`), header.mode.task.revisions_Scope.start_All?.label ?? null]
   }
@@ -472,6 +480,7 @@ test("a round that landed after your edits: open, it's stale, said under its tit
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -520,6 +529,7 @@ test("your edits in a task: frames of only yours on lines next to each other, a 
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -562,12 +572,54 @@ test("your edits on lines next to each other, each held by a frame of the task's
     tasks: [],
     files: [],
     ranges_Frame,
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   }).blocks.flatMap((block) => block.kind === "FRAME" ? [block.range] : [])
   expect(rangesOf([{ first: 2, last: 2 }, { first: 3, last: 3 }, { first: 4, last: 4 }])).toEqual([{ first: 2, last: 2 }, { first: 3, last: 3 }, { first: 4, last: 4 }])
   expect(rangesOf([{ first: 2, last: 2 }, { first: 4, last: 4 }])).toEqual([{ first: 2, last: 3 }, { first: 4, last: 4 }])
   expect(rangesOf([{ first: 2, last: 3 }, { first: 4, last: 4 }])).toEqual([{ first: 2, last: 3 }, { first: 4, last: 4 }])
+})
+
+test("a frame of yours the agent reshaped: under the frame's head, before its list, which frame of yours it was, the agent's why, and which lines to use, the ones you set or the frame's now, each named; a frame no reshape's on, none", () => {
+  const parsed = parseModel_TextEditor({
+    multilineText: "one\ntwo\nthree\nfour",
+    marks: [],
+    proposed: [
+      { source: "digits", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }, { kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } }, multilineText: "1", marks: [] }] }
+    ]
+  })
+  if (parsed.kind === "REFUSED") throw new Error("refused")
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: parsed.model_TextEditor,
+    name_Document: "notes/digits.txt",
+    proposals: [
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+    ],
+    rounds_Landed: [],
+    source_Yours: "yours",
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [{ first: 1, last: 1 }, { first: 3, last: 4 }],
+    reshapes_Frame: [{ range: { first: 3, last: 4 }, range_Yours: { first: 4, last: 4 }, why: "Three and four are read together." }],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT
+  })
+  const frames = viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [block] : [])
+  expect(frames.map((frame) => ({ range: frame.range, parts: frame.parts.map((part) => part.kind) }))).toEqual([
+    { range: { first: 1, last: 1 }, parts: ["CURRENT_LINES", "PROPOSAL_LINES", "PROPOSAL_HEAD", "PROPOSAL_LIST"] },
+    { range: { first: 3, last: 4 }, parts: ["CURRENT_LINES", "PROPOSAL_LINES", "PROPOSAL_HEAD", "RESHAPED", "PROPOSAL_LIST"] }
+  ])
+  expect(frames[1]?.parts.find((part) => part.kind === "RESHAPED")).toEqual({
+    kind: "RESHAPED",
+    label: "Your frame of line 4, reshaped by the agent",
+    why: "Three and four are read together.",
+    range_Yours: { first: 4, last: 4 },
+    restore: { label: "Use line 4", title: "Sets the frame back to line 4, as you set it" },
+    keep: { label: "Use lines 3–4", title: "Keeps the frame at lines 3–4, as the agent reshaped it, as yours" }
+  })
 })
 
 test("requests' words underlined with one line however many requests are on them: dotted where one is, dashed where more than one overlap, each stretch as long as the words it's on", () => {
@@ -589,6 +641,7 @@ test("requests' words underlined with one line however many requests are on them
     source_Yours: "yours",
     rounds_Landed: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -634,6 +687,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
     source_Yours: "yours",
     rounds_Landed: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -711,7 +765,7 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
     standing("T-16", "Add a timeout option", "DRAFT", true, [0, 0, 2, 0])
   ]
   const task_Here: _Task_Host_ = { id: "T-12", name: "Tidy the retry loop", state: "WORKING", summary: "", reason: "", documents: [], summary_Document: "", requests: [], actions: [], actions_Document: [] }
-  const viewModelIn = (mode_Host: _Mode_Host_, tasks_Given: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: tasks_Given, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
+  const viewModelIn = (mode_Host: _Mode_Host_, tasks_Given: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: tasks_Given, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
   const optionsOf = (viewModel: _ViewModel_TextEditor_) => viewModel.header.switcher.options.map((option) => option.kind === "TASK" ? `${option.label} | ${option.parts.map((part) => `${part.kind} ${part.text}`).join(", ")}${option.isHere ? " | here" : ""}` : `${option.label}${option.isHere ? " | here" : ""}`)
   const inTask = viewModelIn({ kind: "TASK", task: task_Here }, tasks)
   expect(optionsOf(inTask)).toEqual([
@@ -745,7 +799,7 @@ test("a request with the agent, its job queued and no agent on it yet, waits: dr
   const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "WAITING", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ minutes_Quiet: 0, id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "WAITING", sources_Answering: [] }], actions: [], actions_Document: [] }
   const standing_Here: _Standing_Task_ = { count_Quiet: 0, id: "T-1", name: "Say it", state: "WAITING", isOnDocument: true, count_Undecided: 0, count_Conflicts: 0, count_Staged: 0, count_Running: 0, count_Waiting: 1 }
   const standing_Working: _Standing_Task_ = { ...standing_Here, id: "T-2", name: "Tidy", state: "WORKING", count_Running: 1, count_Waiting: 1 }
-  const viewModelOf = (isListening_Agent: boolean, tasks: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
+  const viewModelOf = (isListening_Agent: boolean, tasks: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
   const viewModel = viewModelOf(false, [standing_Here, standing_Working])
   const document_Header = viewModel.header.document
   const item = document_Header.revisions_Level.requests[0]
@@ -769,7 +823,7 @@ test("a request whose job's gone quiet, nothing heard of it a while: drawn quiet
   const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "QUIET", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "QUIET", minutes_Quiet: 14, sources_Answering: [] }], actions: [], actions_Document: [] }
   const standing_Here: _Standing_Task_ = { id: "T-1", name: "Say it", state: "QUIET", isOnDocument: true, count_Undecided: 0, count_Conflicts: 0, count_Staged: 0, count_Running: 0, count_Quiet: 1, count_Waiting: 1 }
   const standing_Waiting: _Standing_Task_ = { ...standing_Here, id: "T-2", name: "Tidy", state: "WAITING", count_Quiet: 0 }
-  const viewModel = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks: [standing_Here, standing_Waiting], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
+  const viewModel = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks: [standing_Here, standing_Waiting], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
   const document_Header = viewModel.header.document
   const item = document_Header.revisions_Level.requests[0]
   expect([item?.status, item?.progress, item?.detail_Progress, item?.isRunning, item?.isStoppable]).toEqual(["QUIET", "quiet", "14 min", false, true])
@@ -787,7 +841,7 @@ test("the files a host gives: in a task, the picker lists the task's files, how 
   const counts = (open: number, accepted: number) => ({ OPEN: open, REQUESTED: 0, REVISING: 0, ACCEPTED: accepted, REJECTED: 0, WITHDRAWN: 0 })
   const task_Here: _Task_Host_ = { id: "T-12", name: "Tidy the retry loop", state: "WORKING", summary: "", reason: "", documents: [{ name: "retry.js", counts_Proposals: counts(0, 0), counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }, { name: "README.md", counts_Proposals: counts(4, 2), counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: false, actions: [] }], summary_Document: "", requests: [], actions: [], actions_Document: [] }
   const files_Project = ["retry.js", "README.md", "CHANGELOG.md", "source/backoff.js"]
-  const pickerIn = (mode_Host: _Mode_Host_, files_Given: Array<string>) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: [], files: files_Given, source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header.picker.sections.map((section) => [section.label, ...section.files.map((file) => `${file.folder}|${file.name}${file.figure === "" ? "" : ` ${file.figure}`}${file.isHere ? " here" : ""}`)])
+  const pickerIn = (mode_Host: _Mode_Host_, files_Given: Array<string>) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: [], files: files_Given, source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header.picker.sections.map((section) => [section.label, ...section.files.map((file) => `${file.folder}|${file.name}${file.figure === "" ? "" : ` ${file.figure}`}${file.isHere ? " here" : ""}`)])
   expect(pickerIn({ kind: "TASK", task: task_Here }, files_Project)).toEqual([
     ["Files in task", "|retry.js here", "|README.md 2 of 6 decided"],
     ["Other files", "|CHANGELOG.md", "source/|backoff.js"]
@@ -814,6 +868,7 @@ test("a frame's edges: its top may go up to the document's first line and down t
     tasks: [],
     files: [],
     ranges_Frame: [{ first: 1, last: 6 }],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })

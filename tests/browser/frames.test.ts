@@ -6,7 +6,9 @@ import { openExample } from "./harness.ts"
 // taking line 7 in; the frame of lines 31 to 34 cut before line 32, in two;
 // the lower one's bottom edge moved down a line by the arrow key; each asked
 // of the host, which sets the task's frames, drawn again; and the frame at
-// line 10's top edge dragged down past its change, held at it, nothing asked
+// line 10's top edge dragged down past its change, held at it, nothing asked;
+// before all that, backoff's frame, yours reshaped by the agent, kept at
+// its lines now, and, the example opened again, set back to the lines you set
 const opened = await openExample(
   "javascript",
   1
@@ -32,6 +34,10 @@ const draggedBy = async (selector: string, count_Lines: number) => {
 }
 await settled()
 const labels_Before = await labelsOf()
+const reshaped_Before = await page.evaluate(() => [...document.querySelectorAll(".reshaped_Frame_htmlView")].map((part) => `${part.closest(".frame_htmlView")?.getAttribute("aria-label")}: ${part.querySelector(".label_Reshaped_htmlView")?.textContent} | ${[...part.querySelectorAll("button")].map((button) => button.textContent).join(", ")}`))
+await page.locator(".reshaped_Frame_htmlView [data-keep-frame]").click()
+await settled()
+const count_Kept = await page.locator(".reshaped_Frame_htmlView").count()
 const guide_Dragged = await draggedBy(".frame_htmlView[aria-label=\"line 8\"] > .edge_htmlView[data-edge=\"FIRST\"]", -1)
 const labels_Dragged = await labelsOf()
 await page.locator(".frame_htmlView[aria-label=\"lines 31 to 34\"] > .cut_htmlView[data-cut-line=\"32\"]").click()
@@ -60,6 +66,13 @@ await settled()
 const frames_Folded = await page.evaluate(() => [...document.querySelectorAll(".frame_htmlView")].flatMap((frame) => (frame.getAttribute("aria-label") ?? "").startsWith("lines 36") ? [`${frame.getAttribute("aria-label")} ${frame.hasAttribute("data-folded") ? "folded" : "open"}`] : []))
 const logged_Framed = (await opened.logged()).filter((entry) => "framed" in entry)
 const guide_After = await page.evaluate(() => document.querySelectorAll(".line_htmlView[data-guide]").length)
+await page.reload()
+await page.waitForSelector(".reshaped_Frame_htmlView")
+await settled()
+await page.locator(".reshaped_Frame_htmlView [data-restore-frame]").click()
+await settled()
+const labels_Restored = await labelsOf()
+const count_Restored = await page.locator(".reshaped_Frame_htmlView").count()
 await opened.close()
 
 test("a frame's top edge dragged up a line takes that line in, the line it'd start at marked while it's dragged, the host told the task's frames and the frame drawn again", () => {
@@ -78,12 +91,19 @@ test("an edge dragged past the change it holds stays at it, nothing asked of the
   expect(guide_Held).toEqual(["BEFORE 10"])
   expect(labels_Held).toEqual(labels_Nudged)
   expect(logged_Framed.map((entry) => entry["framed"])).toEqual([
+    "1–2, 4–5, 8–8, 10–10, 13–27, 31–34, 36–40, 41–50",
     "1–2, 4–5, 7–8, 10–10, 13–27, 31–34, 36–40, 41–50",
     "1–2, 4–5, 7–8, 10–10, 13–27, 31–31, 32–34, 36–40, 41–50",
     "1–2, 4–5, 7–8, 10–10, 13–27, 31–31, 32–35, 36–40, 41–50",
     "1–2, 4–5, 7–8, 10–10, 13–27, 31–31, 32–35, 36–39, 41–50"
   ])
   expect(opened.errors).toEqual([])
+})
+
+test("a frame of yours the agent reshaped shows which it was, under the frame's head, and the lines to use, each named: its lines now, kept, yours, or the lines you set, set back, the change it no longer holds framed by itself", () => {
+  expect(reshaped_Before).toEqual(["lines 31 to 34: Your frame of lines 31–32, reshaped by the agent | Use lines 31–32, Use lines 31–34"])
+  expect(count_Kept).toBe(0)
+  expect([labels_Restored.includes("lines 31 to 32"), labels_Restored.includes("line 33"), labels_Restored.includes("lines 31 to 34"), count_Restored]).toEqual([true, true, false, 0])
 })
 
 test("a folded frame's edge grabbed opens it while it's dragged, so its lines as they are show and it can let one go; let go, it's folded again at its new range", () => {

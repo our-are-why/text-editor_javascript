@@ -447,7 +447,7 @@ test("a job taken is given a working copy, a git worktree of the project outside
   expect(landed_Copy).toEqual({
     proposals: [["j-3.1", "REMOVE", "Drop the README"], ["j-3.2", "MAKE", "Say how it backs off"], ["j-3.3", "CHANGE", "Fewer attempts"]],
     status: { kind: "ADDRESSED", answer: { kind: "PROPOSALS", ids_Proposal: ["j-3.1", "j-3.2", "j-3.3"] } },
-    frames: [["README.md", [{ first: 0, last: text_README.split("\n").length - 1 }]], ["docs/backoff.md", [{ first: 0, last: 0 }]], ["retry.js", [{ first: 3, last: 4 }]]],
+    frames: [["README.md", [{ kind: "PROPOSED", first: 0, last: text_README.split("\n").length - 1 }]], ["docs/backoff.md", [{ kind: "PROPOSED", first: 0, last: 0 }]], ["retry.js", [{ kind: "PROPOSED", first: 3, last: 4 }]]],
     isUnchanged: true,
     files: ["README.md", "package.json", "retry.js"]
   })

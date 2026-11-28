@@ -26,6 +26,7 @@ import type {
   _CURRENT_Part__Frame_,
   _PROPOSED_Part__Frame_,
   _HEAD_Part__Frame_,
+  _RESHAPED_Part__Frame_,
   _PROPOSALS_Part__Frame_,
   _Item_Proposals_,
   _Places_Item_,
@@ -2076,6 +2077,48 @@ function PROPOSAL_HEAD__Section_Frame__Html({
           />
         </div>
       )}
+    </div>
+  )
+}
+
+interface _Api___RESHAPED_Section_Frame__Html_ {
+  componentMap_View: _ComponentMap__View_TextEditor_
+  part_Frame: _RESHAPED_Part__Frame_
+}
+
+function RESHAPED_Section_Frame__Html({
+  part_Frame
+}: _Api___RESHAPED_Section_Frame__Html_): JSX.Element {
+  return (
+    <div
+      class="reshaped_Frame_htmlView"
+      role="group"
+      aria-label={part_Frame.label}
+    >
+      <p class="label_Reshaped_htmlView">{part_Frame.label}</p>
+      <p class="why_Reshaped_htmlView">{part_Frame.why}</p>
+      <div
+        class="actions_Card_htmlView"
+        role="group"
+        aria-label={`${part_Frame.label}: the lines to use`}
+      >
+        <button
+          type="button"
+          class="action_htmlView"
+          data-restore-frame=""
+          title={part_Frame.restore.title}
+        >
+          {part_Frame.restore.label}
+        </button>
+        <button
+          type="button"
+          class="action_htmlView"
+          data-keep-frame=""
+          title={part_Frame.keep.title}
+        >
+          {part_Frame.keep.label}
+        </button>
+      </div>
     </div>
   )
 }
@@ -6039,6 +6082,7 @@ const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
     CURRENT_LINES: CURRENT_LINES__Section_Frame__Html,
     PROPOSAL_LINES: PROPOSAL_LINES__Section_Frame__Html,
     PROPOSAL_HEAD: PROPOSAL_HEAD__Section_Frame__Html,
+    RESHAPED: RESHAPED_Section_Frame__Html,
     PROPOSAL_LIST: PROPOSAL_LIST__Section_Frame__Html
   },
   places: {

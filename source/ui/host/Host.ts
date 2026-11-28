@@ -206,7 +206,8 @@ class _Host_ {
       files: update_Host.files,
       rounds_Landed: update_Host.rounds_Landed,
       isListening_Agent: update_Host.isListening_Agent,
-      ranges_Frame: update_Host.ranges_Frame
+      ranges_Frame: update_Host.ranges_Frame,
+      reshapes_Frame: update_Host.reshapes_Frame
     }
   }
 
@@ -280,7 +281,22 @@ class _Host_ {
       ranges_Frame: (head?.frames ?? []).map((frame) => ({
         first: frame.first + 1,
         last: frame.last + 1
-      }))
+      })),
+      reshapes_Frame: (head?.frames ?? []).flatMap((frame) => frame.kind === "RESHAPED"
+        ? [
+          {
+            range: {
+              first: frame.first + 1,
+              last: frame.last + 1
+            },
+            range_Yours: {
+              first: frame.lines_Yours.first + 1,
+              last: frame.lines_Yours.last + 1
+            },
+            why: frame.why
+          }
+        ]
+        : [])
     }
   }
 
@@ -686,6 +702,10 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
       id_Task: task.id,
       path: host.name_Document,
       frames: asked_Host.ranges.map((range_Lines) => ({
+        first: range_Lines.first - 1,
+        last: range_Lines.last - 1
+      })),
+      frames_Yours: asked_Host.ranges_Yours.map((range_Lines) => ({
         first: range_Lines.first - 1,
         last: range_Lines.last - 1
       }))

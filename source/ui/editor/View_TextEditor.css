@@ -600,6 +600,32 @@
   font-size: 0.88em;
 }
 
+/* a frame of yours the agent reshaped, under its head, on the same band,
+   where the items' text starts, in the interface's font: which frame of
+   yours it was, in the head's quiet ink, the agent's reason under it, in a
+   why's ink, as it's what's read to decide, then which lines to use, each
+   named, the ones you set or the frame's now, yours either way, in the
+   proposals' indigo, as a card's actions are */
+.htmlView_editor .reshaped_Frame_htmlView {
+  padding: 0.2rem var(--view-padding-inline, 1rem) 0.35rem var(--textInset_htmlView);
+  background:
+    linear-gradient(var(--view-proposals-shade, color-mix(in srgb, CanvasText 5%, transparent)), var(--view-proposals-shade, color-mix(in srgb, CanvasText 5%, transparent))),
+    var(--view-proposed, color-mix(in srgb, CanvasText 4%, transparent));
+  font-family: var(--view-ui-font, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: var(--view-ui-font-size, 13px);
+  line-height: 1.45;
+}
+
+.htmlView_editor .label_Reshaped_htmlView {
+  margin: 0;
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+}
+
+.htmlView_editor .why_Reshaped_htmlView {
+  margin: 0;
+  color: var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent));
+}
+
 .htmlView_editor .proposals_htmlView {
   margin: 0;
   padding: 0.25rem 0;

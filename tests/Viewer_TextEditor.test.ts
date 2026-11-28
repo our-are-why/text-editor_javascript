@@ -35,6 +35,7 @@ const viewModel = viewModelOf__Model({
   tasks: [],
   files: [],
   ranges_Frame: [],
+  reshapes_Frame: [],
   module_Language: MODULE_PLAINTEXT,
   module_Reading: MODULE_READING_TEXT
 })
@@ -242,6 +243,7 @@ test("a selection all in one text, but not running on in it, as across a move's 
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -284,6 +286,7 @@ function viewModelWith(
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -526,6 +529,7 @@ test("a listed request's words pointed at, by the pointer or the keyboard, lit w
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -606,6 +610,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
@@ -717,6 +722,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     tasks: [],
     files: [],
     ranges_Frame: [],
+    reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })

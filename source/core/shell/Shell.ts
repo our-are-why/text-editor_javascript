@@ -16,6 +16,7 @@ import {
 import {
   carriedOf__Head,
   mergedOf__Frames,
+  WEIGHTMAP__FRAME,
   textWith__Sources,
   flatOf__Text,
   refusalsIn__Source,
@@ -26,6 +27,7 @@ import {
   type _Document_Documents_,
   type _Head_Document_,
   type _Frame_Head_,
+  type _Lines_Frame_,
   type _Changes_Source_,
   type _Text_Model_,
   type _Transaction_Model_,
@@ -39,7 +41,10 @@ import {
   type _Given_Job_,
   type _Command_Jobs_
 } from "./Jobs_Shell.ts"
-import type { _Landing_Handed_ } from "./Copy_Shell.ts"
+import {
+  type _Landing_Handed_,
+  isReshaping__Frame
+} from "./Copy_Shell.ts"
 
 export {
   _Shell_,
@@ -399,20 +404,27 @@ class _Shell_ {
           stale: [],
           frames: [
             {
+              kind: "PROPOSED",
               first: frame.first,
               last: frame.last
             }
           ]
         }
-      }).frames)
+      }).frames.map((frame_Carried) => ({
+        frame: frame_Carried,
+        why: frame.why
+      })))
       this.restated({
         id_Task,
         path,
         change: (head) => ({
           ...head,
           frames: mergedOf__Frames([
-            ...head.frames,
-            ...frames_Carried
+            ...head.frames.map((frame_Head) => reshapedOf__Frame({
+              frame: frame_Head,
+              landeds: frames_Carried
+            })),
+            ...frames_Carried.map((landed) => landed.frame)
           ])
         })
       })
@@ -1088,7 +1100,8 @@ interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> 
 interface _FRAME_Command_Shell_ extends __BASE_Command_Shell_<"FRAME"> {
   id_Task: string
   path: string
-  frames: Array<_Frame_Head_>
+  frames: Array<_Lines_Frame_>
+  frames_Yours: Array<_Lines_Frame_>
 }
 
 type _HandlerMap__Shell_ = {
@@ -1357,7 +1370,11 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       path: command_Shell.path,
       change: (head) => ({
         ...head,
-        frames: mergedOf__Frames(command_Shell.frames)
+        frames: mergedOf__Frames(command_Shell.frames.map((lines) => frameOf__Lines({
+          lines,
+          frames_Head: head.frames,
+          frames_Yours: command_Shell.frames_Yours
+        })))
       })
     })
   }
@@ -1381,6 +1398,76 @@ function isPresentWith__Sources({
   return effects.includes("REMOVE") && isEmpty
     ? false
     : document.isPresent || effects.includes("MAKE") || !isEmpty
+}
+
+interface _Api___reshapedOf__Frame_ {
+  frame: _Frame_Head_
+  landeds: Array<_Landed_Frame_>
+}
+
+interface _Landed_Frame_ {
+  frame: _Frame_Head_
+  why: string
+}
+
+function reshapedOf__Frame({
+  frame,
+  landeds
+}: _Api___reshapedOf__Frame_): _Frame_Head_ {
+  if (frame.kind === "PROPOSED") return frame
+  const landed = landeds.find((landed_Each) => isReshaping__Frame({
+    lines: landed_Each.frame,
+    frame
+  }))
+  return landed === undefined
+    ? frame
+    : {
+      kind: "RESHAPED",
+      first: frame.first,
+      last: frame.last,
+      lines_Yours: frame.kind === "RESHAPED"
+        ? frame.lines_Yours
+        : {
+          first: frame.first,
+          last: frame.last
+        },
+      why: landed.why
+    }
+}
+
+interface _Api___frameOf__Lines_ {
+  lines: _Lines_Frame_
+  frames_Head: Array<_Frame_Head_>
+  frames_Yours: Array<_Lines_Frame_>
+}
+
+function frameOf__Lines({
+  lines,
+  frames_Head,
+  frames_Yours
+}: _Api___frameOf__Lines_): _Frame_Head_ {
+  if (frames_Yours.some((frame_Yours) => frame_Yours.first === lines.first && frame_Yours.last === lines.last)) return {
+    kind: "YOURS",
+    first: lines.first,
+    last: lines.last
+  }
+  return {
+    ...frames_Head
+      .filter((frame_Head) => frame_Head.first <= lines.last && lines.first <= frame_Head.last)
+      .reduce(
+        (
+          frame_Weightiest: _Frame_Head_,
+          frame_Head
+        ) => WEIGHTMAP__FRAME[frame_Head.kind] > WEIGHTMAP__FRAME[frame_Weightiest.kind] ? frame_Head : frame_Weightiest,
+        {
+          kind: "PROPOSED",
+          first: lines.first,
+          last: lines.last
+        }
+      ),
+    first: lines.first,
+    last: lines.last
+  }
 }
 
 interface _Api___waitingOf__Task_ {

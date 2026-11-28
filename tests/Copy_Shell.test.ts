@@ -32,7 +32,7 @@ const takenOf = (shell: _Shell_, id_Job: string) => {
   return { job_Shell, givens: job_Shell.state.givens }
 }
 // every file framed whole, so no change is on lines no frame holds
-const framesWholeOf = (files: Array<_File_Copy_>) => files.map((file) => ({ path: file.given.path, first: 1, last: file.given.text.lines.length }))
+const framesWholeOf = (files: Array<_File_Copy_>) => files.map((file) => ({ path: file.given.path, first: 1, last: file.given.text.lines.length, why: "" }))
 const checkedOf = (shell: _Shell_, job_Shell: _Job_Shell_, text_Copy: string, grouping: (stamp: string) => Omit<_Grouping_Job_, "stamp" | "moves" | "frames">) => {
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
   const task = shell.taskOf(job_Shell.id_Task)
@@ -77,7 +77,7 @@ test("a hand back's issues, each said: a stamp that's not the changes', a change
   const checked_Bad = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "", why: "", numbers: [1, 9], ids_Request: ["r-9"] }], nothings: [] }))
   const task = shell.taskOf("T-1")!
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0]! : undefined!
-  const checked_Stale = landingOf__Grouping({ task, job_Shell, files: [{ given, effect: "CHANGE", text_Copy: textOf(text_Copy) }], unplaceables: [{ path: "notes.md", why: "was made in your copy" }], grouping: { stamp: "old", moves: [], frames: [{ path: "retry.js", first: 1, last: given.text.lines.length }], proposals: [], nothings: [{ id_Request: "r-1", why: "" }] } })
+  const checked_Stale = landingOf__Grouping({ task, job_Shell, files: [{ given, effect: "CHANGE", text_Copy: textOf(text_Copy) }], unplaceables: [{ path: "notes.md", why: "was made in your copy" }], grouping: { stamp: "old", moves: [], frames: [{ path: "retry.js", first: 1, last: given.text.lines.length, why: "" }], proposals: [], nothings: [{ id_Request: "r-1", why: "" }] } })
   const checked_Twice = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "One", why: "Why.", numbers: [1, 2], ids_Request: ["r-1"] }, { aim: { kind: "NEW" }, title: "Two", why: "Why.", numbers: [2], ids_Request: ["r-3"] }], nothings: [] }))
   expect(checked_Bad.issues).toEqual([
     "there's no change 9",
@@ -276,7 +276,7 @@ test("a move's issues, each said: its sides in two proposals; an edit in it in t
 // on lines no frame holds, in its copy's lines, past what you typed; landed
 // on the task's head, merged where they share lines, carried across edits,
 // and drawn whole by the editor
-const framedLanded = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, edit: (text: string) => string, frames: Array<{ path: string, first: number, last: number }>) => {
+const framedLanded = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, edit: (text: string) => string, frames: Array<{ path: string, first: number, last: number, why: string }>) => {
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens.find((given_Each) => given_Each.path === "retry.js") : undefined
   if (given === undefined) throw new Error("no given")
   const files: Array<_File_Copy_> = [{ given, effect: "CHANGE", text_Copy: textOf(edit(flatOf__Text(given.text))) }]
@@ -293,10 +293,10 @@ test("an agent's change on lines no frame holds refused till it frames it, in it
   yoursBy(shell, [replaceOf(0, 0, 0, "// top\n")])
   const first = jobFor(shell, "r-2")
   const bare = framedLanded(shell, first.job_Shell, "r-2", (text) => text.replace("= 5;", "= 3;"), [])
-  const framed = framedLanded(shell, first.job_Shell, "r-2", (text) => text.replace("= 5;", "= 3;"), [{ path: "retry.js", first: 2, last: 3 }])
+  const framed = framedLanded(shell, first.job_Shell, "r-2", (text) => text.replace("= 5;", "= 3;"), [{ path: "retry.js", first: 2, last: 3, why: "" }])
   const frames_First = framesOf(shell)
   const second = jobFor(shell, "r-3")
-  const inside = framedLanded(shell, second.job_Shell, "r-3", (text) => text.replace("= 100;", "= 50;"), [{ path: "retry.js", first: 3, last: 5 }])
+  const inside = framedLanded(shell, second.job_Shell, "r-3", (text) => text.replace("= 100;", "= 50;"), [{ path: "retry.js", first: 3, last: 5, why: "" }])
   const frames_Second = framesOf(shell)
   shell.handle({ kind: "EDIT", path: "retry.js", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 0 } }, next: textOf("// gap\n") }] }, mode: { kind: "MANUAL" } })
   const host = new _Host_({ name_Document: "retry.js", target_Mode: { kind: "TASK", id: "T-1" }, files: ["retry.js"], isListening_Agent: false, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), suffix_Id: "", observers: [{ sent: () => {}, opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }] })
@@ -307,13 +307,40 @@ test("an agent's change on lines no frame holds refused till it frames it, in it
   expect(bare.checked.issues).toEqual(["change 1, on line 2 of retry.js, is on lines no frame holds: say the frame it's read in under \"frames\", {\"path\": \"retry.js\", \"first\": <line>, \"last\": <line>}, in your copy's lines, the narrowest whole unit holding it"])
   expect(framed.checked.issues).toEqual([])
   expect(framed.checked.landing.frames.map((frame) => [frame.path, frame.first, frame.last])).toEqual([["retry.js", 0, 1]])
-  expect(frames_First).toEqual([{ first: 0, last: 1 }])
-  expect(second.givens[0]?.frames).toEqual([{ first: 0, last: 1 }])
-  expect(inside.listed).toEqual([{ path: "retry.js", first: 2, last: 3 }])
+  expect(frames_First).toEqual([{ kind: "PROPOSED", first: 0, last: 1 }])
+  expect(second.givens[0]?.frames).toEqual([{ kind: "PROPOSED", first: 0, last: 1 }])
+  expect(inside.listed).toEqual([{ path: "retry.js", first: 2, last: 3, by: "TASK" }])
   expect(inside.checked.issues).toEqual([])
-  expect(frames_Second).toEqual([{ first: 0, last: 3 }])
-  expect(framesOf(shell)).toEqual([{ first: 0, last: 4 }])
+  expect(frames_Second).toEqual([{ kind: "PROPOSED", first: 0, last: 3 }])
+  expect(framesOf(shell)).toEqual([{ kind: "PROPOSED", first: 0, last: 4 }])
   expect([update_Host.ranges_Frame, viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [block.range] : [])]).toEqual([[{ first: 1, last: 5 }], [{ first: 1, last: 5 }]])
+})
+
+test("a frame you shaped is yours, listed to the agent as the person's; an agent's frame reaching past it refused till it says why, and a change crossing its edge till a frame of its reaches past it; landed, yours reshaped, the lines you set and the agent's why kept, listed to the next job as the person's still, a frame inside it needing no why", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: false, path: "retry.js" })
+  yoursBy(shell, [replaceOf(0, 0, 0, "// top\n")])
+  shell.handle({ kind: "FRAME", id_Task: "T-1", path: "retry.js", frames: [{ first: 0, last: 0 }], frames_Yours: [{ first: 0, last: 0 }] })
+  const frames_Set = framesOf(shell)
+  const first = jobFor(shell, "r-2")
+  const listed_First = framesOf__Copy({ givens: first.givens })
+  const twoLines = (text: string) => text.replace("= 5;", "= 3;").replace("= 100;", "= 50;")
+  const unexplained = framedLanded(shell, first.job_Shell, "r-2", twoLines, [{ path: "retry.js", first: 2, last: 3, why: "" }])
+  const crossing = framedLanded(shell, first.job_Shell, "r-2", (text) => text.replace("const ATTEMPTS = 5;\nconst DELAY_MS = 100;", "const LIMITS = { attempts: 3, delayMs: 50 };"), [{ path: "retry.js", first: 3, last: 3, why: "" }])
+  const explained = framedLanded(shell, first.job_Shell, "r-2", twoLines, [{ path: "retry.js", first: 2, last: 3, why: "Both limits are read together." }])
+  const frames_Reshaped = framesOf(shell)
+  const second = jobFor(shell, "r-3")
+  const listed_Second = framesOf__Copy({ givens: second.givens })
+  const inside = framedLanded(shell, second.job_Shell, "r-3", (text) => text.replace("ATTEMPTS", "TRIES"), [{ path: "retry.js", first: 2, last: 2, why: "" }])
+  expect(frames_Set).toEqual([{ kind: "YOURS", first: 0, last: 0 }])
+  expect(listed_First).toEqual([{ path: "retry.js", first: 2, last: 2, by: "PERSON" }])
+  expect(unexplained.checked.issues).toEqual(["frame 1, lines 2–3 of retry.js, reaches past lines 2–2, a frame the person set: say why you reshape theirs, under its \"why\", or keep it inside theirs"])
+  expect(crossing.checked.issues).toEqual(["change 1, on lines 2–3 of retry.js, crosses the edge of lines 2–2, a frame the person set: say the frame it's read in under \"frames\", holding it and reaching past theirs, with why you reshape theirs under its \"why\""])
+  expect(explained.checked.issues).toEqual([])
+  expect(frames_Reshaped).toEqual([{ kind: "RESHAPED", first: 0, last: 1, lines_Yours: { first: 0, last: 0 }, why: "Both limits are read together." }])
+  expect(listed_Second).toEqual([{ path: "retry.js", first: 2, last: 3, by: "PERSON" }])
+  expect(inside.checked.issues).toEqual([])
+  expect(framesOf(shell)).toEqual(frames_Reshaped)
 })
 
 test("a preview, how a hand back will be drawn: each file's frames its proposals are in, in the copy's lines, each frame's proposals, the person's edits and the task's beside the agent's, and each change, what becomes what, what's put in or taken out, what moves where and lands from where, and whose change it's inside", () => {
@@ -324,7 +351,7 @@ test("a preview, how a hand back will be drawn: each file's frames its proposals
   const given = job.givens[0]!
   const files: Array<_File_Copy_> = [{ given, effect: "CHANGE", text_Copy: textOf(flatOf__Text(given.text).replace("= 5;", "= 3;").replace("export function retry() {}\n", "")) }]
   const changes = changesOf__Copy({ files })
-  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 2, last: 3 }, { path: "retry.js", first: 4, last: 5 }], proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Why.", numbers: [1], ids_Request: ["r-2"] }, { aim: { kind: "NEW" }, title: "Drop retry", why: "Why.", numbers: [2], ids_Request: ["r-2"] }], nothings: [] } })
+  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 2, last: 3, why: "" }, { path: "retry.js", first: 4, last: 5, why: "" }], proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Why.", numbers: [1], ids_Request: ["r-2"] }, { aim: { kind: "NEW" }, title: "Drop retry", why: "Why.", numbers: [2], ids_Request: ["r-2"] }], nothings: [] } })
   const preview = previewOf__Landing({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, landing: checked.landing })
   const shell_Open = shellMade()
   shell_Open.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
@@ -359,7 +386,7 @@ test("a frame said wrong, each said: on a file the job wasn't given and didn't c
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell } = takenOf(shell, "j-1")
-  const checked = framedLanded(shell, job_Shell, "r-1", (text) => text.replace("= 5;", "= 3;"), [{ path: "notes.md", first: 1, last: 2 }, { path: "retry.js", first: 3, last: 2 }, { path: "retry.js", first: 1, last: 9 }, { path: "retry.js", first: 1, last: 1 }])
+  const checked = framedLanded(shell, job_Shell, "r-1", (text) => text.replace("= 5;", "= 3;"), [{ path: "notes.md", first: 1, last: 2, why: "" }, { path: "retry.js", first: 3, last: 2, why: "" }, { path: "retry.js", first: 1, last: 9, why: "" }, { path: "retry.js", first: 1, last: 1, why: "" }])
   expect(checked.checked.issues).toEqual(["frame 1 is on notes.md, which isn't a file you were given or changed", "frame 2, lines 3–2 of retry.js, isn't lines of it as you were given it, 1 to 5", "frame 3, lines 1–9 of retry.js, isn't lines of it as you were given it, 1 to 5"])
 })
 

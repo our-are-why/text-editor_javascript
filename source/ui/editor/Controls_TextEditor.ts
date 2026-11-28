@@ -65,6 +65,40 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
     }
   },
   {
+    event: "click",
+    commandOf__Event: (event) => {
+      const element_Restore = event.target instanceof Element ? event.target.closest(".reshaped_Frame_htmlView [data-restore-frame]") : null
+      const range_Frame = element_Restore === null
+        ? null
+        : rangeOf__Frame({
+          element: element_Restore
+        })
+      return range_Frame === null
+        ? null
+        : {
+          kind: "RESTORE_FRAME",
+          range_Frame
+        }
+    }
+  },
+  {
+    event: "click",
+    commandOf__Event: (event) => {
+      const element_Keep = event.target instanceof Element ? event.target.closest(".reshaped_Frame_htmlView [data-keep-frame]") : null
+      const range_Frame = element_Keep === null
+        ? null
+        : rangeOf__Frame({
+          element: element_Keep
+        })
+      return range_Frame === null
+        ? null
+        : {
+          kind: "KEEP_FRAME",
+          range_Frame
+        }
+    }
+  },
+  {
     event: "copy",
     commandOf__Event: (event) => isInput__Event(event)
       ? {

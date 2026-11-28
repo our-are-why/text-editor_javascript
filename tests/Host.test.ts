@@ -167,7 +167,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
   expect([host.name_Document, gones]).toEqual(["README.md", ["retry.js", "docs/new.md"]])
 })
 
-test("the editor's frames asked of the host, in a task, set as the task's frames on its file, in its lines from 0, ones sharing a line merged into one, and given the editor again; in no task, nothing's set", () => {
+test("the editor's frames asked of the host, in a task, set as the task's frames on its file, in its lines from 0, ones sharing a line merged into one, the one you shaped yours, still yours merged with one that isn't, the rest proposed, and given the editor again; in no task, nothing's set", () => {
   let host: _Host_ | undefined
   const shell = new _Shell_({
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
@@ -191,11 +191,11 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }]
   })
   const framesOf = () => shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")?.frames
-  host.asked({ kind: "FRAMES", ranges: [{ first: 1, last: 2 }] })
+  host.asked({ kind: "FRAMES", ranges: [{ first: 1, last: 2 }], ranges_Yours: [{ first: 1, last: 2 }] })
   const frames_Manual = framesOf()
   host.asked({ kind: "SWITCH", target: { kind: "TASK", id: "T-1" } })
-  host.asked({ kind: "FRAMES", ranges: [{ first: 1, last: 2 }, { first: 2, last: 4 }, { first: 6, last: 6 }] })
+  host.asked({ kind: "FRAMES", ranges: [{ first: 1, last: 2 }, { first: 2, last: 4 }, { first: 6, last: 6 }], ranges_Yours: [{ first: 1, last: 2 }] })
   expect(frames_Manual).toEqual([])
-  expect(framesOf()).toEqual([{ first: 0, last: 3 }, { first: 5, last: 5 }])
+  expect(framesOf()).toEqual([{ kind: "YOURS", first: 0, last: 3 }, { kind: "PROPOSED", first: 5, last: 5 }])
   expect(host.showing()?.update_Host.ranges_Frame).toEqual([{ first: 1, last: 4 }, { first: 6, last: 6 }])
 })

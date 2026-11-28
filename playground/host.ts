@@ -3,12 +3,15 @@ import {
   type _Setup_TextEditor_,
   type _Proposal_Host_,
   type _Range_Lines_,
+  type _Reshape_Frame_,
   type _Asked_Host_,
   type __BASE_Asked_Host_
 } from "../source/ui/editor/index.ts"
 import {
   type _Model_TextEditor_,
   type _Stale_Source_,
+  mergedOf__Frames,
+  type _Frame_Head_,
   _Documents_
 } from "../source/core/documents/index.ts"
 import {
@@ -54,6 +57,7 @@ interface _Api___hostedOf__Editor_<State> {
   containerElement_Board: HTMLElement
   files: Array<string>
   ranges_Frame: Array<_Range_Lines_>
+  reshapes_Frame: Array<_Reshape_Frame_>
   isListening_Agent: boolean
   log: (entry: _Entry_Log_) => void
 }
@@ -101,6 +105,7 @@ function hostedOf__Editor<State>({
   containerElement_Board,
   files,
   ranges_Frame,
+  reshapes_Frame,
   isListening_Agent,
   log
 }: _Api___hostedOf__Editor_<State>): _TextEditor_<State> {
@@ -109,10 +114,23 @@ function hostedOf__Editor<State>({
     model_TextEditor,
     proposals,
     stale,
-    frames: ranges_Frame.map((range_Frame) => ({
-      first: range_Frame.first - 1,
-      last: range_Frame.last - 1
-    })),
+    frames: mergedOf__Frames([
+      ...ranges_Frame.map((range_Frame): _Frame_Head_ => ({
+        kind: "PROPOSED",
+        first: range_Frame.first - 1,
+        last: range_Frame.last - 1
+      })),
+      ...reshapes_Frame.map((reshape_Frame): _Frame_Head_ => ({
+        kind: "RESHAPED",
+        first: reshape_Frame.range.first - 1,
+        last: reshape_Frame.range.last - 1,
+        lines_Yours: {
+          first: reshape_Frame.range_Yours.first - 1,
+          last: reshape_Frame.range_Yours.last - 1
+        },
+        why: reshape_Frame.why
+      }))
+    ]),
     about_Task,
     tasks_Other,
     tasks_Resolved,
@@ -272,6 +290,7 @@ function hostedOf__Editor<State>({
     isListening_Agent: shown_Host.update_Host.isListening_Agent,
     source_Yours: PROPOSAL_YOURS.source,
     ranges_Frame: shown_Host.update_Host.ranges_Frame,
+    reshapes_Frame: shown_Host.update_Host.reshapes_Frame,
     observers: [
       {
         applied: (applied_Edit) => {
