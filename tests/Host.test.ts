@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { _Tasks_ } from "../source/core/tasks/index.ts"
-import { _Documents_, parseTexts_Line, type _Change_ } from "../source/core/documents/index.ts"
+import { _Documents_, parseTexts_Line, flatOf__Text, type _Change_ } from "../source/core/documents/index.ts"
 import { _Shell_ } from "../source/core/shell/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import { statusHostOf__Request } from "../source/ui/host/Projection_Host.ts"
@@ -142,22 +142,22 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
       host?.left()
     }, shown: () => {}, boarded: () => {} }]
   })
-  const landedOn = (path: string, effect: "MAKE" | "REMOVE", next: string, id_Job: string) => {
+  const landedOn = (path: string, effect: { kind: "MAKE" } | { kind: "REMOVE" }, next: string, id_Job: string) => {
     shell.handle({ kind: "DRAFT", request: { id: `r-${id_Job}`, notes: "Do it.", aim: { kind: "DOCUMENT", path, words: { kind: "ALL" } } }, isStarting: true, path })
     shell.handle({ kind: "TAKE", id_Job, note: "" })
     const document = shell.documentOf(path)
     const lines = document.text.lines
-    shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: `${id_Job}.1`, path, effect, title: effect, rationale: "", version: document.version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: lines.length - 1, offset: (lines.at(-1) ?? "").length } }, next: textOf(next) }], ids_Request: [`r-${id_Job}`] }], nothings: [], frames: [] }, note: "" })
+    shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: `${id_Job}.1`, path, effect, title: effect.kind, rationale: "", version: document.version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: lines.length - 1, offset: (lines.at(-1) ?? "").length } }, next: textOf(next) }], ids_Request: [`r-${id_Job}`] }], nothings: [], frames: [] }, note: "" })
     return shell.taskOf(`T-${id_Job.slice(2)}`)?.id ?? ""
   }
   host.asked({ kind: "OPEN_FILE", path: "retry.js" })
-  const id_Deleting = landedOn("retry.js", "REMOVE", "", "j-1")
+  const id_Deleting = landedOn("retry.js", { kind: "REMOVE" }, "", "j-1")
   shell.handle({ kind: "DECIDE", id_Task: id_Deleting, id_Proposal: "j-1.1", decision: "ACCEPTED" })
   const shown_Proposed = host.name_Document
   shell.handle({ kind: "END", id_Task: id_Deleting, kind_End: "APPLY" })
   const shown_Applied = [host.name_Document, host.path_Wanted, gones.slice()]
   shell.handle({ kind: "OPEN_DOCUMENT", path: "docs/new.md", text: textOf(""), isPresent: false })
-  const id_Making = landedOn("docs/new.md", "MAKE", "# New\n", "j-2")
+  const id_Making = landedOn("docs/new.md", { kind: "MAKE" }, "# New\n", "j-2")
   host.asked({ kind: "OPEN_FILE", path: "docs/new.md" })
   const shown_Made = [host.name_Document, gones.slice()]
   shell.handle({ kind: "END", id_Task: id_Making, kind_End: "CANCEL" })
@@ -165,6 +165,40 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
   expect(shown_Applied).toEqual(["README.md", "README.md", ["retry.js"]])
   expect(shown_Made).toEqual(["docs/new.md", ["retry.js"]])
   expect([host.name_Document, gones]).toEqual(["README.md", ["retry.js", "docs/new.md"]])
+})
+
+test("an editor showing a file an applied task renamed follows it to its new path, never told it's gone; the file's text there, the old path absent", () => {
+  let host: _Host_ | undefined
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], isListening_Agent: false, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
+  const gones: Array<string> = []
+  host = new _Host_({
+    at: Date.now(),
+    name_Document: "retry.js",
+    target_Mode: { kind: "MANUAL" },
+    files: ["README.md", "retry.js"],
+    isListening_Agent: false,
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    suffix_Id: "",
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: (path) => gones.push(path), shown: () => {}, boarded: () => {} }]
+  })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Move it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "" })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "RENAME", path_To: "source/retry.js" }, title: "Move it", rationale: "It belongs with the rest.", version: shell.documentOf("retry.js").version, changes: [], ids_Request: ["r-1"] }], nothings: [], frames: [] }, note: "" })
+  shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" })
+  const shown_Accepted = host.name_Document
+  shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })
+  expect(shown_Accepted).toBe("retry.js")
+  expect([shell.documentOf("retry.js").isPresent, shell.documentOf("source/retry.js").isPresent, flatOf__Text(shell.documentOf("source/retry.js").text)]).toEqual([false, true, "let n = 1\n"])
+  expect([host.name_Document, gones]).toEqual(["source/retry.js", []])
 })
 
 test("the editor's frames asked of the host, in a task, set as the task's frames on its file, in its lines from 0, ones sharing a line merged into one, the one you shaped yours, still yours merged with one that isn't, the rest proposed, and given the editor again; in no task, nothing's set", () => {

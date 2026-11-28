@@ -58,6 +58,11 @@ export {
   type _State_Proposal_,
   type _Decision_Proposal_,
   type _Effect_Proposal_,
+  type __BASE_Effect_Proposal_,
+  type _CHANGE_Effect_Proposal_,
+  type _MAKE_Effect_Proposal_,
+  type _REMOVE_Effect_Proposal_,
+  type _RENAME_Effect_Proposal_,
   type _Status_Request_,
   type _Stale_Item_,
   type _Kind_Stale_,
@@ -628,7 +633,21 @@ type _State_Proposal_ = _Decision_Proposal_ | "REQUESTED" | "REVISING"
 
 type _Decision_Proposal_ = "OPEN" | "ACCEPTED" | "REJECTED" | "WITHDRAWN"
 
-type _Effect_Proposal_ = "CHANGE" | "MAKE" | "REMOVE"
+type _Effect_Proposal_ = _CHANGE_Effect_Proposal_ | _MAKE_Effect_Proposal_ | _REMOVE_Effect_Proposal_ | _RENAME_Effect_Proposal_
+
+interface __BASE_Effect_Proposal_<Kind extends string> {
+  kind: Kind
+}
+
+interface _CHANGE_Effect_Proposal_ extends __BASE_Effect_Proposal_<"CHANGE"> {}
+
+interface _MAKE_Effect_Proposal_ extends __BASE_Effect_Proposal_<"MAKE"> {}
+
+interface _REMOVE_Effect_Proposal_ extends __BASE_Effect_Proposal_<"REMOVE"> {}
+
+interface _RENAME_Effect_Proposal_ extends __BASE_Effect_Proposal_<"RENAME"> {
+  path_To: string
+}
 
 type _Places_Item_ = _NONE_Places_Item_ | _COUNT_Places_Item_ | _MOVE_Places_Item_
 

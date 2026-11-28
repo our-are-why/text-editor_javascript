@@ -309,7 +309,7 @@ function taskOf__Content({
       ...proposals.map((proposal_Host): _Proposal_Tasks_ => ({
         id: proposal_Host.source,
         path: name_Document,
-        effect: "CHANGE",
+        effect: proposal_Host.effect,
         title: proposal_Host.title,
         rationale: proposal_Host.rationale,
         made: stamp,
@@ -423,7 +423,7 @@ function countedOn__Path({
     proposal: {
       id: `${path} ${index + 1}`,
       path,
-      effect: "CHANGE" as const,
+      effect: { kind: "CHANGE" as const },
       title: `Proposal ${index + 1} in ${path}`,
       rationale: "",
       made: stamp,

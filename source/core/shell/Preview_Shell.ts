@@ -121,21 +121,40 @@ function previewOf__Landing({
     if (proposals_Path.length === 0) return []
     const ids_Landing = proposals_Path.map((proposal) => proposal.id)
     const proposed: Array<_Changes_Source_> = [
-      ...given.proposed.map((changes_Source) => {
-        const proposal = proposals_Path.find((proposal_Each) => proposal_Each.id === changes_Source.source)
-        return proposal === undefined
+      ...given.proposed.map((changes_Source): _Changes_Source_ => {
+        const [
+          change_First,
+          ...changes_Rest
+        ] = proposals_Path.find((proposal_Each) => proposal_Each.id === changes_Source.source)?.changes ?? []
+        return change_First === undefined
           ? changes_Source
           : {
             source: changes_Source.source,
-            changes: proposal.changes
+            changes: [
+              change_First,
+              ...changes_Rest
+            ]
           }
       }),
       ...proposals_Path
         .filter((proposal) => !given.proposed.some((changes_Source) => changes_Source.source === proposal.id))
-        .map((proposal) => ({
-          source: proposal.id,
-          changes: proposal.changes
-        }))
+        .flatMap((proposal): Array<_Changes_Source_> => {
+          const [
+            change_First,
+            ...changes_Rest
+          ] = proposal.changes
+          return change_First === undefined
+            ? []
+            : [
+              {
+                source: proposal.id,
+                changes: [
+                  change_First,
+                  ...changes_Rest
+                ]
+              }
+            ]
+        })
     ]
     const model_TextEditor: _Model_TextEditor_ = {
       document: given.text_Document,
@@ -150,7 +169,9 @@ function previewOf__Landing({
       lines
     })
     const titleOf = (source: string) => proposals_Path.find((proposal) => proposal.id === source)?.title ?? task.proposals.find((proposal) => proposal.id === source)?.title ?? "Your edits"
-    const effectOf = (source: string) => proposals_Path.find((proposal) => proposal.id === source)?.effect ?? task.proposals.find((proposal) => proposal.id === source)?.effect ?? "CHANGE"
+    const effectOf = (source: string) => proposals_Path.find((proposal) => proposal.id === source)?.effect ?? task.proposals.find((proposal) => proposal.id === source)?.effect ?? {
+      kind: "CHANGE"
+    }
     const whoseOf = (source: string): _Whose_Preview_ => ids_Landing.includes(source)
       ? given.proposed.some((changes_Source) => changes_Source.source === source) ? "REVISED" : "NEW"
       : task.proposals.find((proposal) => proposal.id === source)?.decision ?? "YOURS"

@@ -30,7 +30,8 @@ import {
 } from "../../core/shell/index.ts"
 import type {
   _Task_Tasks_,
-  _Effect_Proposal_Tasks_
+  _Effect_Proposal_Tasks_,
+  __BASE_Effect_Proposal_Tasks_
 } from "../../core/tasks/index.ts"
 
 export {
@@ -682,7 +683,9 @@ function saidOf__Item_Preview({
   return {
     proposal: item_Preview.title,
     whose: SAIDMAP__WHOSE_PREVIEW[item_Preview.whose],
-    file: SAIDMAP__EFFECT[item_Preview.effect],
+    file: saidOf__Effect({
+      effect: item_Preview.effect
+    }),
     changes: item_Preview.changes.map((change_Preview) => saidOf__Change_Preview(change_Preview))
   }
 }
@@ -786,7 +789,9 @@ function saidOf__Change({
   return {
     number: change.number,
     path: change.path,
-    file: SAIDMAP__EFFECT[change.effect],
+    file: saidOf__Effect({
+      effect: change.effect
+    }),
     move: move === undefined
       ? ""
       : move.change_From.number === change.number
@@ -794,20 +799,43 @@ function saidOf__Change({
         : move.change_To.number === change.number
           ? `${name_Move} puts its text here`
           : `an edit in the text ${name_Move} moves`,
-    lines: line_From === line_To ? String(line_From) : `${line_From}–${line_To}`,
+    lines: change.effect.kind === "RENAME"
+      ? ""
+      : line_From === line_To
+        ? String(line_From)
+        : `${line_From}–${line_To}`,
     before: change.before,
     after: change.after
   }
 }
 
+interface _Api___saidOf__Effect_<Kind extends _Effect_Proposal_Tasks_["kind"]> {
+  effect: Extract<
+    _Effect_Proposal_Tasks_,
+    __BASE_Effect_Proposal_Tasks_<Kind>
+  >
+}
+
+function saidOf__Effect<Kind extends _Effect_Proposal_Tasks_["kind"]>({
+  effect
+}: _Api___saidOf__Effect_<Kind>): string {
+  const said = SAIDMAP__EFFECT[effect.kind]
+  return said({
+    effect
+  })
+}
+
 type _SaidMap__Effect_ = {
-  [Effect in _Effect_Proposal_Tasks_]: string
+  [Kind in _Effect_Proposal_Tasks_["kind"]]: (api_Said: _Api___saidOf__Effect_<Kind>) => string
 }
 
 const SAIDMAP__EFFECT: _SaidMap__Effect_ = {
-  CHANGE: "changed",
-  MAKE: "made",
-  REMOVE: "deleted"
+  CHANGE: () => "changed",
+  MAKE: () => "made",
+  REMOVE: () => "deleted",
+  RENAME: ({
+    effect
+  }) => `renamed to ${effect.path_To}`
 }
 
 interface _Api___groupingOf__Said_ {
@@ -1011,6 +1039,7 @@ function nextOf__Grouping({
     "These are your changes, numbered, each what was there and what's there now. Group them into proposals, each one idea, decided whole, in one file: give each a title, why, the numbers of its changes, and the ids of the requests it answers.",
     `Text you moved shows as a change taking it out and one putting it in: say every move, edited or not, under "moves", {"from": <the one taking it out>, "to": <the one putting it in>}, and put both in one proposal, which reviews it as a move. Any edits you made in the moved text are numbered after the rest once the move's said: ask \`${command_Agent} changes ${job_Shell.id} <file>\` with your file to see them; they go in a proposal apart from the move's, as they're drawn inside it.`,
     "A file you made or deleted is one change, the whole of its text, said \"made\" or \"deleted\": give it a proposal of its own, which reviews it as a new file or a deletion.",
+    "A file you renamed, however you did it, is one change more, said \"renamed to <its new path>\", its edits listed under its old path, as it's reviewed there: give the rename a proposal of its own, which reviews it as a rename; a frame on it may name it either way.",
     "Each change is read in a frame, lines shown together for review, a function, say; the frames there now are listed, in your copy's lines, those \"by\": \"PERSON\" set by the person themselves. For a change on lines no frame holds, say its frame under \"frames\", {\"path\": \"<the file>\", \"first\": <its first line>, \"last\": <its last line>}, in your copy's lines, the narrowest whole unit holding it: a function, a loop, a branch of an if, or a declaration at the top level in code; a paragraph, a list, a code block or a table in Markdown. A frame reaching lines of another makes one frame with it. A frame of yours reaching past one the person set, or a change crossing its edge, reshapes theirs: do it only where your changes give you reason, and say why under the frame's \"why\", {\"path\": \"<the file>\", \"first\": 10, \"last\": 34, \"why\": \"...\"}; they're shown it, to put theirs back if they'd rather.",
     job_Shell.sources.length > 0 ? `A change to a proposal you're revising, ${job_Shell.sources.join(", ")}, goes in its revision, with "revises" its id instead of a title, its why saying what this round changed.` : "",
     "For a request that needs nothing changed, say why under \"nothing\".",

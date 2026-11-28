@@ -38,6 +38,7 @@ import {
   type _State_Proposal_,
   type _Decision_Proposal_,
   type _Effect_Proposal_,
+  type __BASE_Effect_Proposal_,
   type _Status_Request_,
   type _Stale_Item_,
   type _Task_Header_,
@@ -216,7 +217,12 @@ function viewModelOf__Model<State>({
     source_Yours,
     module_Language
   }))
-  const blocks: Array<_Block_ViewModel_> = []
+  const blocks: Array<_Block_ViewModel_> = framesOf__Renames({
+    model_TextEditor,
+    proposals,
+    rounds_Landed,
+    source_Yours
+  })
   let line_Next = 0
   for (const frame_Drawn of frames_Drawn) {
     blocks.push(
@@ -3578,6 +3584,69 @@ function blocksOf__Lines({
     ]
 }
 
+interface _Api___framesOf__Renames_ {
+  model_TextEditor: _Model_TextEditor_
+  proposals: Array<_Proposal_Host_>
+  rounds_Landed: Array<_Landed_Round_>
+  source_Yours: string
+}
+
+function framesOf__Renames({
+  model_TextEditor,
+  proposals,
+  rounds_Landed,
+  source_Yours
+}: _Api___framesOf__Renames_): Array<_Block_ViewModel_> {
+  const proposals_Renaming = proposals.filter((proposal_Host) => proposal_Host.effect.kind === "RENAME")
+  const [
+    item_First,
+    ...items_Rest
+  ] = proposals_Renaming.map((proposal_Host) => itemOf__Proposal({
+    model_TextEditor,
+    proposal_Host,
+    places: {
+      kind: "NONE"
+    },
+    rounds_Landed
+  }))
+  return item_First === undefined
+    ? []
+    : [
+      {
+        kind: "FRAME",
+        range: {
+          first: 1,
+          last: 0
+        },
+        edges: {
+          first_Least: 1,
+          first_Most: 1,
+          last_Least: 0,
+          last_Most: 0,
+          cuts: []
+        },
+        parts: [
+          headOf__Frame({
+            label_Range: "the file",
+            items: [
+              item_First,
+              ...items_Rest
+            ],
+            proposals_Listed: proposals_Renaming,
+            source_Yours
+          }),
+          {
+            kind: "PROPOSAL_LIST",
+            items: [
+              item_First,
+              ...items_Rest
+            ]
+          }
+        ]
+      }
+    ]
+}
+
 interface _Api___frameOf__Drawn_ {
   model_TextEditor: _Model_TextEditor_
   frame_Drawn: _Drawn_Frame_
@@ -3605,68 +3674,18 @@ function frameOf__Drawn({
     ...items_Rest
   ] = proposals
     .filter((proposal_Host) => frame_Drawn.sources.includes(proposal_Host.source))
-    .map((proposal_Host): _Item_Proposals_ => {
-      const isOpen = proposal_Host.state === "OPEN"
-      const isRunning = proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING")
-      const isWithAgent = proposal_Host.requests.some((request_Host) => ISWITHAGENTMAP__STATUS_REQUEST[request_Host.status])
-      const isStaged = proposal_Host.requests.some((request_Host) => request_Host.status === "STAGED")
-      const state: _State_Proposal_ = !isOpen
-        ? proposal_Host.state
-        : isWithAgent
-          ? "REVISING"
-          : isStaged
-            ? "REQUESTED"
-            : "OPEN"
-      return {
+    .map((proposal_Host) => itemOf__Proposal({
+      model_TextEditor,
+      proposal_Host,
+      places: placesOf__Source({
+        model_TextEditor,
         source: proposal_Host.source,
-        title: proposal_Host.title,
-        state,
-        status: STATUSMAP__STATE_PROPOSAL[state] ?? proposal_Host.status,
-        label_Effect: LABELMAP__EFFECT_PROPOSAL[proposal_Host.effect],
-        places: placesOf__Source({
-          model_TextEditor,
-          source: proposal_Host.source,
-          frame_Drawn,
-          changes_Placed,
-          proposals
-        }),
-        neighbors: {
-          range_Previous: null,
-          range_Next: null
-        },
-        rationale: proposal_Host.rationale,
-        requests: proposal_Host.requests.map((request_Host) => ({
-          id: request_Host.id,
-          notes: request_Host.notes,
-          reference: referenceOf__Request({
-            reference: request_Host.reference,
-            status: request_Host.status,
-            model_TextEditor
-          }),
-          status: request_Host.status,
-          progress: PROGRESSMAP__STATUS_REQUEST[request_Host.status],
-          detail_Progress: request_Host.status === "QUIET" ? quietOf__Minutes(request_Host.minutes_Quiet) : null,
-          isRunning: request_Host.status === "RUNNING",
-          isStartable: isOpen && !isWithAgent && request_Host.status === "STAGED",
-          isRemovable: request_Host.status === "STAGED",
-          isEditing: false,
-          isStoppable: false,
-          isDismissable: false
-        })),
-        isRunning,
-        isStartable: isOpen && !isWithAgent && isStaged,
-        stale: staleOf__Round({
-          round_Landed: rounds_Landed.find((round_Landed) => round_Landed.source === proposal_Host.source) ?? null,
-          decision: proposal_Host.state,
-          isRunning: isWithAgent,
-          model_TextEditor
-        }),
-        actions: proposal_Host.actions,
-        isDrafting: false,
-        confirming: null,
-        attributes: proposal_Host.attributes
-      }
-    })
+        frame_Drawn,
+        changes_Placed,
+        proposals
+      }),
+      rounds_Landed
+    }))
   if (item_First === undefined) throw new Error(`a frame at line ${frame_Drawn.frame_Model.first + 1} lists no proposal`)
   const references_Frame = proposals
     .filter((proposal_Host) => frame_Drawn.sources.includes(proposal_Host.source))
@@ -3706,7 +3725,7 @@ function frameOf__Drawn({
     ? parts_Reshaped
     : [
       headOf__Frame({
-        range_Frame,
+        label_Range: labelOf__Range_Frame(range_Frame),
         items: [
           item_First,
           ...items_Rest
@@ -3750,6 +3769,77 @@ function frameOf__Drawn({
 interface _Api___reshapedOf__Frame_ {
   reshape_Frame: _Reshape_Frame_
   range_Frame: _Range_Lines_
+}
+
+interface _Api___itemOf__Proposal_ {
+  model_TextEditor: _Model_TextEditor_
+  proposal_Host: _Proposal_Host_
+  places: _Places_Item_
+  rounds_Landed: Array<_Landed_Round_>
+}
+
+function itemOf__Proposal({
+  model_TextEditor,
+  proposal_Host,
+  places,
+  rounds_Landed
+}: _Api___itemOf__Proposal_): _Item_Proposals_ {
+  const isOpen = proposal_Host.state === "OPEN"
+  const isRunning = proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING")
+  const isWithAgent = proposal_Host.requests.some((request_Host) => ISWITHAGENTMAP__STATUS_REQUEST[request_Host.status])
+  const isStaged = proposal_Host.requests.some((request_Host) => request_Host.status === "STAGED")
+  const state: _State_Proposal_ = !isOpen
+    ? proposal_Host.state
+    : isWithAgent
+      ? "REVISING"
+      : isStaged
+        ? "REQUESTED"
+        : "OPEN"
+  return {
+    source: proposal_Host.source,
+    title: proposal_Host.title,
+    state,
+    status: STATUSMAP__STATE_PROPOSAL[state] ?? proposal_Host.status,
+    label_Effect: labelOf__Effect({
+      effect: proposal_Host.effect
+    }),
+    places,
+    neighbors: {
+      range_Previous: null,
+      range_Next: null
+    },
+    rationale: proposal_Host.rationale,
+    requests: proposal_Host.requests.map((request_Host) => ({
+      id: request_Host.id,
+      notes: request_Host.notes,
+      reference: referenceOf__Request({
+        reference: request_Host.reference,
+        status: request_Host.status,
+        model_TextEditor
+      }),
+      status: request_Host.status,
+      progress: PROGRESSMAP__STATUS_REQUEST[request_Host.status],
+      detail_Progress: request_Host.status === "QUIET" ? quietOf__Minutes(request_Host.minutes_Quiet) : null,
+      isRunning: request_Host.status === "RUNNING",
+      isStartable: isOpen && !isWithAgent && request_Host.status === "STAGED",
+      isRemovable: request_Host.status === "STAGED",
+      isEditing: false,
+      isStoppable: false,
+      isDismissable: false
+    })),
+    isRunning,
+    isStartable: isOpen && !isWithAgent && isStaged,
+    stale: staleOf__Round({
+      round_Landed: rounds_Landed.find((round_Landed) => round_Landed.source === proposal_Host.source) ?? null,
+      decision: proposal_Host.state,
+      isRunning: isWithAgent,
+      model_TextEditor
+    }),
+    actions: proposal_Host.actions,
+    isDrafting: false,
+    confirming: null,
+    attributes: proposal_Host.attributes
+  }
 }
 
 function reshapedOf__Frame({
@@ -3996,14 +4086,14 @@ const WAY_RERUN: _Way_Stale_ = {
 }
 
 interface _Api___headOf__Frame_ {
-  range_Frame: _Range_Lines_
+  label_Range: string
   items: Array<_Item_Proposals_>
   proposals_Listed: Array<_Proposal_Host_>
   source_Yours: string
 }
 
 function headOf__Frame({
-  range_Frame,
+  label_Range,
   items,
   proposals_Listed,
   source_Yours
@@ -4020,7 +4110,6 @@ function headOf__Frame({
     .filter((proposal_Host) => proposal_Host.state === "OPEN" && !proposal_Host.requests.some((request_Host) => ISWITHAGENTMAP__STATUS_REQUEST[request_Host.status]))
     .flatMap((proposal_Host) => proposal_Host.requests)
     .filter((request_Host) => request_Host.status === "STAGED").length
-  const label_Range = labelOf__Range_Frame(range_Frame)
   const count_Acceptable = items.filter((item_Proposals) => item_Proposals.state === "OPEN" && item_Proposals.actions.some((action_Item) => action_Item.stateAfter === "ACCEPTED")).length
   return {
     kind: "PROPOSAL_HEAD",
@@ -4077,14 +4166,33 @@ const STATUSMAP__STATE_PROPOSAL: _StatusMap__State_Proposal_ = {
   WITHDRAWN: null
 }
 
+interface _Api___labelOf__Effect_<Kind extends _Effect_Proposal_["kind"]> {
+  effect: Extract<
+    _Effect_Proposal_,
+    __BASE_Effect_Proposal_<Kind>
+  >
+}
+
+function labelOf__Effect<Kind extends _Effect_Proposal_["kind"]>({
+  effect
+}: _Api___labelOf__Effect_<Kind>): string {
+  const label = LABELMAP__EFFECT_PROPOSAL[effect.kind]
+  return label({
+    effect
+  })
+}
+
 type _LabelMap__Effect_Proposal_ = {
-  [Effect in _Effect_Proposal_]: string
+  [Kind in _Effect_Proposal_["kind"]]: (api_Label: _Api___labelOf__Effect_<Kind>) => string
 }
 
 const LABELMAP__EFFECT_PROPOSAL: _LabelMap__Effect_Proposal_ = {
-  CHANGE: "",
-  MAKE: "New file",
-  REMOVE: "Deletes the file"
+  CHANGE: () => "",
+  MAKE: () => "New file",
+  REMOVE: () => "Deletes the file",
+  RENAME: ({
+    effect
+  }) => `Renames it to ${effect.path_To}`
 }
 
 interface _Api___placesOf__Source_ {

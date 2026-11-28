@@ -83,6 +83,11 @@ import {
   type _Kind_End_Drawn_,
   type _Lines_End_
 } from "./Frames_TextEditor.ts"
+import {
+  renamesOf__Files,
+  type _File_Renamed_,
+  type _Rename_Files_
+} from "./Renames_Documents.ts"
 
 export {
   _Documents_,
@@ -161,5 +166,8 @@ export {
   type _Frame_Drawn_,
   type _End_Drawn_,
   type _Kind_End_Drawn_,
-  type _Lines_End_
+  type _Lines_End_,
+  renamesOf__Files,
+  type _File_Renamed_,
+  type _Rename_Files_
 }

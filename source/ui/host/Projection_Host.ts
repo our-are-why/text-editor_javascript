@@ -507,7 +507,7 @@ const PROPOSAL_YOURS: _Proposal_Host_ = {
   source: "yours",
   title: "Your edits",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "",
   requests: [],

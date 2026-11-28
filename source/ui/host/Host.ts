@@ -126,7 +126,10 @@ class _Host_ {
     }
     if (this.path_Wanted !== this.name_Document && this.isKept(this.path_Wanted)) this.moved(this.path_Wanted)
     if (this.isGone()) {
-      for (const observer of this.observers) observer.gone(this.name_Document)
+      const path_Renamed = this.renamedOf(this.name_Document)
+      if (path_Renamed === null) {
+        for (const observer of this.observers) observer.gone(this.name_Document)
+      } else this.opened(path_Renamed)
     }
     this.shown(isOwn)
   }
@@ -142,6 +145,12 @@ class _Host_ {
   isGone(): boolean {
     const document = this.state_Shell.documents.find((document_Each) => document_Each.path === this.name_Document)
     return this.path_Wanted === this.name_Document && document !== undefined && !document.isPresent && !this.state_Shell.model_Tasks.tasks.some((task) => task.kind === "OPEN" && task.heads.some((head) => head.path === this.name_Document))
+  }
+
+  renamedOf(
+    path: string
+  ): string | null {
+    return this.state_Shell.renames.findLast((rename) => rename.path === path)?.path_To ?? null
   }
 
   left(): void {

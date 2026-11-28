@@ -154,11 +154,25 @@ const proposed_readme: Array<_Changes_Host_> = [
 
 // what the playground, as host, says of each proposal, listed in every
 // frame its changes are in
+// the file moved into docs/, a proposal with no change on its lines, drawn
+// at the file's top
+const proposal_Move: _Proposal_Host_ = {
+  source: "move",
+  title: "Move the guide into docs/",
+  state: "OPEN",
+  effect: { kind: "RENAME", path_To: "docs/retry.md" },
+  status: "",
+  rationale: "It's grown from a README into a guide to retry's options; docs/ is where the project keeps those, and the README can point to it.",
+  requests: [],
+  actions: ACTIONS_REVIEW,
+  attributes: {},
+}
+
 const proposal_Signal: _Proposal_Host_ = {
   source: "signal",
   title: "Say how a caller gives up",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "Giving up is aborting the signal; saying so sends the reader to the option that does it.",
   requests: [],
@@ -170,7 +184,7 @@ const proposal_Example: _Proposal_Host_ = {
   source: "example",
   title: "Pass a signal in the example",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "A caller who can cancel should see where the signal goes: to the call, so a request in flight stops, and to retry, so a wait does.",
   requests: [],
@@ -182,7 +196,7 @@ const proposal_Stress: _Proposal_Host_ = {
   source: "stress",
   title: "Make the default bold",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "It's the number most callers live with, so it's the one to find at a glance.",
   requests: [],
@@ -194,7 +208,7 @@ const proposal_Aborted: _Proposal_Host_ = {
   source: "aborted",
   title: "Say an abort stops the attempts too",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "With the module's own proposal, retry asks about the signal between attempts as well as while it waits; said as it is, an abort only cuts a wait short.",
   requests: [],
@@ -206,7 +220,7 @@ const proposal_Hook: _Proposal_Host_ = {
   source: "hook",
   title: "Drop the onRetry hook",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "Nothing passes onRetry any more: the callers log their retries in their own catch blocks.",
   requests: [],
@@ -218,7 +232,7 @@ const proposal_Order: _Proposal_Host_ = {
   source: "order",
   title: "Say what it retries before its options",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "Whether a call's retried at all is the first thing a caller asks; the options only tune how.",
   requests: [],
@@ -232,7 +246,7 @@ const proposal_Timeout: _Proposal_Host_ = {
   source: "timeout",
   title: "Retry a request that timed out",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "A 408 means the server stopped waiting for the request, not that the request failed: sent again, it usually goes through.",
   requests: [
@@ -254,7 +268,7 @@ const proposal_Retry501: _Proposal_Host_ = {
   source: "retry501",
   title: "Retry a 501 too",
   state: "REJECTED",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "Rejected",
   rationale: "Some servers send a 501 for a method they'll support after a deploy; tried again a minute later, it works.",
   requests: [],
@@ -268,7 +282,7 @@ const proposal_Base: _Proposal_Host_ = {
   source: "base",
   title: "Name the base delay DELAY_MS",
   state: "ACCEPTED",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "Accepted",
   rationale: "It's the name a caller finds in the module, and would search for.",
   requests: [],
@@ -281,7 +295,7 @@ const proposal_Cap: _Proposal_Host_ = {
   source: "cap",
   title: "Cap the delay at 30 seconds",
   state: "OPEN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "",
   rationale: "With the module's cap, a long outage never goes quiet for longer than half a minute; the README should say so.",
   requests: [
@@ -303,7 +317,7 @@ const proposal_Link: _Proposal_Host_ = {
   source: "link",
   title: "Link the guide where it's moved",
   state: "WITHDRAWN",
-  effect: "CHANGE",
+  effect: { kind: "CHANGE" as const },
   status: "Withdrawn",
   rationale: "The guides moved under /guides.",
   requests: [],
@@ -315,6 +329,7 @@ const proposal_Link: _Proposal_Host_ = {
 // rest whatever their place here
 const proposals_readme: Array<_Proposal_Host_> = [
   PROPOSAL_YOURS,
+  proposal_Move,
   proposal_Signal,
   proposal_Example,
   proposal_Stress,

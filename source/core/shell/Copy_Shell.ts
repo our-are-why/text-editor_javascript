@@ -156,38 +156,61 @@ function changesOf__Copy({
       file,
       file_Other
     ) => file.given.path < file_Other.given.path ? -1 : file.given.path > file_Other.given.path ? 1 : 0)
-    .flatMap((file) => (file.effect === "CHANGE"
-      ? comparisonOf__Texts({
-        text_Before: file.given.text,
-        text_After: file.text_Copy
-      })
-        .flatMap((run) => narrowedOf__Run({
-          run,
-          text_Before: file.given.text,
-          text_After: file.text_Copy
-        }))
-      : [
-        wholeOf__File({
-          file
-        })
-      ])
-      .flatMap((run) => run.kind === "CHANGED"
-        ? [
-          {
-            path: file.given.path,
-            effect: file.effect,
-            range: run.range_Before,
-            before: flatOf__Text(textIn__Range({
-              text_Model: file.given.text,
-              range: run.range_Before
-            })),
-            after: flatOf__Text(textIn__Range({
-              text_Model: file.text_Copy,
-              range: run.range_After
+    .flatMap((file): Array<Omit<_Change_Copy_, "number">> => {
+      const effect = file.effect
+      return [
+        ...(effect.kind === "RENAME"
+          ? [
+            {
+              path: file.given.path,
+              effect,
+              range: {
+                from: POSITION_START,
+                to: POSITION_START
+              },
+              before: "",
+              after: ""
+            }
+          ]
+          : []),
+        ...(effect.kind === "CHANGE" || effect.kind === "RENAME"
+          ? comparisonOf__Texts({
+            text_Before: file.given.text,
+            text_After: file.text_Copy
+          })
+            .flatMap((run) => narrowedOf__Run({
+              run,
+              text_Before: file.given.text,
+              text_After: file.text_Copy
             }))
-          }
-        ]
-        : []))
+          : [
+            wholeOf__File({
+              file
+            })
+          ])
+          .flatMap((run) => run.kind === "CHANGED"
+            ? [
+              {
+                path: file.given.path,
+                effect: effect.kind === "RENAME"
+                  ? {
+                    kind: "CHANGE" as const
+                  }
+                  : effect,
+                range: run.range_Before,
+                before: flatOf__Text(textIn__Range({
+                  text_Model: file.given.text,
+                  range: run.range_Before
+                })),
+                after: flatOf__Text(textIn__Range({
+                  text_Model: file.text_Copy,
+                  range: run.range_After
+                }))
+              }
+            ]
+            : [])
+      ]
+    })
     .map((change, index) => ({
       number: index + 1,
       ...change
@@ -336,7 +359,7 @@ interface _Proposal_Handed_ {
   title: string
   rationale: string
   version: string
-  changes: _NonEmpty_<_Change_>
+  changes: Array<_Change_>
   ids_Request: Array<string>
 }
 
@@ -366,7 +389,10 @@ function landingOf__Grouping({
       job_Shell,
       files
     }),
-    frames: grouping.frames
+    frames: grouping.frames.map((frame) => ({
+      ...frame,
+      path: files.find((file) => file.effect.kind === "RENAME" && file.effect.path_To === frame.path)?.given.path ?? frame.path
+    }))
   })
   const numbers_Grouped = grouping.proposals.flatMap((proposal) => proposal.numbers)
   const ids_Job = job_Shell.requests.map((request) => request.id)
@@ -680,7 +706,7 @@ function unframedOf__Changes({
         ]
         : [])
     ])
-    return changes.filter((change) => change.path === given.path).flatMap((change) => {
+    return changes.filter((change) => change.path === given.path && change.effect.kind !== "RENAME").flatMap((change) => {
       const span = spanOf__Change({
         task,
         job_Shell,
@@ -768,7 +794,7 @@ function crossedOf__Frames({
       given
     })
     const frames_Person = given.frames.filter((frame_Given) => BYMAP__FRAME[frame_Given.kind] === "PERSON")
-    return changes.filter((change) => change.path === given.path).flatMap((change) => {
+    return changes.filter((change) => change.path === given.path && change.effect.kind !== "RENAME").flatMap((change) => {
       const span = spanOf__Change({
         task,
         job_Shell,
@@ -1282,7 +1308,7 @@ function shapeOf__Texts({
       .map((run, index) => ({
         number: number_Next + index,
         path: given.path,
-        effect: "CHANGE",
+        effect: { kind: "CHANGE" as const },
         range: rangeOf(index_From + indexIn(model_From, run.range_Before.from), index_From + indexIn(model_From, run.range_Before.to)),
         before: textIn(model_From, run.range_Before),
         after: textIn(model_To, run.range_After)
@@ -1388,12 +1414,31 @@ function handedOf__Proposal({
     ...changes_Own.length === 0 && proposal.numbers.length === 0 ? [`${name} has no changes`] : [],
     ...paths.length > 1 ? [`${name} changes more than one file, ${paths.join(", ")}: make one proposal a file, for now`] : [],
     ...proposal_Task !== undefined && path !== undefined && proposal_Task.path !== path ? [`proposal ${proposal_Task.id} is on ${proposal_Task.path}, but its revision's changes are on ${path}`] : [],
-    ...aim.kind === "REVISION" ? changes_Own.flatMap((change) => change.effect === "CHANGE" ? [] : [`change ${change.number} ${WORDSMAP__EFFECT[change.effect]} ${change.path}: a file made or deleted goes in a new proposal of its own, not a revision`]) : []
+    ...changes_Own.some((change) => change.effect.kind === "RENAME") && changes_Own.length > 1 ? [`${name} has a rename and other changes: a rename goes in a proposal of its own`] : [],
+    ...aim.kind === "REVISION" ? changes_Own.flatMap((change) => change.effect.kind === "CHANGE" ? [] : [`change ${change.number} ${WORDSMAP__EFFECT[change.effect.kind]} ${change.path}: a file made, deleted or renamed goes in a new proposal of its own, not a revision`]) : []
   ]
   if (issues_Said.length > 0 || path === undefined || file === undefined) {
     return {
       issues: issues_Said,
       proposal: []
+    }
+  }
+  const [change_Own] = changes_Own
+  if (change_Own?.effect.kind === "RENAME") {
+    return {
+      issues: [],
+      proposal: [
+        {
+          id,
+          path,
+          effect: change_Own.effect,
+          title: proposal.title,
+          rationale: proposal.why,
+          version: file.given.version,
+          changes: [],
+          ids_Request: proposal.ids_Request
+        }
+      ]
     }
   }
   const placed = aim.kind === "REVISION"
@@ -1427,7 +1472,7 @@ function handedOf__Proposal({
       {
         id: proposal_Task?.id ?? id,
         path,
-        effect: proposal_Task?.effect ?? file.effect,
+        effect: proposal_Task?.effect ?? change_Own?.effect ?? file.effect,
         title: proposal.title.trim() === "" ? proposal_Task?.title ?? "" : proposal.title,
         rationale: proposal.why.trim() === "" ? proposal_Task?.rationale ?? "" : proposal.why,
         version: file.given.version,
@@ -1442,13 +1487,14 @@ function handedOf__Proposal({
 }
 
 type _WordsMap__Effect_ = {
-  [Effect in _Effect_Proposal_Tasks_]: string
+  [Kind in _Effect_Proposal_Tasks_["kind"]]: string
 }
 
 const WORDSMAP__EFFECT: _WordsMap__Effect_ = {
   CHANGE: "changes",
   MAKE: "makes",
-  REMOVE: "deletes"
+  REMOVE: "deletes",
+  RENAME: "renames"
 }
 
 interface _Api___revisedOf__Changes_ {
@@ -1491,7 +1537,7 @@ function revisedOf__Changes({
       files: [
         {
           given: given_Without,
-          effect: "CHANGE",
+          effect: { kind: "CHANGE" as const },
           text_Copy: text_Revised
         }
       ]

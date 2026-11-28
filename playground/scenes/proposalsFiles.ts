@@ -31,7 +31,7 @@ const proposalsNewFile: _Scene_ = {
       { source: "backoff", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, multilineText: "# Backoff\n\nEach retry waits twice as long as the one before,\nup to a second.\n", marks: [] }] }
     ],
     proposals: [
-      { source: "backoff", title: "Say how it backs off", state: "OPEN", effect: "MAKE", status: "", rationale: "How long each wait is is worth a page of its own; the README only says that it backs off.", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "backoff", title: "Say how it backs off", state: "OPEN", effect: { kind: "MAKE" as const }, status: "", rationale: "How long each wait is is worth a page of its own; the README only says that it backs off.", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
     ],
     rounds_Landed: [],
     ranges_Frame: []
@@ -57,7 +57,7 @@ const proposalsDeletedFile: _Scene_ = {
       { source: "drop", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 4, offset: 0 } }, multilineText: "", marks: [] }] }
     ],
     proposals: [
-      { source: "drop", title: "Drop the old retry helper", state: "OPEN", effect: "REMOVE", status: "", rationale: "Nothing calls retryOld since retry took its options.", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "drop", title: "Drop the old retry helper", state: "OPEN", effect: { kind: "REMOVE" as const }, status: "", rationale: "Nothing calls retryOld since retry took its options.", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
     ],
     rounds_Landed: [],
     ranges_Frame: []

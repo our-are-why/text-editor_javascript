@@ -1,4 +1,7 @@
-import { homedir } from "node:os"
+import {
+  homedir,
+  tmpdir
+} from "node:os"
 import {
   basename,
   dirname,
@@ -15,8 +18,14 @@ import {
   writeFile
 } from "node:fs/promises"
 import { constants } from "node:fs"
-import { createHash } from "node:crypto"
-import { flatOf__Text } from "../core/documents/index.ts"
+import {
+  createHash,
+  randomUUID
+} from "node:crypto"
+import {
+  flatOf__Text,
+  renamesOf__Files
+} from "../core/documents/index.ts"
 import type { _Effect_Proposal_Tasks_ } from "../core/tasks/index.ts"
 import type { _Given_Job_ } from "../core/shell/index.ts"
 
@@ -41,6 +50,11 @@ export {
   type _Read_Copy_,
   type _Changed_Copy_,
   type _Unplaced_Copy_,
+  entriesOf__Copy,
+  type _Api___entriesOf__Copy_,
+  type _Entry_Copy_,
+  entriesOf__Diff,
+  type _Api___entriesOf__Diff_,
   isOwn__Path_Copy,
   type _Api___isOwn__Path_Copy_,
   removedOf__Copy,
@@ -297,18 +311,19 @@ interface _Unplaced_Copy_ {
 async function readOf__Copy({
   dir_Copy
 }: _Api___readOf__Copy_): Promise<_Read_Copy_> {
-  const entries = entriesOf__Status({
-    bytes: (await Bun.$`git -C ${dir_Copy} status --porcelain=v1 -z --untracked-files=all`.quiet()).stdout
-  }).filter((entry) => !isOwn__Path_Copy({
+  const entries = (await entriesOf__Copy({
+    dir_Copy
+  })).filter((entry) => !isOwn__Path_Copy({
     path: entry.path
-  }))
+  }) && !(entry.effect.kind === "RENAME" && isOwn__Path_Copy({
+    path: entry.effect.path_To
+  })))
   const changeds: Array<_Changed_Copy_> = []
   const unplaceds: Array<_Unplaced_Copy_> = []
   for (const entry of entries) {
-    if (entry.isGone && entry.isNew) continue
-    const effect: _Effect_Proposal_Tasks_ = entry.isGone ? "REMOVE" : entry.isNew ? "MAKE" : "CHANGE"
-    const bytes_Given = effect === "MAKE" ? Buffer.alloc(0) : (await Bun.$`git -C ${dir_Copy} show ${`HEAD:${entry.path}`}`.quiet()).stdout
-    const bytes_Copy = effect === "REMOVE" ? Buffer.alloc(0) : await readFile(join(dir_Copy, entry.path))
+    const effect = entry.effect
+    const bytes_Given = effect.kind === "MAKE" ? Buffer.alloc(0) : (await Bun.$`git -C ${dir_Copy} show ${`HEAD:${entry.path}`}`.quiet()).stdout
+    const bytes_Copy = effect.kind === "REMOVE" ? Buffer.alloc(0) : await readFile(join(dir_Copy, effect.kind === "RENAME" ? effect.path_To : entry.path))
     if ([
       bytes_Given,
       bytes_Copy
@@ -319,10 +334,10 @@ async function readOf__Copy({
       })
       continue
     }
-    if (effect !== "CHANGE" && (effect === "MAKE" ? bytes_Copy : bytes_Given).length === 0) {
+    if ((effect.kind === "MAKE" || effect.kind === "REMOVE") && (effect.kind === "MAKE" ? bytes_Copy : bytes_Given).length === 0) {
       unplaceds.push({
         path: entry.path,
-        why: effect === "MAKE" ? "was made empty in your copy: doctor can't yet propose an empty file, so give it its text, or leave it out" : "was empty, and is deleted in your copy: doctor can't yet propose deleting an empty file, so leave it"
+        why: effect.kind === "MAKE" ? "was made empty in your copy: doctor can't yet propose an empty file, so give it its text, or leave it out" : "was empty, and is deleted in your copy: doctor can't yet propose deleting an empty file, so leave it"
       })
       continue
     }
@@ -333,10 +348,106 @@ async function readOf__Copy({
       text_Copy: bytes_Copy.toString("utf8")
     })
   }
+  const renames = renamesOf__Files({
+    gones: changeds.flatMap((changed) => changed.effect.kind === "REMOVE"
+      ? [
+        {
+          path: changed.path,
+          text: changed.text_Given
+        }
+      ]
+      : []),
+    mades: changeds.flatMap((changed) => changed.effect.kind === "MAKE"
+      ? [
+        {
+          path: changed.path,
+          text: changed.text_Copy
+        }
+      ]
+      : [])
+  })
   return {
-    changeds,
+    changeds: changeds.flatMap((changed): Array<_Changed_Copy_> => {
+      const rename = renames.find((rename_Each) => changed.effect.kind === "REMOVE" && rename_Each.path === changed.path)
+      if (rename !== undefined) {
+        return [
+          {
+            path: changed.path,
+            effect: {
+              kind: "RENAME",
+              path_To: rename.path_To
+            },
+            text_Given: changed.text_Given,
+            text_Copy: changeds.find((changed_Made) => changed_Made.path === rename.path_To)?.text_Copy ?? ""
+          }
+        ]
+      }
+      return changed.effect.kind === "MAKE" && renames.some((rename_Each) => rename_Each.path_To === changed.path) ? [] : [changed]
+    }),
     unplaceds
   }
+}
+
+interface _Api___entriesOf__Copy_ {
+  dir_Copy: string
+}
+
+interface _Entry_Copy_ {
+  path: string
+  effect: _Effect_Proposal_Tasks_
+}
+
+async function entriesOf__Copy({
+  dir_Copy
+}: _Api___entriesOf__Copy_): Promise<Array<_Entry_Copy_>> {
+  const path_Index = join(tmpdir(), `doctor-index-${randomUUID()}`)
+  const env = {
+    ...process.env,
+    GIT_INDEX_FILE: path_Index
+  }
+  try {
+    await Bun.$`git -C ${dir_Copy} read-tree HEAD`.env(env).quiet()
+    await Bun.$`git -C ${dir_Copy} add -A -- . ${`:(exclude)${NAME_DEPENDENCIES}`}`.env(env).quiet()
+    return entriesOf__Diff({
+      bytes: (await Bun.$`git -C ${dir_Copy} diff --cached --no-renames -z --name-status HEAD`.env(env).quiet()).stdout
+    })
+  } finally {
+    await rm(
+      path_Index,
+      {
+        force: true
+      }
+    )
+  }
+}
+
+interface _Api___entriesOf__Diff_ {
+  bytes: Buffer
+}
+
+function entriesOf__Diff({
+  bytes
+}: _Api___entriesOf__Diff_): Array<_Entry_Copy_> {
+  const fields = bytes.toString("utf8").split("\0").filter((field) => field !== "")
+  const entries: Array<_Entry_Copy_> = []
+  for (let index = 0; index < fields.length; index += 2) {
+    const status = fields[index] ?? ""
+    entries.push({
+      path: fields[index + 1] ?? "",
+      effect: status === "D"
+        ? {
+          kind: "REMOVE"
+        }
+        : status === "A"
+          ? {
+            kind: "MAKE"
+          }
+          : {
+            kind: "CHANGE"
+          }
+    })
+  }
+  return entries
 }
 
 interface _Api___isOwn__Path_Copy_ {

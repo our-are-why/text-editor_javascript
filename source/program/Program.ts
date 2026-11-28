@@ -9,6 +9,10 @@ import {
   rm,
   writeFile
 } from "node:fs/promises"
+import {
+  watch,
+  type FSWatcher
+} from "node:fs"
 import type {
   Server,
   ServerWebSocket
@@ -17,6 +21,7 @@ import {
   _Documents_,
   parseTexts_Line,
   flatOf__Text,
+  renamesOf__Files,
   type _Model_Documents_
 } from "../core/documents/index.ts"
 import { _Tasks_ } from "../core/tasks/index.ts"
@@ -102,6 +107,8 @@ class _Program_ {
   ids_Copied: Set<string>
   texts_Written: Map<string, string>
   writing: Promise<void>
+  count_Noticed: number
+  watcher: FSWatcher
   documents: _Documents_
   wakers: Array<() => void>
   isClosing: boolean
@@ -135,6 +142,17 @@ class _Program_ {
     this.ids_Copied = new Set()
     this.texts_Written = new Map()
     this.writing = Promise.resolve()
+    this.count_Noticed = 0
+    this.watcher = watch(
+      this.dir_Project,
+      {
+        recursive: true
+      },
+      (
+        _kind,
+        path
+      ) => this.noticed(path ?? "")
+    )
     this.documents = new _Documents_({
       model_Documents: {
         documents: []
@@ -518,6 +536,16 @@ class _Program_ {
     const files: Array<_File_Copy_> = []
     const unplaceables: Array<_Unplaceable_Copy_> = [...read_Copy.unplaceds]
     for (const changed of read_Copy.changeds) {
+      const effect = changed.effect
+      if (effect.kind === "RENAME" && (this.files.includes(effect.path_To) || (this.shell.isKept(effect.path_To) && this.shell.documentOf(effect.path_To).isPresent) || await isThere({
+        path: join(this.dir_Project, effect.path_To)
+      }))) {
+        unplaceables.push({
+          path: changed.path,
+          why: `was renamed to ${effect.path_To} in your copy, but the project has a file there: doctor can't rename it over that`
+        })
+        continue
+      }
       const text_Copy = {
         lines: parseTexts_Line(changed.text_Copy),
         marks: []
@@ -531,7 +559,7 @@ class _Program_ {
         })
         continue
       }
-      const isMade = changed.effect === "MAKE"
+      const isMade = changed.effect.kind === "MAKE"
       if (isMade && !this.shell.isKept(changed.path) && !await isThere({
         path: join(this.dir_Project, changed.path)
       })) {
@@ -719,7 +747,68 @@ class _Program_ {
     }
   }
 
+  noticed(
+    path: string
+  ): void {
+    if (path === ".git" || path.startsWith(".git/") || path.startsWith(`${DIR_DOCTOR}/`) || path.split("/").includes("node_modules")) return
+    this.count_Noticed += 1
+    const count = this.count_Noticed
+    setTimeout(
+      () => {
+        if (count !== this.count_Noticed || this.isClosing) return
+        this.writing = this.writing
+          .then(() => this.reconciled())
+          .catch((error: unknown) => console.error("doctor couldn't look over the project's files:", error))
+      },
+      150
+    )
+  }
+
+  async reconciled(): Promise<void> {
+    const files_Now = await filesOf__Project({
+      dir_Project: this.dir_Project
+    })
+    const paths_Gone = this.files.filter((path) => !files_Now.includes(path))
+    const paths_Made = files_Now.filter((path) => !this.files.includes(path))
+    if (paths_Gone.length === 0 && paths_Made.length === 0) return
+    const mades = await Promise.all(paths_Made.map(async (path) => ({
+      path,
+      text: await Bun.file(join(this.dir_Project, path)).text()
+    })))
+    const renames = renamesOf__Files({
+      gones: paths_Gone.flatMap((path) => this.shell.isKept(path) && this.shell.documentOf(path).isPresent
+        ? [
+          {
+            path,
+            text: flatOf__Text(this.shell.documentOf(path).text)
+          }
+        ]
+        : []),
+      mades
+    })
+    this.files = files_Now
+    for (const rename_Each of renames) {
+      const text = mades.find((made) => made.path === rename_Each.path_To)?.text ?? ""
+      this.texts_Written.delete(rename_Each.path)
+      this.texts_Written.set(
+        rename_Each.path_To,
+        text
+      )
+      this.shell.handle({
+        kind: "MOVE_FILE",
+        path: rename_Each.path,
+        path_To: rename_Each.path_To,
+        text: {
+          lines: parseTexts_Line(text),
+          marks: []
+        }
+      })
+    }
+    if (renames.length === 0) this.told(this.shell.state())
+  }
+
   async stop(): Promise<void> {
+    this.watcher.close()
     this.isClosing = true
     this.woken()
     await Bun.sleep(50)
@@ -985,7 +1074,9 @@ async function filesOf__Project({
   const paths_Text = await Promise.all(paths
     .filter((path) => !path.startsWith(`${DIR_DOCTOR}/`) && !path.split("/").includes("node_modules"))
     .map(async (path) => {
-      const head = new Uint8Array(await Bun.file(join(dir_Project, path)).slice(0, 8000).arrayBuffer())
+      const file = Bun.file(join(dir_Project, path))
+      if (!await file.exists()) return []
+      const head = new Uint8Array(await file.slice(0, 8000).arrayBuffer())
       return head.includes(0) ? [] : [path]
     }))
   return paths_Text.flat().toSorted()

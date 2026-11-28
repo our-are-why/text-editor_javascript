@@ -292,8 +292,40 @@ into proposals and into frames, which leans on what it reads, 5, and on
    deleted, the project's files listed as they now are, the first a page
    opens one still there, and an editor showing one deleted, nothing
    proposing it, taken back to the file it showed before, its tab closed in
-   VS Code. Not yet: a rename, said as a file deleted and another made; the
-   form edited, for files stored otherwise.
+   VS Code. **Renames, decided and built 2026-11-28, and revised the same
+   day:** found by doctor's own rule, not the agent's word, which would let a
+   forgotten one slip by, nor git's, which only sees the agent's copy: a file
+   gone and one made whose text is mostly the same, at least half the larger
+   one's lines that aren't blank shared, are one rename, the likest pairs
+   first, a file in one pair at most, an empty one never paired, the documents
+   part's `renamesOf__Files`; the same rule in the agent's copy and in your
+   project. **In the copy,** compared with what it was given through an index
+   of its own, so the agent's is left as it was, a rename however it was done
+   is one change more, said "renamed to" its new path, the file's edits listed
+   under its old path, compared with its old text, a frame on it named either
+   way; the rename in a proposal of its own, never with an edit, nor a
+   revision; onto a path the project has, refused. Reviewed on the file as it
+   is: its edits in frames, as any are, the rename a proposal of its own at
+   the file's top, a frame before line 1 whose head says it's the file's, its
+   card saying where the file goes, accepted or rejected apart from the edits;
+   a proposal's effect the tasks part's, a rename's carrying its new path, and
+   nothing on the head. Applied, the file's text at the new path, the
+   documents part's move, and the old path absent, deleted from disk, every
+   task's work on it following it, as with a rename of your own. **In your
+   project,** a watcher of doctor's own, noticing as you change its files, and
+   once they're quiet, the project's files listed and compared with those it
+   had: a file it keeps, gone, paired with one new by the same rule, as a
+   rename by mv, by your editor, or by writing the new and deleting the old,
+   is one; the move's the documents part's, the file's text at the new path as
+   it's on disk, so one edited as it moved is carried across that edit, never
+   written over; and every task's work on it follows it, its heads, proposals,
+   requests and summaries, the tasks part's MOVE_FILE, nothing for you to
+   accept, as it's your own. Either way the shell keeps each move, and an
+   editor showing the file follows it there, never told it's gone. Not yet: a
+   rename made while doctor isn't running, as tasks aren't kept on disk yet; a
+   file you edit or delete by hand, noticed but not yet read again; an
+   accepted rename in a later job's copy, the file given at its old path till
+   the task's applied; the form edited, for files stored otherwise.
 
 4. **How it's grouped: proposals, and frames.** Two groupings, kept apart. A
    proposal is what's decided together, one idea, what you accept, reject or

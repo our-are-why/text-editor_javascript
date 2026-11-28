@@ -265,7 +265,7 @@ const ran_Verified = await doctorIn(dir_Copy, "verify", "j-3", path_Grouping)
 const ran_Previewed = await doctorIn(dir_Copy, "preview", "j-3", path_Grouping)
 const ran_Landed = await doctorIn(dir_Copy, "done", "j-3", "Named its backoff.", path_Grouping)
 const landed_Copy = {
-  proposals: program.shell.taskOf("T-1")?.proposals.map((proposal) => [proposal.id, proposal.effect, proposal.title]),
+  proposals: program.shell.taskOf("T-1")?.proposals.map((proposal) => [proposal.id, proposal.effect.kind, proposal.title]),
   status: requestOf("Wait for an agent that's here.")?.status,
   frames: program.shell.taskOf("T-1")?.heads.map((head) => [head.path, head.frames]),
   isUnchanged: await Bun.file(join(dir_Demo, "README.md")).text() === text_README && await Bun.file(join(dir_Demo, "retry.js")).text() === text_Retry && !(await Bun.file(join(dir_Demo, "docs", "backoff.md")).exists()),
@@ -439,8 +439,8 @@ test("a job taken is given a working copy, a git worktree of the project outside
   expect([ran_Previewed.answer["kind"], ran_Previewed.answer["issues"]]).toEqual(["PREVIEW", []])
   expect((ran_Previewed.answer["files"] as Array<{ path: string, frames: Array<{ lines: string, proposals: Array<{ proposal: string, whose: string, file: string, changes: Array<string> }> }> }>).map((file) => [file.path, file.frames.map((frame) => [frame.lines, frame.proposals.map((proposal) => [proposal.proposal, proposal.whose, proposal.file, proposal.changes.length])])])).toEqual([
     ["README.md", [["lines 1–44", [["Drop the README", "yours, new", "deleted", 1]]]]],
-    ["retry.js", [["lines 4–5", [["Fewer attempts", "yours, new", "changed", 1]]]]],
-    ["docs/backoff.md", [["line 1", [["Say how it backs off", "yours, new", "made", 1]]]]]
+    ["docs/backoff.md", [["line 1", [["Say how it backs off", "yours, new", "made", 1]]]]],
+    ["retry.js", [["lines 4–5", [["Fewer attempts", "yours, new", "changed", 1]]]]]
   ])
   expect(JSON.stringify(ran_Previewed.answer["files"])).toContain(`"line 4: \\"5\\" becomes \\"3\\""`)
   expect([ran_Landed.answer["kind"], ran_Landed.answer["reports"]]).toEqual(["HANDED_BACK", ["docs/backoff.md is in no request of this job: its changes are proposed all the same, for review", "retry.js is in no request of this job: its changes are proposed all the same, for review"]])

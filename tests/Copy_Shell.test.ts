@@ -37,7 +37,7 @@ const checkedOf = (shell: _Shell_, job_Shell: _Job_Shell_, text_Copy: string, gr
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
   const task = shell.taskOf(job_Shell.id_Task)
   if (given === undefined || task === undefined) throw new Error("no given")
-  const files = [{ given, effect: "CHANGE" as const, text_Copy: textOf(text_Copy) }]
+  const files = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_Copy) }]
   const stamp = stampOf__Changes({ changes: changesOf__Copy({ files }) })
   return landingOf__Grouping({ task, job_Shell, files, unplaceables: [], grouping: { stamp, moves: [], frames: framesWholeOf(files), ...grouping(stamp) } })
 }
@@ -46,7 +46,7 @@ test("an agent's changes in its copy, numbered across its files, each narrowed t
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { givens } = takenOf(shell, "j-1")
-  const changes = changesOf__Copy({ files: [{ given: givens[0]!, effect: "CHANGE", text_Copy: textOf(TEXT.replace("= 5;", "= 3;").replace("retry()", "retry(attempt)")) }] })
+  const changes = changesOf__Copy({ files: [{ given: givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("= 5;", "= 3;").replace("retry()", "retry(attempt)")) }] })
   expect(changes.map((change) => [change.number, change.path, change.range.from.line + 1, change.before, change.after])).toEqual([[1, "retry.js", 1, "5", "3"], [2, "retry.js", 4, "", "attempt"]])
 })
 
@@ -77,7 +77,7 @@ test("a hand back's issues, each said: a stamp that's not the changes', a change
   const checked_Bad = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "", why: "", numbers: [1, 9], ids_Request: ["r-9"] }], nothings: [] }))
   const task = shell.taskOf("T-1")!
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0]! : undefined!
-  const checked_Stale = landingOf__Grouping({ task, job_Shell, files: [{ given, effect: "CHANGE", text_Copy: textOf(text_Copy) }], unplaceables: [{ path: "notes.md", why: "was made in your copy" }], grouping: { stamp: "old", moves: [], frames: [{ path: "retry.js", first: 1, last: given.text.lines.length, why: "" }], proposals: [], nothings: [{ id_Request: "r-1", why: "" }] } })
+  const checked_Stale = landingOf__Grouping({ task, job_Shell, files: [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_Copy) }], unplaceables: [{ path: "notes.md", why: "was made in your copy" }], grouping: { stamp: "old", moves: [], frames: [{ path: "retry.js", first: 1, last: given.text.lines.length, why: "" }], proposals: [], nothings: [{ id_Request: "r-1", why: "" }] } })
   const checked_Twice = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "One", why: "Why.", numbers: [1, 2], ids_Request: ["r-1"] }, { aim: { kind: "NEW" }, title: "Two", why: "Why.", numbers: [2], ids_Request: ["r-3"] }], nothings: [] }))
   expect(checked_Bad.issues).toEqual([
     "there's no change 9",
@@ -131,12 +131,12 @@ test("a file made in the copy lands as a new file: one change, its whole text, o
   absentOpened(shell, "docs/backoff.md")
   absentOpened(shell, "docs/jitter.md")
   const { changes, checked } = filesLanded(shell, first.job_Shell, [
-    { given: givenOf(shell, "docs/backoff.md"), effect: "MAKE", text_Copy: textOf(BACKOFF) },
-    { given: givenOf(shell, "docs/jitter.md"), effect: "MAKE", text_Copy: textOf("# Jitter\n") }
+    { given: givenOf(shell, "docs/backoff.md"), effect: { kind: "MAKE" as const }, text_Copy: textOf(BACKOFF) },
+    { given: givenOf(shell, "docs/jitter.md"), effect: { kind: "MAKE" as const }, text_Copy: textOf("# Jitter\n") }
   ], ["Say how it backs off", "Say it jitters"], "r-1")
-  expect(changes.map((change) => [change.number, change.path, change.effect, change.before, change.after])).toEqual([[1, "docs/backoff.md", "MAKE", "", BACKOFF], [2, "docs/jitter.md", "MAKE", "", "# Jitter\n"]])
+  expect(changes.map((change) => [change.number, change.path, change.effect.kind, change.before, change.after])).toEqual([[1, "docs/backoff.md", "MAKE", "", BACKOFF], [2, "docs/jitter.md", "MAKE", "", "# Jitter\n"]])
   expect(checked.issues).toEqual([])
-  expect(checked.landing.proposals.map((proposal) => [proposal.id, proposal.path, proposal.effect, proposal.changes])).toEqual([
+  expect(checked.landing.proposals.map((proposal) => [proposal.id, proposal.path, proposal.effect.kind, proposal.changes])).toEqual([
     ["j-1.1", "docs/backoff.md", "MAKE", [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf(BACKOFF) }]],
     ["j-1.2", "docs/jitter.md", "MAKE", [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("# Jitter\n") }]]
   ])
@@ -156,18 +156,18 @@ test("a file deleted in the copy lands as a deletion: one change, its whole text
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Drop it."), isStarting: true, path: "retry.js" })
   const first = takenOf(shell, "j-1")
-  const { changes, checked } = filesLanded(shell, first.job_Shell, [{ given: first.givens[0]!, effect: "REMOVE", text_Copy: textOf("") }], ["Drop retry.js"], "r-1")
-  expect(changes.map((change) => [change.number, change.effect, change.range, change.before, change.after])).toEqual([[1, "REMOVE", { from: { line: 0, offset: 0 }, to: { line: 4, offset: 0 } }, TEXT, ""]])
-  expect([checked.issues, checked.landing.proposals.map((proposal) => [proposal.id, proposal.effect])]).toEqual([[], [["j-1.1", "REMOVE"]]])
+  const { changes, checked } = filesLanded(shell, first.job_Shell, [{ given: first.givens[0]!, effect: { kind: "REMOVE" as const }, text_Copy: textOf("") }], ["Drop retry.js"], "r-1")
+  expect(changes.map((change) => [change.number, change.effect.kind, change.range, change.before, change.after])).toEqual([[1, "REMOVE", { from: { line: 0, offset: 0 }, to: { line: 4, offset: 0 } }, TEXT, ""]])
+  expect([checked.issues, checked.landing.proposals.map((proposal) => [proposal.id, proposal.effect.kind])]).toEqual([[], [["j-1.1", "REMOVE"]]])
   expect(itemsDrawnOf(shell, "retry.js")).toEqual([["j-1.1", "Deletes the file"]])
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Keep it after all.", aim: { kind: "PROPOSAL", id_Proposal: "j-1.1", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   const second = takenOf(shell, "j-2")
   const given = second.givens[0]!
   const task = shell.taskOf("T-1")!
-  const files: Array<_File_Copy_> = [{ given, effect: "MAKE", text_Copy: textOf(TEXT) }]
+  const files: Array<_File_Copy_> = [{ given, effect: { kind: "MAKE" as const }, text_Copy: textOf(TEXT) }]
   const revised = landingOf__Grouping({ task, job_Shell: second.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changesOf__Copy({ files }) }), moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "REVISION", id_Proposal: "j-1.1" }, title: "", why: "Kept.", numbers: [1], ids_Request: ["r-2"] }], nothings: [] } })
   expect([given.isPresent, flatOf__Text(given.text)]).toEqual([false, ""])
-  expect(revised.issues).toEqual(["change 1 makes retry.js: a file made or deleted goes in a new proposal of its own, not a revision"])
+  expect(revised.issues).toEqual(["change 1 makes retry.js: a file made, deleted or renamed goes in a new proposal of its own, not a revision"])
   shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: LANDING_NONE, note: "Left as it was." })
   shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" })
   shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })
@@ -189,7 +189,7 @@ const movesLanded = (text_Before: string, text_After: string, sides: (changes: A
   shell.handle({ kind: "OPEN_DOCUMENT", path: "moves.js", text: textOf(text_Before), isPresent: true })
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell } = takenOf(shell, "j-1")
-  const files: Array<_File_Copy_> = [{ given: givenOf(shell, "moves.js"), effect: "CHANGE", text_Copy: textOf(text_After) }]
+  const files: Array<_File_Copy_> = [{ given: givenOf(shell, "moves.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_After) }]
   const changes = changesOf__Copy({ files })
   const moves = sides(changes)
   const moved = movedOf__Changes({ files, changes, moves })
@@ -261,12 +261,12 @@ test("a move's issues, each said: its sides in two proposals; an edit in it in t
   shell.handle({ kind: "OPEN_DOCUMENT", path: "moves.js", text: textOf(FUNCTIONS.join("\n")), isPresent: true })
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell, givens } = takenOf(shell, "j-1")
-  const files: Array<_File_Copy_> = [{ given: givens[0]!, effect: "CHANGE", text_Copy: textOf(TEXT.replace("const ATTEMPTS = 5;\n", "")) }, { given: givenOf(shell, "moves.js"), effect: "CHANGE", text_Copy: textOf(FUNCTIONS.join("\n") + "const ATTEMPTS = 5;\n") }]
+  const files: Array<_File_Copy_> = [{ given: givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("const ATTEMPTS = 5;\n", "")) }, { given: givenOf(shell, "moves.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(FUNCTIONS.join("\n") + "const ATTEMPTS = 5;\n") }]
   const changes = changesOf__Copy({ files })
   const across = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: sidesOf(changes), frames: framesWholeOf(files), proposals: [{ aim: { kind: "REVISION", id_Proposal: "p" }, title: "", why: "Why.", numbers: [1, 2], ids_Request: ["r-1"] }], nothings: [] } })
   expect(changes.map((change) => [change.number, change.path])).toEqual([[1, "moves.js"], [2, "retry.js"]])
   expect(across.issues.filter((issue) => issue.startsWith("move "))).toEqual(["move 2 to 1 goes from retry.js to moves.js: a move stays in its file, for now, so say it as text taken out of one and put in the other"])
-  const files_Moved: Array<_File_Copy_> = [{ given: givenOf(shell, "moves.js"), effect: "CHANGE", text_Copy: textOf(text_After) }]
+  const files_Moved: Array<_File_Copy_> = [{ given: givenOf(shell, "moves.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_After) }]
   const changes_Moved = changesOf__Copy({ files: files_Moved })
   const revised = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files: files_Moved, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changes_Moved }), moves: sidesOf(changes_Moved), frames: framesWholeOf(files_Moved), proposals: [{ aim: { kind: "REVISION", id_Proposal: "p" }, title: "", why: "Why.", numbers: changes_Moved.map((change) => change.number), ids_Request: ["r-1"] }], nothings: [] } })
   expect(revised.issues.filter((issue) => issue.startsWith("move "))).toEqual(["move 1 to 2 is in a revision: a move goes in a new proposal, for now"])
@@ -279,7 +279,7 @@ test("a move's issues, each said: its sides in two proposals; an edit in it in t
 const framedLanded = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, edit: (text: string) => string, frames: Array<{ path: string, first: number, last: number, why: string }>) => {
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens.find((given_Each) => given_Each.path === "retry.js") : undefined
   if (given === undefined) throw new Error("no given")
-  const files: Array<_File_Copy_> = [{ given, effect: "CHANGE", text_Copy: textOf(edit(flatOf__Text(given.text))) }]
+  const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(edit(flatOf__Text(given.text))) }]
   const changes = changesOf__Copy({ files })
   const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames, proposals: [{ aim: { kind: "NEW" }, title: "Agent's", why: "Why.", numbers: changes.map((change) => change.number), ids_Request: [id_Request] }], nothings: [] } })
   if (checked.issues.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: job_Shell.id, landing: checked.landing, note: "" })
@@ -349,7 +349,7 @@ test("a preview, how a hand back will be drawn: each file's frames its proposals
   yoursBy(shell, [replaceOf(0, 0, 0, "// top\n")])
   const job = jobFor(shell, "r-2")
   const given = job.givens[0]!
-  const files: Array<_File_Copy_> = [{ given, effect: "CHANGE", text_Copy: textOf(flatOf__Text(given.text).replace("= 5;", "= 3;").replace("export function retry() {}\n", "")) }]
+  const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(flatOf__Text(given.text).replace("= 5;", "= 3;").replace("export function retry() {}\n", "")) }]
   const changes = changesOf__Copy({ files })
   const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 2, last: 3, why: "" }, { path: "retry.js", first: 4, last: 5, why: "" }], proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Why.", numbers: [1], ids_Request: ["r-2"] }, { aim: { kind: "NEW" }, title: "Drop retry", why: "Why.", numbers: [2], ids_Request: ["r-2"] }], nothings: [] } })
   const preview = previewOf__Landing({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, landing: checked.landing })
@@ -357,7 +357,7 @@ test("a preview, how a hand back will be drawn: each file's frames its proposals
   shell_Open.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   landedBy(shell_Open, "j-1", "p", [replaceOf(0, 6, 18, "TRIES = 3")])
   const job_Open = jobFor(shell_Open, "r-2")
-  const files_Open: Array<_File_Copy_> = [{ given: job_Open.givens[0]!, effect: "CHANGE", text_Copy: textOf(TEXT.replace("ATTEMPTS =", "RETRIES =")) }]
+  const files_Open: Array<_File_Copy_> = [{ given: job_Open.givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("ATTEMPTS =", "RETRIES =")) }]
   const changes_Open = changesOf__Copy({ files: files_Open })
   const checked_Open = landingOf__Grouping({ task: shell_Open.taskOf("T-1")!, job_Shell: job_Open.job_Shell, files: files_Open, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changes_Open }), moves: [], frames: framesWholeOf(files_Open), proposals: [{ aim: { kind: "NEW" }, title: "Say retries", why: "Why.", numbers: [1], ids_Request: ["r-2"] }], nothings: [] } })
   const preview_Open = previewOf__Landing({ task: shell_Open.taskOf("T-1")!, job_Shell: job_Open.job_Shell, files: files_Open, landing: checked_Open.landing })
@@ -368,17 +368,17 @@ test("a preview, how a hand back will be drawn: each file's frames its proposals
   expect([checked.issues, checked_Open.issues, down.checked.issues]).toEqual([[], [], []])
   expect(preview).toEqual([{ path: "retry.js", frames: [
     { lines: linesOf(2, 3), items: [
-      { source: "yours", title: "Your edits", whose: "YOURS", effect: "CHANGE", changes: [{ kind: "REPLACE", lines: linesOf(2, 1), before: "", after: "// top\n", titles_Around: [] }] },
-      { source: "j-1.1", title: "Fewer attempts", whose: "NEW", effect: "CHANGE", changes: [{ kind: "REPLACE", lines: linesOf(2, 2), before: "5", after: "3", titles_Around: [] }] }
+      { source: "yours", title: "Your edits", whose: "YOURS", effect: { kind: "CHANGE" as const }, changes: [{ kind: "REPLACE", lines: linesOf(2, 1), before: "", after: "// top\n", titles_Around: [] }] },
+      { source: "j-1.1", title: "Fewer attempts", whose: "NEW", effect: { kind: "CHANGE" as const }, changes: [{ kind: "REPLACE", lines: linesOf(2, 2), before: "5", after: "3", titles_Around: [] }] }
     ] },
-    { lines: linesOf(4, 5), items: [{ source: "j-1.2", title: "Drop retry", whose: "NEW", effect: "CHANGE", changes: [{ kind: "REPLACE", lines: linesOf(4, 5), before: "\nexport function retry() {}", after: "", titles_Around: [] }] }] }
+    { lines: linesOf(4, 5), items: [{ source: "j-1.2", title: "Drop retry", whose: "NEW", effect: { kind: "CHANGE" as const }, changes: [{ kind: "REPLACE", lines: linesOf(4, 5), before: "\nexport function retry() {}", after: "", titles_Around: [] }] }] }
   ] }])
   expect(preview_Open).toEqual([{ path: "retry.js", frames: [{ lines: linesOf(1, 5), items: [
-    { source: "p", title: "p", whose: "OPEN", effect: "CHANGE", changes: [{ kind: "REPLACE", lines: linesOf(1, 1), before: "ATTEMPTS = 5", after: "TRIES = 3", titles_Around: [] }] },
-    { source: "j-2.1", title: "Say retries", whose: "NEW", effect: "CHANGE", changes: [{ kind: "REPLACE", lines: linesOf(1, 1), before: "ATTEMPTS", after: "RETRIES", titles_Around: ["p"] }] }
+    { source: "p", title: "p", whose: "OPEN", effect: { kind: "CHANGE" as const }, changes: [{ kind: "REPLACE", lines: linesOf(1, 1), before: "ATTEMPTS = 5", after: "TRIES = 3", titles_Around: [] }] },
+    { source: "j-2.1", title: "Say retries", whose: "NEW", effect: { kind: "CHANGE" as const }, changes: [{ kind: "REPLACE", lines: linesOf(1, 1), before: "ATTEMPTS", after: "RETRIES", titles_Around: ["p"] }] }
   ] }] }])
   expect(down.preview).toEqual([{ path: "moves.js", frames: [{ lines: linesOf(1, 10), items: [
-    { source: "j-1.1", title: "Helpers after", whose: "NEW", effect: "CHANGE", changes: [{ kind: "MOVE", lines: linesOf(2, 5), lines_At: linesOf(10, 9) }, { kind: "LANDING", lines: linesOf(10, 9), lines_From: linesOf(2, 5) }] }
+    { source: "j-1.1", title: "Helpers after", whose: "NEW", effect: { kind: "CHANGE" as const }, changes: [{ kind: "MOVE", lines: linesOf(2, 5), lines_At: linesOf(10, 9) }, { kind: "LANDING", lines: linesOf(10, 9), lines_From: linesOf(2, 5) }] }
   ] }] }])
 })
 
@@ -395,7 +395,7 @@ test("a frame said wrong, each said: on a file the job wasn't given and didn't c
 // typed in the task, and proposals, open or accepted, a move among them
 const landedBy = (shell: _Shell_, id_Job: string, id_Proposal: string, changes: [_Change_, ...Array<_Change_>]) => {
   shell.handle({ kind: "TAKE", id_Job, note: "" })
-  shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: id_Proposal, path: "retry.js", effect: "CHANGE", title: id_Proposal, rationale: "", version: shell.documentOf("retry.js").version, changes, ids_Request: [] }], nothings: [], frames: [] }, note: "" })
+  shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: id_Proposal, path: "retry.js", effect: { kind: "CHANGE" as const }, title: id_Proposal, rationale: "", version: shell.documentOf("retry.js").version, changes, ids_Request: [] }], nothings: [], frames: [] }, note: "" })
 }
 const yoursBy = (shell: _Shell_, changes: [_Change_, ...Array<_Change_>]) => shell.handle({ kind: "EDIT", path: "retry.js", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes }] } })
 const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
@@ -407,7 +407,7 @@ const handedOf = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, ed
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
   if (given === undefined) throw new Error("no given")
   const text_Copy = edit(flatOf__Text(given.text))
-  const numbers = changesOf__Copy({ files: [{ given, effect: "CHANGE", text_Copy: textOf(text_Copy) }] }).map((change) => change.number)
+  const numbers = changesOf__Copy({ files: [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_Copy) }] }).map((change) => change.number)
   const checked = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Agent's", why: "Why.", numbers, ids_Request: [id_Request] }], nothings: [] }))
   return { checked, clashes: checked.issues.length > 0 ? [] : shell.clashesOf({ id_Task: "T-1", landing: checked.landing }) }
 }

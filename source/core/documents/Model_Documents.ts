@@ -16,7 +16,8 @@ import {
   indexOf__Position,
   type _Kind_Run_,
   positionOf__Index,
-  carried__Position
+  carried__Position,
+  parseTexts_Line
 } from "./Model_TextEditor.ts"
 
 export {
@@ -31,6 +32,7 @@ export {
   type _EDIT_Command_Documents_,
   type _READ_Command_Documents_,
   type _APPLY_Command_Documents_,
+  type _RENAME_Command_Documents_,
   type _RELEASE_Command_Documents_,
   type _COLLECT_Command_Documents_,
   type _HandlerMap__Documents_,
@@ -118,7 +120,7 @@ interface _Edit_Documents_ {
   transaction_Inverse: _Transaction_Model_
 }
 
-type _Command_Documents_ = _OPEN_Command_Documents_ | _EDIT_Command_Documents_ | _READ_Command_Documents_ | _APPLY_Command_Documents_ | _RELEASE_Command_Documents_ | _COLLECT_Command_Documents_
+type _Command_Documents_ = _OPEN_Command_Documents_ | _EDIT_Command_Documents_ | _READ_Command_Documents_ | _APPLY_Command_Documents_ | _RENAME_Command_Documents_ | _RELEASE_Command_Documents_ | _COLLECT_Command_Documents_
 
 interface __BASE_Command_Documents_<Kind extends string> {
   kind: Kind
@@ -149,6 +151,12 @@ interface _APPLY_Command_Documents_ extends __BASE_Command_Documents_<"APPLY"> {
   isPresent: boolean
 }
 
+interface _RENAME_Command_Documents_ extends __BASE_Command_Documents_<"RENAME"> {
+  path: string
+  path_To: string
+  text: _Text_Model_
+}
+
 interface _RELEASE_Command_Documents_ extends __BASE_Command_Documents_<"RELEASE"> {
   path: string
   versions: Array<string>
@@ -167,6 +175,7 @@ const HANDLERMAP__DOCUMENTS: _HandlerMap__Documents_ = {
   EDIT: EDIT_modelAfter__Command,
   READ: READ_modelAfter__Command,
   APPLY: APPLY_modelAfter__Command,
+  RENAME: RENAME_modelAfter__Command,
   RELEASE: RELEASE_modelAfter__Command,
   COLLECT: COLLECT_modelAfter__Command
 }
@@ -634,6 +643,54 @@ function APPLY_modelAfter__Command({
         : recordedIn__Document({
           document: document_Placed,
           text,
+          transaction
+        })
+    }
+  })
+}
+
+function RENAME_modelAfter__Command({
+  model_Documents,
+  command
+}: _Api___modelAfter__Command_<"RENAME">): _Model_Documents_ {
+  const document = model_Documents.documents.find((document_Each) => document_Each.path === command.path)
+  if (document === undefined) throw new Error(`${command.path} isn't kept`)
+  return documentChangedIn__Model({
+    model_Documents: READ_modelAfter__Command({
+      model_Documents: OPEN_modelAfter__Command({
+        model_Documents,
+        command: {
+          kind: "OPEN",
+          path: command.path_To,
+          text: document.text,
+          isPresent: true
+        }
+      }),
+      command: {
+        kind: "READ",
+        path: command.path_To,
+        text: command.text
+      }
+    }),
+    path: command.path,
+    change: (document_Renamed) => {
+      const text_Empty = {
+        lines: parseTexts_Line(""),
+        marks: []
+      }
+      const transaction = transactionOf__Texts({
+        text_Before: document_Renamed.text,
+        text_After: text_Empty
+      })
+      const document_Absent = {
+        ...document_Renamed,
+        isPresent: false
+      }
+      return transaction === null
+        ? document_Absent
+        : recordedIn__Document({
+          document: document_Absent,
+          text: text_Empty,
           transaction
         })
     }

@@ -35,6 +35,11 @@ export {
   type _NOTHING_Answer_Request_,
   type _Proposal_Tasks_,
   type _Effect_Proposal_Tasks_,
+  type __BASE_Effect_Proposal_Tasks_,
+  type _CHANGE_Effect_Proposal_Tasks_,
+  type _MAKE_Effect_Proposal_Tasks_,
+  type _REMOVE_Effect_Proposal_Tasks_,
+  type _RENAME_Effect_Proposal_Tasks_,
   type _Decision_Proposal_Tasks_,
   type _Start_Task_,
   type __BASE_Start_Task_,
@@ -64,6 +69,7 @@ export {
   type _DECIDE_Command_Tasks_,
   type _RESTATE_Command_Tasks_,
   type _RENAME_Command_Tasks_,
+  type _MOVE_FILE__Command_Tasks_,
   type _SUMMARIZE_Command_Tasks_,
   type _APPLY_Command_Tasks_,
   type _CANCEL_Command_Tasks_,
@@ -214,7 +220,21 @@ interface _Proposal_Tasks_ {
   decision: _Decision_Proposal_Tasks_
 }
 
-type _Effect_Proposal_Tasks_ = "CHANGE" | "MAKE" | "REMOVE"
+type _Effect_Proposal_Tasks_ = _CHANGE_Effect_Proposal_Tasks_ | _MAKE_Effect_Proposal_Tasks_ | _REMOVE_Effect_Proposal_Tasks_ | _RENAME_Effect_Proposal_Tasks_
+
+interface __BASE_Effect_Proposal_Tasks_<Kind extends string> {
+  kind: Kind
+}
+
+interface _CHANGE_Effect_Proposal_Tasks_ extends __BASE_Effect_Proposal_Tasks_<"CHANGE"> {}
+
+interface _MAKE_Effect_Proposal_Tasks_ extends __BASE_Effect_Proposal_Tasks_<"MAKE"> {}
+
+interface _REMOVE_Effect_Proposal_Tasks_ extends __BASE_Effect_Proposal_Tasks_<"REMOVE"> {}
+
+interface _RENAME_Effect_Proposal_Tasks_ extends __BASE_Effect_Proposal_Tasks_<"RENAME"> {
+  path_To: string
+}
 
 type _Decision_Proposal_Tasks_ = "OPEN" | "ACCEPTED" | "REJECTED" | "WITHDRAWN"
 
@@ -237,7 +257,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -345,6 +365,11 @@ interface _RENAME_Command_Tasks_ extends __BASE_Command_Tasks_<"RENAME"> {
   name: string
 }
 
+interface _MOVE_FILE__Command_Tasks_ extends __BASE_Command_Tasks_<"MOVE_FILE"> {
+  path: string
+  path_To: string
+}
+
 interface _SUMMARIZE_Command_Tasks_ extends __BASE_Command_Tasks_<"SUMMARIZE"> {
   id_Task: string
   summary: string
@@ -387,6 +412,7 @@ const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   DECIDE: DECIDE_modelAfter__Command,
   RESTATE: RESTATE_modelAfter__Command,
   RENAME: RENAME_modelAfter__Command,
+  MOVE_FILE: MOVE_FILE_modelAfter__Command,
   SUMMARIZE: SUMMARIZE_modelAfter__Command,
   APPLY: APPLY_modelAfter__Command,
   CANCEL: CANCEL_modelAfter__Command,
@@ -828,6 +854,47 @@ function RENAME_modelAfter__Command({
         name: command.name
       }
   })
+}
+
+function MOVE_FILE_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"MOVE_FILE">): _Model_Tasks_ {
+  const pathOf = (path: string) => path === command.path ? command.path_To : path
+  const tasks = model_Tasks.tasks.map((task): _Task_Tasks_ => {
+    const isOn = task.heads.some((head) => head.path === command.path) || task.proposals.some((proposal) => proposal.path === command.path) || task.summaries_Document.some((summary) => summary.path === command.path) || task.requests.some((request) => request.aim.kind === "DOCUMENT" && request.aim.path === command.path)
+    return !isOn
+      ? task
+      : {
+        ...task,
+        summaries_Document: task.summaries_Document.map((summary) => ({
+          ...summary,
+          path: pathOf(summary.path)
+        })),
+        requests: task.requests.map((request) => request.aim.kind === "DOCUMENT"
+          ? {
+            ...request,
+            aim: {
+              ...request.aim,
+              path: pathOf(request.aim.path)
+            }
+          }
+          : request),
+        proposals: task.proposals.map((proposal) => ({
+          ...proposal,
+          path: pathOf(proposal.path)
+        })),
+        heads: task.heads.map((head) => ({
+          ...head,
+          path: pathOf(head.path)
+        }))
+      }
+  })
+  return tasks.every((task, index) => task === model_Tasks.tasks[index])
+    ? model_Tasks
+    : {
+      tasks
+    }
 }
 
 function SUMMARIZE_modelAfter__Command({

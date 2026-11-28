@@ -52,6 +52,8 @@ export {
   type _Observer_Shell_,
   type _State_Shell_,
   type _Document_Shell_,
+  type _Rename_Shell_,
+  type _MOVE_FILE__Command_Shell_,
   type _Dismissed_Task_,
   type _Stop_Shell_,
   type _Landing_Job_,
@@ -118,6 +120,7 @@ class _Shell_ {
   documents: _Documents_
   dismissed: Map<string, Set<string>>
   jobs: Array<_Job_Shell_>
+  renames: Array<_Rename_Shell_>
   count_Job: number
   bases_Round: Map<string, _Base_Round_>
   count_Request: number
@@ -133,6 +136,7 @@ class _Shell_ {
     this.documents = documents
     this.dismissed = new Map()
     this.jobs = jobs
+    this.renames = []
     this.count_Job = 0
     this.bases_Round = new Map()
     this.count_Request = 0
@@ -165,7 +169,8 @@ class _Shell_ {
         isPresent: document.isPresent
       })),
       dismissed: this.stateOf__Dismissed(),
-      jobs: this.jobs
+      jobs: this.jobs,
+      renames: this.renames
     }
   }
 
@@ -224,26 +229,35 @@ class _Shell_ {
   }: _Api___clashesOf__Shell_): Array<string> {
     const task = this.taskOf(id_Task)
     if (task === undefined) return []
-    const carrieds = landing.proposals.flatMap((proposal) => this.isKept(proposal.path)
-      ? carriedOf__Head({
-        document: this.documentOf(proposal.path),
-        head: {
-          path: proposal.path,
-          version: proposal.version,
-          proposed: [
-            {
-              source: proposal.id,
-              changes: proposal.changes
-            }
-          ],
-          stale: [],
-          frames: []
-        }
-      }).proposed.map((changes_Source) => ({
-        proposal,
-        changes_Source
-      }))
-      : [])
+    const carrieds = landing.proposals.flatMap((proposal) => {
+      const [
+        change_First,
+        ...changes_Rest
+      ] = proposal.changes
+      return change_First === undefined || !this.isKept(proposal.path)
+        ? []
+        : carriedOf__Head({
+          document: this.documentOf(proposal.path),
+          head: {
+            path: proposal.path,
+            version: proposal.version,
+            proposed: [
+              {
+                source: proposal.id,
+                changes: [
+                  change_First,
+                  ...changes_Rest
+                ]
+              }
+            ],
+            stale: [],
+            frames: []
+          }
+        }).proposed.map((changes_Source) => ({
+          proposal,
+          changes_Source
+        }))
+    })
     return [...new Set(carrieds.map((carried) => carried.proposal.path))].flatMap((path) => {
       const head = this.headOf({
         task,
@@ -379,6 +393,11 @@ class _Shell_ {
           by: "AGENT"
         })
       })
+      const [
+        change_First,
+        ...changes_Rest
+      ] = proposal.changes
+      if (change_First === undefined) continue
       this.landedOn({
         id_Task,
         source: proposal.id,
@@ -387,7 +406,10 @@ class _Shell_ {
         proposed: [
           {
             source: proposal.id,
-            changes: proposal.changes
+            changes: [
+              change_First,
+              ...changes_Rest
+            ]
           }
         ]
       })
@@ -820,6 +842,32 @@ class _Shell_ {
         ids_Except: [id_Task]
       })
     }
+    for (const proposal of task.proposals) {
+      const effect = proposal.effect
+      if (effect.kind !== "RENAME" || proposal.decision !== "ACCEPTED" || !this.isKept(proposal.path) || (this.isKept(effect.path_To) && this.documentOf(effect.path_To).isPresent)) continue
+      this.carried({
+        path: proposal.path,
+        ids_Except: [id_Task]
+      })
+      this.documents.handle({
+        kind: "RENAME",
+        path: proposal.path,
+        path_To: effect.path_To,
+        text: this.documentOf(proposal.path).text
+      })
+      this.tasks.handle({
+        kind: "MOVE_FILE",
+        path: proposal.path,
+        path_To: effect.path_To
+      })
+      this.renames = [
+        ...this.renames,
+        {
+          path: proposal.path,
+          path_To: effect.path_To
+        }
+      ]
+    }
   }
 
   dropped(): void {
@@ -855,6 +903,7 @@ interface _State_Shell_ {
   documents: Array<_Document_Shell_>
   dismissed: Array<_Dismissed_Task_>
   jobs: Array<_Job_Shell_>
+  renames: Array<_Rename_Shell_>
 }
 
 interface _Document_Shell_ {
@@ -862,6 +911,11 @@ interface _Document_Shell_ {
   version: string
   text: _Text_Model_
   isPresent: boolean
+}
+
+interface _Rename_Shell_ {
+  path: string
+  path_To: string
 }
 
 interface _Dismissed_Task_ {
@@ -980,7 +1034,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _FRAME_Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1095,6 +1149,12 @@ interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> 
   id_Job: string
   landing: _Landing_Handed_
   note: string
+}
+
+interface _MOVE_FILE__Command_Shell_ extends __BASE_Command_Shell_<"MOVE_FILE"> {
+  path: string
+  path_To: string
+  text: _Text_Model_
 }
 
 interface _FRAME_Command_Shell_ extends __BASE_Command_Shell_<"FRAME"> {
@@ -1377,6 +1437,34 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         })))
       })
     })
+  },
+  MOVE_FILE: ({
+    shell,
+    command_Shell
+  }) => {
+    if (!shell.isKept(command_Shell.path)) return
+    shell.carried({
+      path: command_Shell.path,
+      ids_Except: []
+    })
+    shell.documents.handle({
+      kind: "RENAME",
+      path: command_Shell.path,
+      path_To: command_Shell.path_To,
+      text: command_Shell.text
+    })
+    shell.tasks.handle({
+      kind: "MOVE_FILE",
+      path: command_Shell.path,
+      path_To: command_Shell.path_To
+    })
+    shell.renames = [
+      ...shell.renames,
+      {
+        path: command_Shell.path,
+        path_To: command_Shell.path_To
+      }
+    ]
   }
 }
 
@@ -1395,9 +1483,9 @@ function isPresentWith__Sources({
 }: _Api___isPresentWith__Sources_): boolean {
   const effects = task.proposals.flatMap((proposal) => proposal.path === document.path && sources.includes(proposal.id) ? [proposal.effect] : [])
   const isEmpty = flatOf__Text(text) === ""
-  return effects.includes("REMOVE") && isEmpty
+  return effects.some((effect) => effect.kind === "REMOVE") && isEmpty
     ? false
-    : document.isPresent || effects.includes("MAKE") || !isEmpty
+    : document.isPresent || effects.some((effect) => effect.kind === "MAKE") || !isEmpty
 }
 
 interface _Api___reshapedOf__Frame_ {

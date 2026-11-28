@@ -47,7 +47,7 @@ function proposalOf(
   title: string,
   rationale: string
 ): _Proposal_Host_ {
-  return { source, title, state: "OPEN", effect: "CHANGE", status: "", rationale, requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+  return { source, title, state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale, requests: [], actions: ACTIONS_REVIEW, attributes: {} }
 }
 
 const round = proposalOf("round", "Call the attempt counter round", "n says nothing; round says what it counts.")
@@ -339,7 +339,7 @@ test("what's asked of a proposal: each request listed on its item, the words it 
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state, effect: "CHANGE", status, rationale: "", requests: [{ minutes_Quiet: 0, id: "both", notes: "Both.", reference, status: statuses[0] }, { minutes_Quiet: 0, id: "this", notes: "And this.", reference: null, status: statuses[1] }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state, effect: { kind: "CHANGE" as const }, status, rationale: "", requests: [{ minutes_Quiet: 0, id: "both", notes: "Both.", reference, status: statuses[0] }, { minutes_Quiet: 0, id: "this", notes: "And this.", reference: null, status: statuses[1] }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },
@@ -390,9 +390,9 @@ test("the header over the document: how many of its proposals are decided, how m
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "digit", title: "Write two as a digit", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: statuses_Digit.map((status, index) => ({ id: `digit-${index}`, notes: "Say it.", reference: null, status, minutes_Quiet: 0 })), actions: ACTIONS_REVIEW, attributes: {} },
-      { source: "first", title: "Write one as a digit", state: decision_First, effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} },
-      { source: "unseen", title: "Nothing here", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [{ minutes_Quiet: 0, id: "unseen-0", notes: "Never drawn.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: statuses_Digit.map((status, index) => ({ id: `digit-${index}`, notes: "Say it.", reference: null, status, minutes_Quiet: 0 })), actions: ACTIONS_REVIEW, attributes: {} },
+      { source: "first", title: "Write one as a digit", state: decision_First, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} },
+      { source: "unseen", title: "Nothing here", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, id: "unseen-0", notes: "Never drawn.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }
     ],
     mode: mode_Host,
     tasks: [],
@@ -473,7 +473,7 @@ test("a round that landed after your edits: open, it's stale, said under its tit
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "retry.js",
-    proposals: [{ source: "errors", title: "Keep every error", state, effect: "CHANGE", status: "", rationale: "", requests: status === null ? [] : [{ id: "again", notes: "Again.", reference: null, status, minutes_Quiet: 0 }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "errors", title: "Keep every error", state, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: status === null ? [] : [{ id: "again", notes: "Again.", reference: null, status, minutes_Quiet: 0 }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [{ source: "errors", changes_Stale: indexes_Stale.map((index) => ({ index, over })), count_Dropped }],
     mode: { kind: "MANUAL" },
@@ -520,8 +520,8 @@ test("your edits in a task: frames of only yours on lines next to each other, a 
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "yours", title: "Your edits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: [], attributes: {} },
-      { source: "digits", title: "Write them as digits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {} },
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
     ],
     rounds_Landed: [],
     source_Yours: "yours",
@@ -563,8 +563,8 @@ test("your edits on lines next to each other, each held by a frame of the task's
     model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "yours", title: "Your edits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: [], attributes: {} },
-      { source: "digits", title: "Write them as digits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {} },
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
     ],
     rounds_Landed: [],
     source_Yours: "yours",
@@ -581,6 +581,45 @@ test("your edits on lines next to each other, each held by a frame of the task's
   expect(rangesOf([{ first: 2, last: 3 }, { first: 4, last: 4 }])).toEqual([{ first: 2, last: 3 }, { first: 4, last: 4 }])
 })
 
+test("a proposal renaming the file, with no change on its lines: a frame of its own at the file's top, before line 1, its head saying it's the file's, its card saying where the file goes, no places; the file's other frames as they were", () => {
+  const parsed = parseModel_TextEditor({
+    multilineText: "one\ntwo\nthree\nfour",
+    marks: [],
+    proposed: [
+      { source: "digits", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
+    ]
+  })
+  if (parsed.kind === "REFUSED") throw new Error("refused")
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: parsed.model_TextEditor,
+    name_Document: "notes/digits.txt",
+    proposals: [
+      { source: "move", title: "Keep it with the numbers", state: "OPEN", effect: { kind: "RENAME", path_To: "notes/numbers/digits.txt" }, status: "", rationale: "It's one of them.", requests: [], actions: ACTIONS_REVIEW, attributes: {} },
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+    ],
+    rounds_Landed: [],
+    source_Yours: "yours",
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT
+  })
+  const frames = viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [block] : [])
+  expect(frames.map((frame) => ({ range: frame.range, parts: frame.parts.map((part) => part.kind) }))).toEqual([
+    { range: { first: 1, last: 0 }, parts: ["PROPOSAL_HEAD", "PROPOSAL_LIST"] },
+    { range: { first: 4, last: 4 }, parts: ["CURRENT_LINES", "PROPOSAL_LINES", "PROPOSAL_HEAD", "PROPOSAL_LIST"] }
+  ])
+  expect(viewModel.blocks[0]?.kind).toBe("FRAME")
+  const head = frames[0]?.parts.find((part) => part.kind === "PROPOSAL_HEAD")
+  const items = frames[0]?.parts.flatMap((part) => part.kind === "PROPOSAL_LIST" ? part.items : []) ?? []
+  expect(head?.kind === "PROPOSAL_HEAD" ? head.label_Range : null).toBe("the file")
+  expect(items.map((item) => [item.source, item.label_Effect, item.title, item.places])).toEqual([["move", "Renames it to notes/numbers/digits.txt", "Keep it with the numbers", { kind: "NONE" }]])
+})
+
 test("a frame of yours the agent reshaped: under the frame's head, before its list, which frame of yours it was, the agent's why, and which lines to use, the ones you set or the frame's now, each named; a frame no reshape's on, none", () => {
   const parsed = parseModel_TextEditor({
     multilineText: "one\ntwo\nthree\nfour",
@@ -595,7 +634,7 @@ test("a frame of yours the agent reshaped: under the frame's head, before its li
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "digits", title: "Write them as digits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
     ],
     rounds_Landed: [],
     source_Yours: "yours",
@@ -660,7 +699,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }],
     mode: {
       kind: "TASK",
       task: {
@@ -861,7 +900,7 @@ test("a frame's edges: its top may go up to the document's first line and down t
     isListening_Agent: false,
     model_TextEditor,
     name_Document: "numbers.txt",
-    proposals: [{ source: "s", title: "Digits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "s", title: "Digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },
