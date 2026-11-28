@@ -42,6 +42,7 @@ export {
   type _UNDERLINE_Underlay_Text_,
   type _Position_Run_,
   type _FRAME_Block__ViewModel_,
+  type _Edges_Frame_,
   type _FOLDED_Block__ViewModel_,
   type _Range_Lines_,
   type _Part_Frame_,
@@ -485,7 +486,16 @@ interface _Position_Run_ {
 
 interface _FRAME_Block__ViewModel_ extends __BASE_Block__ViewModel_<"FRAME"> {
   range: _Range_Lines_
+  edges: _Edges_Frame_
   parts: _NonEmpty_<_Part_Frame_>
+}
+
+interface _Edges_Frame_ {
+  first_Least: number
+  first_Most: number
+  last_Least: number
+  last_Most: number
+  cuts: Array<number>
 }
 
 interface _Range_Lines_ {
@@ -495,6 +505,7 @@ interface _Range_Lines_ {
 
 interface _FOLDED_Block__ViewModel_ extends __BASE_Block__ViewModel_<"FOLDED"> {
   range: _Range_Lines_
+  edges: _Edges_Frame_
   run: _Run_Lines_
 }
 
@@ -1468,6 +1479,7 @@ function foldedOf__Frame({
   return {
     kind: "FOLDED",
     range: block_Frame.range,
+    edges: block_Frame.edges,
     run: {
       id: part_Proposed?.run.id ?? `folded ${block_Frame.range.first} ${block_Frame.range.last}`,
       lines: isPeeked

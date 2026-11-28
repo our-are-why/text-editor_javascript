@@ -318,8 +318,8 @@ What's built first, each a step that works on its own:
    adapter answering `changes`, `verify` and `done`; proposals, new and
    revised, landed for review; nesting as the editor draws it, files made
    or deleted, moves, frames and the preview, the same day, and git only,
-   doctor opening only a git repository's root with a commit. Not yet: the
-   text between two ideas;
+   doctor opening only a git repository's root with a commit. Deferred:
+   the text between two ideas, under 4 in `AGENT.md`;
 5. tests spinning up a demo, as the browser tests open the playground now.
 
 ## open

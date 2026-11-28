@@ -248,7 +248,11 @@
 }
 
 /* the bar, an element of its own, as pressing it folds or unfolds its
-   frame: wider than it's drawn, so there's more of it to press */
+   frame: wider than it's drawn, so there's more of it to press. Its ink
+   opaque, the text's mixed into the ground, as it shows over the ground
+   alone: the same over every part's background, and the edges' rules, the
+   cuts' and the guide, in it too, meeting it or crossing it with nothing
+   darker where they overlap */
 .htmlView_editor .bar_htmlView {
   position: absolute;
   inset-block: 0;
@@ -256,7 +260,7 @@
   z-index: 1;
   width: var(--laneWidth_htmlView);
   padding-inline: 4px;
-  background: var(--view-frame-bar, color-mix(in srgb, CanvasText 35%, transparent)) content-box;
+  background: var(--view-frame-bar, color-mix(in srgb, CanvasText 35%, var(--view-ground, Canvas))) content-box;
   cursor: pointer;
 }
 
@@ -304,6 +308,157 @@
 .htmlView_editor .frame_htmlView:hover > .fold_htmlView,
 .htmlView_editor .fold_htmlView:focus-visible {
   opacity: 1;
+}
+
+/* a frame's edges, one at its top, where its bar starts, and one at the
+   bottom of its lines as they are, each a grip in the gutter's numbers alone, half a line inside
+   the frame from its edge, so a frame's edge never covers its
+   neighbour's, never over the text, the fold control or the bar,
+   which folds the frame wherever it's pressed: dragged, or moved a line at
+   a time with the arrow keys, each takes in lines or lets them go, never
+   past a change, a frame reaching another's lines making one frame with
+   it. Drawn only while the pointer's in the frame's gutter, its numbers
+   and markers, its bar, or a grip or a cut, never for its text: both in
+   full, a rule in the bar's ink across the numbers, flush with the bar;
+   under the pointer, or the keyboard's, thicker, the cursor the resize
+   arrows */
+.htmlView_editor .edge_htmlView {
+  position: absolute;
+  top: 0;
+  left: var(--view-padding-inline, 1rem);
+  z-index: 3;
+  width: calc(var(--labelWidth_htmlView) + var(--gutterGap_htmlView) - 4px);
+  height: 0.5lh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.htmlView_editor .edge_htmlView[data-edge="LAST"] {
+  margin-top: -0.5lh;
+}
+
+.htmlView_editor .edge_htmlView[data-foot] {
+  top: auto;
+  bottom: 0;
+  margin-top: 0;
+}
+
+.htmlView_editor .edge_htmlView::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: calc(100% + 4px + var(--laneWidth_htmlView));
+  height: 2px;
+  background: var(--view-frame-bar, color-mix(in srgb, CanvasText 35%, var(--view-ground, Canvas)));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* each on over the bar to its right edge, placed by layout, never by a
+   transform, so at any zoom their edges fall on the device pixels the
+   bar's do, with no seam between them: the top one above the frame, its
+   cap, its foot on the frame's top, where the bar starts, thickening
+   upward; the bottom one, where the bar ends at it, as a folded frame's
+   does, its foot, the top one's mirror, below the frame, thickening
+   downward, and where the bar runs on past it, beside the frame's lines as
+   proposed and its list, across the edge and the bar */
+.htmlView_editor .edge_htmlView[data-edge="FIRST"]::before {
+  bottom: 100%;
+}
+
+.htmlView_editor .edge_htmlView[data-edge="LAST"]::before {
+  top: calc(100% - 1px);
+}
+
+.htmlView_editor .frame_htmlView:has(.gutter_htmlView:hover, > .bar_htmlView:hover, > .edge_htmlView:hover, > .cut_htmlView:hover) > .edge_htmlView::before,
+.htmlView_editor .edge_htmlView:focus-visible::before,
+.htmlView_editor .edge_htmlView:active::before {
+  opacity: 1;
+}
+
+.htmlView_editor .edge_htmlView:hover::before,
+.htmlView_editor .edge_htmlView:focus-visible::before,
+.htmlView_editor .edge_htmlView:active::before {
+  height: 3px;
+}
+
+.htmlView_editor .edge_htmlView[data-edge="LAST"]:hover::before,
+.htmlView_editor .edge_htmlView[data-edge="LAST"]:focus-visible::before,
+.htmlView_editor .edge_htmlView[data-edge="LAST"]:active::before {
+  top: calc(100% - 1.5px);
+}
+
+.htmlView_editor .edge_htmlView[data-edge="LAST"][data-foot]::before {
+  top: 100%;
+}
+
+/* where a frame may be cut in two, between two of its lines as they are
+   with no change across them: a zone in the gutter's numbers, as the
+   edges are, centred on the middle of the gap between the two numbers'
+   ink, not on the lines' boundary, as digits sit on the baseline with
+   nothing below it, so their ink rides above their line's middle, nothing drawn till the pointer's in it or the keyboard's on
+   it, then a dashed rule across the numbers there, flush with the bar,
+   pressed to split the frame */
+.htmlView_editor .cut_htmlView {
+  position: absolute;
+  top: 0;
+  left: var(--view-padding-inline, 1rem);
+  z-index: 3;
+  width: calc(var(--labelWidth_htmlView) + var(--gutterGap_htmlView) - 4px);
+  height: 0.6lh;
+  margin: -0.3lh 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.htmlView_editor .cut_htmlView::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  width: calc(100% + 4px);
+  border-top: 2px dashed var(--view-frame-bar, color-mix(in srgb, CanvasText 35%, var(--view-ground, Canvas)));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.htmlView_editor .cut_htmlView:hover::before,
+.htmlView_editor .cut_htmlView:focus-visible::before {
+  opacity: 1;
+}
+
+/* where a dragged edge would land: a rule across the line it'd start the
+   frame at, or under the last line it'd hold, in the bar's ink */
+.htmlView_editor .line_htmlView[data-guide] {
+  position: relative;
+}
+
+.htmlView_editor .line_htmlView[data-guide]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  height: 2px;
+  background: var(--view-frame-bar, color-mix(in srgb, CanvasText 35%, var(--view-ground, Canvas)));
+  pointer-events: none;
+}
+
+.htmlView_editor .line_htmlView[data-guide="BEFORE"]::after {
+  top: -1px;
+}
+
+.htmlView_editor .line_htmlView[data-guide="AFTER"]::after {
+  bottom: -1px;
 }
 
 /* a folded frame with nothing left to show, as one that only takes lines

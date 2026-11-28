@@ -32,6 +32,7 @@ import {
 import {
   isLines__Part_Frame,
   type _Range_Lines_,
+  type _Edges_Frame_,
   type _Module_Language_,
   type _ViewModel_TextEditor_,
   type _State_Proposal_,
@@ -3700,6 +3701,10 @@ function frameOf__Drawn({
   return {
     kind: "FRAME",
     range: range_Frame,
+    edges: edgesOf__Frame({
+      model_TextEditor,
+      frame_Model: frame_Drawn.frame_Model
+    }),
     parts: frame_Drawn.run_Current === null
       ? [
         part_Proposed,
@@ -3720,6 +3725,58 @@ function frameOf__Drawn({
         part_Proposed,
         ...parts_Listed
       ]
+  }
+}
+
+interface _Api___edgesOf__Frame_ {
+  model_TextEditor: _Model_TextEditor_
+  frame_Model: _Frame_Model_
+}
+
+function edgesOf__Frame({
+  model_TextEditor,
+  frame_Model
+}: _Api___edgesOf__Frame_): _Edges_Frame_ {
+  const lines$_End = frame_Model.ends.map((end_Change) => {
+    const change = end_Change.change_Placed.change
+    const lines = end_Change.kind === "LANDING" && change.kind === "MOVE"
+      ? linesOf__Landing({
+        model_TextEditor,
+        change
+      })
+      : linesOf__Span({
+        model_TextEditor,
+        change
+      })
+    return {
+      first: lines.first,
+      last: Math.max(
+        lines.first,
+        lines.last
+      ),
+      isPoint: lines.last < lines.first
+    }
+  })
+  const first_Most = Math.min(...lines$_End.map((lines_End) => lines_End.first))
+  const last_Least = Math.max(...lines$_End.map((lines_End) => lines_End.last))
+  const cuts = Array.from(
+    {
+      length: Math.max(
+        0,
+        frame_Model.last - frame_Model.first
+      )
+    },
+    (
+      _,
+      index
+    ) => frame_Model.first + index + 1
+  ).filter((line_Cut) => lines$_End.every((lines_End) => lines_End.isPoint || lines_End.last < line_Cut || lines_End.first >= line_Cut) && lines$_End.some((lines_End) => lines_End.last < line_Cut) && lines$_End.some((lines_End) => lines_End.first >= line_Cut))
+  return {
+    first_Least: 1,
+    first_Most: first_Most + 1,
+    last_Least: last_Least + 1,
+    last_Most: model_TextEditor.document.lines.length,
+    cuts: cuts.map((line_Cut) => line_Cut + 1)
   }
 }
 

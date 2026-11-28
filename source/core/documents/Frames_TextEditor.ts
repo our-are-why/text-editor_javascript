@@ -108,6 +108,7 @@ function framesOf__Changes<Placed extends _Sourced_Change_>({
         ends: []
       }))
     ]).filter((frame_Model) => frame_Model.ends.length > 0),
+    ranges_Frame,
     source_Yours
   })
 }
@@ -302,21 +303,24 @@ function isAt__Frame<Placed extends _Sourced_Change_>({
 
 interface _Api___yoursJoinedOf__Frames_<Placed extends _Sourced_Change_> {
   frames_Model: Array<_Frame_Drawn_<Placed>>
+  ranges_Frame: Array<_Lines_End_>
   source_Yours: string
 }
 
 function yoursJoinedOf__Frames<Placed extends _Sourced_Change_>({
   frames_Model,
+  ranges_Frame,
   source_Yours
 }: _Api___yoursJoinedOf__Frames_<Placed>): Array<_Frame_Drawn_<Placed>> {
   const isYours = (frame_Model: _Frame_Drawn_<Placed>): boolean => frame_Model.ends.every((end_Change) => end_Change.change_Placed.source === source_Yours)
+  const isHeld = (frame_Model: _Frame_Drawn_<Placed>): boolean => ranges_Frame.some((range_Frame) => range_Frame.first - 1 <= frame_Model.last && frame_Model.first <= range_Frame.last - 1)
   return frames_Model.reduce(
     (
       frames_Joined: Array<_Frame_Drawn_<Placed>>,
       frame_Model
     ) => {
       const frame_Last = frames_Joined.at(-1)
-      return frame_Last !== undefined && isYours(frame_Last) && isYours(frame_Model) && frame_Last.last + 1 === frame_Model.first
+      return frame_Last !== undefined && isYours(frame_Last) && isYours(frame_Model) && frame_Last.last + 1 === frame_Model.first && !(isHeld(frame_Last) && isHeld(frame_Model))
         ? [
           ...frames_Joined.slice(
             0,

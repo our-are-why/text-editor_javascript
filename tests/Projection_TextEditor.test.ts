@@ -147,9 +147,11 @@ function drawnAs(
         known(block, ["kind", "range", "run"], "block")
         return [`FOLDED ${block.range.first}-${block.range.last}`, ...runOf("FOLDED", block.run)]
       }
-      known(block, ["kind", "range", "parts"], "block")
+      known(block, ["kind", "range", "edges", "parts"], "block")
+      known(block.edges, ["first_Least", "first_Most", "last_Least", "last_Most", "cuts"], "frame's edges")
       return [
         `FRAME ${block.range.first}-${block.range.last}`,
+        `  edges: top ${block.edges.first_Least}–${block.edges.first_Most}, bottom ${block.edges.last_Least}–${block.edges.last_Most}, cuts before ${block.edges.cuts.length === 0 ? "none" : block.edges.cuts.join(", ")}`,
         ...block.parts.flatMap((part) => part.kind === "PROPOSAL_LIST"
           ? [`  PROPOSAL_LIST`, ...part.items.map((item) => `    ${sortedOf(item)}`)]
           : part.kind === "PROPOSAL_HEAD"
@@ -535,6 +537,39 @@ test("your edits in a task: frames of only yours on lines next to each other, a 
   expect(new Set(pointedOf(null))).toEqual(new Set(places))
 })
 
+test("your edits on lines next to each other, each held by a frame of the task's own, as a cut leaves them, two frames, never joined; one held and the next not, as a line of yours typed under a framed one, one frame", () => {
+  const parsed = parseModel_TextEditor({
+    multilineText: "one\ntwo\nthree\nfour",
+    marks: [],
+    proposed: [
+      { source: "yours", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 3 } }, multilineText: "\nhalf", marks: [] }, { kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] }, { kind: "REPLACE", range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 5 } }, multilineText: "3", marks: [] }] },
+      { source: "digits", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
+    ]
+  })
+  if (parsed.kind === "REFUSED") throw new Error("refused")
+  const model_TextEditor = parsed.model_TextEditor
+  const rangesOf = (ranges_Frame: Array<{ first: number, last: number }>) => viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor,
+    name_Document: "notes/digits.txt",
+    proposals: [
+      { source: "yours", title: "Your edits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: [], attributes: {} },
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+    ],
+    rounds_Landed: [],
+    source_Yours: "yours",
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame,
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT
+  }).blocks.flatMap((block) => block.kind === "FRAME" ? [block.range] : [])
+  expect(rangesOf([{ first: 2, last: 2 }, { first: 3, last: 3 }, { first: 4, last: 4 }])).toEqual([{ first: 2, last: 2 }, { first: 3, last: 3 }, { first: 4, last: 4 }])
+  expect(rangesOf([{ first: 2, last: 2 }, { first: 4, last: 4 }])).toEqual([{ first: 2, last: 3 }, { first: 4, last: 4 }])
+  expect(rangesOf([{ first: 2, last: 3 }, { first: 4, last: 4 }])).toEqual([{ first: 2, last: 3 }, { first: 4, last: 4 }])
+})
+
 test("requests' words underlined with one line however many requests are on them: dotted where one is, dashed where more than one overlap, each stretch as long as the words it's on", () => {
   const parsed = parseModel_TextEditor({
     multilineText: "one two three four",
@@ -761,4 +796,26 @@ test("the files a host gives: in a task, the picker lists the task's files, how 
     ["Files", "|retry.js here", "|README.md", "|CHANGELOG.md", "source/|backoff.js"]
   ])
   expect(pickerIn({ kind: "MANUAL" }, [])).toEqual([])
+})
+
+test("a frame's edges: its top may go up to the document's first line and down to its first change, its bottom down to the document's end and up to its last change, never past a change; and it may be cut between two of its changes, no change across the cut, only where there's a change either side", () => {
+  const model_TextEditor = modelOf("one\ntwo\nthree\nfour\nfive\nsix\n", [{ source: "s", changes: [
+    { kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] },
+    { kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 4, offset: 4 } }, multilineText: "4 and 5", marks: [] }
+  ] }])
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor,
+    name_Document: "numbers.txt",
+    proposals: [{ source: "s", title: "Digits", state: "OPEN", effect: "CHANGE", status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }],
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [{ first: 1, last: 6 }],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT
+  })
+  expect(viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [[block.range, block.edges]] : [])).toEqual([[{ first: 1, last: 6 }, { first_Least: 1, first_Most: 2, last_Least: 5, last_Most: 7, cuts: [3, 4] }]])
 })

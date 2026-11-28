@@ -20,6 +20,51 @@ export {
 
 const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
   {
+    event: "pointerdown",
+    commandOf__Event: (event) => {
+      const element_Edge = event.target instanceof Element ? event.target.closest(".edge_htmlView") : null
+      const range_Frame = rangeOf__Edge(element_Edge)
+      if (!(event instanceof PointerEvent) || event.button !== 0 || element_Edge === null || range_Frame === null) return null
+      event.preventDefault()
+      element_Edge.setPointerCapture(event.pointerId)
+      return {
+        kind: "GRAB_EDGE",
+        range_Frame,
+        side: element_Edge.getAttribute("data-edge") === "LAST" ? "LAST" : "FIRST"
+      }
+    }
+  },
+  {
+    event: "keydown",
+    commandOf__Event: (event) => {
+      const element_Edge = event.target instanceof Element ? event.target.closest(".edge_htmlView") : null
+      const range_Frame = rangeOf__Edge(element_Edge)
+      if (!(event instanceof KeyboardEvent) || element_Edge === null || range_Frame === null || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return null
+      event.preventDefault()
+      return {
+        kind: "NUDGE_EDGE",
+        range_Frame,
+        side: element_Edge.getAttribute("data-edge") === "LAST" ? "LAST" : "FIRST",
+        step: event.key === "ArrowUp" ? -1 : 1
+      }
+    }
+  },
+  {
+    event: "click",
+    commandOf__Event: (event) => {
+      const element_Cut = event.target instanceof Element ? event.target.closest(".cut_htmlView") : null
+      const range_Frame = rangeOf__Edge(element_Cut)
+      const line = Number(element_Cut?.getAttribute("data-cut-line") ?? Number.NaN)
+      return range_Frame === null || !Number.isInteger(line)
+        ? null
+        : {
+          kind: "CUT_FRAME",
+          range_Frame,
+          line
+        }
+    }
+  },
+  {
     event: "copy",
     commandOf__Event: (event) => isInput__Event(event)
       ? {
@@ -732,6 +777,19 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
     })
   }
 ]
+
+function rangeOf__Edge(
+  element: Element | null
+): _Range_Lines_ | null {
+  const first = Number(element?.getAttribute("data-edge-first") ?? Number.NaN)
+  const last = Number(element?.getAttribute("data-edge-last") ?? Number.NaN)
+  return Number.isInteger(first) && Number.isInteger(last)
+    ? {
+      first,
+      last
+    }
+    : null
+}
 
 interface _Api___isWritten__Form_Point_ {
   element: Element

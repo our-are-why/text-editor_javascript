@@ -18,6 +18,7 @@ import type {
   _Segment_Line_,
   _Note_Line_,
   _FRAME_Block__ViewModel_,
+  _Edges_Frame_,
   _FOLDED_Block__ViewModel_,
   _Range_Lines_,
   _Part_Frame_,
@@ -243,6 +244,9 @@ class _View_TextEditor_ {
       containerElement_View: this.containerElement,
       isShut_Switcher: this.isShut_Switcher
     })
+    placed__Grip$_Frame({
+      containerElement_View: this.containerElement
+    })
     this.run$ = viewModel_TextEditor.runs
     this.selection = viewModel_TextEditor.selection
     this.measure()
@@ -361,6 +365,24 @@ class _View_TextEditor_ {
     return foldAt__View_TextEditor({
       containerElement_View: this.containerElement,
       point_Screen
+    })
+  }
+
+  boundaryAt(
+    point_Screen: _Point_Screen_
+  ): number | null {
+    return boundaryAt__View_TextEditor({
+      containerElement_View: this.containerElement,
+      point_Screen
+    })
+  }
+
+  guided(
+    line_Guide: number | null
+  ): void {
+    guided__Edge({
+      containerElement_View: this.containerElement,
+      line_Guide
     })
   }
 
@@ -1701,6 +1723,7 @@ function Line_Run__Html({
       class="line_htmlView"
       data-layer={line_Run.layer}
       data-marker={line_Run.gutter.marker}
+      data-line={/^\d+$/.test(line_Run.gutter.label) ? line_Run.gutter.label : undefined}
     >
       <Gutter_Line__Html gutter_Line={line_Run.gutter} />
       <Text_Line__Html
@@ -1800,8 +1823,53 @@ function FRAME_Block_TextEditor__Html({
           part_Frame={part_Frame}
         />
       ))}
+      {block_ViewModel.range.first <= block_ViewModel.range.last && (
+        <Edge$_Frame__Html
+          range_Line$={block_ViewModel.range}
+          edges_Frame={block_ViewModel.edges}
+        />
+      )}
     </section>
   )
+}
+
+interface _Api___Edge$_Frame__Html_ {
+  range_Line$: _Range_Lines_
+  edges_Frame: _Edges_Frame_
+}
+
+function Edge$_Frame__Html({
+  range_Line$,
+  edges_Frame
+}: _Api___Edge$_Frame__Html_): Array<JSX.Element> {
+  return [
+    <button
+      type="button"
+      class="edge_htmlView"
+      data-edge="FIRST"
+      data-edge-first={String(range_Line$.first)}
+      data-edge-last={String(range_Line$.last)}
+      aria-label={`The top of the frame of ${labelOf__Range_Line$(range_Line$)}: drag it, or press up or down, to take in lines above or let them go`}
+    />,
+    <button
+      type="button"
+      class="edge_htmlView"
+      data-edge="LAST"
+      data-edge-first={String(range_Line$.first)}
+      data-edge-last={String(range_Line$.last)}
+      aria-label={`The bottom of the frame of ${labelOf__Range_Line$(range_Line$)}: drag it, or press up or down, to take in lines below or let them go`}
+    />,
+    ...edges_Frame.cuts.map((line_Cut) => (
+      <button
+        type="button"
+        class="cut_htmlView"
+        data-cut-line={String(line_Cut)}
+        data-edge-first={String(range_Line$.first)}
+        data-edge-last={String(range_Line$.last)}
+        aria-label={`Split the frame of ${labelOf__Range_Line$(range_Line$)} before line ${line_Cut}`}
+      />
+    ))
+  ]
 }
 
 interface _Api___Fold_Frame__Html_ {
@@ -1869,6 +1937,15 @@ function FOLDED_Block_TextEditor__Html({
           run: block_ViewModel.run
         }}
       />
+      {block_ViewModel.range.first <= block_ViewModel.range.last && (
+        <Edge$_Frame__Html
+          range_Line$={block_ViewModel.range}
+          edges_Frame={{
+            ...block_ViewModel.edges,
+            cuts: []
+          }}
+        />
+      )}
     </section>
   )
 }
@@ -4959,6 +5036,7 @@ interface _Layout_View_ {
   placeAt: (point_Screen: _Point_Screen_) => _Place_Pointed_ | null
   targetAt: (point_Screen: _Point_Screen_) => _Target_Note_ | null
   foldAt: (point_Screen: _Point_Screen_) => _Range_Lines_ | null
+  boundaryAt: (point_Screen: _Point_Screen_) => number | null
   positionAt: (point_Screen: _Point_Screen_) => _Position_Drawn_ | null
   caretOf: (position_Drawn: _Position_Drawn_) => _Caret_Screen_ | null
   isMoved: (kind_Popover: _Kind_Popover_) => boolean
@@ -5463,6 +5541,104 @@ function targetAt__View_TextEditor({
       side
     }
     : null
+}
+
+interface _Api___placed__Grip$_Frame_ {
+  containerElement_View: HTMLElement
+}
+
+function placed__Grip$_Frame({
+  containerElement_View
+}: _Api___placed__Grip$_Frame_): void {
+  for (const element_Frame of containerElement_View.querySelectorAll(".frame_htmlView")) {
+    const element_Current = element_Frame.querySelector(":scope > .current_htmlView")
+    const top_Frame = element_Frame.getBoundingClientRect().top
+    const element$_Line = element_Current === null ? [] : [...element_Current.querySelectorAll(".line_htmlView[data-line]")]
+    const rect_Last = (element$_Line.at(-1) ?? element_Current ?? element_Frame).getBoundingClientRect()
+    const bottom_Bar = element_Frame.querySelector(":scope > .bar_htmlView")?.getBoundingClientRect().bottom
+    const isFoot = bottom_Bar !== undefined && Math.abs(bottom_Bar - rect_Last.bottom) < 1
+    for (const element_Edge of element_Frame.querySelectorAll(":scope > .edge_htmlView[data-edge=\"LAST\"]")) {
+      if (!(element_Edge instanceof HTMLElement)) continue
+      element_Edge.toggleAttribute("data-foot", isFoot)
+      element_Edge.style.top = isFoot ? "" : `${rect_Last.bottom - top_Frame}px`
+    }
+    for (const element_Cut of element_Frame.querySelectorAll(":scope > .cut_htmlView")) {
+      const element_Line = element_Cut instanceof HTMLElement && element_Current !== null ? element_Current.querySelector(`.line_htmlView[data-line="${element_Cut.dataset["cutLine"]}"]`) : null
+      const element_Label = element_Line?.querySelector(".gutter_htmlView .label_htmlView") ?? null
+      const offset_Ink = element_Label === null ? 0 : offsetOf__Ink_Label_Gutter({
+        element_Label
+      })
+      if (element_Cut instanceof HTMLElement && element_Line !== null) element_Cut.style.top = `${element_Line.getBoundingClientRect().top - top_Frame + offset_Ink}px`
+    }
+  }
+}
+
+interface _Api___offsetOf__Ink_Label_Gutter_ {
+  element_Label: Element
+}
+
+function offsetOf__Ink_Label_Gutter({
+  element_Label
+}: _Api___offsetOf__Ink_Label_Gutter_): number {
+  const context = document.createElement("canvas").getContext("2d")
+  if (context === null) return 0
+  const style = getComputedStyle(element_Label)
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const ascent = context.measureText("0").fontBoundingBoxAscent
+  context.font = `${style.fontStyle} ${style.fontWeight} ${parseFloat(style.fontSize) * 100}px ${style.fontFamily}`
+  const metrics_Digits = context.measureText("0123456789")
+  const range = document.createRange()
+  range.selectNodeContents(element_Label)
+  const rect_Label = element_Label.getBoundingClientRect()
+  const baseline = range.getBoundingClientRect().top - rect_Label.top + ascent
+  return baseline - (metrics_Digits.actualBoundingBoxAscent - metrics_Digits.actualBoundingBoxDescent) / 200 - rect_Label.height / 2
+}
+
+interface _Api___boundaryAt__View_TextEditor_ {
+  containerElement_View: HTMLElement
+  point_Screen: _Point_Screen_
+}
+
+function boundaryAt__View_TextEditor({
+  containerElement_View,
+  point_Screen
+}: _Api___boundaryAt__View_TextEditor_): number | null {
+  const boundaries = [...containerElement_View.querySelectorAll(".document_htmlView .line_htmlView[data-line]")].flatMap((element_Line) => {
+    const line = Number(element_Line.getAttribute("data-line"))
+    const rect = element_Line.getBoundingClientRect()
+    return [
+      {
+        line,
+        y: rect.top
+      },
+      {
+        line: line + 1,
+        y: rect.bottom
+      }
+    ]
+  })
+  const [boundary_Nearest] = boundaries.toSorted((
+    boundary,
+    boundary_Other
+  ) => Math.abs(boundary.y - point_Screen.y) - Math.abs(boundary_Other.y - point_Screen.y))
+  return boundary_Nearest?.line ?? null
+}
+
+interface _Api___guided__Edge_ {
+  containerElement_View: HTMLElement
+  line_Guide: number | null
+}
+
+function guided__Edge({
+  containerElement_View,
+  line_Guide
+}: _Api___guided__Edge_): void {
+  for (const element_Guided of containerElement_View.querySelectorAll(".line_htmlView[data-guide]")) element_Guided.removeAttribute("data-guide")
+  if (line_Guide === null) return
+  const element_Before = containerElement_View.querySelector(`.document_htmlView .line_htmlView[data-line="${line_Guide}"]`)
+  const element_After = containerElement_View.querySelector(`.document_htmlView .line_htmlView[data-line="${line_Guide - 1}"]`)
+  if (element_Before !== null) element_Before.setAttribute("data-guide", "BEFORE")
+  else if (element_After !== null) element_After.setAttribute("data-guide", "AFTER")
 }
 
 interface _Api___foldAt__View_TextEditor_ {

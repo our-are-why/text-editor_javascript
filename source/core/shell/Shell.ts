@@ -25,6 +25,7 @@ import {
   type _Documents_,
   type _Document_Documents_,
   type _Head_Document_,
+  type _Frame_Head_,
   type _Changes_Source_,
   type _Text_Model_,
   type _Transaction_Model_,
@@ -88,6 +89,7 @@ export {
   type _TAKE_Command_Shell_,
   type _CHECK_IN__Command_Shell_,
   type _HAND_BACK__Command_Shell_,
+  type _FRAME_Command_Shell_,
   type _HandlerMap__Shell_,
   HANDLERMAP__SHELL,
   isPresentWith__Sources,
@@ -966,7 +968,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _FRAME_Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1081,6 +1083,12 @@ interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> 
   id_Job: string
   landing: _Landing_Handed_
   note: string
+}
+
+interface _FRAME_Command_Shell_ extends __BASE_Command_Shell_<"FRAME"> {
+  id_Task: string
+  path: string
+  frames: Array<_Frame_Head_>
 }
 
 type _HandlerMap__Shell_ = {
@@ -1338,6 +1346,20 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       note: command_Shell.note
     })
     for (const observer of shell.observers) observer.landed(landing_Job)
+  },
+  FRAME: ({
+    shell,
+    command_Shell
+  }) => {
+    if (shell.taskOf(command_Shell.id_Task)?.kind !== "OPEN" || !shell.isKept(command_Shell.path)) return
+    shell.restated({
+      id_Task: command_Shell.id_Task,
+      path: command_Shell.path,
+      change: (head) => ({
+        ...head,
+        frames: mergedOf__Frames(command_Shell.frames)
+      })
+    })
   }
 }
 

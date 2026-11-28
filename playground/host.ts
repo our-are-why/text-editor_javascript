@@ -479,5 +479,11 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
   }) => log({
     settled: asked_Host.source,
     way: asked_Host.way
+  }),
+  FRAMES: ({
+    asked_Host,
+    log
+  }) => log({
+    framed: asked_Host.ranges.map((range_Lines) => `${range_Lines.first}–${range_Lines.last}`).join(", ")
   })
 }

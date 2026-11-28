@@ -118,6 +118,7 @@ test("pointing at a proposal marks its groups and its items, in every run and li
     {
       kind: "FRAME",
       range: { first: 2, last: 2 },
+      edges: { first_Least: 2, first_Most: 2, last_Least: 2, last_Most: 2, cuts: [] },
       parts: [
         { kind: "CURRENT_LINES", run: { id: "current", lines, groups: [groupOf("most")] } },
         { kind: "PROPOSAL_LIST", items: [itemOf("all"), itemOf("most")] },
@@ -141,6 +142,7 @@ test("pointing at a note marks its target, the underlays of its proposal on its 
     {
       kind: "FRAME",
       range: { first: 2, last: 1 },
+      edges: { first_Least: 2, first_Most: 2, last_Least: 1, last_Most: 1, cuts: [] },
       parts: [
         { kind: "PROPOSAL_LINES", run: { id: "proposed", lines, groups: [{ attributes: { "data-source": "move" }, underlays: [underlayOf("move", "after")] }, { attributes: { "data-source": "other" }, underlays: [underlayOf("other", "after")] }] } },
         { kind: "PROPOSAL_LIST", items: [itemOf("move")] },
@@ -161,6 +163,7 @@ test("pointing at a place of a proposal marks its rings, on both its sides, wher
   const viewModel = viewModelOf__Blocks([{
     kind: "FRAME",
     range: { first: 1, last: 1 },
+    edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
     parts: [
       { kind: "CURRENT_LINES", run: { id: "current", lines, groups: [{ attributes: { "data-source": "rename" }, underlays: [underlayOf("rename", "before", "1"), underlayOf("rename", "before", "2")] }, { attributes: { "data-source": "other" }, underlays: [underlayOf("other", "before", "1")] }] } },
       { kind: "PROPOSAL_LINES", run: { id: "proposed", lines, groups: [{ attributes: { "data-source": "rename" }, underlays: [underlayOf("rename", "after", "1"), underlayOf("rename", "after", "2")] }] } },
@@ -187,10 +190,10 @@ test("folding a frame makes it a block of its own, its range and its lines as pr
   const lines = parseLines_ViewModel({ multilineText: "one\ntwo", module_Language: MODULE_PLAINTEXT })
   const group: _Group_Underlay_ = { attributes: { "data-source": "most" }, underlays: [{ kind: "STRETCH" as const, from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 }, attributes: { "data-change": "replaced", "data-source": "most" } }] }
   const viewModel = viewModelOf__Blocks([
-    { kind: "FRAME", range: { first: 1, last: 1 }, parts: [{ kind: "CURRENT_LINES", run: { id: "one-current", lines, groups: [group] } }, { kind: "PROPOSAL_LINES", run: { id: "one-proposed", lines, groups: [group] } }, { kind: "PROPOSAL_LIST", items: [itemOf("most")] }] },
+    { kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "one-current", lines, groups: [group] } }, { kind: "PROPOSAL_LINES", run: { id: "one-proposed", lines, groups: [group] } }, { kind: "PROPOSAL_LIST", items: [itemOf("most")] }] },
     { kind: "LINES", run: { id: "between", lines, groups: [] } },
-    { kind: "FRAME", range: { first: 3, last: 4 }, parts: [{ kind: "CURRENT_LINES", run: { id: "gone-current", lines, groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "gone-proposed", lines: [], groups: [] } }] },
-    { kind: "FRAME", range: { first: 5, last: 5 }, parts: [{ kind: "CURRENT_LINES", run: { id: "open-current", lines, groups: [] } }] },
+    { kind: "FRAME", range: { first: 3, last: 4 }, edges: { first_Least: 3, first_Most: 3, last_Least: 4, last_Most: 4, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "gone-current", lines, groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "gone-proposed", lines: [], groups: [] } }] },
+    { kind: "FRAME", range: { first: 5, last: 5 }, edges: { first_Least: 5, first_Most: 5, last_Least: 5, last_Most: 5, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "open-current", lines, groups: [] } }] },
   ])
   const folded = foldedAt__ViewModel({ viewModel_TextEditor: viewModel, ranges_Folded: [{ first: 1, last: 1 }, { first: 3, last: 4 }], range_Peeked: null })
   expect(folded.blocks.map((block) => block.kind === "FRAME" ? `FRAME ${block.range.first}-${block.range.last}` : block.kind === "FOLDED" ? `FOLDED ${block.range.first}-${block.range.last}: ${block.run.id}, ${block.run.lines.length} lines, ${block.run.groups.length} groups` : `LINES ${block.run.id}`)).toEqual([
@@ -208,8 +211,8 @@ test("a folded frame's lines carry no notes, a move's saying where it's from hid
   if (line_First === undefined) throw new Error("no line")
   const lines = [{ ...line_First, note: { label: "from line 9", target: { source: "move", side: "removed" } } }, ...lines_Rest]
   const viewModel = viewModelOf__Blocks([
-    { kind: "FRAME", range: { first: 1, last: 2 }, parts: [{ kind: "PROPOSAL_LINES", run: { id: "folded", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("move")] }] },
-    { kind: "FRAME", range: { first: 4, last: 5 }, parts: [{ kind: "PROPOSAL_LINES", run: { id: "open", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("move")] }] }
+    { kind: "FRAME", range: { first: 1, last: 2 }, edges: { first_Least: 1, first_Most: 1, last_Least: 2, last_Most: 2, cuts: [] }, parts: [{ kind: "PROPOSAL_LINES", run: { id: "folded", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("move")] }] },
+    { kind: "FRAME", range: { first: 4, last: 5 }, edges: { first_Least: 4, first_Most: 4, last_Least: 5, last_Most: 5, cuts: [] }, parts: [{ kind: "PROPOSAL_LINES", run: { id: "open", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("move")] }] }
   ])
   const notesOf = (viewModel_TextEditor: typeof viewModel) => viewModel_TextEditor.runs.map((run) => `${run.id}: ${run.lines.map((line) => line.note?.label ?? "none").join(", ")}`)
   expect(notesOf(foldedAt__ViewModel({ viewModel_TextEditor: viewModel, ranges_Folded: [{ first: 1, last: 2 }], range_Peeked: null }))).toEqual(["folded: none, none", "open: from line 9, none"])
@@ -224,8 +227,8 @@ test("a folded frame peeked has its rings, all of them, every proposal's; anothe
     { attributes: { "data-source": "over" }, underlays: [ring([0, 1], [1, 2])] },
   ]
   const viewModel = viewModelOf__Blocks([
-    { kind: "FRAME", range: { first: 1, last: 2 }, parts: [{ kind: "CURRENT_LINES", run: { id: "current", lines, groups } }, { kind: "PROPOSAL_LINES", run: { id: "proposed", lines, groups } }] },
-    { kind: "FRAME", range: { first: 4, last: 5 }, parts: [{ kind: "CURRENT_LINES", run: { id: "other-current", lines, groups } }, { kind: "PROPOSAL_LINES", run: { id: "other-proposed", lines, groups } }] },
+    { kind: "FRAME", range: { first: 1, last: 2 }, edges: { first_Least: 1, first_Most: 1, last_Least: 2, last_Most: 2, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "current", lines, groups } }, { kind: "PROPOSAL_LINES", run: { id: "proposed", lines, groups } }] },
+    { kind: "FRAME", range: { first: 4, last: 5 }, edges: { first_Least: 4, first_Most: 4, last_Least: 5, last_Most: 5, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "other-current", lines, groups } }, { kind: "PROPOSAL_LINES", run: { id: "other-proposed", lines, groups } }] },
   ])
   const folded = foldedAt__ViewModel({ viewModel_TextEditor: viewModel, ranges_Folded: [{ first: 1, last: 2 }, { first: 4, last: 5 }], range_Peeked: { first: 1, last: 2 } })
   expect(folded.runs.map((run) => `${run.id}: ${run.groups.map((group) => `${group.attributes["data-source"]} ${group.underlays.length}`).join(", ")}`)).toEqual(["proposed: first 2, over 1", "other-proposed: "])
@@ -235,9 +238,9 @@ test("each item says where else its proposal's listed, the frame before and the 
   const lines = parseLines_ViewModel({ multilineText: "one", module_Language: MODULE_PLAINTEXT })
   const itemOf = (source: string) => ({ source, title: source, state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} })
   const viewModel = viewModelOf__Blocks([
-    { kind: "FRAME", range: { first: 1, last: 1 }, parts: [{ kind: "CURRENT_LINES", run: { id: "one", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round"), itemOf("cap")] }] },
-    { kind: "FRAME", range: { first: 3, last: 3 }, parts: [{ kind: "CURRENT_LINES", run: { id: "three", lines, groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "three-proposed", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round")] }] },
-    { kind: "FRAME", range: { first: 5, last: 5 }, parts: [{ kind: "CURRENT_LINES", run: { id: "five", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round")] }] },
+    { kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "one", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round"), itemOf("cap")] }] },
+    { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "three", lines, groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "three-proposed", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round")] }] },
+    { kind: "FRAME", range: { first: 5, last: 5 }, edges: { first_Least: 5, first_Most: 5, last_Least: 5, last_Most: 5, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "five", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round")] }] },
   ])
   const neighborsOf = (viewModel_Neighbored: typeof viewModel) => viewModel_Neighbored.blocks.flatMap((block) => block.kind === "FRAME" ? block.parts.flatMap((part) => part.kind === "PROPOSAL_LIST" ? part.items.map((item) => `${block.range.first} ${item.source}: ${item.neighbors.range_Previous?.first ?? "-"} ${item.neighbors.range_Next?.first ?? "-"}`) : []) : [])
   expect(neighborsOf(viewModel)).toEqual(["1 round: - 3", "1 cap: - -", "3 round: 1 5", "5 round: 3 -"])
@@ -248,9 +251,9 @@ test("each item you're drafting notes in, of one proposal in one frame, says so,
   const lines = parseLines_ViewModel({ multilineText: "one", module_Language: MODULE_PLAINTEXT })
   const itemOf = (source: string) => ({ source, title: source, state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} })
   const viewModel = viewModelOf__Blocks([
-    { kind: "FRAME", range: { first: 1, last: 1 }, parts: [{ kind: "CURRENT_LINES", run: { id: "first", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round"), itemOf("cap")] }] },
+    { kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "first", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round"), itemOf("cap")] }] },
     { kind: "LINES", run: { id: "between", lines, groups: [] } },
-    { kind: "FRAME", range: { first: 3, last: 3 }, parts: [{ kind: "CURRENT_LINES", run: { id: "second", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round")] }] },
+    { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "second", lines, groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round")] }] },
   ])
   const drafted = (items_Drafted: Array<_Id_Item_>) => draftingAt__ViewModel({ viewModel_TextEditor: viewModel, items_Drafted }).blocks.flatMap((block) => block.kind === "FRAME" ? block.parts.flatMap((part) => part.kind === "PROPOSAL_LIST" ? part.items.map((item) => `${block.range.first} ${item.source}${item.isDrafting ? " drafting" : ""}`) : []) : [])
   expect(drafted([{ source: "round", range_Frame: { first: 3, last: 3 } }])).toEqual(["1 round", "1 cap", "3 round drafting"])
@@ -267,6 +270,7 @@ test("a proposal's state, its item's, is on its groups and on its words, each ru
   const viewModel = viewModelOf__Blocks([{
     kind: "FRAME",
     range: { first: 1, last: 1 },
+    edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
     parts: [
       { kind: "CURRENT_LINES", run: { id: "current", lines: [{ ...line, segments }], groups: [groupOf("revised"), groupOf("open")] } },
       { kind: "PROPOSAL_LIST", items: [itemIn("accepted", "ACCEPTED"), itemIn("revised", "REVISING"), itemIn("rejected", "REJECTED"), itemIn("open", "OPEN"), itemIn("withdrawn", "WITHDRAWN"), itemIn("requested", "REQUESTED")] },

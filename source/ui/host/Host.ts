@@ -674,6 +674,22 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
       source: asked_Host.source,
       way: asked_Host.way
     })
+  },
+  FRAMES: ({
+    host,
+    asked_Host
+  }) => {
+    const task = host.taskIn()
+    if (task === undefined) return
+    host.sent({
+      kind: "FRAME",
+      id_Task: task.id,
+      path: host.name_Document,
+      frames: asked_Host.ranges.map((range_Lines) => ({
+        first: range_Lines.first - 1,
+        last: range_Lines.last - 1
+      }))
+    })
   }
 }
 

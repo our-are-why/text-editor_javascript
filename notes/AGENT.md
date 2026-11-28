@@ -401,60 +401,112 @@ into proposals and into frames, which leans on what it reads, 5, and on
    agent's, the task's and the person's edits, whose each is, what each
    does to its file, and each change in words, what becomes what, what's
    put in or taken out, what moves where and lands from where, and whose
-   change it's inside. Not yet: the text between two ideas.
+   change it's inside. **The text between two ideas, deferred 2026-11-28:**
+   the editor's model nests a change only by where it is on the file, one
+   inside another's span on the file's text there, carried through the
+   outer change only where it keeps that text; a change stated on another
+   change's text, as decided, is a new kind of change, about 260 places in
+   the model and the editor reading a change's range as a place on the
+   file, applying, carrying, refusals, drawing and typing; for a case the
+   decision calls rare, the agent meanwhile keeping two ideas on the same
+   characters in one proposal, which works as it is.
 
    **Decided 2026-11-26,** for frames: a task's, built up over its life,
-   established rather than final. **Fixed:** a file's lines are divided
-   into frames and lines no frame holds, no line in two frames, frames
-   never overlapping, and a change never divided between frames, its
-   lines one frame's; what proposes where frames begin and end may reach
-   the same lines, which then make one frame, but what's drawn never
-   overlaps. **The task's:** kept with the task, by document, stated
-   against the head's version and carried across edits as changes are,
-   by the documents part, and gone with the task, your joins and cuts
-   shaping this task's frames and no other's. The next task begins
-   afresh; its agent framing as an earlier one did is its own memory of
-   earlier work, a good thing, nothing of this system's. **The agent
-   frames what's new:** at a task's first job, and whenever a job
-   brings requests or changes to lines no frame holds, it proposes their
-   frames, in the copy's lines as it was given, which are the head's,
-   from the file's kind's defaults where a module has them, a function, a
-   loop, a branch of an if, a declaration at the top level in
-   JavaScript, the narrowest holding a change, a paragraph, a list, a
-   code block, a table in Markdown, adjusted as it sees fit. **What's
-   established carries on:** frames stay as they are from round to round,
-   new changes landing in the frame they fall in. **You adjust when you
-   like,** joining and splitting, which makes those frames established,
-   with the most weight, as yours, not final: the agent may reshape an
-   established frame, yours too, where its changes give it reason, and,
-   changing one of yours, the checker asks it why, and you're shown it,
-   to put back if you'd rather; so yours lead what comes next without
-   binding it. An agent's given the frames as they stand when it reads,
-   yours marked as yours. A request's words are a soft edge, kept whole
-   by default but cut by a split, an underline in two pieces still one
-   request. Frames are mostly the editor's and the tasks part's; the
-   agent part carries them, out with what an agent reads and back with
-   what it proposes. A frame of only your edits takes the same defaults.
-   **Built in this order:** frames kept with the task and carried across
-   edits, the agent framing what's new, with the agent part, as it needs
-   them from its first job, replacing the frame ranges the playground's
-   host writes out by hand; then joining and splitting by hand; then the
-   file's kinds' defaults, as the agent's starting point, JavaScript's
-   blocks needing more than the playground's tokenizer has, nesting at
-   least, Markdown's constructs found by line already. **The first built
-   2026-11-28:** a task's head keeps its frames, whole lines in its
-   version, carried across edits through the same steps as its changes,
-   typing on a frame's first or last line staying in it, and merged where
-   they share lines; a job given each file's frames as the task has them,
-   `changes` listing them in the copy's lines, past your edits and
+   established rather than final. **Fixed:** a file's lines are divided into
+   frames and lines no frame holds, no line in two frames, frames never
+   overlapping, and a change never divided between frames, its lines one
+   frame's; what proposes where frames begin and end may reach the same
+   lines, which then make one frame, but what's drawn never overlaps. **The
+   task's:** kept with the task, by document, stated against the head's
+   version and carried across edits as changes are, by the documents part,
+   and gone with the task, your joins and cuts shaping this task's frames
+   and no other's. The next task begins afresh; its agent framing as an
+   earlier one did is its own memory of earlier work, a good thing, nothing
+   of this system's. **The agent frames what's new:** at a task's first job,
+   and whenever a job brings requests or changes to lines no frame holds, it
+   proposes their frames, in the copy's lines as it was given, which are the
+   head's, from the file's kind's defaults where a module has them, a
+   function, a loop, a branch of an if, a declaration at the top level in
+   JavaScript, the narrowest holding a change, a paragraph, a list, a code
+   block, a table in Markdown, adjusted as it sees fit. **What's established
+   carries on:** frames stay as they are from round to round, new changes
+   landing in the frame they fall in. **You adjust when you like,** joining
+   and splitting, which makes those frames established, with the most
+   weight, as yours, not final: the agent may reshape an established frame,
+   yours too, where its changes give it reason, and, changing one of yours,
+   the checker asks it why, and you're shown it, to put back if you'd
+   rather; so yours lead what comes next without binding it. An agent's
+   given the frames as they stand when it reads, yours marked as yours. A
+   request's words are a soft edge, kept whole by default but cut by a
+   split, an underline in two pieces still one request. Frames are mostly
+   the editor's and the tasks part's; the agent part carries them, out with
+   what an agent reads and back with what it proposes. A frame of only your
+   edits takes the same defaults. **Built in this order:** frames kept with
+   the task and carried across edits, the agent framing what's new, with the
+   agent part, as it needs them from its first job, replacing the frame
+   ranges the playground's host writes out by hand; then joining and
+   splitting by hand; then the file's kinds' defaults, as the agent's
+   starting point, JavaScript's blocks needing more than the playground's
+   tokenizer has, nesting at least, Markdown's constructs found by line
+   already. **The first built 2026-11-28:** a task's head keeps its frames,
+   whole lines in its version, carried across edits through the same steps
+   as its changes, typing on a frame's first or last line staying in it, and
+   merged where they share lines; a job given each file's frames as the task
+   has them, `changes` listing them in the copy's lines, past your edits and
    accepted changes; the agent saying a frame for each change on lines no
-   frame holds, `"frames": [{"path": "retry.js", "first": 12, "last":
-   30}]`, in its copy's lines, refused till it does, each change's lines
-   said, and a frame on a file it wasn't given or on lines not the file's;
-   its frames mapped onto the file's lines and landed on the head with its
-   proposals; the host giving the editor the head's frames on every
-   update, as `ranges_Frame`, the playground's examples seeding theirs as
-   their task's.
+   frame holds, `"frames": [{"path": "retry.js", "first": 12, "last": 30}]`,
+   in its copy's lines, refused till it does, each change's lines said, and
+   a frame on a file it wasn't given or on lines not the file's; its frames
+   mapped onto the file's lines and landed on the head with its proposals;
+   the host giving the editor the head's frames on every update, as
+   `ranges_Frame`, the playground's examples seeding theirs as their task's.
+   **By hand, rethought 2026-11-28, and being tried:** not joining a frame
+   with its neighbour, but its edges moved, a frame taking in lines or
+   letting them go, and cut in two; expanding into the next frame joins
+   them, so join is no action of its own. An edge never moves past a change,
+   every change staying framed, so a frame's never smaller than its first
+   change to its last; a cut only between two lines no change crosses, a
+   change either side; frames of only your edits joining a proposal's when
+   you reach them. Two frames of only your edits on lines next to each other
+   drawn as one, as typing down a few lines makes one frame, unless each is
+   held by a frame of the task's own, as a cut leaves them, so a cut between
+   your edits holds; one held and the next not, as a line typed under a
+   framed one, still one. Drawn as a grip at the frame's top, where its bar
+   starts, and one at the bottom of its lines as they are, in the gutter's
+   numbers alone, never over the text or the bar, which folds the frame
+   wherever it's pressed, as a modifier key would hide them: drawn only
+   while the pointer's in the frame's gutter, its numbers and markers, its
+   bar, or a grip or a cut, never for its text, both in full, a rule in the
+   bar's ink across the numbers and on over the bar to its right edge, the
+   top one above the frame, its cap, the bottom one, where the bar ends at
+   it, as a folded frame's does, its foot, below the frame, and where the
+   bar runs on past it, beside the lines as proposed and the list, across
+   the edge and the bar, each placed by layout, not a transform, so at any
+   zoom its edges fall on the bar's pixels, with no seam. The bar's ink, and
+   the rules', the cuts' and the guide's, opaque, the text's mixed into the
+   ground, as the bar showed over the ground alone when it was the text's
+   over nothing: the same over every part's background, and nothing darker
+   where a rule crosses the bar; under the pointer, within half a line
+   inside the frame from an edge, so a frame's grip never covers its
+   neighbour's, thicker, the cursor the resize arrows; dragged, snapping to
+   the line boundaries the pointer nears, the line it'd land on marked, the
+   frame drawn again once let go, or moved a line at a time by the arrow
+   keys; a cut, nothing drawn till the pointer's on it, then a dashed rule
+   across the numbers, flush with the bar, pressed, centred on the gap
+   between the two numbers' ink, not on the lines' boundary, as digits sit
+   on the baseline with nothing below it, their ink riding above their
+   line's middle: the baseline taken from layout, the text's box and the
+   font's ascent, as layout rounds them, the digits' ink measured on a
+   canvas at a hundred times their size, as at theirs it's rounded to whole
+   pixels. Their buttons given the page's font, as the fold control is, so
+   their widths in ch are the bar's. A folded frame's edges grabbed open it
+   while it's dragged, its lines as they are shown so it can let one go too,
+   folded again at its new range, or as both halves once cut. The editor's
+   projection saying how far each edge may go and where a frame may be cut,
+   the editor asking the host to set its frames as drawn, the host the
+   task's through the shell's FRAME, frames sharing a line merged; a file
+   with no change left in the task has no frames. Not yet: your frames
+   marked yours, so the agent says why it changes one.
 
 ### what an agent reads, and what it remembers
 

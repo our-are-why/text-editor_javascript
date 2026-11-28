@@ -132,6 +132,10 @@ export {
   type _PLACE_Command_,
   type _DRAG_Command_,
   type _RELEASE_Command_,
+  type _GRAB_EDGE__Command_,
+  type _Side_Edge_,
+  type _CUT_FRAME__Command_,
+  type _NUDGE_EDGE__Command_,
   type _MOVE_Command_,
   type _EXTEND_Command_,
   type _INSERT_Command_,
@@ -171,6 +175,7 @@ export {
   type _SHOW_BOARD__Asked_Host_,
   type _RERUN_Asked_Host_,
   type _SETTLE_Asked_Host_,
+  type _FRAMES_Asked_Host_,
   type _EDIT_Asked_Host_,
   type _Answer_Dispatch_,
   type _Unit_Move_,
@@ -241,7 +246,8 @@ class _Viewer_TextEditor_ {
       focus_Edited: null,
       words_Pointed: null,
       words_Shown: null,
-      isRevealing_Words: false
+      isRevealing_Words: false,
+      edge_Dragged: null
     }
     this.request_Draw = null
     this.point_Screen = null
@@ -437,6 +443,7 @@ class _Viewer_TextEditor_ {
       this.request_Draw = null
       const top_Caret = this.state.isHolding_Caret ? this.view.measureCaret() : null
       this.view.draw(viewModelOf__State(this.state))
+      this.view.guided(this.state.edge_Dragged?.line_Boundary ?? null)
       if (top_Caret !== null) this.view.holdCaret(top_Caret)
       if (this.state.isHolding_Caret) {
         this.state = {
@@ -528,7 +535,7 @@ interface _Answer_Edit_ {
   selection: _Selection_TextEditor_
 }
 
-type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _EDIT_Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_
+type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _EDIT_Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_ | _FRAMES_Asked_Host_
 
 interface __BASE_Asked_Host_<Kind extends string> {
   kind: Kind
@@ -632,6 +639,10 @@ interface _SETTLE_Asked_Host_ extends __BASE_Asked_Host_<"SETTLE"> {
   way: _Kind_Settle_
 }
 
+interface _FRAMES_Asked_Host_ extends __BASE_Asked_Host_<"FRAMES"> {
+  ranges: Array<_Range_Lines_>
+}
+
 interface _EDIT_Asked_Host_ extends __BASE_Asked_Host_<"EDIT"> {
   source: string | null
   id: string
@@ -661,7 +672,7 @@ interface _Adapter_Event_ {
   commandOf__Event: (event: Event) => _Command_TextEditor_ | null
 }
 
-type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
+type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _GRAB_EDGE__Command_ | _CUT_FRAME__Command_ | _NUDGE_EDGE__Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
 
 interface __BASE_Command_<Kind extends string> {
   kind: Kind
@@ -824,6 +835,24 @@ interface _DRAG_Command_ extends __BASE_Command_<"DRAG"> {
 
 interface _RELEASE_Command_ extends __BASE_Command_<"RELEASE"> {}
 
+interface _GRAB_EDGE__Command_ extends __BASE_Command_<"GRAB_EDGE"> {
+  range_Frame: _Range_Lines_
+  side: _Side_Edge_
+}
+
+type _Side_Edge_ = "FIRST" | "LAST"
+
+interface _CUT_FRAME__Command_ extends __BASE_Command_<"CUT_FRAME"> {
+  range_Frame: _Range_Lines_
+  line: number
+}
+
+interface _NUDGE_EDGE__Command_ extends __BASE_Command_<"NUDGE_EDGE"> {
+  range_Frame: _Range_Lines_
+  side: _Side_Edge_
+  step: number
+}
+
 interface _MOVE_Command_ extends __BASE_Command_<"MOVE"> {
   by: _Unit_Move_
   direction: _Direction_Move_
@@ -892,6 +921,13 @@ interface _State__Viewer_TextEditor_ {
   words_Pointed: _Id_Request_ | null
   words_Shown: _Id_Request_ | null
   isRevealing_Words: boolean
+  edge_Dragged: _Edge_Dragged_ | null
+}
+
+interface _Edge_Dragged_ {
+  range_Frame: _Range_Lines_
+  side: _Side_Edge_
+  line_Boundary: number
 }
 
 
@@ -946,7 +982,12 @@ function selectedOf__State(
         viewModel_TextEditor: draftingAt__ViewModel({
         viewModel_TextEditor: foldedAt__ViewModel({
           viewModel_TextEditor: state.viewModel_TextEditor,
-          ranges_Folded: state.ranges_Folded,
+          ranges_Folded: state.edge_Dragged === null
+            ? state.ranges_Folded
+            : state.ranges_Folded.filter((range_Lines) => !isSame__Range_Lines({
+              range_Lines,
+              range_Lines_Other: state.edge_Dragged?.range_Frame ?? range_Lines
+            })),
           range_Peeked: state.range_Peeked
         }),
           items_Drafted: state.items_Drafted
@@ -959,6 +1000,18 @@ function selectedOf__State(
     }),
     selection_TextEditor: state.selection
   })
+}
+
+interface _Api___isSame__Range_Lines_ {
+  range_Lines: _Range_Lines_
+  range_Lines_Other: _Range_Lines_
+}
+
+function isSame__Range_Lines({
+  range_Lines,
+  range_Lines_Other
+}: _Api___isSame__Range_Lines_): boolean {
+  return range_Lines.first === range_Lines_Other.first && range_Lines.last === range_Lines_Other.last
 }
 
 interface _Api___stateAfter__Command_<Kind extends _Command_TextEditor_["kind"]> {
@@ -2332,6 +2385,26 @@ function DRAG_stateAfter__Command({
   command,
   layout_View
 }: _Api___stateAfter__Command_<"DRAG">): _State__Viewer_TextEditor_ {
+  if (state.edge_Dragged !== null) {
+    const line_Boundary = layout_View.boundaryAt(command.point_Screen)
+    const line_Clamped = line_Boundary === null
+      ? null
+      : boundaryClampedOf__Edge({
+        viewModel_TextEditor: state.viewModel_TextEditor,
+        range_Frame: state.edge_Dragged.range_Frame,
+        side: state.edge_Dragged.side,
+        line_Boundary
+      })
+    return line_Clamped === null || line_Clamped === state.edge_Dragged.line_Boundary
+      ? state
+      : {
+        ...state,
+        edge_Dragged: {
+          ...state.edge_Dragged,
+          line_Boundary: line_Clamped
+        }
+      }
+  }
   if (!state.isSelecting || state.selection === null) return state
   const position_Drawn = layout_View.positionAt(command.point_Screen)
   const viewModel_TextEditor = viewModelOf__State(state)
@@ -2361,14 +2434,212 @@ function DRAG_stateAfter__Command({
 }
 
 function RELEASE_stateAfter__Command({
-  state
+  state,
+  ask_View
 }: _Api___stateAfter__Command_<"RELEASE">): _State__Viewer_TextEditor_ {
+  if (state.edge_Dragged !== null) {
+    return {
+      ...askedOf__Frames({
+        state,
+        range_Frame: state.edge_Dragged.range_Frame,
+        ranges_Next: [
+          rangeNextOf__Edge({
+            range_Frame: state.edge_Dragged.range_Frame,
+            side: state.edge_Dragged.side,
+            line_Boundary: state.edge_Dragged.line_Boundary
+          })
+        ],
+        ask_View
+      }),
+      edge_Dragged: null
+    }
+  }
   return state.isSelecting
     ? {
       ...state,
       isSelecting: false
     }
     : state
+}
+
+function GRAB_EDGE_stateAfter__Command({
+  state,
+  command
+}: _Api___stateAfter__Command_<"GRAB_EDGE">): _State__Viewer_TextEditor_ {
+  return {
+    ...state,
+    edge_Dragged: {
+      range_Frame: command.range_Frame,
+      side: command.side,
+      line_Boundary: command.side === "FIRST" ? command.range_Frame.first : command.range_Frame.last + 1
+    }
+  }
+}
+
+function CUT_FRAME_stateAfter__Command({
+  state,
+  command,
+  ask_View
+}: _Api___stateAfter__Command_<"CUT_FRAME">): _State__Viewer_TextEditor_ {
+  return askedOf__Frames({
+    state,
+    range_Frame: command.range_Frame,
+    ranges_Next: [
+      {
+        first: command.range_Frame.first,
+        last: command.line - 1
+      },
+      {
+        first: command.line,
+        last: command.range_Frame.last
+      }
+    ],
+    ask_View
+  })
+}
+
+function NUDGE_EDGE_stateAfter__Command({
+  state,
+  command,
+  ask_View
+}: _Api___stateAfter__Command_<"NUDGE_EDGE">): _State__Viewer_TextEditor_ {
+  const line_Boundary = boundaryClampedOf__Edge({
+    viewModel_TextEditor: state.viewModel_TextEditor,
+    range_Frame: command.range_Frame,
+    side: command.side,
+    line_Boundary: (command.side === "FIRST" ? command.range_Frame.first : command.range_Frame.last + 1) + command.step
+  })
+  return line_Boundary === null
+    ? state
+    : askedOf__Frames({
+      state,
+      range_Frame: command.range_Frame,
+      ranges_Next: [
+        rangeNextOf__Edge({
+          range_Frame: command.range_Frame,
+          side: command.side,
+          line_Boundary
+        })
+      ],
+      ask_View
+    })
+}
+
+interface _Api___boundaryClampedOf__Edge_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  range_Frame: _Range_Lines_
+  side: _Side_Edge_
+  line_Boundary: number
+}
+
+function boundaryClampedOf__Edge({
+  viewModel_TextEditor,
+  range_Frame,
+  side,
+  line_Boundary
+}: _Api___boundaryClampedOf__Edge_): number | null {
+  const block_Frame = viewModel_TextEditor.blocks.find((block_ViewModel) => block_ViewModel.kind === "FRAME" && block_ViewModel.range.first === range_Frame.first && block_ViewModel.range.last === range_Frame.last)
+  if (block_Frame?.kind !== "FRAME") return null
+  const edges = block_Frame.edges
+  return side === "FIRST"
+    ? Math.min(
+      Math.max(
+        line_Boundary,
+        edges.first_Least
+      ),
+      edges.first_Most
+    )
+    : Math.min(
+      Math.max(
+        line_Boundary,
+        edges.last_Least + 1
+      ),
+      edges.last_Most + 1
+    )
+}
+
+interface _Api___rangeNextOf__Edge_ {
+  range_Frame: _Range_Lines_
+  side: _Side_Edge_
+  line_Boundary: number
+}
+
+function rangeNextOf__Edge({
+  range_Frame,
+  side,
+  line_Boundary
+}: _Api___rangeNextOf__Edge_): _Range_Lines_ {
+  return side === "FIRST"
+    ? {
+      first: line_Boundary,
+      last: range_Frame.last
+    }
+    : {
+      first: range_Frame.first,
+      last: line_Boundary - 1
+    }
+}
+
+interface _Api___askedOf__Frames_ {
+  state: _State__Viewer_TextEditor_
+  range_Frame: _Range_Lines_
+  ranges_Next: Array<_Range_Lines_>
+  ask_View: (asked_Host: _Asked_Host_) => void
+}
+
+function askedOf__Frames({
+  state,
+  range_Frame,
+  ranges_Next,
+  ask_View
+}: _Api___askedOf__Frames_): _State__Viewer_TextEditor_ {
+  const [range_Only] = ranges_Next
+  if (ranges_Next.length === 1 && range_Only !== undefined && isSame__Range_Lines({
+    range_Lines: range_Only,
+    range_Lines_Other: range_Frame
+  })) return state
+  ask_View({
+    kind: "FRAMES",
+    ranges: rangesWith__Frame({
+      viewModel_TextEditor: state.viewModel_TextEditor,
+      range_Frame,
+      ranges_Next
+    })
+  })
+  const isFolded = state.ranges_Folded.some((range_Lines) => isSame__Range_Lines({
+    range_Lines,
+    range_Lines_Other: range_Frame
+  }))
+  return isFolded
+    ? {
+      ...state,
+      ranges_Folded: [
+        ...state.ranges_Folded.filter((range_Lines) => !isSame__Range_Lines({
+          range_Lines,
+          range_Lines_Other: range_Frame
+        })),
+        ...ranges_Next
+      ]
+    }
+    : state
+}
+
+interface _Api___rangesWith__Frame_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  range_Frame: _Range_Lines_
+  ranges_Next: Array<_Range_Lines_>
+}
+
+function rangesWith__Frame({
+  viewModel_TextEditor,
+  range_Frame,
+  ranges_Next
+}: _Api___rangesWith__Frame_): Array<_Range_Lines_> {
+  return viewModel_TextEditor.blocks.flatMap((block_ViewModel) => block_ViewModel.kind !== "FRAME" || block_ViewModel.range.last < block_ViewModel.range.first
+    ? []
+    : block_ViewModel.range.first === range_Frame.first && block_ViewModel.range.last === range_Frame.last
+      ? ranges_Next
+      : [block_ViewModel.range])
 }
 
 function MOVE_stateAfter__Command({
@@ -3502,6 +3773,9 @@ const HANDLERMAP__TEXTEDITOR: _HandlerMap__TextEditor_ = {
   PLACE: PLACE_stateAfter__Command,
   DRAG: DRAG_stateAfter__Command,
   RELEASE: RELEASE_stateAfter__Command,
+  GRAB_EDGE: GRAB_EDGE_stateAfter__Command,
+  CUT_FRAME: CUT_FRAME_stateAfter__Command,
+  NUDGE_EDGE: NUDGE_EDGE_stateAfter__Command,
   MOVE: MOVE_stateAfter__Command,
   EXTEND: EXTEND_stateAfter__Command,
   INSERT: INSERT_stateAfter__Command,

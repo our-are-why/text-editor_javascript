@@ -102,6 +102,7 @@ describe("beside it: what can't live in one document", () => {
         {
           kind: "FRAME",
           range: { first: 2, last: 2 },
+          edges: { first_Least: 2, first_Most: 2, last_Least: 2, last_Most: 2, cuts: [] },
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: [lineOf("two")], groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [lineOf("two, proposed")], groups: [] } },
@@ -192,6 +193,7 @@ describe("beside it: what can't live in one document", () => {
         viewModel_TextEditor: window.viewModelOf__Blocks([{
           kind: "FRAME",
           range: { first: 1, last: 1 },
+          edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
           parts: [
             {
               kind: "CURRENT_LINES",
@@ -343,6 +345,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([{
         kind: "FRAME",
         range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
           { kind: "PROPOSAL_LIST", items: [itemOf("OPEN"), itemOf("REQUESTED"), itemOf("REVISING"), itemOf("ACCEPTED"), itemOf("REJECTED"), itemOf("WITHDRAWN")] }
@@ -477,6 +480,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([{
         kind: "FRAME",
         range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
           { kind: "PROPOSAL_LIST", items: [{ source: "timeout", title: "Retry a timeout", state: "REVISING" as const, status: "Revising", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("running", true), requestOf("staged", false)], actions: [], isRunning: true, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
@@ -556,6 +560,7 @@ describe("beside it: what can't live in one document", () => {
         viewModel_TextEditor: window.viewModelOf__Blocks([{
           kind: "FRAME",
           range: { first: 1, last: 1 },
+          edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: window.parseLines_ViewModel({ multilineText: "ONE", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
@@ -682,11 +687,11 @@ describe("beside it: what can't live in one document", () => {
         edit: () => null,
         ask: () => {},
         viewModel_TextEditor: window.viewModelOf__Blocks([
-          { kind: "FRAME", range: { first: 1, last: 1 }, parts: [
+          { kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: { id: "first", lines, groups: [] } },
             { kind: "PROPOSAL_LIST", items: [itemOf("round"), itemOf("cap")] }
           ] },
-          { kind: "FRAME", range: { first: 3, last: 3 }, parts: [
+          { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: { id: "second", lines, groups: [] } },
             { kind: "PROPOSAL_LIST", items: [itemOf("round"), { ...itemOf("taken"), state: "ACCEPTED" as const, status: "Accepted", actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }] }] }
           ] }
@@ -853,6 +858,7 @@ describe("beside it: what can't live in one document", () => {
         viewModel_TextEditor: window.viewModelOf__Blocks([{
           kind: "FRAME",
           range: { first: 1, last: 1 },
+          edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: window.parseLines_ViewModel({ multilineText: "ONE", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
@@ -903,6 +909,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([{
         kind: "FRAME",
         range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
           { kind: "PROPOSAL_LIST", items: [{ source: "round", title: "Rename", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 6, count_All: 9, conditions: [{ kind: "WITHIN" as const, count: 1, source: "hook", title: "Drop the hook" }, { kind: "CARRIED" as const, count: 1, source: "order", title: "Ask first" }] }, rationale: "Why.", requests: [{ id: "option", notes: "make it an option.", reference: null, status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }], actions: [], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
@@ -949,11 +956,11 @@ describe("beside it: what can't live in one document", () => {
         edit: () => null,
         ask: () => {},
         viewModel_TextEditor: window.viewModelOf__Blocks([
-          { kind: "FRAME", range: { first: 1, last: 1 }, parts: [{ kind: "CURRENT_LINES", run: { id: "current-1", lines: lineOf("one"), groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round", 1), itemOf("alone", 4)] }] },
+          { kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "current-1", lines: lineOf("one"), groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round", 1), itemOf("alone", 4)] }] },
           between("between-1"),
-          { kind: "FRAME", range: { first: 42, last: 42 }, parts: [{ kind: "CURRENT_LINES", run: { id: "current-42", lines: lineOf("one"), groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round", 2)] }] },
+          { kind: "FRAME", range: { first: 42, last: 42 }, edges: { first_Least: 42, first_Most: 42, last_Least: 42, last_Most: 42, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "current-42", lines: lineOf("one"), groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round", 2)] }] },
           between("between-2"),
-          { kind: "FRAME", range: { first: 83, last: 83 }, parts: [{ kind: "CURRENT_LINES", run: { id: "current-83", lines: lineOf("one"), groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round", 1)] }] }
+          { kind: "FRAME", range: { first: 83, last: 83 }, edges: { first_Least: 83, first_Most: 83, last_Least: 83, last_Most: 83, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "current-83", lines: lineOf("one"), groups: [] } }, { kind: "PROPOSAL_LIST", items: [itemOf("round", 1)] }] }
         ])
       })
     })
@@ -1037,6 +1044,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([{
         kind: "FRAME",
         range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
           { kind: "PROPOSAL_LIST", items: [{ source: "open", title: "Open", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why it's proposed, at some length, so it wraps where it's narrow.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
@@ -1069,6 +1077,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([{
         kind: "FRAME",
         range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
           {
@@ -1242,6 +1251,7 @@ describe("beside it: what can't live in one document", () => {
         viewModel_TextEditor: window.viewModelOf__Blocks([{
           kind: "FRAME",
           range: { first: 1, last: 1 },
+          edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: window.parseLines_ViewModel({ multilineText: "ONE", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
@@ -2053,6 +2063,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([{
         kind: "FRAME",
         range: { first: 6, last: 5 },
+        edges: { first_Least: 6, first_Most: 6, last_Least: 5, last_Most: 5, cuts: [] },
         parts: [{ kind: "PROPOSAL_LINES", run: { id: "point", lines, groups: [] } }]
       }]))
       const frameElement = containerElement.querySelector(".frame_htmlView")
@@ -2076,10 +2087,10 @@ describe("beside it: what can't live in one document", () => {
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
       }).draw(window.viewModelOf__Blocks([
         { kind: "LINES", run: { id: "before", lines: [one], groups: [] } },
-        { kind: "FRAME", range: { first: 2, last: 2 }, parts: [{ kind: "CURRENT_LINES", run: { id: "two", lines: [two], groups: [] } }, { kind: "PROPOSAL_LIST", items: [item] }] },
+        { kind: "FRAME", range: { first: 2, last: 2 }, edges: { first_Least: 2, first_Most: 2, last_Least: 2, last_Most: 2, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "two", lines: [two], groups: [] } }, { kind: "PROPOSAL_LIST", items: [item] }] },
         // a label three characters wide, so the text starts three of the
         // text's ch in, as the proposals must, though their font's another
-        { kind: "FRAME", range: { first: 3, last: 3 }, parts: [{ kind: "CURRENT_LINES", run: { id: "three", lines: [{ ...three, gutter: { ...three.gutter, label: "100" } }], groups: [] } }] },
+        { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "three", lines: [{ ...three, gutter: { ...three.gutter, label: "100" } }], groups: [] } }] },
         { kind: "LINES", run: { id: "after", lines: [four], groups: [] } }
       ]))
       const [runBefore, frameTwo, frameThree, runAfter] = [...containerElement.querySelector(".htmlView_editor > .document_htmlView")?.children ?? []].map((element) => element.getBoundingClientRect())
@@ -2109,7 +2120,7 @@ describe("beside it: what can't live in one document", () => {
         new window._View_TextEditor_({
           containerElement,
           componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
-        }).draw(window.viewModelOf__Blocks([{ kind: "FRAME", range: { first: 1, last: 1 }, parts: [{ kind: "CURRENT_LINES", run: { id: "current", lines: [line], groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [line], groups: [] } }, { kind: "PROPOSAL_LIST", items: [{ source: "one", title: "One", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }] }]))
+        }).draw(window.viewModelOf__Blocks([{ kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "current", lines: [line], groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [line], groups: [] } }, { kind: "PROPOSAL_LIST", items: [{ source: "one", title: "One", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }] }]))
         const currentElement = containerElement.querySelector(".current_htmlView")
         const proposedElement = containerElement.querySelector(".proposed_htmlView")
         const proposalsElement = containerElement.querySelector(".proposals_htmlView")
@@ -2302,12 +2313,12 @@ describe("beside it: what can't live in one document", () => {
         edit: () => null,
         ask: () => {},
         viewModel_TextEditor: window.viewModelOf__Blocks([
-          { kind: "FRAME", range: { first: 1, last: 2 }, parts: [
+          { kind: "FRAME", range: { first: 1, last: 2 }, edges: { first_Least: 1, first_Most: 1, last_Least: 2, last_Most: 2, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: runOf("before", "current", ["one", "two", "three"]) },
             { kind: "PROPOSAL_LINES", run: runOf("after", "proposed", ["ONE", "TWO", "THREE"]) },
             { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Shout", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }, { source: "more", title: "Shout more", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
           ] },
-          { kind: "FRAME", range: { first: 3, last: 3 }, parts: [
+          { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: { id: "gone-current", lines: [two], groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "gone-proposed", lines: [], groups: [] } }
           ] }
@@ -2399,13 +2410,13 @@ describe("beside it: what can't live in one document", () => {
         edit: () => null,
         ask: () => {},
         viewModel_TextEditor: window.viewModelOf__Blocks([
-          { kind: "FRAME", range: { first: 1, last: 2 }, parts: [
+          { kind: "FRAME", range: { first: 1, last: 2 }, edges: { first_Least: 1, first_Most: 1, last_Least: 2, last_Most: 2, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: runOf("before", "current", ["one", "two", "three"]) },
             { kind: "PROPOSAL_LINES", run: runOf("after", "proposed", ["ONE", "TWO", "THREE"]) },
             { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Shout", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }, { source: "more", title: "Shout more", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
           ] },
           // another frame, unfolded, the second proposal in it too
-          { kind: "FRAME", range: { first: 3, last: 3 }, parts: [
+          { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: { id: "again-current", lines: [pieced(again, [["h(", {}], ["two", change("before", "more", "again")], [")", {}]])], groups: [{ attributes: { "data-source": "more" }, underlays: [{ kind: "STRETCH" as const, from: { line: 0, offset: 2 }, to: { line: 0, offset: 5 }, attributes: change("before", "more", "again") }] }] } },
             { kind: "PROPOSAL_LINES", run: { id: "again-proposed", lines: [pieced(again, [["h(", {}], ["TWO", change("after", "more", "again")], [")", {}]])], groups: [{ attributes: { "data-source": "more" }, underlays: [{ kind: "STRETCH" as const, from: { line: 0, offset: 2 }, to: { line: 0, offset: 5 }, attributes: change("after", "more", "again") }] }] } }
           ] }
@@ -2496,6 +2507,7 @@ describe("beside it: what can't live in one document", () => {
         viewModel_TextEditor: window.viewModelOf__Blocks([{
           kind: "FRAME",
           range: { first: 1, last: 3 },
+          edges: { first_Least: 1, first_Most: 1, last_Least: 3, last_Most: 3, cuts: [] },
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: [sleep, retry, done], groups: [{ attributes: { "data-source": "out" }, underlays: [
               { kind: "STRETCH" as const, from: { line: 0, offset: 13 }, to: { line: 0, offset: 21 }, attributes: out("before", "1") },
@@ -2619,6 +2631,7 @@ describe("beside it: what can't live in one document", () => {
         viewModel_TextEditor: window.viewModelOf__Blocks([{
           kind: "FRAME",
           range: { first: 1, last: 2 },
+          edges: { first_Least: 1, first_Most: 1, last_Least: 2, last_Most: 2, cuts: [] },
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: [lineOf("before"), kept], groups: groupsOf("before") } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [lineOf("after"), kept], groups: groupsOf("after") } },
@@ -2721,6 +2734,7 @@ describe("beside it: what can't live in one document", () => {
         viewModel_TextEditor: window.viewModelOf__Blocks([{
           kind: "FRAME",
           range: { first: 1, last: 1 },
+          edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: [lineOf("before")], groups: groupsOf("before") } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [lineOf("after")], groups: groupsOf("after") } }

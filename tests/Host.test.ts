@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { _Tasks_ } from "../source/core/tasks/index.ts"
-import { _Documents_, parseTexts_Line } from "../source/core/documents/index.ts"
+import { _Documents_, parseTexts_Line, type _Change_ } from "../source/core/documents/index.ts"
 import { _Shell_ } from "../source/core/shell/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import { statusHostOf__Request } from "../source/ui/host/Projection_Host.ts"
@@ -165,4 +165,37 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
   expect(shown_Applied).toEqual(["README.md", "README.md", ["retry.js"]])
   expect(shown_Made).toEqual(["docs/new.md", ["retry.js"]])
   expect([host.name_Document, gones]).toEqual(["README.md", ["retry.js", "docs/new.md"]])
+})
+
+test("the editor's frames asked of the host, in a task, set as the task's frames on its file, in its lines from 0, ones sharing a line merged into one, and given the editor again; in no task, nothing's set", () => {
+  let host: _Host_ | undefined
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], isListening_Agent: false, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: { lines: parseTexts_Line("one\ntwo\nthree\nfour\nfive\nsix\n"), marks: [] }, isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
+  const changes_Yours: [_Change_] = [{ kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, next: { lines: parseTexts_Line("2"), marks: [] } }]
+  shell.handle({ kind: "EDIT", path: "retry.js", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes: changes_Yours }] } })
+  host = new _Host_({
+    at: Date.now(),
+    name_Document: "retry.js",
+    target_Mode: { kind: "MANUAL" },
+    files: ["retry.js"],
+    isListening_Agent: false,
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    suffix_Id: "",
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }]
+  })
+  const framesOf = () => shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")?.frames
+  host.asked({ kind: "FRAMES", ranges: [{ first: 1, last: 2 }] })
+  const frames_Manual = framesOf()
+  host.asked({ kind: "SWITCH", target: { kind: "TASK", id: "T-1" } })
+  host.asked({ kind: "FRAMES", ranges: [{ first: 1, last: 2 }, { first: 2, last: 4 }, { first: 6, last: 6 }] })
+  expect(frames_Manual).toEqual([])
+  expect(framesOf()).toEqual([{ first: 0, last: 3 }, { first: 5, last: 5 }])
+  expect(host.showing()?.update_Host.ranges_Frame).toEqual([{ first: 1, last: 4 }, { first: 6, last: 6 }])
 })
