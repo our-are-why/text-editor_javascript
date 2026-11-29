@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { _Tasks_ } from "../source/core/tasks/index.ts"
 import { _Documents_, parseTexts_Line } from "../source/core/documents/index.ts"
-import { _Shell_ } from "../source/core/shell/index.ts"
+import { _Shell_, stampOf__Changes } from "../source/core/shell/index.ts"
 import { _Agent_, MS_LAPSE__OFFER, type _Answer_Agent_, type _From_Wait_, type _Copy_Agent_ } from "../source/agent/protocol/index.ts"
 
 // the agent's adapter over a real core: a wait offered the job it may take,
@@ -11,6 +11,9 @@ import { _Agent_, MS_LAPSE__OFFER, type _Answer_Agent_, type _From_Wait_, type _
 
 const COMMAND = "doctor"
 const COPY_EMPTY: _Copy_Agent_ = { path: "/copy", files: [], unplaceables: [] }
+// a hand back of a job that changed nothing: why, for each request, as an
+// agent writes it, the stamp of no changes
+const nothingFor = (id_Request: string, why: string) => ({ stamp: stampOf__Changes({ changes: [] }), nothing: [{ request: id_Request, why }] })
 const wired = () => {
   let agent: _Agent_ | undefined
   const shell = new _Shell_({
@@ -42,35 +45,52 @@ test("a wait's offered the first job it may take, of any task, one at a time wit
   expect(shell.state().jobs.map((job) => job.state.kind)).toEqual(["QUEUED", "QUEUED", "QUEUED"])
 })
 
-test("a check-in on a job offered takes it in the core, later ones keeping it heard of; handed back, it's done, its request addressed with the agent's note; once done, refused; an offer lapsed is told so; a job stopped is answered stopped, what it hands back refused; a job that isn't, refused", () => {
+test("a check-in on a job offered takes it in the core, later ones keeping it heard of; handed back with no file, refused; with why nothing needs to change, it's done, its request addressed, the agent's note on it; once done, refused; an offer lapsed is told so; a job stopped is answered stopped, what it hands back refused; a job that isn't, refused", () => {
   const { shell, agent } = wired()
-  const called = (kind_Call: "CHECK" | "DONE", id_Job: string, note: string, at: number) => agent.called({ kind_Call, id_Job, note, said: {}, copy: COPY_EMPTY, clashesOf: () => [], at, command_Agent: COMMAND }).kind
+  const called = (kind_Call: "CHECK" | "DONE", id_Job: string, note: string, said: unknown, at: number) => agent.called({ kind_Call, id_Job, note, said, copy: COPY_EMPTY, clashesOf: () => [], at, command_Agent: COMMAND }).kind
   shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
   offered(agent, ANY, 0)
-  const answers_Worked = [called("CHECK", "j-1", "starting", 10), called("CHECK", "j-1", "reading README.md", 20)]
+  const answers_Worked = [called("CHECK", "j-1", "starting", {}, 10), called("CHECK", "j-1", "reading README.md", {}, 20)]
   const state_Worked = shell.jobOf("j-1")?.state
-  const answers_Done = [called("DONE", "j-1", "Nothing needs to change.", 30), called("DONE", "j-1", "Again.", 40)]
-  const status_Done = shell.taskOf("T-1")?.requests.find((request) => request.id === "r-a")?.status
+  const answer_Bare = called("DONE", "j-1", "", {}, 25)
+  const answers_Done = [called("DONE", "j-1", "", nothingFor("r-a", "Nothing needs to change."), 30), called("DONE", "j-1", "", nothingFor("r-a", "Again."), 40)]
+  const request_Done = shell.taskOf("T-1")?.requests.find((request) => request.id === "r-a")
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("b"), isStarting: true, path: "README.md" })
   offered(agent, ANY, 100)
-  const answer_Lapsed = called("CHECK", "j-2", "starting", 100 + MS_LAPSE__OFFER)
+  const answer_Lapsed = called("CHECK", "j-2", "starting", {}, 100 + MS_LAPSE__OFFER)
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
-  const answers_Stopped = [called("CHECK", "j-2", "still reading", 200), called("DONE", "j-2", "Did it anyway.", 210), called("CHECK", "j-9", "", 220)]
+  const answers_Stopped = [called("CHECK", "j-2", "still reading", {}, 200), called("DONE", "j-2", "", nothingFor("r-b", "Did it anyway."), 210), called("CHECK", "j-9", "", {}, 220)]
   expect(answers_Worked).toEqual(["TAKEN", "STILL_ON"])
   expect(state_Worked).toEqual({ kind: "BEING_WORKED_ON", taken: expect.any(Number), heard: expect.any(Number), note: "reading README.md", givens: expect.any(Array) })
+  expect(answer_Bare).toBe("REFUSED")
   expect(answers_Done).toEqual(["HANDED_BACK", "REFUSED"])
-  expect([status_Done?.kind, JSON.stringify(status_Done)]).toEqual(["ADDRESSED", expect.stringContaining("Nothing needs to change.")])
+  expect([request_Done?.status, request_Done?.turns.map((turn) => [turn.kind, turn.text, turn.made.by])]).toEqual([{ kind: "ADDRESSED", answer: { kind: "NOTHING" } }, [["NOTE", "Nothing needs to change.", "AGENT"]]])
   expect(answer_Lapsed).toBe("LAPSED")
   expect(answers_Stopped).toEqual(["STOPPED", "STOPPED", "REFUSED"])
   expect(shell.state().jobs.map((job) => `${job.id} ${job.state.kind}`)).toEqual(["j-1 DONE", "j-2 CANCELLED"])
 })
 
-test("done on a job offered and never checked in on takes it and hands it back at once", () => {
+test("done on a job offered and never checked in on is refused, the agent told to take it first, as only a job taken is handed back, with a note to each request", () => {
   const { shell, agent } = wired()
   shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
   offered(agent, ANY, 0)
-  const answer = agent.called({ kind_Call: "DONE", id_Job: "j-1", note: "Nothing needs to change.", said: {}, copy: COPY_EMPTY, clashesOf: () => [], at: 10, command_Agent: COMMAND })
-  expect([answer.kind, shell.jobOf("j-1")?.state.kind]).toEqual(["HANDED_BACK", "DONE"])
+  const answer = agent.called({ kind_Call: "DONE", id_Job: "j-1", note: "", said: nothingFor("r-a", "Nothing needs to change."), copy: COPY_EMPTY, clashesOf: () => [], at: 10, command_Agent: COMMAND })
+  expect([answer.kind, shell.jobOf("j-1")?.state.kind]).toEqual(["REFUSED", "QUEUED"])
+})
+
+test("a hand back's notes read from its file, \"notes\" a list of each request's note: not a list, or one naming no request, said so", () => {
+  const { shell, agent } = wired()
+  shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
+  offered(agent, ANY, 0)
+  agent.called({ kind_Call: "CHECK", id_Job: "j-1", note: "starting", said: {}, copy: COPY_EMPTY, clashesOf: () => [], at: 10, command_Agent: COMMAND })
+  const issuesOf = (said: object) => {
+    const answer = agent.called({ kind_Call: "VERIFY", id_Job: "j-1", note: "", said, copy: COPY_EMPTY, clashesOf: () => [], at: 20, command_Agent: COMMAND })
+    return answer.kind === "VERIFIED" ? answer.issues : [answer.kind]
+  }
+  const grouping = nothingFor("r-a", "Nothing needs to change.")
+  expect(issuesOf(grouping)).toEqual([])
+  expect(issuesOf({ ...grouping, notes: "Three." })).toContain("\"notes\" isn't a list")
+  expect(issuesOf({ ...grouping, notes: [{ note: "Three." }] })).toContain("\"notes\" 1 names no request")
 })
 
 test("asked what it changed with its moves said, each change says its part in a move, the edits in the text one moves numbered after the rest; a move that can't be, said why; and every answer of what it changed telling the agent to say its moves", () => {

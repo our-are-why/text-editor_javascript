@@ -5,12 +5,14 @@ import type {
   _Proposal_Tasks_,
   _Stamp_Tasks_,
   _Status_Request_Tasks_,
+  _Turn_Request_Tasks_,
   _How_Resolution_
 } from "../source/core/tasks/index.ts"
 import type {
   _Proposal_Host_,
   _Request_Task_,
   _Request_Host_,
+  _Turn_Request_,
   _Counts_Proposals_,
   _Counts_Requests_,
   _State_Proposal_,
@@ -277,6 +279,10 @@ function taskOf__Content({
           request_Host,
           sources_Answering: [],
           stamp
+        }),
+        turns: turnsOf__Host({
+          turns: request_Host.turns,
+          stamp
         })
       }))),
       ...requests.map((request_Task): _Request_Tasks_ => ({
@@ -300,6 +306,10 @@ function taskOf__Content({
         status: statusOf__Host({
           request_Host: request_Task,
           sources_Answering: request_Task.sources_Answering,
+          stamp
+        }),
+        turns: turnsOf__Host({
+          turns: request_Task.turns,
           stamp
         })
       })),
@@ -373,14 +383,34 @@ function statusOf__Host({
         kind: "ADDRESSED",
         answer: sources_Answering.length === 0
           ? {
-            kind: "NOTHING",
-            note: ""
+            kind: "NOTHING"
           }
           : {
             kind: "PROPOSALS",
             ids_Proposal: sources_Answering
           }
       }
+}
+
+interface _Api___turnsOf__Host_ {
+  turns: Array<_Turn_Request_>
+  stamp: _Stamp_Tasks_
+}
+
+// what the agent's said on a request the editor's told of, as the tasks
+// part holds it, said when the example's seeded
+function turnsOf__Host({
+  turns,
+  stamp
+}: _Api___turnsOf__Host_): Array<_Turn_Request_Tasks_> {
+  return turns.map((turn) => ({
+    kind: turn.kind,
+    text: turn.text,
+    made: {
+      at: stamp.at,
+      by: "AGENT"
+    }
+  }))
 }
 
 interface _Api___countedOn__Path_ {
@@ -453,7 +483,8 @@ function countedOn__Path({
           }
           : {
             kind: "STAGED"
-          }
+          },
+        turns: []
       }
     ]
     : [])
@@ -484,7 +515,8 @@ function countedOn__Path({
       : {
         kind: "WITH_AGENT",
         stamp
-      }
+      },
+    turns: []
   }))
   return {
     proposals: proposals.map(({ proposal }) => proposal),

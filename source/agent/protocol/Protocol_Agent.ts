@@ -6,7 +6,6 @@ import {
   givensOf__Copy,
   stampOf__Changes,
   landingOf__Grouping,
-  LANDING_NONE,
   type _Job_Shell_,
   type _State_Job_,
   type _Command_Shell_,
@@ -20,6 +19,7 @@ import {
   type _Frame_Listed_,
   type _Proposal_Grouped_,
   type _Nothing_Grouped_,
+  type _Note_Grouped_,
   type _Checked_Landing_,
   type _Landing_Handed_,
   type _File_Preview_,
@@ -417,7 +417,7 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
           ...moved.issues
         ],
         next: changes.length === 0 && copy.unplaceables.length === 0
-          ? `You've changed nothing in your copy. If nothing needs to change, run \`${command_Agent} done ${job_Shell.id} "<for each request, why nothing needs to change>"\`.`
+          ? `You've changed nothing in your copy. If nothing needs to change, write {"stamp": "<the stamp above>", "nothing": [{"request": "<request id>", "why": "..."}]}, one for each request, to a file outside your copy, and hand back with \`${command_Agent} done ${job_Shell.id} <file>\`.`
           : nextOf__Grouping({
             job_Shell,
             command_Agent
@@ -462,7 +462,7 @@ const VERIFYMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
         issues,
         reports: checked.reports,
         next: issues.length === 0
-          ? `It's good to hand back: see how it'll be drawn for review with \`${command_Agent} preview ${job_Shell.id} <the same file>\` if you like, then run \`${command_Agent} done ${job_Shell.id} "<a note on the job as a whole>" <the same file>\`.`
+          ? `It's good to hand back: see how it'll be drawn for review with \`${command_Agent} preview ${job_Shell.id} <the same file>\` if you like, then run \`${command_Agent} done ${job_Shell.id} <the same file>\`.`
           : `Fix each issue, in your copy or in your proposals, then verify again, or preview how they'll be drawn with \`${command_Agent} preview ${job_Shell.id} <file>\`; ask \`${command_Agent} changes ${job_Shell.id}\` again if you've changed the copy since, as its numbers and stamp move with it.`
       }
     }
@@ -475,36 +475,11 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
   QUEUED: CHECKMAP__STANDING_JOB.QUEUED,
   OFFERED: ({
     job_Shell,
-    note,
-    said,
     command_Agent
-  }) => groupingOf__Said({
-    said
-  }).isGrouped
-    ? answeredOf__Untaken({
-      job_Shell,
-      command_Agent
-    })
-    : {
-      commands_Shell: [
-        {
-          kind: "TAKE",
-          id_Job: job_Shell.id,
-          note: ""
-        },
-        {
-          kind: "HAND_BACK",
-          id_Job: job_Shell.id,
-          landing: LANDING_NONE,
-          note
-        }
-      ],
-      answer_Agent: {
-        kind: "HANDED_BACK",
-        reports: [],
-        next: `Handed back. Run \`${command_Agent} wait\` for the next job, with the same --for as before if you gave one.`
-      }
-    },
+  }) => answeredOf__Untaken({
+    job_Shell,
+    command_Agent
+  }),
   BEING_WORKED_ON: ({
     task,
     job_Shell,
@@ -521,30 +496,20 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       const count_Changed = changesOf__Copy({
         files: copy.files
       }).length + copy.unplaceables.length
-      return count_Changed > 0
-        ? {
-          commands_Shell: [],
-          answer_Agent: {
-            kind: "REFUSED",
-            issues: [`your copy has ${count_Changed} ${count_Changed === 1 ? "change" : "changes"}, so it can't be handed back in words alone`],
-            next: `Nothing's handed back. Run \`${command_Agent} changes ${job_Shell.id}\` to see ${count_Changed === 1 ? "it" : "them"} and how to hand ${count_Changed === 1 ? "it" : "them"} back grouped into proposals, or put ${count_Changed === 1 ? "it" : "them"} back first.`
-          }
-        }
-        : {
-          commands_Shell: [
-            {
-              kind: "HAND_BACK",
-              id_Job: job_Shell.id,
-              landing: LANDING_NONE,
-              note
-            }
+      return {
+        commands_Shell: [],
+        answer_Agent: {
+          kind: "REFUSED",
+          issues: [
+            count_Changed > 0
+              ? `your copy has ${count_Changed} ${count_Changed === 1 ? "change" : "changes"}, and you've given no file grouping ${count_Changed === 1 ? "it" : "them"} into proposals`
+              : "you've given no file saying, for each request, what came of it"
           ],
-          answer_Agent: {
-            kind: "HANDED_BACK",
-            reports: [],
-            next: `Handed back. Run \`${command_Agent} wait\` for the next job, with the same --for as before if you gave one.`
-          }
+          next: count_Changed > 0
+            ? `Nothing's handed back. Run \`${command_Agent} changes ${job_Shell.id}\` to see ${count_Changed === 1 ? "it" : "them"} and how to hand ${count_Changed === 1 ? "it" : "them"} back grouped into proposals, or put ${count_Changed === 1 ? "it" : "them"} back first.`
+            : `Nothing's handed back. Run \`${command_Agent} changes ${job_Shell.id}\`: it gives the stamp, and how to say why nothing needs to change, for each request.`
         }
+      }
     }
     const checked = landingOf__Grouping({
       task,
@@ -572,8 +537,7 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
           {
             kind: "HAND_BACK",
             id_Job: job_Shell.id,
-            landing: checked.landing,
-            note
+            landing: checked.landing
           }
         ],
         answer_Agent: {
@@ -636,7 +600,7 @@ const PREVIEWMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
           file_Preview
         })),
         next: issues.length === 0
-          ? `This is how your proposals will be drawn for review: each file's frames, the lines read together, in your copy's lines, each listing the proposals in it, yours and the task's, and what each change does. If it reads as you mean, run \`${command_Agent} done ${job_Shell.id} "<a note on the job as a whole>" <the same file>\`; if not, change your proposals or frames and preview again.`
+          ? `This is how your proposals will be drawn for review: each file's frames, the lines read together, in your copy's lines, each listing the proposals in it, yours and the task's, and what each change does. If it reads as you mean, run \`${command_Agent} done ${job_Shell.id} <the same file>\`; if not, change your proposals or frames and preview again.`
           : `Only the proposals with no issue are shown. Fix each issue, in your copy or in your proposals, then preview again.`
       }
     }
@@ -863,6 +827,7 @@ function groupingOf__Said({
   })
   const proposals_Said = Array.isArray(record["proposals"]) ? record["proposals"] : []
   const nothings_Said = Array.isArray(record["nothing"]) ? record["nothing"] : []
+  const notes_Said = Array.isArray(record["notes"]) ? record["notes"] : []
   const stringOf = (value: unknown) => typeof value === "string" ? value : ""
   const proposals = proposals_Said.map((proposal_Said, index): _Proposal_Said_ => {
     const proposal_Record = recordOf({
@@ -899,16 +864,27 @@ function groupingOf__Said({
       why: stringOf(nothing_Record["why"])
     }
   })
+  const notes = notes_Said.map((note_Said): _Note_Grouped_ => {
+    const note_Record = recordOf({
+      value: note_Said
+    })
+    return {
+      id_Request: stringOf(note_Record["request"]),
+      note: stringOf(note_Record["note"])
+    }
+  })
   return {
     isGrouped,
     issues: [
       ...isGrouped ? [] : ["there are no proposals: give \"proposals\", and \"nothing\" for the requests that need nothing"],
       ..."proposals" in record && !Array.isArray(record["proposals"]) ? ["\"proposals\" isn't a list"] : [],
       ..."nothing" in record && !Array.isArray(record["nothing"]) ? ["\"nothing\" isn't a list"] : [],
+      ..."notes" in record && !Array.isArray(record["notes"]) ? ["\"notes\" isn't a list"] : [],
       ...said_Moves.issues,
       ...said_Frames.issues,
       ...proposals.flatMap((proposal) => proposal.issues),
-      ...nothings.flatMap((nothing, index) => nothing.id_Request === "" ? [`"nothing" ${index + 1} names no request`] : [])
+      ...nothings.flatMap((nothing, index) => nothing.id_Request === "" ? [`"nothing" ${index + 1} names no request`] : []),
+      ...notes.flatMap((note, index) => note.id_Request === "" ? [`"notes" ${index + 1} names no request`] : [])
     ],
     grouping: {
       stamp: stringOf(record["stamp"]),
@@ -921,7 +897,8 @@ function groupingOf__Said({
         numbers: proposal.numbers,
         ids_Request: proposal.ids_Request
       })),
-      nothings
+      nothings,
+      notes
     }
   }
 }
@@ -1042,9 +1019,9 @@ function nextOf__Grouping({
     "A file you renamed, however you did it, is one change more, said \"renamed to <its new path>\", its edits listed under its old path, as it's reviewed there: give the rename a proposal of its own, which reviews it as a rename; a frame on it may name it either way.",
     "Each change is read in a frame, lines shown together for review, a function, say; the frames there now are listed, in your copy's lines, those \"by\": \"PERSON\" set by the person themselves. For a change on lines no frame holds, say its frame under \"frames\", {\"path\": \"<the file>\", \"first\": <its first line>, \"last\": <its last line>}, in your copy's lines, the narrowest whole unit holding it: a function, a loop, a branch of an if, or a declaration at the top level in code; a paragraph, a list, a code block or a table in Markdown. A frame reaching lines of another makes one frame with it. A frame of yours reaching past one the person set, or a change crossing its edge, reshapes theirs: do it only where your changes give you reason, and say why under the frame's \"why\", {\"path\": \"<the file>\", \"first\": 10, \"last\": 34, \"why\": \"...\"}; they're shown it, to put theirs back if they'd rather.",
     job_Shell.sources.length > 0 ? `A change to a proposal you're revising, ${job_Shell.sources.join(", ")}, goes in its revision, with "revises" its id instead of a title, its why saying what this round changed.` : "",
-    "For a request that needs nothing changed, say why under \"nothing\".",
-    `Write it as JSON, to a file outside your copy: {"stamp": "<the stamp above>", "moves": [{"from": 3, "to": 7}], "frames": [{"path": "<the file>", "first": 12, "last": 30}], "proposals": [{"title": "...", "why": "...", "changes": [1, 2], "answers": ["<request id>"]}], "nothing": [{"request": "<request id>", "why": "..."}]}.`,
-    `Check it with \`${command_Agent} verify ${job_Shell.id} <file>\` as often as you like, see how it'll be drawn for review with \`${command_Agent} preview ${job_Shell.id} <file>\`, then hand back with \`${command_Agent} done ${job_Shell.id} "<a note on the job as a whole>" <file>\`.`
+    "For a request that needs nothing changed, say why under \"nothing\". For each request a proposal answers, write it a note under \"notes\", what you did for it: the person reads it on that request.",
+    `Write it as JSON, to a file outside your copy: {"stamp": "<the stamp above>", "moves": [{"from": 3, "to": 7}], "frames": [{"path": "<the file>", "first": 12, "last": 30}], "proposals": [{"title": "...", "why": "...", "changes": [1, 2], "answers": ["<request id>"]}], "notes": [{"request": "<request id>", "note": "..."}], "nothing": [{"request": "<request id>", "why": "..."}]}.`,
+    `Check it with \`${command_Agent} verify ${job_Shell.id} <file>\` as often as you like, see how it'll be drawn for review with \`${command_Agent} preview ${job_Shell.id} <file>\`, then hand back with \`${command_Agent} done ${job_Shell.id} <file>\`.`
   ].filter((sentence) => sentence !== "").join(" ")
 }
 

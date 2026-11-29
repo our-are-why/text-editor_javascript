@@ -14,6 +14,7 @@ import {
 import { parseTexts_Line, type _Head_Document_ } from "../source/core/documents/index.ts"
 
 const stampAt = (at: string): _Stamp_Tasks_ => ({ at, by: "HUMAN" })
+const stampAgentAt = (at: string): _Stamp_Tasks_ => ({ at, by: "AGENT" })
 const MODEL_EMPTY: _Model_Tasks_ = { tasks: [] }
 const AIM_TASK: _Aim_Request_Tasks_ = { kind: "TASK", words: { kind: "ALL" } }
 const aimDocument = (path: string): _Aim_Request_Tasks_ => ({ kind: "DOCUMENT", path, words: { kind: "ALL" } })
@@ -29,7 +30,7 @@ const drafted = after(MODEL_EMPTY, { kind: "DRAFT", id_Task: "T-1", name: "Tidy 
 
 test("a task's made with its first request, staged, as a draft: open, never started, its state worked out, never stored; made again with the same id, nothing changes", () => {
   const task = taskIn(drafted, "T-1")
-  expect(task).toEqual({ kind: "OPEN", id: "T-1", name: "Tidy the retry loop", made: stampAt("1"), summary: "", summaries_Document: [], requests: [{ id: "r-1", notes: "Keep every error.", made: stampAt("1"), aim: AIM_TASK, status: { kind: "STAGED" } }], proposals: [], heads: [], start: { kind: "UNSTARTED" } })
+  expect(task).toEqual({ kind: "OPEN", id: "T-1", name: "Tidy the retry loop", made: stampAt("1"), summary: "", summaries_Document: [], requests: [{ id: "r-1", notes: "Keep every error.", made: stampAt("1"), aim: AIM_TASK, status: { kind: "STAGED" }, turns: [] }], proposals: [], heads: [], start: { kind: "UNSTARTED" } })
   expect(stateOf__Task({ task })).toBe("DRAFT")
   expect(after(drafted, { kind: "DRAFT", id_Task: "T-1", name: "Again", request: { id: "r-9", notes: "", aim: AIM_TASK }, stamp: stampAt("2") })).toBe(drafted)
 })
@@ -38,8 +39,10 @@ test("a start, at any scope, sets what's staged there running and the task worki
   const started = after(drafted, { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, stamp: stampAt("2") })
   expect(statusesIn(started, "T-1")).toEqual(["r-1 WITH_AGENT"])
   expect([stateOf__Task({ task: taskIn(started, "T-1") }), taskIn(started, "T-1").start]).toEqual(["WORKING", { kind: "STARTED", stamp: stampAt("2") }])
-  const addressed = after(started, { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING", note: "Nothing needed changing." } })
-  expect([stateOf__Task({ task: taskIn(addressed, "T-1") }), taskIn(addressed, "T-1").requests[0]?.status]).toEqual(["YOUR_TURN", { kind: "ADDRESSED", answer: { kind: "NOTHING", note: "Nothing needed changing." } }])
+  const addressed = after(started, { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING" }, note: "Nothing needed changing.", stamp: stampAgentAt("3") })
+  expect([stateOf__Task({ task: taskIn(addressed, "T-1") }), taskIn(addressed, "T-1").requests[0]?.status, taskIn(addressed, "T-1").requests[0]?.turns]).toEqual(["YOUR_TURN", { kind: "ADDRESSED", answer: { kind: "NOTHING" } }, [{ kind: "NOTE", text: "Nothing needed changing.", made: stampAgentAt("3") }]])
+  const unnoted = after(started, { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING" }, note: "", stamp: stampAgentAt("3") })
+  expect(taskIn(unnoted, "T-1").requests[0]?.turns).toEqual([])
   const stopped = after(started, { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   expect([statusesIn(stopped, "T-1"), stateOf__Task({ task: taskIn(stopped, "T-1") })]).toEqual([["r-1 STAGED"], "YOUR_TURN"])
   const restarted = after(stopped, { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, stamp: stampAt("3") })
@@ -88,7 +91,7 @@ test("a proposal made, then revised by a new round, open again; decided, what wa
 test("the ways a task ends: Apply, once nothing's running; Cancel, a started task's, what's running stopped; Discard, a draft's; each kept with how, when and by whom, nothing changing it after; collected, gone, only what's resolved", () => {
   const started = after(drafted, { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, stamp: stampAt("2") })
   expect(after(started, { kind: "APPLY", id_Task: "T-1", stamp: stampAt("3") })).toBe(started)
-  const applied = after(started, { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "PROPOSALS", ids_Proposal: [] } }, { kind: "APPLY", id_Task: "T-1", stamp: stampAt("3") })
+  const applied = after(started, { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "PROPOSALS", ids_Proposal: [] }, note: "", stamp: stampAgentAt("3") }, { kind: "APPLY", id_Task: "T-1", stamp: stampAt("3") })
   const task_Applied = taskIn(applied, "T-1")
   expect([task_Applied.kind, task_Applied.kind === "RESOLVED" ? task_Applied.resolution : null, stateOf__Task({ task: task_Applied })]).toEqual(["RESOLVED", { how: "APPLIED", stamp: stampAt("3") }, "APPLIED"])
   expect(after(applied, { kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "More.", aim: AIM_TASK }, stamp: stampAt("4") }, { kind: "CANCEL", id_Task: "T-1", stamp: stampAt("4") })).toBe(applied)
@@ -127,7 +130,7 @@ test("an addressed request dismissed, let go; one not yet addressed, kept; a pro
     { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "", rationale: "" }, stamp: stampAt("2") },
     { kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Shorter.", aim: aimProposal("p-1") }, stamp: stampAt("2") },
     { kind: "START", id_Task: "T-1", scope: { kind: "REQUESTS", ids_Request: ["r-1", "r-2"] }, stamp: stampAt("3") },
-    { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING", note: "" } },
+    { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING" }, note: "", stamp: stampAgentAt("4") },
     { kind: "REQUEST", id_Task: "T-1", request: { id: "r-3", notes: "And clearer.", aim: aimProposal("p-1") }, stamp: stampAt("4") }
   )
   expect(statusesIn(after(model, { kind: "DISMISS", id_Task: "T-1", id_Request: "r-1" }), "T-1")).toEqual(["r-2 WITH_AGENT", "r-3 STAGED"])
@@ -167,7 +170,7 @@ test("a conflict is a change of the task's own the document moved under, yours o
     { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-2", decision: "ACCEPTED" },
     { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-3", decision: "REJECTED" },
     { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, stamp: stampAt("3") },
-    { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING", note: "" } }
+    { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING" }, note: "", stamp: stampAgentAt("4") }
   )
   const conflictsOf = (stale: Array<string>) => countsOf__Task({ task: taskIn(after(proposed, { kind: "RESTATE", id_Task: "T-1", head: headOf(["yours", "p-1", "p-2", "p-3"], stale) }), "T-1") }).count_Conflicts
   expect([conflictsOf([]), conflictsOf(["yours"]), conflictsOf(["p-1"]), conflictsOf(["p-2"]), conflictsOf(["p-3"]), conflictsOf(["yours", "p-1", "p-2", "p-3"])]).toEqual([0, 1, 0, 1, 0, 2])

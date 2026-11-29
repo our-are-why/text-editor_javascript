@@ -218,8 +218,7 @@ function hostedOf__Editor<State>({
                       : landingOf__Base({
                         task,
                         job_Shell
-                      }),
-                    note: ""
+                      })
                   })
                   handedBackChecked()
                 },

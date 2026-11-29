@@ -15,7 +15,7 @@ const jobMade = (id: string, id_Task: string, ids_Request: Array<string>, queued
   id,
   id_Task,
   scope: { kind: "REQUESTS", ids_Request },
-  requests: ids_Request.map((id_Request) => ({ id: id_Request, notes: id_Request, made: STAMP, aim: { kind: "TASK", words: { kind: "ALL" } }, status: { kind: "WITH_AGENT", stamp: STAMP } })),
+  requests: ids_Request.map((id_Request) => ({ id: id_Request, notes: id_Request, made: STAMP, aim: { kind: "TASK", words: { kind: "ALL" } }, status: { kind: "WITH_AGENT", stamp: STAMP }, turns: [] })),
   sources: [],
   path: "README.md",
   version: "v-1",
@@ -144,9 +144,10 @@ test("in the shell, a Start is a job, in the core's state, with the requests it 
   const requests_Job = shell.jobOf("j-3")?.requests.map((request) => request.id)
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "REQUESTS", ids_Request: ["r-three"] } })
   const status_Rest = requestIn(shell, "four")?.status.kind
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: LANDING_NONE, note: "Not taken." })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: LANDING_NONE, note: "Nothing needs to change." })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: LANDING_NONE })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { ...LANDING_NONE, nothings: [{ id_Request: "r-one", note: "Nothing needs to change." }] } })
   const status_Done = requestIn(shell, "one")?.status
+  const turns_Done = requestIn(shell, "one")?.turns.map((turn) => turn.text)
   shell.handle({ kind: "END", id_Task: "T-1", kind_End: "CANCEL" })
   expect(state_Queued).toEqual(["j-1 QUEUED", "j-2 QUEUED"])
   expect(told.started).toEqual(["j-1", "j-2", "j-3"])
@@ -154,6 +155,6 @@ test("in the shell, a Start is a job, in the core's state, with the requests it 
   expect(told.stopped.map((stop_Shell) => [stop_Shell.ids_Request, stop_Shell.ids_Job])).toEqual([[["r-three", "r-four"], ["j-3"]]])
   expect(status_Rest).toBe("STAGED")
   expect(told.landed.map((landing_Job) => [landing_Job.job_Shell.id, landing_Job.sources, landing_Job.ids_Addressed])).toEqual([["j-1", [], ["r-one"]]])
-  expect([status_Done?.kind, JSON.stringify(status_Done)]).toEqual(["ADDRESSED", expect.stringContaining("Nothing needs to change.")])
+  expect([status_Done, turns_Done]).toEqual([{ kind: "ADDRESSED", answer: { kind: "NOTHING" } }, ["Nothing needs to change."]])
   expect(statesIn(shell.state().jobs)).toEqual(["j-1 DONE", "j-2 CANCELLED", "j-3 CANCELLED"])
 })

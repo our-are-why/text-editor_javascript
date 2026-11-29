@@ -58,6 +58,8 @@ import {
   type _Range_Lines_,
   type _State_Proposal_,
   type _State_Task_,
+  type _Turn_Request_,
+  type _Kind_Turn_,
   type _Status_Request_,
   type _Kind_End_,
   type _Part_Task_
@@ -121,6 +123,8 @@ export {
   type _Range_Lines_,
   type _State_Proposal_,
   type _State_Task_,
+  type _Turn_Request_,
+  type _Kind_Turn_,
   type _Status_Request_,
   type _Kind_End_,
   type _Part_Task_,

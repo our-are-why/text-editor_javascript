@@ -33,6 +33,9 @@ const takenOf = (shell: _Shell_, id_Job: string) => {
 }
 // every file framed whole, so no change is on lines no frame holds
 const framesWholeOf = (files: Array<_File_Copy_>) => files.map((file) => ({ path: file.given.path, first: 1, last: file.given.text.lines.length, why: "" }))
+// a note to each request a proposal answers, as an agent writes them as it
+// hands back
+const notesFor = (ids_Request: Array<string>) => ids_Request.map((id_Request) => ({ id_Request, note: `What came of ${id_Request}.` }))
 const checkedOf = (shell: _Shell_, job_Shell: _Job_Shell_, text_Copy: string, grouping: (stamp: string) => Omit<_Grouping_Job_, "stamp" | "moves" | "frames">) => {
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
   const task = shell.taskOf(job_Shell.id_Task)
@@ -54,9 +57,9 @@ test("handed back grouped, a new proposal lands on the task's head, its changes 
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell } = takenOf(shell, "j-1")
-  const checked = checkedOf(shell, job_Shell, TEXT.replace("= 5;", "= 3;"), () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Five is too many.", numbers: [1], ids_Request: ["r-1"] }], nothings: [] }))
+  const checked = checkedOf(shell, job_Shell, TEXT.replace("= 5;", "= 3;"), () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Five is too many.", numbers: [1], ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) }))
   expect([checked.issues, checked.reports]).toEqual([[], []])
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing, note: "Done." })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
   const task = shell.taskOf("T-1")
   const head = task?.heads.find((head_Each) => head_Each.path === "retry.js")
   const model = { document: shell.documentOf("retry.js").text, proposed: head?.proposed ?? [] }
@@ -74,11 +77,11 @@ test("a hand back's issues, each said: a stamp that's not the changes', a change
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("r-3", "Later."), isStarting: false, path: "retry.js" })
   const { job_Shell } = takenOf(shell, "j-1")
   const text_Copy = TEXT.replace("= 5;", "= 3;").replace("= 100;", "= 250;")
-  const checked_Bad = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "", why: "", numbers: [1, 9], ids_Request: ["r-9"] }], nothings: [] }))
+  const checked_Bad = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "", why: "", numbers: [1, 9], ids_Request: ["r-9"] }], nothings: [], notes: notesFor(["r-9"]) }))
   const task = shell.taskOf("T-1")!
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0]! : undefined!
-  const checked_Stale = landingOf__Grouping({ task, job_Shell, files: [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_Copy) }], unplaceables: [{ path: "notes.md", why: "was made in your copy" }], grouping: { stamp: "old", moves: [], frames: [{ path: "retry.js", first: 1, last: given.text.lines.length, why: "" }], proposals: [], nothings: [{ id_Request: "r-1", why: "" }] } })
-  const checked_Twice = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "One", why: "Why.", numbers: [1, 2], ids_Request: ["r-1"] }, { aim: { kind: "NEW" }, title: "Two", why: "Why.", numbers: [2], ids_Request: ["r-3"] }], nothings: [] }))
+  const checked_Stale = landingOf__Grouping({ task, job_Shell, files: [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_Copy) }], unplaceables: [{ path: "notes.md", why: "was made in your copy" }], grouping: { stamp: "old", moves: [], frames: [{ path: "retry.js", first: 1, last: given.text.lines.length, why: "" }], proposals: [], nothings: [{ id_Request: "r-1", why: "" }], notes: notesFor([]) } })
+  const checked_Twice = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "One", why: "Why.", numbers: [1, 2], ids_Request: ["r-1"] }, { aim: { kind: "NEW" }, title: "Two", why: "Why.", numbers: [2], ids_Request: ["r-3"] }], nothings: [], notes: notesFor(["r-1", "r-3"]) }))
   expect(checked_Bad.issues).toEqual([
     "there's no change 9",
     "change 2 is in no proposal",
@@ -97,6 +100,32 @@ test("a hand back's issues, each said: a stamp that's not the changes', a change
   expect([checked_Twice.issues, checked_Twice.reports]).toEqual([["change 2 is in more than one proposal"], ["request r-3 isn't this job's, so answering it here leaves it as it is"]])
 })
 
+test("a note to each request a proposal answers, said under notes: refused without one, or on a request that needs nothing, whose why is its note, or on one no proposal answers, or twice; handed back, every request's note kept on it, the agent's, its words to it", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: false, path: "retry.js" })
+  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("r-2", "Name it."), isStarting: false, path: "retry.js" })
+  shell.handle({ kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "retry.js" })
+  const { job_Shell } = takenOf(shell, "j-1")
+  const text_Copy = TEXT.replace("= 5;", "= 3;")
+  const proposals = [{ aim: { kind: "NEW" as const }, title: "Fewer attempts", why: "Five is too many.", numbers: [1], ids_Request: ["r-1"] }]
+  const nothings = [{ id_Request: "r-2", why: "It's named retry already." }]
+  const checked_Unnoted = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals, nothings, notes: [] }))
+  const checked_Misnoted = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals, nothings, notes: [{ id_Request: "r-1", note: "Three." }, { id_Request: "r-1", note: "Three, again." }, { id_Request: "r-2", note: "Named." }, { id_Request: "r-9", note: "Elsewhere." }] }))
+  const checked = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals, nothings, notes: [{ id_Request: "r-1", note: "Three attempts, as five was too many." }] }))
+  expect(checked_Unnoted.issues).toEqual(["say what you did for request r-1, in a note to it under \"notes\""])
+  expect(checked_Misnoted.issues).toEqual([
+    "request r-2 needs nothing: its why under \"nothing\" is its note, so leave it out of \"notes\"",
+    "request r-9 is answered by no proposal: \"notes\" are for the requests your proposals answer",
+    "request r-1 has more than one note: give it one"
+  ])
+  expect([checked.issues, checked.reports]).toEqual([[], []])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  expect(shell.taskOf("T-1")?.requests.map((request) => [request.id, request.status.kind, request.turns.map((turn) => [turn.kind, turn.text, turn.made.by])])).toEqual([
+    ["r-1", "ADDRESSED", [["NOTE", "Three attempts, as five was too many.", "AGENT"]]],
+    ["r-2", "ADDRESSED", [["NOTE", "It's named retry already.", "AGENT"]]]
+  ])
+})
+
 // files made or deleted in a copy: a file the project hasn't opened absent,
 // empty, as the program opens it, given as it is; a copy's files grouped,
 // one proposal a file, and landed, as a hand back lands them
@@ -109,8 +138,8 @@ const filesLanded = (shell: _Shell_, job_Shell: _Job_Shell_, files: Array<_File_
   const task = shell.taskOf(job_Shell.id_Task)
   if (task === undefined) throw new Error("no task")
   const changes = changesOf__Copy({ files })
-  const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: framesWholeOf(files), proposals: titles.map((title, index) => ({ aim: { kind: "NEW" as const }, title, why: "Why.", numbers: [index + 1], ids_Request: [id_Request] })), nothings: [] } })
-  if (checked.issues.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: job_Shell.id, landing: checked.landing, note: "" })
+  const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: framesWholeOf(files), proposals: titles.map((title, index) => ({ aim: { kind: "NEW" as const }, title, why: "Why.", numbers: [index + 1], ids_Request: [id_Request] })), nothings: [], notes: notesFor([id_Request]) } })
+  if (checked.issues.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: job_Shell.id, landing: checked.landing })
   return { changes, checked }
 }
 // each proposal the editor lists in a file's frames, and what it says it
@@ -147,7 +176,7 @@ test("a file made in the copy lands as a new file: one change, its whole text, o
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("r-2", "Check it."), isStarting: true, path: "retry.js" })
   const second = takenOf(shell, "j-2")
   expect(second.givens.map((given) => [given.path, given.isPresent, flatOf__Text(given.text)])).toEqual([["retry.js", true, TEXT], ["docs/backoff.md", true, BACKOFF], ["docs/jitter.md", false, ""]])
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: LANDING_NONE, note: "Nothing to change." })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: LANDING_NONE })
   shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })
   expect(["docs/backoff.md", "docs/jitter.md"].map((path) => [path, shell.documentOf(path).isPresent, flatOf__Text(shell.documentOf(path).text)])).toEqual([["docs/backoff.md", true, BACKOFF], ["docs/jitter.md", false, ""]])
 })
@@ -165,10 +194,10 @@ test("a file deleted in the copy lands as a deletion: one change, its whole text
   const given = second.givens[0]!
   const task = shell.taskOf("T-1")!
   const files: Array<_File_Copy_> = [{ given, effect: { kind: "MAKE" as const }, text_Copy: textOf(TEXT) }]
-  const revised = landingOf__Grouping({ task, job_Shell: second.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changesOf__Copy({ files }) }), moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "REVISION", id_Proposal: "j-1.1" }, title: "", why: "Kept.", numbers: [1], ids_Request: ["r-2"] }], nothings: [] } })
+  const revised = landingOf__Grouping({ task, job_Shell: second.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changesOf__Copy({ files }) }), moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "REVISION", id_Proposal: "j-1.1" }, title: "", why: "Kept.", numbers: [1], ids_Request: ["r-2"] }], nothings: [], notes: notesFor(["r-2"]) } })
   expect([given.isPresent, flatOf__Text(given.text)]).toEqual([false, ""])
   expect(revised.issues).toEqual(["change 1 makes retry.js: a file made, deleted or renamed goes in a new proposal of its own, not a revision"])
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: LANDING_NONE, note: "Left as it was." })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: LANDING_NONE })
   shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" })
   shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })
   expect([shell.documentOf("retry.js").isPresent, flatOf__Text(shell.documentOf("retry.js").text)]).toEqual([false, ""])
@@ -194,9 +223,9 @@ const movesLanded = (text_Before: string, text_After: string, sides: (changes: A
   const moves = sides(changes)
   const moved = movedOf__Changes({ files, changes, moves })
   const grouped = proposals(moved.moves.map((move) => ({ numbers: [move.change_From.number, move.change_To.number], numbers_Inside: move.numbers_Inside })), moved.changes.map((change) => change.number))
-  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves, frames: framesWholeOf(files), proposals: grouped.map((proposal) => ({ ...proposal, aim: { kind: "NEW" as const }, why: "Why.", ids_Request: ["r-1"] })), nothings: [] } })
+  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves, frames: framesWholeOf(files), proposals: grouped.map((proposal) => ({ ...proposal, aim: { kind: "NEW" as const }, why: "Why.", ids_Request: ["r-1"] })), nothings: [], notes: notesFor(["r-1"]) } })
   const clashes = checked.issues.length > 0 ? [] : shell.clashesOf({ id_Task: "T-1", landing: checked.landing })
-  if (checked.issues.length === 0 && clashes.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing, note: "" })
+  if (checked.issues.length === 0 && clashes.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
   const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "moves.js")
   const preview = previewOf__Landing({ task: shell.taskOf("T-1")!, job_Shell, files, landing: checked.landing })
   const textWith = (sources: Array<string>) => flatOf__Text(textWith__Sources({ model_TextEditor: { document: shell.documentOf("moves.js").text, proposed: head?.proposed ?? [] }, sources }))
@@ -263,12 +292,12 @@ test("a move's issues, each said: its sides in two proposals; an edit in it in t
   const { job_Shell, givens } = takenOf(shell, "j-1")
   const files: Array<_File_Copy_> = [{ given: givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("const ATTEMPTS = 5;\n", "")) }, { given: givenOf(shell, "moves.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(FUNCTIONS.join("\n") + "const ATTEMPTS = 5;\n") }]
   const changes = changesOf__Copy({ files })
-  const across = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: sidesOf(changes), frames: framesWholeOf(files), proposals: [{ aim: { kind: "REVISION", id_Proposal: "p" }, title: "", why: "Why.", numbers: [1, 2], ids_Request: ["r-1"] }], nothings: [] } })
+  const across = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: sidesOf(changes), frames: framesWholeOf(files), proposals: [{ aim: { kind: "REVISION", id_Proposal: "p" }, title: "", why: "Why.", numbers: [1, 2], ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) } })
   expect(changes.map((change) => [change.number, change.path])).toEqual([[1, "moves.js"], [2, "retry.js"]])
   expect(across.issues.filter((issue) => issue.startsWith("move "))).toEqual(["move 2 to 1 goes from retry.js to moves.js: a move stays in its file, for now, so say it as text taken out of one and put in the other"])
   const files_Moved: Array<_File_Copy_> = [{ given: givenOf(shell, "moves.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_After) }]
   const changes_Moved = changesOf__Copy({ files: files_Moved })
-  const revised = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files: files_Moved, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changes_Moved }), moves: sidesOf(changes_Moved), frames: framesWholeOf(files_Moved), proposals: [{ aim: { kind: "REVISION", id_Proposal: "p" }, title: "", why: "Why.", numbers: changes_Moved.map((change) => change.number), ids_Request: ["r-1"] }], nothings: [] } })
+  const revised = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files: files_Moved, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changes_Moved }), moves: sidesOf(changes_Moved), frames: framesWholeOf(files_Moved), proposals: [{ aim: { kind: "REVISION", id_Proposal: "p" }, title: "", why: "Why.", numbers: changes_Moved.map((change) => change.number), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) } })
   expect(revised.issues.filter((issue) => issue.startsWith("move "))).toEqual(["move 1 to 2 is in a revision: a move goes in a new proposal, for now"])
 })
 
@@ -281,8 +310,8 @@ const framedLanded = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string
   if (given === undefined) throw new Error("no given")
   const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(edit(flatOf__Text(given.text))) }]
   const changes = changesOf__Copy({ files })
-  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames, proposals: [{ aim: { kind: "NEW" }, title: "Agent's", why: "Why.", numbers: changes.map((change) => change.number), ids_Request: [id_Request] }], nothings: [] } })
-  if (checked.issues.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: job_Shell.id, landing: checked.landing, note: "" })
+  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames, proposals: [{ aim: { kind: "NEW" }, title: "Agent's", why: "Why.", numbers: changes.map((change) => change.number), ids_Request: [id_Request] }], nothings: [], notes: notesFor([id_Request]) } })
+  if (checked.issues.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: job_Shell.id, landing: checked.landing })
   return { given, checked, listed: framesOf__Copy({ givens: [given] }) }
 }
 const framesOf = (shell: _Shell_) => shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")?.frames
@@ -351,7 +380,7 @@ test("a preview, how a hand back will be drawn: each file's frames its proposals
   const given = job.givens[0]!
   const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(flatOf__Text(given.text).replace("= 5;", "= 3;").replace("export function retry() {}\n", "")) }]
   const changes = changesOf__Copy({ files })
-  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 2, last: 3, why: "" }, { path: "retry.js", first: 4, last: 5, why: "" }], proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Why.", numbers: [1], ids_Request: ["r-2"] }, { aim: { kind: "NEW" }, title: "Drop retry", why: "Why.", numbers: [2], ids_Request: ["r-2"] }], nothings: [] } })
+  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 2, last: 3, why: "" }, { path: "retry.js", first: 4, last: 5, why: "" }], proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Why.", numbers: [1], ids_Request: ["r-2"] }, { aim: { kind: "NEW" }, title: "Drop retry", why: "Why.", numbers: [2], ids_Request: ["r-2"] }], nothings: [], notes: notesFor(["r-2"]) } })
   const preview = previewOf__Landing({ task: shell.taskOf("T-1")!, job_Shell: job.job_Shell, files, landing: checked.landing })
   const shell_Open = shellMade()
   shell_Open.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
@@ -359,7 +388,7 @@ test("a preview, how a hand back will be drawn: each file's frames its proposals
   const job_Open = jobFor(shell_Open, "r-2")
   const files_Open: Array<_File_Copy_> = [{ given: job_Open.givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("ATTEMPTS =", "RETRIES =")) }]
   const changes_Open = changesOf__Copy({ files: files_Open })
-  const checked_Open = landingOf__Grouping({ task: shell_Open.taskOf("T-1")!, job_Shell: job_Open.job_Shell, files: files_Open, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changes_Open }), moves: [], frames: framesWholeOf(files_Open), proposals: [{ aim: { kind: "NEW" }, title: "Say retries", why: "Why.", numbers: [1], ids_Request: ["r-2"] }], nothings: [] } })
+  const checked_Open = landingOf__Grouping({ task: shell_Open.taskOf("T-1")!, job_Shell: job_Open.job_Shell, files: files_Open, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes: changes_Open }), moves: [], frames: framesWholeOf(files_Open), proposals: [{ aim: { kind: "NEW" }, title: "Say retries", why: "Why.", numbers: [1], ids_Request: ["r-2"] }], nothings: [], notes: notesFor(["r-2"]) } })
   const preview_Open = previewOf__Landing({ task: shell_Open.taskOf("T-1")!, job_Shell: job_Open.job_Shell, files: files_Open, landing: checked_Open.landing })
   const helper = "const x = 1\n\nfunction helper() {\n  return x\n}\n\nexport function main() {\n  return helper()\n}\n"
   const helper_Moved = "const x = 1\n\nexport function main() {\n  return helper()\n}\n\nfunction helper() {\n  return x\n}\n"
@@ -395,7 +424,7 @@ test("a frame said wrong, each said: on a file the job wasn't given and didn't c
 // typed in the task, and proposals, open or accepted, a move among them
 const landedBy = (shell: _Shell_, id_Job: string, id_Proposal: string, changes: [_Change_, ...Array<_Change_>]) => {
   shell.handle({ kind: "TAKE", id_Job, note: "" })
-  shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: id_Proposal, path: "retry.js", effect: { kind: "CHANGE" as const }, title: id_Proposal, rationale: "", version: shell.documentOf("retry.js").version, changes, ids_Request: [] }], nothings: [], frames: [] }, note: "" })
+  shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: id_Proposal, path: "retry.js", effect: { kind: "CHANGE" as const }, title: id_Proposal, rationale: "", version: shell.documentOf("retry.js").version, changes, ids_Request: [] }], nothings: [], notes: notesFor([]), frames: [] } })
 }
 const yoursBy = (shell: _Shell_, changes: [_Change_, ...Array<_Change_>]) => shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes }] } })
 const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
@@ -408,11 +437,11 @@ const handedOf = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, ed
   if (given === undefined) throw new Error("no given")
   const text_Copy = edit(flatOf__Text(given.text))
   const numbers = changesOf__Copy({ files: [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_Copy) }] }).map((change) => change.number)
-  const checked = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Agent's", why: "Why.", numbers, ids_Request: [id_Request] }], nothings: [] }))
+  const checked = checkedOf(shell, job_Shell, text_Copy, () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Agent's", why: "Why.", numbers, ids_Request: [id_Request] }], nothings: [], notes: notesFor([id_Request]) }))
   return { checked, clashes: checked.issues.length > 0 ? [] : shell.clashesOf({ id_Task: "T-1", landing: checked.landing }) }
 }
 const drawableAfter = (shell: _Shell_, job_Shell: _Job_Shell_, landing: _Landing_Handed_) => {
-  shell.handle({ kind: "HAND_BACK", id_Job: job_Shell.id, landing, note: "" })
+  shell.handle({ kind: "HAND_BACK", id_Job: job_Shell.id, landing })
   const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
   return { refusals: refusalsAcross__Sources(head?.proposed ?? []), head, sources_Drawn: sourcesDrawnOf(shell) }
 }
@@ -477,13 +506,13 @@ test("revising a proposal, its text in the copy in place, a change to it grouped
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const first = takenOf(shell, "j-1")
-  const checked_First = checkedOf(shell, first.job_Shell, TEXT.replace("= 5;", "= 3;"), () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Five is too many.", numbers: [1], ids_Request: ["r-1"] }], nothings: [] }))
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked_First.landing, note: "" })
+  const checked_First = checkedOf(shell, first.job_Shell, TEXT.replace("= 5;", "= 3;"), () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Five is too many.", numbers: [1], ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) }))
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked_First.landing })
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Two, not three.", aim: { kind: "PROPOSAL", id_Proposal: "j-1.1", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   const second = takenOf(shell, "j-2")
   const text_Given = flatOf__Text(second.givens[0]!.text)
-  const checked = checkedOf(shell, second.job_Shell, text_Given.replace("= 3;", "= 2;"), () => ({ proposals: [{ aim: { kind: "REVISION", id_Proposal: "j-1.1" }, title: "", why: "Two's enough.", numbers: [1], ids_Request: ["r-2"] }], nothings: [] }))
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: checked.landing, note: "" })
+  const checked = checkedOf(shell, second.job_Shell, text_Given.replace("= 3;", "= 2;"), () => ({ proposals: [{ aim: { kind: "REVISION", id_Proposal: "j-1.1" }, title: "", why: "Two's enough.", numbers: [1], ids_Request: ["r-2"] }], nothings: [], notes: notesFor(["r-2"]) }))
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: checked.landing })
   const task = shell.taskOf("T-1")
   const head = task?.heads.find((head_Each) => head_Each.path === "retry.js")
   expect(text_Given.startsWith("const ATTEMPTS = 3;")).toBe(true)

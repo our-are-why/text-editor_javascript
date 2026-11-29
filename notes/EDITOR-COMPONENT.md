@@ -1821,10 +1821,14 @@ it is with only what's new added, as `AGENT.md` decided under 12 and 13:
   line's size, right under your words and before the status line, so a
   request reads as asked, answered, then what came of it. Tried: under the
   status line, in plum, and in its muted ink, italic; and on the status
-  line itself, which keeps to one line and ran off the card;
+  line itself, which keeps to one line and ran off the card. **Built
+  2026-11-29:** a request's `turn$`, the latest drawn,
+  `turn_Said_htmlView`, ending short of the ellipses' column as the status
+  line does;
 - **the request's quoted words stay with yours:** its pill and its lines
   on the status line while nothing comes between, as before, and on a line
-  of their own under your words, above the agent's, when its words do;
+  of their own under your words, above the agent's, when its words do,
+  `quote_Said_htmlView`, built 2026-11-29;
 - **a question waiting:** its status "question", in the status line's grey
   as every status is, never your indigo, which is a proposal's and Apply's;
   shimmering as running does while the agent's waiting on your answer,

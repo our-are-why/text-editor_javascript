@@ -2666,6 +2666,19 @@ function Request$__Html({
                   : <span class="notes_Said_htmlView">{request_Item.notes}</span>}
               </div>
             </div>
+            {!request_Item.isEditing && request_Item.turn$.length > 0 && request_Item.reference !== null && (
+              <p class="quote_Said_htmlView">
+                <Reference_Said__Html reference={request_Item.reference} />
+              </p>
+            )}
+            {!request_Item.isEditing && request_Item.turn$.map((turn_Request) => (
+              <p
+                class="turn_Said_htmlView"
+                data-kind={turn_Request.kind}
+              >
+                {turn_Request.text}
+              </p>
+            ))}
             {!request_Item.isEditing && (
               <p class="meta_Said_htmlView">
                 <span
@@ -2675,7 +2688,7 @@ function Request$__Html({
                   {request_Item.progress}
                   {request_Item.detail_Progress !== null && <span class="detail_Said_htmlView">{` · ${request_Item.detail_Progress}`}</span>}
                 </span>
-                <Reference_Said__Html reference={request_Item.reference} />
+                {request_Item.turn$.length === 0 && <Reference_Said__Html reference={request_Item.reference} />}
               </p>
             )}
           </li>

@@ -294,6 +294,7 @@ const proposal_Cap: _Proposal_Host_ = {
   requests: [
     {
       minutes_Quiet: 0,
+      turns: [],
       id: "cap-0",
       notes: "make the cap an option, 30 seconds unless the caller gives another.",
       reference: null,
@@ -301,6 +302,7 @@ const proposal_Cap: _Proposal_Host_ = {
     },
     {
       minutes_Quiet: 0,
+      turns: [],
       id: "cap-1",
       notes: "Name it MAX_DELAY_MS, up with the other constants.",
       reference: wordsIn("cap", "30_000"),
@@ -325,6 +327,7 @@ const proposal_Timeout: _Proposal_Host_ = {
   requests: [
     {
       minutes_Quiet: 0,
+      turns: [],
       id: "timeout-0",
       notes: "only when the request is safe to send twice, a GET or a PUT.",
       reference: null,
@@ -332,6 +335,7 @@ const proposal_Timeout: _Proposal_Host_ = {
     },
     {
       minutes_Quiet: 0,
+      turns: [],
       id: "timeout-1",
       notes: "Say timed out, as the status means, not before any answer.",
       reference: wordsIn("timeout", "before any answer"),
@@ -478,6 +482,7 @@ const edits_retry: Array<_Edit_Example_> = [
 const requests_retry: Array<_Request_Task_> = [
   {
     minutes_Quiet: 0,
+    turns: [],
     id: "asked-1",
     notes: "Count the errors too, for the message.",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(20, "lastError = error;", 0)) },
@@ -486,6 +491,7 @@ const requests_retry: Array<_Request_Task_> = [
   },
   {
     minutes_Quiet: 0,
+    turns: [],
     id: "asked-2",
     notes: "Say which round it gives up at.",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(21, "n === attempts", 0)) },
@@ -494,6 +500,7 @@ const requests_retry: Array<_Request_Task_> = [
   },
   {
     minutes_Quiet: 0,
+    turns: [],
     id: "asked-3",
     notes: "Give up on an error that can't be retried before the count's checked.",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(21, "attempts || !isRetryable(error)", 0)) },
@@ -502,6 +509,7 @@ const requests_retry: Array<_Request_Task_> = [
   },
   {
     minutes_Quiet: 0,
+    turns: [],
     id: "asked-4",
     notes: "Say why half a delay at random, not a whole one.",
     aim: { kind: "DOCUMENT", reference: wordsOf({ from: { line: 28, offset: 0 }, to: { line: 29, offset: (texts_retry[29] ?? "").length } }) },
@@ -510,6 +518,7 @@ const requests_retry: Array<_Request_Task_> = [
   },
   {
     minutes_Quiet: 0,
+    turns: [],
     id: "asked-5",
     notes: "Say what this throws: https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(16, "signal?.throwIfAborted();", 0)) },
@@ -518,6 +527,12 @@ const requests_retry: Array<_Request_Task_> = [
   },
   {
     minutes_Quiet: 0,
+    turns: [
+      {
+        kind: "NOTE",
+        text: "The AggregateError now holds every attempt's error, the first one first."
+      }
+    ],
     id: "asked-6",
     notes: "Keep every error the attempts throw, not only the last.",
     aim: { kind: "DOCUMENT", reference: null },
@@ -526,6 +541,12 @@ const requests_retry: Array<_Request_Task_> = [
   },
   {
     minutes_Quiet: 0,
+    turns: [
+      {
+        kind: "NOTE",
+        text: "It does: attempt, then attempts, signal and onRetry in its options, as retry takes them."
+      }
+    ],
     id: "asked-7",
     notes: "Check the doc comment still says what retry takes.",
     aim: { kind: "DOCUMENT", reference: null },
@@ -534,6 +555,7 @@ const requests_retry: Array<_Request_Task_> = [
   },
   {
     minutes_Quiet: 0,
+    turns: [],
     id: "asked-8",
     notes: "Say in the README that onRetry is gone.",
     aim: { kind: "TASK", reference: null },
@@ -572,8 +594,8 @@ const task_Log: _Other_Task_ = {
   name: "Log each retry",
   isStarted: true,
   requests: [
-    { minutes_Quiet: 0, id: "T-13 a", notes: "Log each attempt that fails, with its error and which round it was.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(19, "} catch (error) {", 0)) }, status: "RUNNING", sources_Answering: [] },
-    { minutes_Quiet: 0, id: "T-13 b", notes: "Say in the README what's logged, and where.", aim: { kind: "TASK", reference: null }, status: "WAITING", sources_Answering: [] }
+    { minutes_Quiet: 0, turns: [], id: "T-13 a", notes: "Log each attempt that fails, with its error and which round it was.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(19, "} catch (error) {", 0)) }, status: "RUNNING", sources_Answering: [] },
+    { minutes_Quiet: 0, turns: [], id: "T-13 b", notes: "Say in the README what's logged, and where.", aim: { kind: "TASK", reference: null }, status: "WAITING", sources_Answering: [] }
   ],
   documents_Elsewhere: []
 }
@@ -600,7 +622,7 @@ const task_Tries: _Other_Task_ = {
   name: "Rename attempts to tries",
   isStarted: true,
   requests: [
-    { minutes_Quiet: 0, id: "T-15 a", notes: "Call attempts tries, the option and the constant both.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "attempts = ATTEMPTS", 0)) }, status: "STAGED", sources_Answering: [] }
+    { minutes_Quiet: 0, turns: [], id: "T-15 a", notes: "Call attempts tries, the option and the constant both.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "attempts = ATTEMPTS", 0)) }, status: "STAGED", sources_Answering: [] }
   ],
   documents_Elsewhere: []
 }
@@ -612,8 +634,8 @@ const task_Options: _Other_Task_ = {
   name: "Name the retry options",
   isStarted: true,
   requests: [
-    { minutes_Quiet: 0, id: "T-17 a", notes: "Name the options' type RetryOptions, in a typedef of its own.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "{{ attempts?: number, signal?: AbortSignal, onRetry?: (error: unknown, n: number) => void }}", 0)) }, status: "STAGED", sources_Answering: [] },
-    { minutes_Quiet: 0, id: "T-17 b", notes: "Take the options whole, as options, and take them apart in the body.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "{ attempts = ATTEMPTS, signal, onRetry } = {}", 0)) }, status: "STAGED", sources_Answering: [] }
+    { minutes_Quiet: 0, turns: [], id: "T-17 a", notes: "Name the options' type RetryOptions, in a typedef of its own.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "{{ attempts?: number, signal?: AbortSignal, onRetry?: (error: unknown, n: number) => void }}", 0)) }, status: "STAGED", sources_Answering: [] },
+    { minutes_Quiet: 0, turns: [], id: "T-17 b", notes: "Take the options whole, as options, and take them apart in the body.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "{ attempts = ATTEMPTS, signal, onRetry } = {}", 0)) }, status: "STAGED", sources_Answering: [] }
   ],
   documents_Elsewhere: []
 }
@@ -625,8 +647,8 @@ const task_Timeout: _Other_Task_ = {
   name: "Add a timeout option",
   isStarted: false,
   requests: [
-    { minutes_Quiet: 0, id: "T-16 a", notes: "Take a timeout, in milliseconds, and give up once it's passed.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "signal", 0)) }, status: "STAGED", sources_Answering: [] },
-    { minutes_Quiet: 0, id: "T-16 b", notes: "Say in the doc comment what timeout does.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "signal?: AbortSignal", 0)) }, status: "STAGED", sources_Answering: [] }
+    { minutes_Quiet: 0, turns: [], id: "T-16 a", notes: "Take a timeout, in milliseconds, and give up once it's passed.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "signal", 0)) }, status: "STAGED", sources_Answering: [] },
+    { minutes_Quiet: 0, turns: [], id: "T-16 b", notes: "Say in the doc comment what timeout does.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "signal?: AbortSignal", 0)) }, status: "STAGED", sources_Answering: [] }
   ],
   documents_Elsewhere: []
 }

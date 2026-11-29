@@ -122,10 +122,9 @@ program.shell.handle({
         ids_Request: ["r-1"]
       }
     ],
-    nothings: [],
+    nothings: [], notes: [],
     frames: []
-  },
-  note: ""
+  }
 })
 const text_Yours = text_Retry.replace("const ATTEMPTS = 5;", "const ATTEMPTS = 4;")
 const hearing_Yours = program.watcher.heardOf("retry.js")

@@ -339,7 +339,7 @@ test("what's asked of a proposal: each request listed on its item, the words it 
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state, effect: { kind: "CHANGE" as const }, status, rationale: "", requests: [{ minutes_Quiet: 0, id: "both", notes: "Both.", reference, status: statuses[0] }, { minutes_Quiet: 0, id: "this", notes: "And this.", reference: null, status: statuses[1] }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state, effect: { kind: "CHANGE" as const }, status, rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "both", notes: "Both.", reference, status: statuses[0] }, { minutes_Quiet: 0, turns: [], id: "this", notes: "And this.", reference: null, status: statuses[1] }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },
@@ -356,8 +356,8 @@ test("what's asked of a proposal: each request listed on its item, the words it 
   const staged = viewModelIn("OPEN", "", ["STAGED", "STAGED"])
   expect(requestedIn(staged, "PROPOSAL_LINES")).toEqual(["one", "2"])
   expect(requestedIn(staged, "CURRENT_LINES")).toEqual([])
-  expect(itemsIn(staged)).toEqual([{ state: "REQUESTED", status: "Revision requested", isRunning: false, isStartable: true, requests: [{ id: "both", notes: "Both.", reference: { side: "PROPOSED", head: "one 2", size: null, lines: "line 1", peek: null, pieces: reference.pieces }, status: "STAGED", progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }, { id: "this", notes: "And this.", reference: null, status: "STAGED", progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }] }])
-  expect(itemsIn(viewModelIn("OPEN", "", ["RUNNING", "STAGED"]))).toEqual([{ state: "REVISING", status: "Revising", isRunning: true, isStartable: false, requests: [{ id: "both", notes: "Both.", reference: { side: "PROPOSED", head: "one 2", size: null, lines: "line 1", peek: null, pieces: reference.pieces }, status: "RUNNING", progress: "running", isRunning: true, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }, { id: "this", notes: "And this.", reference: null, status: "STAGED", progress: "staged", isRunning: false, isStartable: false, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }] }])
+  expect(itemsIn(staged)).toEqual([{ state: "REQUESTED", status: "Revision requested", isRunning: false, isStartable: true, requests: [{ id: "both", notes: "Both.", reference: { side: "PROPOSED", head: "one 2", size: null, lines: "line 1", peek: null, pieces: reference.pieces }, turn$: [], status: "STAGED", progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }, { id: "this", notes: "And this.", reference: null, turn$: [], status: "STAGED", progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }] }])
+  expect(itemsIn(viewModelIn("OPEN", "", ["RUNNING", "STAGED"]))).toEqual([{ state: "REVISING", status: "Revising", isRunning: true, isStartable: false, requests: [{ id: "both", notes: "Both.", reference: { side: "PROPOSED", head: "one 2", size: null, lines: "line 1", peek: null, pieces: reference.pieces }, turn$: [], status: "RUNNING", progress: "running", isRunning: true, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }, { id: "this", notes: "And this.", reference: null, turn$: [], status: "STAGED", progress: "staged", isRunning: false, isStartable: false, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }] }])
   expect(itemsIn(viewModelIn("ACCEPTED", "Accepted", ["STAGED", "STAGED"])).map((item) => [item.state, item.status, item.isStartable, item.requests.map((request) => request.isStartable)])).toEqual([["ACCEPTED", "Accepted", false, [false, false]]])
 })
 
@@ -390,9 +390,9 @@ test("the header over the document: how many of its proposals are decided, how m
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: statuses_Digit.map((status, index) => ({ id: `digit-${index}`, notes: "Say it.", reference: null, status, minutes_Quiet: 0 })), actions: ACTIONS_REVIEW, attributes: {} },
+      { source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: statuses_Digit.map((status, index) => ({ id: `digit-${index}`, notes: "Say it.", reference: null, status, minutes_Quiet: 0, turns: [] })), actions: ACTIONS_REVIEW, attributes: {} },
       { source: "first", title: "Write one as a digit", state: decision_First, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} },
-      { source: "unseen", title: "Nothing here", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, id: "unseen-0", notes: "Never drawn.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "unseen", title: "Nothing here", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "unseen-0", notes: "Never drawn.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }
     ],
     mode: mode_Host,
     tasks: [],
@@ -473,7 +473,7 @@ test("a round that landed after your edits: open, it's stale, said under its tit
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "retry.js",
-    proposals: [{ source: "errors", title: "Keep every error", state, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: status === null ? [] : [{ id: "again", notes: "Again.", reference: null, status, minutes_Quiet: 0 }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "errors", title: "Keep every error", state, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: status === null ? [] : [{ id: "again", notes: "Again.", reference: null, status, minutes_Quiet: 0, turns: [] }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [{ source: "errors", changes_Stale: indexes_Stale.map((index) => ({ index, over })), count_Dropped }],
     mode: { kind: "MANUAL" },
@@ -668,7 +668,7 @@ test("requests' words underlined with one line however many requests are on them
     proposed: []
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const requestOf = (id: string, from: number, to: number) => ({ id, notes: "Say it.", aim: { kind: "DOCUMENT" as const, reference: { pieces: [{ id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 0, offset: from }, to: { line: 0, offset: to } } }] as [_Piece_Text_, ...Array<_Piece_Text_>], text: "", side: "CURRENT" as const } }, status: "STAGED" as const, minutes_Quiet: 0, sources_Answering: [] })
+  const requestOf = (id: string, from: number, to: number) => ({ id, notes: "Say it.", aim: { kind: "DOCUMENT" as const, reference: { pieces: [{ id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 0, offset: from }, to: { line: 0, offset: to } } }] as [_Piece_Text_, ...Array<_Piece_Text_>], text: "", side: "CURRENT" as const } }, status: "STAGED" as const, minutes_Quiet: 0, turns: [], sources_Answering: [] })
   const viewModel = viewModelOf__Model({
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
@@ -688,7 +688,7 @@ test("requests' words underlined with one line however many requests are on them
   expect(viewModel.runs.flatMap((run) => run.groups.flatMap((group) => group.underlays.flatMap((underlay) => underlay.kind === "UNDERLINE" ? [`${text.slice(underlay.from.offset, underlay.to.offset)}|${"data-many" in underlay.attributes ? "dashed" : "dotted"}`] : [])))).toEqual(["one |dotted", "two|dashed", " three|dotted", "four|dashed"])
 })
 
-test("a task's own requests, on no proposal, aimed at the whole document or the task itself, with words for reference or none: those aimed here listed for this document, those at the task for the task, the words one's sent with quoted, and where they are while it waits or is under way, not once it's done with, all counted, each startable and removable while it's staged, in progress while it's worked on, and, addressed, saying by how many proposals, or that nothing needed changing; listed in the document's card, counted with the rest, its Start there while one's staged; the words one was sent with underlined, behind the text, while it's waiting or under way, wherever the document's text is drawn, outside frames, and in a frame's lines as they are, where they were selected, not as proposed too", () => {
+test("a task's own requests, on no proposal, aimed at the whole document or the task itself, with words for reference or none: those aimed here listed for this document, those at the task for the task, the words one's sent with quoted, and where they are while it waits or is under way, not once it's done with, all counted, each startable and removable while it's staged, in progress while it's worked on, and, addressed, saying by how many proposals, or that nothing needed changing; listed in the document's card, counted with the rest, its Start there while one's staged; the words one was sent with underlined, behind the text, while it's waiting or under way, wherever the document's text is drawn, outside frames, and in a frame's lines as they are, where they were selected, not as proposed too; and the agent's last words on each, its note as it handed it back", () => {
   const parsed = parseModel_TextEditor({
     multilineText: "one two three\nfour five",
     marks: [],
@@ -708,11 +708,11 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
         state: "WORKING",
         summary: "",
         requests: [
-          { minutes_Quiet: 0, id: "both", notes: "Say what they count.", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } } }], text: "one four", side: "CURRENT" } }, status: "STAGED", sources_Answering: [] },
-          { minutes_Quiet: 0, id: "all", notes: "Number them all.", aim: { kind: "DOCUMENT", reference: null }, status: "RUNNING", sources_Answering: [] },
-          { minutes_Quiet: 0, id: "whole", notes: "Tidy it all.", aim: { kind: "TASK", reference: null }, status: "STAGED", sources_Answering: [] },
-          { minutes_Quiet: 0, id: "digit", notes: "Write two as a digit.", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 5 }, to: { line: 1, offset: 9 } } }], text: "five", side: "CURRENT" } }, status: "ADDRESSED", sources_Answering: ["digit"] },
-          { minutes_Quiet: 0, id: "none", notes: "Check the rest.", aim: { kind: "DOCUMENT", reference: null }, status: "ADDRESSED", sources_Answering: [] }
+          { minutes_Quiet: 0, turns: [], id: "both", notes: "Say what they count.", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } } }], text: "one four", side: "CURRENT" } }, status: "STAGED", sources_Answering: [] },
+          { minutes_Quiet: 0, turns: [], id: "all", notes: "Number them all.", aim: { kind: "DOCUMENT", reference: null }, status: "RUNNING", sources_Answering: [] },
+          { minutes_Quiet: 0, turns: [], id: "whole", notes: "Tidy it all.", aim: { kind: "TASK", reference: null }, status: "STAGED", sources_Answering: [] },
+          { minutes_Quiet: 0, turns: [{ kind: "NOTE", text: "Five's a word, not a digit: written as 5." }, { kind: "NOTE", text: "Two's a digit now." }], id: "digit", notes: "Write two as a digit.", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 5 }, to: { line: 1, offset: 9 } } }], text: "five", side: "CURRENT" } }, status: "ADDRESSED", sources_Answering: ["digit"] },
+          { minutes_Quiet: 0, turns: [{ kind: "NOTE", text: "The rest's in digits already." }], id: "none", notes: "Check the rest.", aim: { kind: "DOCUMENT", reference: null }, status: "ADDRESSED", sources_Answering: [] }
         ],
         reason: "",
         documents: [{ name: "count.txt", counts_Proposals: { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }],
@@ -730,7 +730,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT
   })
-  const request_Whole = { id: "whole", notes: "Tidy it all.", reference: null, status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }
+  const request_Whole = { id: "whole", notes: "Tidy it all.", reference: null, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }
   expect(viewModel.header).toEqual({
     mode: {
       kind: "TASK",
@@ -778,10 +778,10 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
       },
       revisions_Level: {
         requests: [
-          { id: "both", notes: "Say what they count.", reference: { side: "CURRENT", head: "one four", size: null, lines: "lines 1–2", peek: null, pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } } }] }, status: "STAGED", progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false },
-          { id: "all", notes: "Number them all.", reference: null, status: "RUNNING", progress: "running", isRunning: true, isStartable: false, isRemovable: false, isEditing: false, isStoppable: true, detail_Progress: null, isDismissable: false },
-          { id: "digit", notes: "Write two as a digit.", reference: { side: "CURRENT", head: "five", size: null, lines: null, peek: null, pieces: null }, status: "ADDRESSED", progress: "done", isRunning: false, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, detail_Progress: "1 proposal", isDismissable: true },
-          { id: "none", notes: "Check the rest.", reference: null, status: "ADDRESSED", progress: "done", isRunning: false, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, detail_Progress: "nothing to change", isDismissable: true }
+          { id: "both", notes: "Say what they count.", reference: { side: "CURRENT", head: "one four", size: null, lines: "lines 1–2", peek: null, pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } } }] }, turn$: [], status: "STAGED", progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false },
+          { id: "all", notes: "Number them all.", reference: null, turn$: [], status: "RUNNING", progress: "running", isRunning: true, isStartable: false, isRemovable: false, isEditing: false, isStoppable: true, detail_Progress: null, isDismissable: false },
+          { id: "digit", notes: "Write two as a digit.", reference: { side: "CURRENT", head: "five", size: null, lines: null, peek: null, pieces: null }, turn$: [{ kind: "NOTE", text: "Two's a digit now." }], status: "ADDRESSED", progress: "done", isRunning: false, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, detail_Progress: "1 proposal", isDismissable: true },
+          { id: "none", notes: "Check the rest.", reference: null, turn$: [{ kind: "NOTE", text: "The rest's in digits already." }], status: "ADDRESSED", progress: "done", isRunning: false, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, detail_Progress: "nothing to change", isDismissable: true }
         ],
         isStartable_Requests: true,
         isStoppable_Requests: true,
@@ -835,7 +835,7 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
 test("a request with the agent, its job queued and no agent on it yet, waits: drawn waiting, never running, still stoppable, counted waiting in the file's figure and in its Stop; the file Waiting, and the task Waiting in the switcher, its part still; counted in the footer apart from the tasks at work; and the footer saying whether an agent's listening whenever there are tasks", () => {
   const parsed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "WAITING", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ minutes_Quiet: 0, id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "WAITING", sources_Answering: [] }], actions: [], actions_Document: [] }
+  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "WAITING", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ minutes_Quiet: 0, turns: [], id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "WAITING", sources_Answering: [] }], actions: [], actions_Document: [] }
   const standing_Here: _Standing_Task_ = { count_Quiet: 0, id: "T-1", name: "Say it", state: "WAITING", isOnDocument: true, count_Undecided: 0, count_Conflicts: 0, count_Staged: 0, count_Running: 0, count_Waiting: 1 }
   const standing_Working: _Standing_Task_ = { ...standing_Here, id: "T-2", name: "Tidy", state: "WORKING", count_Running: 1, count_Waiting: 1 }
   const viewModelOf = (isListening_Agent: boolean, tasks: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
@@ -859,7 +859,7 @@ test("a request with the agent, its job queued and no agent on it yet, waits: dr
 test("a request whose job's gone quiet, nothing heard of it a while: drawn quiet, its minutes after it, never running, still stoppable, counted quiet in the file's figure and in its Stop; the file Quiet, the task Quiet in the switcher, its part muted; counted in the footer apart from the tasks at work and those waiting", () => {
   const parsed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "QUIET", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "QUIET", minutes_Quiet: 14, sources_Answering: [] }], actions: [], actions_Document: [] }
+  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "QUIET", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "QUIET", minutes_Quiet: 14, turns: [], sources_Answering: [] }], actions: [], actions_Document: [] }
   const standing_Here: _Standing_Task_ = { id: "T-1", name: "Say it", state: "QUIET", isOnDocument: true, count_Undecided: 0, count_Conflicts: 0, count_Staged: 0, count_Running: 0, count_Quiet: 1, count_Waiting: 1 }
   const standing_Waiting: _Standing_Task_ = { ...standing_Here, id: "T-2", name: "Tidy", state: "WAITING", count_Quiet: 0 }
   const viewModel = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks: [standing_Here, standing_Waiting], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })

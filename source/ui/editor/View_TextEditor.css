@@ -1192,7 +1192,7 @@
    the request waits or is under way, and peeked at where some of them
    can't be seen; once it's done with, only peeked at, what's there since
    perhaps not what was sent */
-.htmlView_editor .meta_Said_htmlView {
+.htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) {
   display: flex;
   align-items: baseline;
   gap: 0.5em;
@@ -1202,11 +1202,11 @@
   font-size: 0.85em;
 }
 
-.htmlView_editor .card_htmlView .said_htmlView:has(> .row_Said_htmlView > .fold_Action_htmlView) > .meta_Said_htmlView {
+.htmlView_editor .card_htmlView .said_htmlView:has(> .row_Said_htmlView > .fold_Action_htmlView) > :is(.meta_Said_htmlView, .quote_Said_htmlView, .turn_Said_htmlView) {
   margin-right: calc((1.2em * 0.82 + 0.75em) / 0.85);
 }
 
-.htmlView_editor .meta_Said_htmlView > .reference_Said_htmlView {
+.htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) > .reference_Said_htmlView {
   display: contents;
 }
 
@@ -1214,21 +1214,32 @@
   content: "·";
 }
 
-.htmlView_editor .meta_Said_htmlView > * {
+/* what the agent's said on a request, its note to it as it handed it back,
+   in its plum, at the status line's size, between your words and what came
+   of it, so a request reads as asked, answered, then done; its quoted
+   words, when there are any, on a line of their own above it, staying with
+   yours */
+.htmlView_editor .turn_Said_htmlView {
+  margin: 0.25rem 0 0;
+  color: var(--accent_revision_htmlView);
+  font-size: 0.85em;
+}
+
+.htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) > * {
   flex: none;
 }
 
-.htmlView_editor .meta_Said_htmlView .chip_Quote_htmlView {
+.htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) .chip_Quote_htmlView {
   flex: 0 1 auto;
   min-width: 3em;
   font-size: 0.95em;
 }
 
-.htmlView_editor .meta_Said_htmlView .show_Said_htmlView {
+.htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) .show_Said_htmlView {
   flex: none;
 }
 
-.htmlView_editor .meta_Said_htmlView .show_Said_htmlView {
+.htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) .show_Said_htmlView {
   font-size: inherit;
 }
 

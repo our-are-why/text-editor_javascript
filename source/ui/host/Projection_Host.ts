@@ -176,7 +176,11 @@ function taskHostOf__Task({
             jobs,
             at
           }),
-          sources_Answering: request.status.kind === "ADDRESSED" && request.status.answer.kind === "PROPOSALS" ? request.status.answer.ids_Proposal : []
+          sources_Answering: request.status.kind === "ADDRESSED" && request.status.answer.kind === "PROPOSALS" ? request.status.answer.ids_Proposal : [],
+          turns: request.turns.map((turn) => ({
+            kind: turn.kind,
+            text: turn.text
+          }))
         }
       ]
       : []),
@@ -508,7 +512,11 @@ function proposalsHostOf__Task({
                 request,
                 jobs,
                 at
-              })
+              }),
+              turns: request.turns.map((turn) => ({
+                kind: turn.kind,
+                text: turn.text
+              }))
             }
           ]
           : []),

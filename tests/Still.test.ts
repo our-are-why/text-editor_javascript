@@ -178,6 +178,12 @@ await Bun.write(path_Grouping, JSON.stringify({
       why: ""
     }
   ],
+  notes: [
+    {
+      request: "r-1",
+      note: "Three attempts."
+    }
+  ],
   proposals: [
     {
       title: "Fewer attempts",
@@ -187,7 +193,7 @@ await Bun.write(path_Grouping, JSON.stringify({
     }
   ]
 }))
-const ran_Landed = await doctorIn(dir_Copy, "done", "j-1", "Fewer.", path_Grouping)
+const ran_Landed = await doctorIn(dir_Copy, "done", "j-1", path_Grouping)
 const head = program.shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
 const text_Landed = flatOf__Text(textWith__Sources({
   model_TextEditor: {

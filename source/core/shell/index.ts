@@ -47,11 +47,13 @@ import {
   type _Proposal_Grouped_,
   type _Aim_Grouped_,
   type _Nothing_Grouped_,
+  type _Note_Grouped_,
   type _Checked_Landing_,
   type _Landing_Handed_,
   type _Frame_Handed_,
   type _Proposal_Handed_,
-  type _Nothing_Handed_
+  type _Nothing_Handed_,
+  type _Note_Handed_
 } from "./Copy_Shell.ts"
 import {
   previewOf__Landing,
@@ -115,11 +117,13 @@ export {
   type _Proposal_Grouped_,
   type _Aim_Grouped_,
   type _Nothing_Grouped_,
+  type _Note_Grouped_,
   type _Checked_Landing_,
   type _Landing_Handed_,
   type _Frame_Handed_,
   type _Proposal_Handed_,
   type _Nothing_Handed_,
+  type _Note_Handed_,
   type _Message_Page_,
   type __BASE_Message_Page_,
   type _Message_Shell_,

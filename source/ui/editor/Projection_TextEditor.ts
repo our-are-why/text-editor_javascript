@@ -39,6 +39,7 @@ import {
   type _Decision_Proposal_,
   type _Effect_Proposal_,
   type __BASE_Effect_Proposal_,
+  type _Turn_Request_,
   type _Status_Request_,
   type _Stale_Item_,
   type _Task_Header_,
@@ -879,6 +880,7 @@ function itemOf__Request_Task({
       status: request_Task.status,
       model_TextEditor
     }),
+    turn$: request_Task.turns.slice(-1),
     status: request_Task.status,
     progress: PROGRESSMAP__STATUS_REQUEST[request_Task.status],
     detail_Progress: request_Task.status === "ADDRESSED"
@@ -1226,6 +1228,7 @@ interface _Request_Host_ {
   reference: _Selected_Text_ | null
   status: _Status_Request_
   minutes_Quiet: number
+  turns: Array<_Turn_Request_>
 }
 
 interface _Task_Host_ {
@@ -1267,6 +1270,7 @@ interface _Request_Task_ {
   status: _Status_Request_
   minutes_Quiet: number
   sources_Answering: Array<string>
+  turns: Array<_Turn_Request_>
 }
 
 interface _Landed_Round_ {
@@ -3817,6 +3821,7 @@ function itemOf__Proposal({
         status: request_Host.status,
         model_TextEditor
       }),
+      turn$: request_Host.turns.slice(-1),
       status: request_Host.status,
       progress: PROGRESSMAP__STATUS_REQUEST[request_Host.status],
       detail_Progress: request_Host.status === "QUIET" ? quietOf__Minutes(request_Host.minutes_Quiet) : null,

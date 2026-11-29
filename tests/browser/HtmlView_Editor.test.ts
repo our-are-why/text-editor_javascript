@@ -467,13 +467,51 @@ describe("beside it: what can't live in one document", () => {
     await opened.page.emulateMedia({ reducedMotion: "no-preference" })
   })
 
+  test("the agent's last words on a request, its note as it handed it back, drawn in its plum at the status line's size between the request's words and its status; the request's quoted words, when it has them, on a line of their own above them, staying with its words, and on the status line, as before, when nothing comes between", async () => {
+    const drawn = await opened.page.evaluate(() => {
+      const containerElement = document.createElement("div")
+      containerElement.id = "turns"
+      document.body.prepend(containerElement)
+      const reference = { side: "CURRENT" as const, head: "one", size: null, lines: "line 1", peek: null, pieces: null }
+      const requestOf = (id: string, turn$: Array<{ kind: "NOTE", text: string }>) => ({ id, notes: "Say so.", reference, turn$, status: "ADDRESSED" as const, progress: "done", detail_Progress: "nothing to change", isRunning: false, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, isDismissable: false })
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(window.viewModelOf__Blocks([{
+        kind: "FRAME",
+        range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
+        parts: [
+          { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
+          { kind: "PROPOSAL_LIST", items: [{ source: "said", title: "Say so", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("noted", [{ kind: "NOTE", text: "It says so now." }]), requestOf("plain", [])], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
+        ]
+      }]))
+      const saidOf = (id: string) => {
+        const said = containerElement.querySelector(`.said_htmlView[data-request="${id}"]`)
+        const status = said?.querySelector(".meta_Said_htmlView")
+        if (said === null || said === undefined || status === null || status === undefined) throw new Error(`no request ${id}`)
+        return {
+          order: [...said.children].map((child) => child.className),
+          turns: [...said.querySelectorAll(".turn_Said_htmlView")].map((turn) => [turn.textContent, getComputedStyle(turn).color, getComputedStyle(turn).fontSize === getComputedStyle(status).fontSize]),
+          quoted: said.querySelector(".quote_Said_htmlView .words_Quote_htmlView")?.textContent ?? null,
+          isQuotedOnStatus: status.querySelector(".reference_Said_htmlView") !== null
+        }
+      }
+      return [saidOf("noted"), saidOf("plain")]
+    })
+    expect(drawn).toEqual([
+      { order: ["row_Said_htmlView", "quote_Said_htmlView", "turn_Said_htmlView", "meta_Said_htmlView"], turns: [["It says so now.", "rgb(142, 53, 145)", true]], quoted: "one", isQuotedOnStatus: false },
+      { order: ["row_Said_htmlView", "meta_Said_htmlView"], turns: [], quoted: null, isQuotedOnStatus: true }
+    ])
+  })
+
   test("a revising item's word shimmers, the view's, a soft band passing through its letters, left to right, easing in and out, dimming it to half at its middle, then resting, a pass every two turns of its arc, begun as a turn is; the band a mask over the word, dimming its ink; a request running shimmering on the same beat, one staged plain; no dots after the word, which would read as an ellipsis; the dot before it still", async () => {
     await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       containerElement.id = "revising"
       containerElement.dataset["look"] = "changes"
       document.body.prepend(containerElement)
-      const requestOf = (id: string, isRunning: boolean) => ({ id, notes: "Say so.", reference: null, status: isRunning ? "RUNNING" as const : "STAGED" as const, progress: isRunning ? "running" : "staged", detail_Progress: null, isRunning, isStartable: !isRunning, isRemovable: !isRunning, isEditing: false, isStoppable: isRunning, isDismissable: false })
+      const requestOf = (id: string, isRunning: boolean) => ({ id, notes: "Say so.", reference: null, turn$: [], status: isRunning ? "RUNNING" as const : "STAGED" as const, progress: isRunning ? "running" : "staged", detail_Progress: null, isRunning, isStartable: !isRunning, isRemovable: !isRunning, isEditing: false, isStoppable: isRunning, isDismissable: false })
       new window._View_TextEditor_({
         containerElement,
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
@@ -912,7 +950,7 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [{ source: "round", title: "Rename", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 6, count_All: 9, conditions: [{ kind: "WITHIN" as const, count: 1, source: "hook", title: "Drop the hook" }, { kind: "CARRIED" as const, count: 1, source: "order", title: "Ask first" }] }, rationale: "Why.", requests: [{ id: "option", notes: "make it an option.", reference: null, status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }], actions: [], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
+          { kind: "PROPOSAL_LIST", items: [{ source: "round", title: "Rename", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 6, count_All: 9, conditions: [{ kind: "WITHIN" as const, count: 1, source: "hook", title: "Drop the hook" }, { kind: "CARRIED" as const, count: 1, source: "order", title: "Ask first" }] }, rationale: "Why.", requests: [{ id: "option", notes: "make it an option.", reference: null, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }], actions: [], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
         ]
       }]))
       const lines = [...containerElement.querySelectorAll(".places_htmlView > *")].map((line) => line.getBoundingClientRect())
@@ -1086,7 +1124,7 @@ describe("beside it: what can't live in one document", () => {
               { source: "taken", title: "Taken already", state: "ACCEPTED" as const, status: "Accepted", label_Effect: "", places: { kind: "NONE" as const }, rationale: "It was right.", requests: [], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} },
               { source: "most", title: "Most of the orders", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 2, count_All: 5, conditions: [{ kind: "WITHIN" as const, count: 1, source: "lathe", title: "Cut the lathe" }, { kind: "CARRIED" as const, count: 1, source: "shift", title: "Shift it down" }] }, rationale: "Most of them need the lathe.", requests: [], actions: [{ command: "accept", label: "Accept", stateAfter: "ACCEPTED" as const }, { command: "reject", label: "Reject", stateAfter: "REJECTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} },
               { source: "all", title: "All of them", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [{ command: "accept", label: "Take it", stateAfter: "ACCEPTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} },
-              { source: "capped", title: "Cap it", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [{ id: "option", notes: "make it an option.", reference: null, status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }
+              { source: "capped", title: "Cap it", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [{ id: "option", notes: "make it an option.", reference: null, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }
             ]
           }
         ]

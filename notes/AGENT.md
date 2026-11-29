@@ -870,7 +870,16 @@ kinds of it, most else answered already by what's decided above.
     else told to say which, answered at once; your answer in whatever the
     endpoint next tells it of that job, a check, its changes, a verify or
     a preview; and `doctor wait <job>`, held open till you've answered or
-    the job's stopped, the question shimmering while it's open.
+    the job's stopped, the question shimmering while it's open. **The
+    agent's words on each request built 2026-11-29:** the hand back's file
+    saying them under "notes", `{"request": "<id>", "note": "..."}`, one to
+    each request a proposal answers, a nothing's why its note; the checker
+    refusing a request a proposal answers with no note, a note on one that
+    needs nothing, on one no proposal answers, or two to one request;
+    `doctor done <job> <file>`, its note gone, done with no file refused,
+    told to ask what it changed, which says how to say why nothing needs to
+    change; each note kept on its request as the agent's, a turn of its
+    `turns`, the tasks part's, after anything said on it before.
 
 13. **Where the agent's work shows.** **Decided 2026-11-26:** beside what's
     drawn already, a request staged, running, shimmering, and addressed, the

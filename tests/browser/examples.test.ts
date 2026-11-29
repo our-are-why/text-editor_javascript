@@ -430,6 +430,7 @@ const seeded_JavaScript = await opened_JavaScript.page.evaluate(async () => {
       return count === 0 ? [] : [`${run.getAttribute("data-run")}: ${count}`]
     }),
     document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView")].map(saidOf),
+    turns_Document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView:has(> .turn_Said_htmlView)")].map((element) => [element.getAttribute("data-request"), [...element.querySelectorAll(":scope > .turn_Said_htmlView")].map((turn) => turn.textContent), element.querySelector(":scope > .row_Said_htmlView + .turn_Said_htmlView + .meta_Said_htmlView") !== null]),
     task: [...document.querySelectorAll(".card_Task_htmlView .said_htmlView")].map(saidOf),
     dropped: [...new Set([...document.querySelectorAll(".item_htmlView[data-source=\"order\"] .stale_htmlView")].map((element) => element.textContent))],
     stale: ["header", "base", "status"].map((source) => document.querySelector(`.item_htmlView[data-source="${source}"] .stale_htmlView`)?.textContent ?? null),
@@ -442,7 +443,7 @@ const seeded_JavaScript = await opened_JavaScript.page.evaluate(async () => {
   }
 })
 
-test("the JavaScript example opens with a case of each kind of thing asked and decided: an accepted proposal not yet applied, its move's rings filled; a request on a proposal sent with words its change puts in, dotted under them, its chip and its line; a revising one with more staged for its next round; the document's own requests, one cutting through a ring's edge, two overlapping, dashed there, one over two lines in progress, one with a link too long for its line kept inside it, two done with, by a proposal and with nothing to change, each request's words marked only on the side of a frame they were selected on, as they are or as proposed, not mirrored in its other; the task's own; a round that dropped a move; a round stale and two conflicts, the file having moved under them, each change's lines as written on above the file's; and your edits waved, two frames of only yours and one in retry's frame, listed there", () => {
+test("the JavaScript example opens with a case of each kind of thing asked and decided: an accepted proposal not yet applied, its move's rings filled; a request on a proposal sent with words its change puts in, dotted under them, its chip and its line; a revising one with more staged for its next round; the document's own requests, one cutting through a ring's edge, two overlapping, dashed there, one over two lines in progress, one with a link too long for its line kept inside it, two done with, by a proposal and with nothing to change, each request's words marked only on the side of a frame they were selected on, as they are or as proposed, not mirrored in its other; the task's own; a round that dropped a move; a round stale and two conflicts, the file having moved under them, each change's lines as written on above the file's; and your edits waved, two frames of only yours and one in retry's frame, listed there; and the agent's note on each request it's addressed, between the request's words and what came of it", () => {
   expect(seeded_JavaScript).toEqual({
     status: ["filled"],
     cap: [
@@ -465,6 +466,10 @@ test("the JavaScript example opens with a case of each kind of thing asked and d
       "Say what this throws: https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted | signal?.throwIfAborted(); | line 16 | staged",
       "Keep every error the attempts throw, not only the last. |  |  | done · 1 proposal",
       "Check the doc comment still says what retry takes. |  |  | done · nothing to change"
+    ],
+    turns_Document: [
+      ["asked-6", ["The AggregateError now holds every attempt's error, the first one first."], true],
+      ["asked-7", ["It does: attempt, then attempts, signal and onRetry in its options, as retry takes them."], true]
     ],
     task: ["Say in the README that onRetry is gone. |  |  | staged"],
     dropped: ["Stale · 1 dropped, its text goneRun again"],

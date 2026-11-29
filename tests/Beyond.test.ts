@@ -143,6 +143,12 @@ await Bun.write(path_Grouping, JSON.stringify({
       why: ""
     }
   ],
+  notes: [
+    {
+      request: "r-1",
+      note: "Three attempts, and the version bumped, as callers see the change."
+    }
+  ],
   proposals: [
     {
       title: "Bump the version",
@@ -159,7 +165,7 @@ await Bun.write(path_Grouping, JSON.stringify({
   ]
 }))
 const ran_Verified = await doctorIn(dir_Copy, "verify", "j-1", path_Grouping)
-const ran_Landed = await doctorIn(dir_Copy, "done", "j-1", "Fewer, and said so.", path_Grouping)
+const ran_Landed = await doctorIn(dir_Copy, "done", "j-1", path_Grouping)
 const textOf__Landed = (path: string) => {
   const head = program.shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === path)
   return flatOf__Text(textWith__Sources({

@@ -529,7 +529,7 @@ class _Program_ {
         (error: unknown): _Answer_Agent_ => ({
           kind: "TAKEN",
           copy: "",
-          next: `Job ${id_Job}'s yours, but doctor couldn't make your working copy: ${error instanceof Error ? error.message : String(error)}. Change no file; check in between big steps, and when it's done run \`${this.command_Agent} done ${id_Job} "<for each request, what you'd change and why, or why nothing needs to>"\`.`
+          next: `Job ${id_Job}'s yours, but doctor couldn't make your working copy: ${error instanceof Error ? error.message : String(error)}. Change no file; check in between big steps, and when it's done say, for each request, what you'd change and why, or why nothing needs to, under "nothing" in a file, as \`${this.command_Agent} changes ${id_Job}\` says, and hand back with \`${this.command_Agent} done ${id_Job} <file>\`.`
         })
       )
       : answered

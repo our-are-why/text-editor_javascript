@@ -211,7 +211,19 @@ const ran_Job = await waiting
 const ran_Taken = await doctor("check", "j-1", "starting")
 const state_Taken = stateOf("j-1")
 const ran_Still = await doctor("check", "j-1", "reading README.md")
-const ran_Done = await doctor("done", "j-1", "Nothing needs to change: its first line says what it retries.")
+const ran_Bare = await doctor("done", "j-1")
+const ran_Unchanged = await doctor("changes", "j-1")
+const path_Nothing = join(dir_Demos, "nothing.json")
+await Bun.write(path_Nothing, JSON.stringify({
+  stamp: ran_Unchanged.answer["stamp"],
+  nothing: [
+    {
+      request: "request-Say what it retries.",
+      why: "Nothing needs to change: its first line says what it retries."
+    }
+  ]
+}))
+const ran_Done = await doctor("done", "j-1", path_Nothing)
 const request_Done = requestOf("Say what it retries.")
 
 requested("Stop me.")
@@ -224,7 +236,7 @@ program.shell.handle({
   }
 })
 const ran_Stopped = await doctor("check", "j-2", "still reading")
-const ran_Refused = await doctor("done", "j-2", "Did it anyway.")
+const ran_Refused = await doctor("done", "j-2")
 const request_Stopped = requestOf("Stop me.")
 
 const controller = new AbortController()
@@ -288,6 +300,12 @@ await Bun.write(path_Grouping, JSON.stringify({
       last: 5
     }
   ],
+  notes: [
+    {
+      request: "request-Wait for an agent that's here.",
+      note: "Named its backoff, and moved how it backs off to a page of its own."
+    }
+  ],
   proposals: [
     {
       title: "Drop the README",
@@ -312,10 +330,11 @@ await Bun.write(path_Grouping, JSON.stringify({
 const ran_Changes_Said = await doctorIn(dir_Copy, "changes", "j-3", path_Grouping)
 const ran_Verified = await doctorIn(dir_Copy, "verify", "j-3", path_Grouping)
 const ran_Previewed = await doctorIn(dir_Copy, "preview", "j-3", path_Grouping)
-const ran_Landed = await doctorIn(dir_Copy, "done", "j-3", "Named its backoff.", path_Grouping)
+const ran_Landed = await doctorIn(dir_Copy, "done", "j-3", path_Grouping)
 const landed_Copy = {
   proposals: program.shell.taskOf("T-1")?.proposals.map((proposal) => [proposal.id, proposal.effect.kind, proposal.title]),
   status: requestOf("Wait for an agent that's here.")?.status,
+  turns: requestOf("Wait for an agent that's here.")?.turns.map((turn) => [turn.kind, turn.text, turn.made.by]),
   frames: program.shell.taskOf("T-1")?.heads.map((head) => [head.path, head.frames]),
   isUnchanged: await Bun.file(join(dir_Demo, "README.md")).text() === text_README && await Bun.file(join(dir_Demo, "retry.js")).text() === text_Retry && !(await Bun.file(join(dir_Demo, "docs", "backoff.md")).exists()),
   files: program.files
@@ -439,15 +458,18 @@ test("a first check-in takes the job, later ones keep it heard of, each saying w
   expect([ran_Taken.answer["kind"], state_Taken, ran_Still.answer["kind"]]).toEqual(["TAKEN", "BEING_WORKED_ON", "STILL_ON"])
 })
 
-test("handed back, the job's done, and its request addressed with the agent's note, nothing changed", () => {
+test("done with no file refused, the agent told how to say why nothing needs to change; handed back saying why, the job's done, and its request addressed, the agent's note on it", () => {
+  expect([ran_Bare.answer["kind"], String(ran_Bare.answer["next"])]).toEqual(["REFUSED", expect.stringContaining("changes j-1")])
   expect(ran_Done.answer["kind"]).toBe("HANDED_BACK")
-  expect(request_Done?.status).toEqual({
-    kind: "ADDRESSED",
-    answer: {
-      kind: "NOTHING",
-      note: "Nothing needs to change: its first line says what it retries."
-    }
-  })
+  expect([request_Done?.status, request_Done?.turns.map((turn) => turn.text)]).toEqual([
+    {
+      kind: "ADDRESSED",
+      answer: {
+        kind: "NOTHING"
+      }
+    },
+    ["Nothing needs to change: its first line says what it retries."]
+  ])
 })
 
 test("Stop cancels a job taken: its agent's told at its next check-in, what it hands back after refused, and its request staged again", () => {
@@ -504,6 +526,7 @@ test("a job taken is given a working copy, a git worktree of the project outside
   expect(landed_Copy).toEqual({
     proposals: [["j-3.1", "REMOVE", "Drop the README"], ["j-3.2", "MAKE", "Say how it backs off"], ["j-3.3", "CHANGE", "Fewer attempts"]],
     status: { kind: "ADDRESSED", answer: { kind: "PROPOSALS", ids_Proposal: ["j-3.1", "j-3.2", "j-3.3"] } },
+    turns: [["NOTE", "Named its backoff, and moved how it backs off to a page of its own.", "AGENT"]],
     frames: [["README.md", [{ kind: "PROPOSED", first: 0, last: text_README.split("\n").length - 1 }]], ["docs/backoff.md", [{ kind: "PROPOSED", first: 0, last: 0 }]], ["retry.js", [{ kind: "PROPOSED", first: 3, last: 4 }]]],
     isUnchanged: true,
     files: ["README.md", "package.json", "retry.js"]

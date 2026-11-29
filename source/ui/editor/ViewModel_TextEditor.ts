@@ -63,6 +63,8 @@ export {
   type _MAKE_Effect_Proposal_,
   type _REMOVE_Effect_Proposal_,
   type _RENAME_Effect_Proposal_,
+  type _Turn_Request_,
+  type _Kind_Turn_,
   type _Status_Request_,
   type _Stale_Item_,
   type _Kind_Stale_,
@@ -582,6 +584,7 @@ interface _Request_Item_ {
   id: string
   notes: string
   reference: _Reference_Request_ | null
+  turn$: Array<_Turn_Request_>
   status: _Status_Request_
   progress: string
   detail_Progress: string | null
@@ -601,6 +604,13 @@ interface _Reference_Request_ {
   peek: _Peek_Quote_ | null
   pieces: Array<_Piece_Text_> | null
 }
+
+interface _Turn_Request_ {
+  kind: _Kind_Turn_
+  text: string
+}
+
+type _Kind_Turn_ = "NOTE"
 
 type _Status_Request_ = "STAGED" | "WAITING" | "RUNNING" | "QUIET" | "ADDRESSED"
 

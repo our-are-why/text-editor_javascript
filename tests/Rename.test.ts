@@ -113,6 +113,12 @@ const groupedIn = async (name: string, proposals: Array<{ title: string, why: st
         why: ""
       }
     ],
+    notes: [
+      {
+        request: "r-1",
+        note: "Moved into source/, and fewer attempts."
+      }
+    ],
     proposals
   }))
   return path
@@ -141,7 +147,7 @@ const path_Apart = await groupedIn("apart.json", [
 ])
 const ran_Together = await doctorIn(dir_Copy, "verify", "j-1", path_Together)
 const ran_Apart = await doctorIn(dir_Copy, "verify", "j-1", path_Apart)
-const ran_Landed = await doctorIn(dir_Copy, "done", "j-1", "Moved and fewer.", path_Apart)
+const ran_Landed = await doctorIn(dir_Copy, "done", "j-1", path_Apart)
 const proposals_Landed = program.shell.taskOf("T-1")?.proposals.map((proposal) => [proposal.id, proposal.path, proposal.effect, proposal.title])
 const heads_Landed = program.shell.taskOf("T-1")?.heads.map((head) => [head.path, head.proposed.map((changes_Source) => [changes_Source.source, changes_Source.changes.length])])
 const isUnchanged = await Bun.file(join(dir_Demo, "retry.js")).text() === text_Retry && !(await Bun.file(join(dir_Demo, "source", "retry.js")).exists())

@@ -394,8 +394,7 @@ class _Shell_ {
 
   landed({
     job_Shell,
-    landing,
-    note
+    landing
   }: _Api___landed__Shell_): _Landing_Job_ {
     const id_Task = job_Shell.id_Task
     const isCurrent = (id: string) => jobOf__Request({
@@ -488,7 +487,11 @@ class _Shell_ {
         answer: {
           kind: "PROPOSALS",
           ids_Proposal: landing.proposals.flatMap((proposal) => proposal.ids_Request.includes(id) ? [proposal.id] : [])
-        }
+        },
+        note: landing.notes.find((note) => note.id_Request === id)?.note ?? "",
+        stamp: stampOf({
+          by: "AGENT"
+        })
       })
     }
     const ids_Nothing = ids_Current.filter((id) => !ids_Proposed.includes(id))
@@ -498,9 +501,12 @@ class _Shell_ {
         id_Task,
         ids_Request: [id],
         answer: {
-          kind: "NOTHING",
-          note: landing.nothings.find((nothing) => nothing.id_Request === id)?.note ?? note
-        }
+          kind: "NOTHING"
+        },
+        note: landing.nothings.find((nothing) => nothing.id_Request === id)?.note ?? "",
+        stamp: stampOf({
+          by: "AGENT"
+        })
       })
     }
     return {
@@ -1009,7 +1015,6 @@ interface _Api___clashesOf__Shell_ {
 interface _Api___landed__Shell_ {
   job_Shell: _Job_Shell_
   landing: _Landing_Handed_
-  note: string
 }
 
 interface _Api___requestsOf__Rerun__Shell_ {
@@ -1197,7 +1202,6 @@ interface _CHECK_IN__Command_Shell_ extends __BASE_Command_Shell_<"CHECK_IN"> {
 interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> {
   id_Job: string
   landing: _Landing_Handed_
-  note: string
 }
 
 interface _MOVE_FILE__Command_Shell_ extends __BASE_Command_Shell_<"MOVE_FILE"> {
@@ -1510,8 +1514,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     })
     const landing_Job = shell.landed({
       job_Shell,
-      landing: command_Shell.landing,
-      note: command_Shell.note
+      landing: command_Shell.landing
     })
     for (const observer of shell.observers) observer.landed(landing_Job)
   },

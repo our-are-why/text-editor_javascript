@@ -97,11 +97,13 @@ export {
   type _NEW_Aim_Grouped_,
   type _REVISION_Aim_Grouped_,
   type _Nothing_Grouped_,
+  type _Note_Grouped_,
   type _Checked_Landing_,
   type _Landing_Handed_,
   type _Frame_Handed_,
   type _Proposal_Handed_,
   type _Nothing_Handed_,
+  type _Note_Handed_,
   handedOf__Proposal,
   type _Api___handedOf__Proposal_,
   type _Handed_Proposal_,
@@ -293,6 +295,7 @@ interface _Grouping_Job_ {
   frames: Array<_Frame_Grouped_>
   proposals: Array<_Proposal_Grouped_>
   nothings: Array<_Nothing_Grouped_>
+  notes: Array<_Note_Grouped_>
 }
 
 interface _Frame_Grouped_ {
@@ -332,6 +335,11 @@ interface _Nothing_Grouped_ {
   why: string
 }
 
+interface _Note_Grouped_ {
+  id_Request: string
+  note: string
+}
+
 interface _Checked_Landing_ {
   issues: Array<string>
   reports: Array<string>
@@ -341,6 +349,7 @@ interface _Checked_Landing_ {
 interface _Landing_Handed_ {
   proposals: Array<_Proposal_Handed_>
   nothings: Array<_Nothing_Handed_>
+  notes: Array<_Note_Handed_>
   frames: Array<_Frame_Handed_>
 }
 
@@ -364,6 +373,11 @@ interface _Proposal_Handed_ {
 }
 
 interface _Nothing_Handed_ {
+  id_Request: string
+  note: string
+}
+
+interface _Note_Handed_ {
   id_Request: string
   note: string
 }
@@ -397,9 +411,11 @@ function landingOf__Grouping({
   const numbers_Grouped = grouping.proposals.flatMap((proposal) => proposal.numbers)
   const ids_Job = job_Shell.requests.map((request) => request.id)
   const ids_Task = task.requests.map((request) => request.id)
+  const ids_Proposed = grouping.proposals.flatMap((proposal) => proposal.ids_Request)
+  const ids_Nothing = grouping.nothings.map((nothing) => nothing.id_Request)
   const ids_Answered = [
-    ...grouping.proposals.flatMap((proposal) => proposal.ids_Request),
-    ...grouping.nothings.map((nothing) => nothing.id_Request)
+    ...ids_Proposed,
+    ...ids_Nothing
   ]
   const handed = grouping.proposals.map((proposal, index) => handedOf__Proposal({
     task,
@@ -453,6 +469,15 @@ function landingOf__Grouping({
     ...ids_Answered.flatMap((id) => ids_Task.includes(id) ? [] : [`there's no request ${id}`]),
     ...ids_Job.flatMap((id) => ids_Answered.includes(id) ? [] : [`request ${id} isn't answered: put it in the answers of the proposal it's answered by, or say why nothing needs to change`]),
     ...grouping.nothings.flatMap((nothing) => nothing.why.trim() === "" ? [`say why request ${nothing.id_Request} needs nothing`] : []),
+    ...ids_Job.flatMap((id) => ids_Proposed.includes(id) && !ids_Nothing.includes(id) && !grouping.notes.some((note) => note.id_Request === id && note.note.trim() !== "")
+      ? [`say what you did for request ${id}, in a note to it under "notes"`]
+      : []),
+    ...grouping.notes.flatMap((note) => ids_Nothing.includes(note.id_Request)
+      ? [`request ${note.id_Request} needs nothing: its why under "nothing" is its note, so leave it out of "notes"`]
+      : ids_Proposed.includes(note.id_Request)
+        ? []
+        : [`request ${note.id_Request} is answered by no proposal: "notes" are for the requests your proposals answer`]),
+    ...[...new Set(grouping.notes.map((note) => note.id_Request))].flatMap((id) => grouping.notes.filter((note) => note.id_Request === id).length > 1 ? [`request ${id} has more than one note: give it one`] : []),
     ...handed.flatMap((handed_Proposal) => handed_Proposal.issues)
   ]
   const reports = [
@@ -467,6 +492,10 @@ function landingOf__Grouping({
       nothings: grouping.nothings.map((nothing) => ({
         id_Request: nothing.id_Request,
         note: nothing.why
+      })),
+      notes: grouping.notes.map((note) => ({
+        id_Request: note.id_Request,
+        note: note.note
       })),
       frames: framed.frames
     }
@@ -1883,6 +1912,7 @@ function landingOf__Base({
         ]
     }),
     nothings: [],
+    notes: [],
     frames: []
   }
 }
@@ -1890,5 +1920,6 @@ function landingOf__Base({
 const LANDING_NONE: _Landing_Handed_ = {
   proposals: [],
   nothings: [],
+  notes: [],
   frames: []
 }

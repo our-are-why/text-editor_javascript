@@ -43,9 +43,10 @@ const USAGE = `doctor, the agent's side. Working through it is a loop: run \`${C
       how the proposals in the file will be drawn for review: each file's
       frames, the proposals in each, yours and the task's, and what each
       change does
-  ${COMMAND_DOCTOR} done <job> "<note>" [<file>]
-      hand a job back: its changes grouped as in the file, checked again, or,
-      with nothing changed, only the note, for each request why nothing needs to
+  ${COMMAND_DOCTOR} done <job> <file>
+      hand a job back as the file says, checked again: its changes grouped
+      into proposals, a note to each request a proposal answers, and why
+      nothing needs to change for each request that needs nothing
 
 Every answer is one line of JSON with "next", the step to take.
 
@@ -83,7 +84,7 @@ const [
   second,
   third
 ] = positionals
-const isJob = first !== undefined && (command === "check" || command === "changes" || (command === "verify" && second !== undefined) || (command === "preview" && second !== undefined) || (command === "done" && second !== undefined))
+const isJob = first !== undefined && (command === "check" || command === "changes" || (command === "verify" && second !== undefined) || (command === "preview" && second !== undefined) || command === "done")
 
 if (command === "open") {
   const dir_Project = resolve(first ?? ".")
@@ -209,7 +210,7 @@ if (command === "open") {
       values.task
     )
   }
-  const path_Grouping = command === "verify" || command === "preview" || command === "changes" ? second : command === "done" ? third : undefined
+  const path_Grouping = command === "verify" || command === "preview" || command === "changes" || command === "done" ? second : undefined
   const text_Grouping = path_Grouping === undefined ? undefined : path_Grouping === "-" ? await Bun.stdin.text() : await Bun.file(path_Grouping).text().catch(() => undefined)
   if (path_Grouping !== undefined && text_Grouping === undefined) {
     console.log(JSON.stringify({
@@ -244,7 +245,7 @@ if (command === "open") {
           ? {
             body: JSON.stringify({
               ...grouping,
-              note: command === "check" || command === "done" ? second ?? "" : ""
+              note: command === "check" ? second ?? "" : ""
             })
           }
           : {}

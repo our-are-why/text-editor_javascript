@@ -522,10 +522,10 @@ test("a listed request's words pointed at, by the pointer or the keyboard, lit w
     isListening_Agent: false,
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, id: "spell", notes: "Spell it.", reference: reference_Digit, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "spell", notes: "Spell it.", reference: reference_Digit, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
-    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [{ minutes_Quiet: 0, id: "count", notes: "Count them.", aim: { kind: "DOCUMENT", reference: reference_One }, status: "STAGED", sources_Answering: [] }, { minutes_Quiet: 0, id: "done", notes: "Say it.", aim: { kind: "DOCUMENT", reference: reference_Four }, status: "ADDRESSED", sources_Answering: [] }], reason: "", documents: [], summary_Document: "", actions: [], actions_Document: [] } },
+    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [{ minutes_Quiet: 0, turns: [], id: "count", notes: "Count them.", aim: { kind: "DOCUMENT", reference: reference_One }, status: "STAGED", sources_Answering: [] }, { minutes_Quiet: 0, turns: [], id: "done", notes: "Say it.", aim: { kind: "DOCUMENT", reference: reference_Four }, status: "ADDRESSED", sources_Answering: [] }], reason: "", documents: [], summary_Document: "", actions: [], actions_Document: [] } },
     tasks: [],
     files: [],
     ranges_Frame: [],
@@ -603,7 +603,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     isListening_Agent: false,
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, id: "say", notes: "Say it.", reference: null, status: "STAGED" }, { minutes_Quiet: 0, id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "say", notes: "Say it.", reference: null, status: "STAGED" }, { minutes_Quiet: 0, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },
@@ -686,7 +686,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
           ...header_Staged.document,
           revisions_Level: {
             ...header_Staged.document.revisions_Level,
-            requests: [{ id: "all", notes: "Number them all.", reference: null, status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }]
+            requests: [{ id: "all", notes: "Number them all.", reference: null, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }]
           }
         }
       }
@@ -715,7 +715,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     isListening_Agent: false,
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, id: "say", notes: "Say it.", reference: null, status: "RUNNING" }, { minutes_Quiet: 0, id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "say", notes: "Say it.", reference: null, status: "RUNNING" }, { minutes_Quiet: 0, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },

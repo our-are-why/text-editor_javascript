@@ -33,6 +33,9 @@ export {
   type __BASE_Answer_Request_,
   type _PROPOSALS_Answer_Request_,
   type _NOTHING_Answer_Request_,
+  type _Turn_Request_Tasks_,
+  type __BASE_Turn_Request_Tasks_,
+  type _NOTE_Turn_Request_Tasks_,
   type _Proposal_Tasks_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
@@ -151,6 +154,7 @@ interface _Request_Tasks_ {
   made: _Stamp_Tasks_
   aim: _Aim_Request_Tasks_
   status: _Status_Request_Tasks_
+  turns: Array<_Turn_Request_Tasks_>
 }
 
 type _Aim_Request_Tasks_ = _TASK_Aim_Request_Tasks_ | _DOCUMENT_Aim_Request_Tasks_ | _PROPOSAL_Aim_Request_Tasks_
@@ -206,9 +210,17 @@ interface _PROPOSALS_Answer_Request_ extends __BASE_Answer_Request_<"PROPOSALS">
   ids_Proposal: Array<string>
 }
 
-interface _NOTHING_Answer_Request_ extends __BASE_Answer_Request_<"NOTHING"> {
-  note: string
+interface _NOTHING_Answer_Request_ extends __BASE_Answer_Request_<"NOTHING"> {}
+
+type _Turn_Request_Tasks_ = _NOTE_Turn_Request_Tasks_
+
+interface __BASE_Turn_Request_Tasks_<Kind extends string> {
+  kind: Kind
+  text: string
+  made: _Stamp_Tasks_
 }
+
+interface _NOTE_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"NOTE"> {}
 
 interface _Proposal_Tasks_ {
   id: string
@@ -347,6 +359,8 @@ interface _ADDRESS_Command_Tasks_ extends __BASE_Command_Tasks_<"ADDRESS"> {
   id_Task: string
   ids_Request: Array<string>
   answer: _Answer_Request_
+  note: string
+  stamp: _Stamp_Tasks_
 }
 
 interface _DECIDE_Command_Tasks_ extends __BASE_Command_Tasks_<"DECIDE"> {
@@ -468,7 +482,8 @@ function requestOf__Asked({
     aim: asked_Request.aim,
     status: {
       kind: "STAGED"
-    }
+    },
+    turns: []
   }
 }
 
@@ -779,7 +794,17 @@ function ADDRESS_modelAfter__Command({
           status: {
             kind: "ADDRESSED",
             answer: command.answer
-          }
+          },
+          turns: command.note === ""
+            ? request.turns
+            : [
+              ...request.turns,
+              {
+                kind: "NOTE",
+                text: command.note,
+                made: command.stamp
+              }
+            ]
         }
         : request
     })
