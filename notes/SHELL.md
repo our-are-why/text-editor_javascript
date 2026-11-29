@@ -124,15 +124,18 @@ editor again, breadcrumbs off. **doctor: Open This File,** from the
 palette, the Explorer's and a file's tab's menus, **Open in Text Editor,**
 the way back to VS Code's for a file, **Open,** and **Stop.** doctor found
 on a folder by `.doctor/endpoint.json`, if it answers, or started, `doctor
-open`, apart from the window, so a reload loses nothing. None of it in a
-folder you've not trusted, a new one's Restricted Mode, which turned the
-adapter off till it said it works there in part, files opening in VS
-Code's text editor, its commands saying to trust it first. Agents in VS
-Code's terminals find doctor by `.doctor/`, as in any. `bun run vscode`
-builds it, `scripts/buildExtension.ts`, the program's path baked in, packs
-a `.vsix` into `build/`, and installs it into the code-server running
-here, as the prototype's scripts did. Not yet: VS Code's theme's colours
-on the page; the board in a tab of its own, each file's tab showing it
+open --json`, apart from the window, so a reload loses nothing, and, **built
+2026-11-29,** its one line read for how it went the moment it knows: open, or
+held by one already open, either with its endpoint, or refused, in doctor's
+own words, in place of polling for the endpoint for 15 seconds and guessing
+why it stopped. None of it in a folder you've not trusted, a new one's
+Restricted Mode, which turned the adapter off till it said it works there in
+part, files opening in VS Code's text editor, its commands saying to trust it
+first. Agents in VS Code's terminals find doctor by `.doctor/`, as in any.
+`bun run vscode` builds it, `scripts/buildExtension.ts`, the program's path
+baked in, packs a `.vsix` into `build/`, and installs it into the code-server
+running here, as the prototype's scripts did. Not yet: VS Code's theme's
+colours on the page; the board in a tab of its own, each file's tab showing it
 under its editor for now; the `doctor` command on the terminals' path.
 
 ## what's to decide
@@ -146,10 +149,12 @@ under its editor for now; the `doctor` command on the terminals' path.
    `done`, an agent's face over the endpoint. **One to a project, built
    2026-11-29:** `.doctor/lock`, made only if there's none, holding the
    program's process; a second `doctor open` told it's held, by which process,
-   and where the open one's page is, exiting with 3, on which VS Code waits
-   for the open one rather than giving up; a lock whose process is gone taken
-   over, removed only while it's still the one judged dead; the lock kept out
-   of git, and removed as doctor stops.
+   and where the open one's page is, waiting for one still opening, watching
+   `.doctor/` for its endpoint and checking once a second that it's alive, as
+   nothing says when another process dies, and taking the project over if it's
+   died, then exiting with 3; a lock whose process is gone taken over, removed
+   only while it's still the one judged dead; the lock kept out of git, and
+   removed as doctor stops.
 2. **How the page talks to it.** **Decided 2026-11-26,** as leaned, the
    socket's address relative and the page's token given it in its own, so a
    tab and a webview behind code-server's proxy are alike: a WebSocket the

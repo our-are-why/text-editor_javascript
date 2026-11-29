@@ -5,13 +5,17 @@ import {
   filesOf__Project,
   pathFirstOf__Files,
   openedOf__Program,
+  endpointOf__Program,
   addressesOf__Program,
   endpointOf__Folder,
   dirOf__Copies,
   checkedOf__Project,
   heldOf__Project,
+  readyOf__Hold,
   WORDS_HELD,
-  CODE_EXIT__HELD
+  CODE_EXIT__HELD,
+  type _Answer_Open_,
+  type _Program_
 } from "./index.ts"
 
 const COMMAND_DOCTOR = commandOf__Doctor()
@@ -45,8 +49,9 @@ const USAGE = `doctor, the agent's side. Working through it is a loop: run \`${C
 
 Every answer is one line of JSON with "next", the step to take.
 
-And the person's: ${COMMAND_DOCTOR} open [folder] [--file <path>] [--port <port>]
-      open doctor on a project, its folder or this one, serving its editor`
+And the person's: ${COMMAND_DOCTOR} open [folder] [--file <path>] [--port <port>] [--json]
+      open doctor on a project, its folder or this one, serving its editor;
+      --json, saying how it went as one line of JSON, as VS Code reads it`
 
 const {
   values,
@@ -59,6 +64,9 @@ const {
     },
     port: {
       type: "string"
+    },
+    json: {
+      type: "boolean"
     },
     for: {
       type: "string"
@@ -79,11 +87,21 @@ const isJob = first !== undefined && (command === "check" || command === "change
 
 if (command === "open") {
   const dir_Project = resolve(first ?? ".")
+  const told = (
+    answer_Open: _Answer_Open_,
+    words: string
+  ) => console.log(values.json === true ? JSON.stringify(answer_Open) : words)
   const checked = await checkedOf__Project({
     dir_Project
   })
   if (checked.kind === "REFUSED") {
-    console.log(`doctor won't open: ${checked.why}.`)
+    told(
+      {
+        kind: "REFUSED",
+        why: checked.why
+      },
+      `doctor won't open: ${checked.why}.`
+    )
     process.exit(1)
   }
   const files = await filesOf__Project({
@@ -93,48 +111,75 @@ if (command === "open") {
     files
   })
   if (path_Shown === undefined) {
-    console.log(`There's no text file in ${dir_Project} to open.`)
+    told(
+      {
+        kind: "REFUSED",
+        why: `there's no text file in ${dir_Project} to open`
+      },
+      `There's no text file in ${dir_Project} to open.`
+    )
     process.exit(1)
   }
-  const heldAt = async (pid: number) => {
-    const endpoint = await endpointOf__Folder({
-      dir: dir_Project
-    })
-    console.log(`${WORDS_HELD} on ${dir_Project}, as process ${pid}${endpoint === undefined ? "." : `: ${endpoint.address}?token=${endpoint.token_Page}`}`)
-    process.exit(CODE_EXIT__HELD)
+  const opened = async (): Promise<_Program_> => {
+    for (;;) {
+      const held = await heldOf__Project({
+        dir_Project
+      })
+      if (held.kind === "HELD") {
+        const ready = await readyOf__Hold({
+          dir_Project,
+          pid: held.pid
+        })
+        if (ready.kind === "OPEN") {
+          told(
+            {
+              kind: "HELD",
+              endpoint: ready.endpoint
+            },
+            `${WORDS_HELD} on ${dir_Project}, as process ${held.pid}: ${ready.endpoint.address}?token=${ready.endpoint.token_Page}`
+          )
+          process.exit(CODE_EXIT__HELD)
+        }
+        continue
+      }
+      const program = await openedOf__Program({
+        dir_Project,
+        files,
+        path_First: path_Shown,
+        dir_Copies: dirOf__Copies({
+          dir_Project
+        }),
+        port: Number(values.port ?? "0")
+      }).catch((error: unknown) => {
+        if (error instanceof Error && error.message.startsWith(WORDS_HELD)) return undefined
+        throw error
+      })
+      if (program !== undefined) return program
+    }
   }
-  const held = await heldOf__Project({
-    dir_Project
-  })
-  if (held.kind === "HELD") await heldAt(held.pid)
-  const program = await openedOf__Program({
-    dir_Project,
-    files,
-    path_First: path_Shown,
-    dir_Copies: dirOf__Copies({
-      dir_Project
-    }),
-    port: Number(values.port ?? "0")
-  }).catch(async (error: unknown) => {
-    if (!(error instanceof Error) || !error.message.startsWith(WORDS_HELD)) throw error
-    const held_Race = await heldOf__Project({
-      dir_Project
-    })
-    await heldAt(held_Race.kind === "HELD" ? held_Race.pid : 0)
-    throw error
-  })
+  const program = await opened()
   const addresses = addressesOf__Program({
     program,
     uri_Proxy: process.env["VSCODE_PROXY_URI"]
   })
-  console.log(`doctor's open on ${dir_Project}, showing ${path_Shown}:`)
-  if (addresses.page_Proxied === undefined) {
-    console.log(`  ${addresses.page}`)
-  } else {
-    console.log(`  ${addresses.page_Proxied}`)
-    console.log(`  (through code-server; inside its container, ${addresses.page})`)
-  }
-  console.log(`To point an agent at it, open Claude Code or agy in ${dir_Project}, and ask it to run \`${program.command_Agent} help\` and do as it says.`)
+  told(
+    {
+      kind: "OPEN",
+      endpoint: endpointOf__Program({
+        program
+      })
+    },
+    [
+      `doctor's open on ${dir_Project}, showing ${path_Shown}:`,
+      ...addresses.page_Proxied === undefined
+        ? [`  ${addresses.page}`]
+        : [
+          `  ${addresses.page_Proxied}`,
+          `  (through code-server; inside its container, ${addresses.page})`
+        ],
+      `To point an agent at it, open Claude Code or agy in ${dir_Project}, and ask it to run \`${program.command_Agent} help\` and do as it says.`
+    ].join("\n")
+  )
   process.on(
     "SIGINT",
     () => {

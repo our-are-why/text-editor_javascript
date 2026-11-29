@@ -10,6 +10,7 @@ import {
   rm,
   writeFile
 } from "node:fs/promises"
+import { watch } from "node:fs"
 import type {
   Server,
   ServerWebSocket
@@ -91,6 +92,19 @@ export {
   type _HELD_Hold_Project_,
   isAlive__Process,
   type _Api___isAlive__Process_,
+  endpointOf__Program,
+  type _Api___endpointOf__Program_,
+  readyOf__Hold,
+  type _Api___readyOf__Hold_,
+  type _Ready_Hold_,
+  type __BASE_Ready_Hold_,
+  type _OPEN_Ready_Hold_,
+  type _GONE_Ready_Hold_,
+  type _Answer_Open_,
+  type __BASE_Answer_Open_,
+  type _REFUSED_Answer_Open_,
+  type _HELD_Answer_Open_,
+  type _OPEN_Answer_Open_,
   filesOf__Project,
   type _Api___filesOf__Project_,
   pathFirstOf__Files,
@@ -109,6 +123,7 @@ export {
   NAME_LOCK,
   WORDS_HELD,
   CODE_EXIT__HELD,
+  MS_ALIVE__HOLD,
   MS_LISTENING__AGENT
 }
 
@@ -1202,6 +1217,8 @@ const WORDS_HELD = "doctor's already open"
 
 const CODE_EXIT__HELD = 3
 
+const MS_ALIVE__HOLD = 1000
+
 const CODE_CLOSE__STOPPED = 1001
 
 interface _Api___openedOf__Program_ {
@@ -1251,18 +1268,16 @@ async function openedOf__Program({
   const file_Ignore = Bun.file(join(dir_Project, DIR_DOCTOR, ".gitignore"))
   const text_Ignore = await file_Ignore.exists() ? await file_Ignore.text() : `${NAME_ENDPOINT}\n*.writing\n`
   if (!text_Ignore.split("\n").includes(NAME_LOCK) || !(await file_Ignore.exists())) await Bun.write(file_Ignore, text_Ignore.split("\n").includes(NAME_LOCK) ? text_Ignore : `${text_Ignore}${NAME_LOCK}\n`)
-  const endpoint_Program: _Endpoint_Program_ = {
-    address: addressesOf__Program({
-      program,
-      uri_Proxy: undefined
-    }).address,
-    token_Page: program.token_Page,
-    token_Agent: program.token_Agent,
-    pid: process.pid
-  }
-  await Bun.write(
-    join(dir_Project, DIR_DOCTOR, NAME_ENDPOINT),
-    `${JSON.stringify(endpoint_Program, null, 2)}\n`
+  const path_Writing = join(dir_Project, DIR_DOCTOR, `${tokenOf()}.writing`)
+  await writeFile(
+    path_Writing,
+    `${JSON.stringify(endpointOf__Program({
+      program
+    }), null, 2)}\n`
+  )
+  await rename(
+    path_Writing,
+    join(dir_Project, DIR_DOCTOR, NAME_ENDPOINT)
   )
   return program
 }
@@ -1383,6 +1398,115 @@ function isAlive__Process({
   } catch (error) {
     return error instanceof Error && "code" in error && error.code === "EPERM"
   }
+}
+
+interface _Api___endpointOf__Program_ {
+  program: _Program_
+}
+
+function endpointOf__Program({
+  program
+}: _Api___endpointOf__Program_): _Endpoint_Program_ {
+  return {
+    address: addressesOf__Program({
+      program,
+      uri_Proxy: undefined
+    }).address,
+    token_Page: program.token_Page,
+    token_Agent: program.token_Agent,
+    pid: process.pid
+  }
+}
+
+interface _Api___readyOf__Hold_ {
+  dir_Project: string
+  pid: number
+}
+
+type _Ready_Hold_ = _OPEN_Ready_Hold_ | _GONE_Ready_Hold_
+
+interface __BASE_Ready_Hold_<Kind extends string> {
+  kind: Kind
+}
+
+interface _OPEN_Ready_Hold_ extends __BASE_Ready_Hold_<"OPEN"> {
+  endpoint: _Endpoint_Program_
+}
+
+interface _GONE_Ready_Hold_ extends __BASE_Ready_Hold_<"GONE"> {}
+
+async function readyOf__Hold({
+  dir_Project,
+  pid
+}: _Api___readyOf__Hold_): Promise<_Ready_Hold_> {
+  const dir_Doctor = join(dir_Project, DIR_DOCTOR)
+  await mkdir(
+    dir_Doctor,
+    {
+      recursive: true
+    }
+  )
+  const {
+    promise,
+    resolve
+  } = Promise.withResolvers<_Ready_Hold_>()
+  const looked = async () => {
+    const endpoint: _Endpoint_Program_ | undefined = await readFile(
+      join(dir_Doctor, NAME_ENDPOINT),
+      "utf8"
+    ).then((text) => JSON.parse(text)).catch(() => undefined)
+    const hold = await heldOf__Project({
+      dir_Project
+    })
+    const isHolding = hold.kind === "HELD" && hold.pid === pid
+    if (!isHolding) {
+      resolve({
+        kind: "GONE"
+      })
+      return
+    }
+    if (endpoint?.pid === pid) {
+      resolve({
+        kind: "OPEN",
+        endpoint
+      })
+    }
+  }
+  const watcher = watch(
+    dir_Doctor,
+    () => looked()
+  )
+  watcher.on(
+    "error",
+    () => {}
+  )
+  const timer = setInterval(
+    () => looked(),
+    MS_ALIVE__HOLD
+  )
+  await looked()
+  const ready = await promise
+  watcher.close()
+  clearInterval(timer)
+  return ready
+}
+
+type _Answer_Open_ = _REFUSED_Answer_Open_ | _HELD_Answer_Open_ | _OPEN_Answer_Open_
+
+interface __BASE_Answer_Open_<Kind extends string> {
+  kind: Kind
+}
+
+interface _REFUSED_Answer_Open_ extends __BASE_Answer_Open_<"REFUSED"> {
+  why: string
+}
+
+interface _HELD_Answer_Open_ extends __BASE_Answer_Open_<"HELD"> {
+  endpoint: _Endpoint_Program_
+}
+
+interface _OPEN_Answer_Open_ extends __BASE_Answer_Open_<"OPEN"> {
+  endpoint: _Endpoint_Program_
 }
 
 interface _Api___filesOf__Project_ {

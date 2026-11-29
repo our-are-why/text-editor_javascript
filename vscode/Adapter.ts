@@ -26,6 +26,11 @@ export {
   type _Api___liveOf__Endpoint_,
   startedOf__Doctor,
   type _Api___startedOf__Doctor_,
+  type _Answer_Open_,
+  type __BASE_Answer_Open_,
+  type _REFUSED_Answer_Open_,
+  type _HELD_Answer_Open_,
+  type _OPEN_Answer_Open_,
   htmlOf__Panel,
   type _Api___htmlOf__Panel_,
   HTML_WAITING,
@@ -261,31 +266,79 @@ async function startedOf__Doctor({
     [
       path_Program,
       "open",
-      dir_Project
+      dir_Project,
+      "--json"
     ],
     {
       cwd: dir_Project,
       detached: true,
-      stdio: "ignore"
+      stdio: [
+        "ignore",
+        "pipe",
+        "pipe"
+      ]
     }
   )
   subprocess.unref()
-  let isExited = false
-  subprocess.on(
-    "exit",
-    (code) => {
-      isExited = code !== CODE_EXIT__HELD
-    }
-  )
-  for (let count_Tries = 0; count_Tries < 100; count_Tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 150))
-    const endpoint = await liveOf__Endpoint({
-      dir_Project
+  try {
+    const answer_Open = await new Promise<_Answer_Open_>((resolve, reject) => {
+      let text_Out = ""
+      let text_Error = ""
+      subprocess.stdout.on(
+        "data",
+        (chunk: Buffer) => {
+          text_Out += chunk.toString()
+          const at_End = text_Out.indexOf("\n")
+          if (at_End === -1) return
+          try {
+            resolve(JSON.parse(text_Out.slice(0, at_End)))
+          } catch {
+            reject(new Error(`doctor said what VS Code can't read as it opened on ${dir_Project}: ${text_Out.slice(0, at_End)}`))
+          }
+        }
+      )
+      subprocess.stderr.on(
+        "data",
+        (chunk: Buffer) => {
+          text_Error += chunk.toString()
+        }
+      )
+      subprocess.on(
+        "error",
+        reject
+      )
+      subprocess.on(
+        "close",
+        (code) => {
+          const line_Last = text_Error.trim().split("\n").at(-1) ?? ""
+          reject(new Error(`doctor stopped as it opened on ${dir_Project}, exiting with ${code}${line_Last === "" ? "" : `: ${line_Last}`}`))
+        }
+      )
     })
-    if (endpoint !== undefined) return endpoint
-    if (isExited) throw new Error(`doctor wouldn't open on ${dir_Project}: it opens a git repository's root with at least one commit, so this may not be one; run \`doctor open\` there in a terminal to see why`)
+    if (answer_Open.kind === "REFUSED") throw new Error(`doctor won't open on ${dir_Project}: ${answer_Open.why}`)
+    return answer_Open.endpoint
+  } finally {
+    subprocess.stdout.destroy()
+    subprocess.stderr.destroy()
   }
-  throw new Error(`doctor didn't open on ${dir_Project} in 15 seconds`)
+}
+
+type _Answer_Open_ = _REFUSED_Answer_Open_ | _HELD_Answer_Open_ | _OPEN_Answer_Open_
+
+interface __BASE_Answer_Open_<Kind extends string> {
+  kind: Kind
+}
+
+interface _REFUSED_Answer_Open_ extends __BASE_Answer_Open_<"REFUSED"> {
+  why: string
+}
+
+interface _HELD_Answer_Open_ extends __BASE_Answer_Open_<"HELD"> {
+  endpoint: _Endpoint_Doctor_
+}
+
+interface _OPEN_Answer_Open_ extends __BASE_Answer_Open_<"OPEN"> {
+  endpoint: _Endpoint_Doctor_
 }
 
 interface _Api___htmlOf__Panel_ {
@@ -344,5 +397,3 @@ async function isDoctor__Folder({
 }
 
 const TYPE_EDITOR = "doctor.file"
-
-const CODE_EXIT__HELD = 3
