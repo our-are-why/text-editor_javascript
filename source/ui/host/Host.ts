@@ -308,6 +308,7 @@ class _Host_ {
             task: task_Each,
             name_Document: this.name_Document,
             jobs: this.state_Shell.jobs,
+            ids_Job_Awaited: this.ids_Job_Awaited,
             at: this.atNow()
           })
         ]

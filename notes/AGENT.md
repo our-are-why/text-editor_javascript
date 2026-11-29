@@ -903,7 +903,16 @@ kinds of it, most else answered already by what's decided above.
     it was on, `"on": "request r-1"`, `"file README.md"`, `"proposal
     p-2"` or `"the task"`; the brief giving the task's threads, those of
     earlier jobs too. A thread whose job's over unanswered is unanswered.
-    Not yet: the counts; answering one no agent's waiting on any more.
+    **Revised again the same day, only questions that block:** a question
+    is the agent's only while it waits on it, mid-job, its job alive; an
+    agent gone while it waits leaves its job quiet, as any, its question
+    kept on the request, said quiet, never a question, nor counted as
+    needing you, nor answerable, and nothing offered for it, as the
+    "answer, told no agent's listening, offered to stop and start again"
+    above is dropped: you stop it and start it again as any quiet job, what
+    was said kept with the request for the next. Heard of again, it's a
+    question again. A wait held on your answer hears of its job each minute
+    and as it ends, so an agent waiting on you never goes quiet.
 
 13. **Where the agent's work shows.** **Decided 2026-11-26:** beside what's
     drawn already, a request staged, running, shimmering, and addressed, the
@@ -965,7 +974,20 @@ kinds of it, most else answered already by what's decided above.
     one stuck on your answer; a job queued behind a question in its task
     said so on its requests, "waiting · behind a question". How it's all
     drawn, in `EDITOR-COMPONENT.md`, under **the agent's words, and its
-    questions**.
+    questions**. **Built the same day:** the host counting each task's
+    questions, its requests' and its levels', `count_Questions`, its task
+    your turn while nothing else of it's at work; its part "2 questions",
+    needing you, after its conflicts and before what's to decide, so the
+    switcher, the footer and the board count it as needing you, the board
+    in Needs you; the file's figure and the task's, "1 question · 1
+    staged", its requests' alone, as Stop all stops only requests, the
+    file your turn on one; a request queued behind one "waiting · behind a
+    question", `isBehind_Question`; and the footer "Agent listening · 1
+    waiting on you", each task's `count_Awaited`, its jobs whose agents
+    wait on your answer. The JavaScript example's Name the retry options
+    asks you something, its stand-in waiting on your answer, a seed's
+    request asking given a job being worked on, so Log each retry stays
+    the agent at work.
 
 ### identity, what's kept, and faking it
 

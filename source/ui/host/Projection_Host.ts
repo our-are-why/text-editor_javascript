@@ -16,7 +16,8 @@ import type {
   _Scope_Work_,
   __BASE_Scope_Work_,
   _State_Task_,
-  _Status_Request_
+  _Status_Request_,
+  _Status_Thread_
 } from "../editor/index.ts"
 import type { _Task_Board_ } from "../board/index.ts"
 import {
@@ -203,7 +204,8 @@ function taskHostOf__Task({
             task,
             thread,
             jobs,
-            ids_Job_Awaited
+            ids_Job_Awaited,
+            at
           }),
           level: thread.level.kind
         }
@@ -235,30 +237,93 @@ interface _Api___threadHostOf__Thread_ {
   thread: _Thread_Tasks_
   jobs: Array<_Job_Shell_>
   ids_Job_Awaited: Array<string>
+  at: number
 }
 
 function threadHostOf__Thread({
   task,
   thread,
   jobs,
-  ids_Job_Awaited
+  ids_Job_Awaited,
+  at
 }: _Api___threadHostOf__Thread_): _Thread_Host_ {
-  const job_Shell = jobs.find((job) => job.id_Task === task.id && job.ids_Thread.includes(thread.id))
+  const job_Shell = jobOf__Thread({
+    task,
+    thread,
+    jobs
+  })
   return {
     id: thread.id,
     turns: thread.turns.map((turn) => ({
       kind: turn.kind,
       text: turn.text
     })),
-    status: questionOf__Thread({
-      thread
-    }) === undefined
-      ? "ANSWERED"
-      : job_Shell === undefined || job_Shell.state.kind === "BEING_WORKED_ON"
-        ? "QUESTION"
-        : "UNANSWERED",
+    status: statusHostOf__Thread({
+      task,
+      thread,
+      jobs,
+      at
+    }),
     isAwaited: job_Shell !== undefined && ids_Job_Awaited.includes(job_Shell.id)
   }
+}
+
+interface _Api___jobOf__Thread_ {
+  task: _Task_Tasks_
+  thread: _Thread_Tasks_
+  jobs: Array<_Job_Shell_>
+}
+
+function jobOf__Thread({
+  task,
+  thread,
+  jobs
+}: _Api___jobOf__Thread_): _Job_Shell_ | undefined {
+  return jobs.find((job) => job.id_Task === task.id && job.ids_Thread.includes(thread.id))
+}
+
+interface _Api___statusHostOf__Thread_ {
+  task: _Task_Tasks_
+  thread: _Thread_Tasks_
+  jobs: Array<_Job_Shell_>
+  at: number
+}
+
+function statusHostOf__Thread({
+  task,
+  thread,
+  jobs,
+  at
+}: _Api___statusHostOf__Thread_): _Status_Thread_ {
+  return questionOf__Thread({
+    thread
+  }) === undefined
+    ? "ANSWERED"
+    : isBlocking__Job({
+      job_Shell: jobOf__Thread({
+        task,
+        thread,
+        jobs
+      }),
+      at
+    })
+      ? "QUESTION"
+      : "UNANSWERED"
+}
+
+interface _Api___isBlocking__Job_ {
+  job_Shell: _Job_Shell_ | undefined
+  at: number
+}
+
+function isBlocking__Job({
+  job_Shell,
+  at
+}: _Api___isBlocking__Job_): boolean {
+  return (job_Shell === undefined || job_Shell.state.kind === "BEING_WORKED_ON") && standingWithAgentOf__Job({
+    job_Shell,
+    at
+  }).status === "RUNNING"
 }
 
 interface _Api___stateHostOf__Task_ {
@@ -283,9 +348,11 @@ function stateHostOf__Task({
   })
   return counts_Agent.count_Running > 0
     ? "WORKING"
-    : counts_Agent.count_Quiet > 0
-      ? "QUIET"
-      : "WAITING"
+    : counts_Agent.count_Questions > 0
+      ? "YOUR_TURN"
+      : counts_Agent.count_Quiet > 0
+        ? "QUIET"
+        : "WAITING"
 }
 
 interface _Api___countsAgentOf__Task_ {
@@ -296,6 +363,7 @@ interface _Api___countsAgentOf__Task_ {
 
 interface _Counts_Agent_ {
   count_Running: number
+  count_Questions: number
   count_Quiet: number
   count_Waiting: number
 }
@@ -312,7 +380,13 @@ function countsAgentOf__Task({
     at
   }))
   return {
-    count_Running: statuses.filter((status) => status === "RUNNING" || status === "QUESTION").length,
+    count_Running: statuses.filter((status) => status === "RUNNING").length,
+    count_Questions: statuses.filter((status) => status === "QUESTION").length + task.threads.filter((thread) => statusHostOf__Thread({
+      task,
+      thread,
+      jobs,
+      at
+    }) === "QUESTION").length,
     count_Quiet: statuses.filter((status) => status === "QUIET").length,
     count_Waiting: statuses.filter((status) => status === "WAITING").length
   }
@@ -342,6 +416,7 @@ function statusHostOf__Request({
 interface _Standing_Request_ {
   status: _Status_Request_
   minutes_Quiet: number
+  isBehind_Question: boolean
 }
 
 function standingHostOf__Request({
@@ -366,7 +441,8 @@ type _StandingMap__Status_Request_Tasks_ = {
 const STANDINGMAP__STATUS_REQUEST_TASKS: _StandingMap__Status_Request_Tasks_ = {
   STAGED: () => ({
     status: "STAGED",
-    minutes_Quiet: 0
+    minutes_Quiet: 0,
+    isBehind_Question: false
   }),
   WITH_AGENT: ({
     task,
@@ -379,22 +455,54 @@ const STANDINGMAP__STATUS_REQUEST_TASKS: _StandingMap__Status_Request_Tasks_ = {
       id_Task: task.id,
       id_Request: request.id
     })
-    return (job_Shell === undefined || job_Shell.state.kind === "BEING_WORKED_ON") && questionOf__Request({
+    if (questionOf__Request({
       request
-    }) !== undefined
-      ? {
+    }) !== undefined && isBlocking__Job({
+      job_Shell,
+      at
+    })) {
+      return {
         status: "QUESTION",
-        minutes_Quiet: 0
+        minutes_Quiet: 0,
+        isBehind_Question: false
       }
-      : standingWithAgentOf__Job({
-        job_Shell,
+    }
+    const standing = standingWithAgentOf__Job({
+      job_Shell,
+      at
+    })
+    return {
+      ...standing,
+      isBehind_Question: standing.status === "WAITING" && jobs.some((job_Each) => job_Each.id_Task === task.id && job_Each.state.kind === "BEING_WORKED_ON" && isBlocking__Job({
+        job_Shell: job_Each,
         at
-      })
+      }) && isAsking__Job({
+        task,
+        job_Shell: job_Each
+      }))
+    }
   },
   ADDRESSED: () => ({
     status: "ADDRESSED",
-    minutes_Quiet: 0
+    minutes_Quiet: 0,
+    isBehind_Question: false
   })
+}
+
+interface _Api___isAsking__Job_ {
+  task: _Task_Tasks_
+  job_Shell: _Job_Shell_
+}
+
+function isAsking__Job({
+  task,
+  job_Shell
+}: _Api___isAsking__Job_): boolean {
+  return task.requests.some((request) => job_Shell.requests.some((request_Job) => request_Job.id === request.id) && questionOf__Request({
+    request
+  }) !== undefined) || task.threads.some((thread) => job_Shell.ids_Thread.includes(thread.id) && questionOf__Thread({
+    thread
+  }) !== undefined)
 }
 
 interface _Api___standingWithAgentOf__Job_ {
@@ -409,18 +517,21 @@ function standingWithAgentOf__Job({
   if (job_Shell?.state.kind === "QUEUED") {
     return {
       status: "WAITING",
-      minutes_Quiet: 0
+      minutes_Quiet: 0,
+      isBehind_Question: false
     }
   }
   const ms_Quiet = job_Shell?.state.kind === "BEING_WORKED_ON" ? at - job_Shell.state.heard : 0
   return ms_Quiet < MS_QUIET__JOB
     ? {
       status: "RUNNING",
-      minutes_Quiet: 0
+      minutes_Quiet: 0,
+      isBehind_Question: false
     }
     : {
       status: "QUIET",
-      minutes_Quiet: Math.floor(ms_Quiet / 60_000)
+      minutes_Quiet: Math.floor(ms_Quiet / 60_000),
+      isBehind_Question: false
     }
 }
 
@@ -517,7 +628,8 @@ function countsOf__Requests_Path({
   return {
     STAGED: statuses.filter((status) => status === "STAGED").length,
     WAITING: statuses.filter((status) => status === "WAITING").length,
-    RUNNING: statuses.filter((status) => status === "RUNNING" || status === "QUESTION").length,
+    RUNNING: statuses.filter((status) => status === "RUNNING").length,
+    QUESTION: statuses.filter((status) => status === "QUESTION").length,
     QUIET: statuses.filter((status) => status === "QUIET").length
   }
 }
@@ -599,7 +711,8 @@ function proposalsHostOf__Task({
               task,
               thread,
               jobs,
-              ids_Job_Awaited
+              ids_Job_Awaited,
+              at
             })
           ]
           : []),
@@ -693,6 +806,7 @@ interface _Api___standingOf__Tasks_ {
   task: _Task_Tasks_
   name_Document: string
   jobs: Array<_Job_Shell_>
+  ids_Job_Awaited: Array<string>
   at: number
 }
 
@@ -700,6 +814,7 @@ function standingOf__Tasks({
   task,
   name_Document,
   jobs,
+  ids_Job_Awaited,
   at
 }: _Api___standingOf__Tasks_): _Standing_Task_ {
   const counts = countsOf__Task({
@@ -725,8 +840,10 @@ function standingOf__Tasks({
     count_Conflicts: counts.count_Conflicts,
     count_Staged: counts.count_Staged,
     count_Running: counts_Agent.count_Running,
+    count_Questions: counts_Agent.count_Questions,
     count_Quiet: counts_Agent.count_Quiet,
-    count_Waiting: counts_Agent.count_Waiting
+    count_Waiting: counts_Agent.count_Waiting,
+    count_Awaited: jobs.filter((job_Shell) => job_Shell.id_Task === task.id && ids_Job_Awaited.includes(job_Shell.id)).length
   }
 }
 
@@ -768,6 +885,7 @@ function boardedOf__Tasks({
     count_Undecided: isOpen ? counts.count_Undecided : 0,
     count_Conflicts: isOpen ? counts.count_Conflicts : 0,
     count_Running: isOpen ? counts_Agent.count_Running : 0,
+    count_Questions: isOpen ? counts_Agent.count_Questions : 0,
     count_Quiet: isOpen ? counts_Agent.count_Quiet : 0,
     count_Waiting: isOpen ? counts_Agent.count_Waiting : 0,
     count_Staged: isOpen ? counts.count_Staged : 0,

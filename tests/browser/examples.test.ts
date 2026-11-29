@@ -2457,7 +2457,7 @@ test("a chevron after the task's name opens the switcher's card, never with the 
     "TASK | Tidy the retry loop | 2 conflicts · 3 running | here",
     "TASK | Log each retry | 1 running · 1 waiting | ",
     "TASK | Rename attempts to tries | 1 staged | ",
-    "TASK | Name the retry options | 2 staged | ",
+    "TASK | Name the retry options | 1 question | ",
     "TASK | Add a timeout option | 2 staged | ",
     "TASK | Say what the README promises | applicable | ",
     "MANUAL | No task |  | "
@@ -3208,8 +3208,8 @@ test("a task's own actions, at the end of its card's heading, folded till its el
   expect(mode_Discarded).toEqual({ name: "No task", state: null })
   expect(head_Ready).toEqual({ isShown_Before: false, isShown: true, staged: "Nothing staged", actions: ["Apply indigo", "Cancel neutral"] })
   expect(mode_Applied).toEqual({ name: "No task", state: null })
-  expect(head_Left).toEqual({ isShown_Before: false, isShown: true, staged: "2 staged", actions: ["Cancel neutral"] })
-  expect(mode_Started).toEqual({ name: "Name the retry options", state: "WORKING" })
+  expect(head_Left).toEqual({ isShown_Before: false, isShown: true, staged: "1 question · 1 staged", actions: ["Cancel neutral"] })
+  expect(mode_Started).toEqual({ name: "Name the retry options", state: "YOUR_TURN" })
   expect(head_Started.actions).toEqual(["Cancel neutral"])
   expect(mode_Canceled).toEqual({ name: "No task", state: null })
   expect(logged_Ends).toEqual([
@@ -3580,10 +3580,10 @@ const quiet_Switched = await opened_Away.page.evaluate(() => ({
 }))
 await opened_Away.close()
 
-test("the JavaScript example's agent is always listening, the footer saying so; switched to Log each retry, its request at work, asking you something, said question, the one waiting behind it waiting; the one at work stopped, the one waiting's taken, running, and a moment later done with", () => {
-  expect(footer_Listening).toBe("Agent listening")
+test("the JavaScript example's agent is always listening, the footer saying so, and that one's waiting on your answer to Name the retry options; switched to Log each retry, its request at work's said running, the one waiting behind it waiting; the one at work stopped, the one waiting's taken, running, and a moment later done with", () => {
+  expect(footer_Listening).toBe("Agent listening · 1 waiting on you")
   expect(state_Queued).toBe("WORKING")
-  expect(said_Queued).toEqual(["Say in the README what's logged, and where. | waiting", "Log each attempt that fails, with its error and which round it was. | question"])
+  expect(said_Queued).toEqual(["Say in the README what's logged, and where. | waiting", "Log each attempt that fails, with its error and which round it was. | running"])
   expect(said_Taken).toEqual(["Say in the README what's logged, and where. | running", "Log each attempt that fails, with its error and which round it was. | staged"])
   expect(said_Done).toEqual(["Say in the README what's logged, and where. | done · nothing to change", "Log each attempt that fails, with its error and which round it was. | staged"])
   expect(opened_Agent.errors).toEqual([])
@@ -3605,7 +3605,7 @@ test("the Markdown example has no agent listening, the footer saying so: its tas
   expect(opened_Away.errors).toEqual([])
 })
 
-// a question waiting on a request of another task, Log each retry's, the
+// a question waiting on a request of another task, Name the retry options', the
 // stand-in waiting on your answer, as notes/AGENT.md decided under 12:
 // switched to, its document card says so, what was asked before folded
 // behind a count of it, the latest question in the agent's plum, its
@@ -3619,13 +3619,13 @@ const opened_Asked = await openExample(
 await opened_Asked.page.waitForSelector(".note_htmlView")
 await opened_Asked.page.hover(".trigger_Switcher_htmlView")
 await opened_Asked.settled()
-await opened_Asked.page.click(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-13\"]")
+await opened_Asked.page.click(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-17\"]")
 await opened_Asked.page.mouse.move(5, 5)
 await opened_Asked.settled()
 await opened_Asked.page.hover(".name_Document_htmlView")
 await opened_Asked.settled()
 const saidOf_Asked = () => opened_Asked.page.evaluate(() => {
-  const said = document.querySelector(".card_Document_htmlView .said_htmlView[data-request=\"T-13 a\"]")
+  const said = document.querySelector(".card_Document_htmlView .said_htmlView[data-request=\"T-17 a\"]")
   const progress = said?.querySelector(".progress_Said_htmlView")
   return {
     fold: said?.querySelector(".fold_Turns_htmlView")?.textContent ?? null,
@@ -3635,11 +3635,11 @@ const saidOf_Asked = () => opened_Asked.page.evaluate(() => {
   }
 })
 const said_Asked = await saidOf_Asked()
-await opened_Asked.page.click(".card_Document_htmlView .said_htmlView[data-request=\"T-13 a\"] .answer_Said_htmlView")
+await opened_Asked.page.click(".card_Document_htmlView .said_htmlView[data-request=\"T-17 a\"] .answer_Said_htmlView")
 await opened_Asked.settled()
 const isFocused_Answer = await opened_Asked.page.evaluate(() => document.activeElement?.classList.contains("notes_Answer_htmlView") ?? false)
-await opened_Asked.page.keyboard.type("Only the ones retried.")
-await opened_Asked.page.click(".card_Document_htmlView .said_htmlView[data-request=\"T-13 a\"] [data-answer-action=\"ANSWER\"]")
+await opened_Asked.page.keyboard.type("Leave it to retry's comment.")
+await opened_Asked.page.click(".card_Document_htmlView .said_htmlView[data-request=\"T-17 a\"] [data-answer-action=\"ANSWER\"]")
 await opened_Asked.settled()
 const said_Answered = await saidOf_Asked()
 const logged_Answer = (await opened_Asked.logged()).filter((entry) => "answered" in entry)
@@ -3649,18 +3649,18 @@ await opened_Asked.close()
 test("a question waiting on a request of another task, switched to: what was asked before folded behind a count of it, the latest question shown, its status question, shimmering as the stand-in waits on it, Answer beside it; answered from its field, the request running again, your answer under the question", () => {
   expect(said_Asked).toEqual({
     fold: "1 earlier question ›",
-    turns: [["QUESTION", "Every attempt, or only the ones that will be retried?"]],
+    turns: [["QUESTION", "Should the typedef say each option's default, or leave that to retry's own comment?"]],
     status: ["question", true, 1],
     answer: "Answer"
   })
   expect(isFocused_Answer).toBe(true)
   expect(said_Answered).toEqual({
     fold: "1 earlier question ›",
-    turns: [["QUESTION", "Every attempt, or only the ones that will be retried?"], ["ANSWER", "Only the ones retried."]],
+    turns: [["QUESTION", "Should the typedef say each option's default, or leave that to retry's own comment?"], ["ANSWER", "Leave it to retry's comment."]],
     status: ["running", false, 1],
     answer: null
   })
-  expect(logged_Answer).toEqual([{ answered: "T-13 a", proposal: null, text: "Only the ones retried." }])
+  expect(logged_Answer).toEqual([{ answered: "T-17 a", proposal: null, text: "Leave it to retry's comment." }])
   expect(errors_Asked).toEqual([])
 })
 

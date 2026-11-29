@@ -169,8 +169,10 @@ interface _Standing_Task_ {
   count_Conflicts: number
   count_Staged: number
   count_Running: number
+  count_Questions: number
   count_Quiet: number
   count_Waiting: number
+  count_Awaited: number
 }
 
 interface _Reshape_Frame_ {
@@ -315,7 +317,8 @@ function headerOf__Proposals({
   ]
   const count_Staged = requests_Counted.filter((request_Host) => request_Host.status === "STAGED").length
   const count_Waiting = requests_Counted.filter((request_Host) => request_Host.status === "WAITING").length
-  const count_Running = requests_Counted.filter((request_Host) => request_Host.status === "RUNNING" || request_Host.status === "QUESTION").length
+  const count_Running = requests_Counted.filter((request_Host) => request_Host.status === "RUNNING").length
+  const count_Questions = requests_Counted.filter((request_Host) => request_Host.status === "QUESTION").length + proposals_Here.flatMap((proposal_Host) => proposal_Host.threads).filter((thread_Host) => thread_Host.status === "QUESTION").length
   const count_Quiet = requests_Counted.filter((request_Host) => request_Host.status === "QUIET").length
   const parts: Array<_Part_Header_> = mode.kind === "TASK" ? [] : [
     ...proposals_Here.length === 0
@@ -323,6 +326,14 @@ function headerOf__Proposals({
       : [
         {
           text: `${count_Decided} of ${proposals_Here.length} decided`,
+          isBusy: false
+        }
+      ],
+    ...count_Questions === 0
+      ? []
+      : [
+        {
+          text: wordOf__Questions(count_Questions),
           isBusy: false
         }
       ],
@@ -374,7 +385,8 @@ function headerOf__Proposals({
   const counts_Requests_Here: _Counts_Requests_ = {
     STAGED: requests_Counted_Here.filter((request_Host) => request_Host.status === "STAGED").length,
     WAITING: requests_Counted_Here.filter((request_Host) => request_Host.status === "WAITING").length,
-    RUNNING: requests_Counted_Here.filter((request_Host) => request_Host.status === "RUNNING" || request_Host.status === "QUESTION").length,
+    RUNNING: requests_Counted_Here.filter((request_Host) => request_Host.status === "RUNNING").length,
+    QUESTION: requests_Counted_Here.filter((request_Host) => request_Host.status === "QUESTION").length,
     QUIET: requests_Counted_Here.filter((request_Host) => request_Host.status === "QUIET").length
   }
   const documents_Task = (mode.kind === "TASK" ? mode.task.documents : [])
@@ -403,7 +415,8 @@ function headerOf__Proposals({
   const counts_Requests_Task: _Counts_Requests_ = {
     STAGED: requests_Whole.filter((request_Task) => request_Task.status === "STAGED").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.STAGED, 0),
     WAITING: requests_Whole.filter((request_Task) => request_Task.status === "WAITING").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.WAITING, 0),
-    RUNNING: requests_Whole.filter((request_Task) => request_Task.status === "RUNNING" || request_Task.status === "QUESTION").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.RUNNING, 0),
+    RUNNING: requests_Whole.filter((request_Task) => request_Task.status === "RUNNING").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.RUNNING, 0),
+    QUESTION: requests_Whole.filter((request_Task) => request_Task.status === "QUESTION").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.QUESTION, 0),
     QUIET: requests_Whole.filter((request_Task) => request_Task.status === "QUIET").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.QUIET, 0)
   }
   const count_Startable_Task = count_Startable_Here
@@ -620,9 +633,16 @@ interface _Counts_Task_ {
   count_Undecided: number
   count_Conflicts: number
   count_Running: number
+  count_Questions: number
   count_Quiet: number
   count_Waiting: number
   count_Staged: number
+}
+
+function wordOf__Questions(
+  count: number
+): string {
+  return `${count} ${count === 1 ? "question" : "questions"}`
 }
 
 function partsOf__Counts_Task(
@@ -635,6 +655,14 @@ function partsOf__Counts_Task(
         {
           kind: "CONFLICT" as const,
           text: `${counts_Task.count_Conflicts} ${counts_Task.count_Conflicts === 1 ? "conflict" : "conflicts"}`
+        }
+      ],
+    ...counts_Task.count_Questions === 0
+      ? []
+      : [
+        {
+          kind: "YOURS" as const,
+          text: wordOf__Questions(counts_Task.count_Questions)
         }
       ],
     ...counts_Task.count_Undecided === 0
@@ -760,6 +788,13 @@ function footerOf__Tasks({
   tasks,
   isListening_Agent
 }: _Api___footerOf__Tasks_): _Footer_ViewModel_ {
+  const count_Awaited = tasks.reduce(
+    (
+      sum,
+      standing_Task
+    ) => sum + standing_Task.count_Awaited,
+    0
+  )
   const counts: Array<_Count_Tasks_> = [
     {
       kind: "YOURS" as const,
@@ -795,9 +830,10 @@ function footerOf__Tasks({
       isListening: isListening_Agent,
       label: tasks.length === 0
         ? ""
-        : isListening_Agent
-          ? "Agent listening"
-          : "No agent listening"
+        : [
+          isListening_Agent ? "Agent listening" : "No agent listening",
+          ...count_Awaited === 0 ? [] : [`${count_Awaited} waiting on you`]
+        ].join(" · ")
     }
   }
 }
@@ -819,6 +855,7 @@ function figureOf__Counts_Requests(
   counts_Requests: _Counts_Requests_
 ): _Figure_Card_ | null {
   const parts = [
+    ...counts_Requests.QUESTION === 0 ? [] : [wordOf__Questions(counts_Requests.QUESTION)],
     ...counts_Requests.STAGED === 0 ? [] : [`${counts_Requests.STAGED} staged`],
     ...counts_Requests.RUNNING === 0 ? [] : [`${counts_Requests.RUNNING} running`],
     ...counts_Requests.QUIET === 0 ? [] : [`${counts_Requests.QUIET} quiet`],
@@ -843,11 +880,13 @@ function stateOf__Document({
 }: _Api___stateOf__Document_): _State_Document_ {
   return counts_Requests.RUNNING > 0
     ? "WORKING"
-    : counts_Requests.QUIET > 0
-      ? "QUIET"
-      : counts_Requests.WAITING > 0
-        ? "WAITING"
-        : counts_Requests.STAGED > 0 || decidedOf__Counts(counts_Proposals) < totalOf__Counts(counts_Proposals)
+    : counts_Requests.QUESTION > 0
+      ? "YOUR_TURN"
+      : counts_Requests.QUIET > 0
+        ? "QUIET"
+        : counts_Requests.WAITING > 0
+          ? "WAITING"
+          : counts_Requests.STAGED > 0 || decidedOf__Counts(counts_Proposals) < totalOf__Counts(counts_Proposals)
       ? "YOUR_TURN"
       : totalOf__Counts(counts_Proposals) > 0
         ? "DONE"
@@ -906,7 +945,9 @@ function itemOf__Request_Task({
       ? detailOf__Request(request_Task)
       : request_Task.status === "QUIET"
         ? quietOf__Minutes(request_Task.minutes_Quiet)
-        : null,
+        : request_Task.isBehind_Question
+          ? DETAIL_BEHIND__QUESTION
+          : null,
     isRunning: request_Task.status === "RUNNING",
     isStartable: request_Task.status === "STAGED",
     isRemovable: request_Task.status === "STAGED",
@@ -1246,8 +1287,10 @@ const ISWITHAGENTMAP__STATUS_REQUEST: _IsWithAgentMap__Status_Request_ = {
 function countWithAgentOf__Counts(
   counts_Requests: _Counts_Requests_
 ): number {
-  return counts_Requests.WAITING + counts_Requests.RUNNING + counts_Requests.QUIET
+  return counts_Requests.WAITING + counts_Requests.RUNNING + counts_Requests.QUESTION + counts_Requests.QUIET
 }
+
+const DETAIL_BEHIND__QUESTION = "behind a question"
 
 function quietOf__Minutes(
   minutes_Quiet: number
@@ -1354,6 +1397,7 @@ interface _Request_Host_ {
   reference: _Selected_Text_ | null
   status: _Status_Request_
   minutes_Quiet: number
+  isBehind_Question: boolean
   turns: Array<_Turn_Request_>
   isAwaited: boolean
 }
@@ -1395,6 +1439,7 @@ interface _Counts_Requests_ {
   STAGED: number
   WAITING: number
   RUNNING: number
+  QUESTION: number
   QUIET: number
 }
 
@@ -1404,6 +1449,7 @@ interface _Request_Task_ {
   aim: _Aim_Request_
   status: _Status_Request_
   minutes_Quiet: number
+  isBehind_Question: boolean
   sources_Answering: Array<string>
   turns: Array<_Turn_Request_>
   isAwaited: boolean
@@ -3969,7 +4015,11 @@ function itemOf__Proposal({
       isUnfolded: false,
       status: request_Host.status,
       progress: PROGRESSMAP__STATUS_REQUEST[request_Host.status],
-      detail_Progress: request_Host.status === "QUIET" ? quietOf__Minutes(request_Host.minutes_Quiet) : null,
+      detail_Progress: request_Host.status === "QUIET"
+        ? quietOf__Minutes(request_Host.minutes_Quiet)
+        : request_Host.isBehind_Question
+          ? DETAIL_BEHIND__QUESTION
+          : null,
       isRunning: request_Host.status === "RUNNING",
       isStartable: isOpen && !isWithAgent && request_Host.status === "STAGED",
       isRemovable: request_Host.status === "STAGED",
@@ -4259,7 +4309,8 @@ function headOf__Frame({
   const counts_Requests: _Counts_Requests_ = {
     STAGED: statuses.filter((status) => status === "STAGED").length,
     WAITING: statuses.filter((status) => status === "WAITING").length,
-    RUNNING: statuses.filter((status) => status === "RUNNING" || status === "QUESTION").length,
+    RUNNING: statuses.filter((status) => status === "RUNNING").length,
+    QUESTION: statuses.filter((status) => status === "QUESTION").length,
     QUIET: statuses.filter((status) => status === "QUIET").length
   }
   const count_Startable = proposals_Listed

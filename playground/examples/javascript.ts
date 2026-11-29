@@ -317,7 +317,8 @@ const proposal_Cap: _Proposal_Host_ = {
       id: "cap-0",
       notes: "make the cap an option, 30 seconds unless the caller gives another.",
       reference: null,
-      status: "STAGED"
+      status: "STAGED",
+      isBehind_Question: false
     },
     {
       minutes_Quiet: 0,
@@ -326,7 +327,8 @@ const proposal_Cap: _Proposal_Host_ = {
       id: "cap-1",
       notes: "Name it MAX_DELAY_MS, up with the other constants.",
       reference: wordsIn("cap", "30_000"),
-      status: "STAGED"
+      status: "STAGED",
+      isBehind_Question: false
     }
   ],
   actions: ACTIONS_REVIEW,
@@ -353,7 +355,8 @@ const proposal_Timeout: _Proposal_Host_ = {
       id: "timeout-0",
       notes: "only when the request is safe to send twice, a GET or a PUT.",
       reference: null,
-      status: "RUNNING"
+      status: "RUNNING",
+      isBehind_Question: false
     },
     {
       minutes_Quiet: 0,
@@ -362,7 +365,8 @@ const proposal_Timeout: _Proposal_Host_ = {
       id: "timeout-1",
       notes: "Say timed out, as the status means, not before any answer.",
       reference: wordsIn("timeout", "before any answer"),
-      status: "STAGED"
+      status: "STAGED",
+      isBehind_Question: false
     }
   ],
   actions: ACTIONS_REVIEW,
@@ -519,7 +523,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Count the errors too, for the message.",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(20, "lastError = error;", 0)) },
     status: "STAGED",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   },
   {
     minutes_Quiet: 0,
@@ -529,7 +534,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Say which round it gives up at.",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(21, "n === attempts", 0)) },
     status: "STAGED",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   },
   {
     minutes_Quiet: 0,
@@ -539,7 +545,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Give up on an error that can't be retried before the count's checked.",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(21, "attempts || !isRetryable(error)", 0)) },
     status: "STAGED",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   },
   {
     minutes_Quiet: 0,
@@ -549,7 +556,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Say why half a delay at random, not a whole one.",
     aim: { kind: "DOCUMENT", reference: wordsOf({ from: { line: 28, offset: 0 }, to: { line: 29, offset: (texts_retry[29] ?? "").length } }) },
     status: "RUNNING",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   },
   {
     minutes_Quiet: 0,
@@ -559,7 +567,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Say what this throws: https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/throwIfAborted",
     aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(16, "signal?.throwIfAborted();", 0)) },
     status: "STAGED",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   },
   {
     minutes_Quiet: 0,
@@ -574,7 +583,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Keep every error the attempts throw, not only the last.",
     aim: { kind: "DOCUMENT", reference: null },
     status: "ADDRESSED",
-    sources_Answering: ["errors"]
+    sources_Answering: ["errors"],
+    isBehind_Question: false
   },
   {
     minutes_Quiet: 0,
@@ -589,7 +599,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Check the doc comment still says what retry takes.",
     aim: { kind: "DOCUMENT", reference: null },
     status: "ADDRESSED",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   },
   {
     minutes_Quiet: 0,
@@ -599,7 +610,8 @@ const requests_retry: Array<_Request_Task_> = [
     notes: "Say in the README that onRetry is gone.",
     aim: { kind: "TASK", reference: null },
     status: "STAGED",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   }
 ]
 
@@ -667,8 +679,8 @@ const task_Log: _Other_Task_ = {
   name: "Log each retry",
   isStarted: true,
   requests: [
-    { minutes_Quiet: 0, isAwaited: false, turns: [{ kind: "QUESTION", text: "Log with console.warn, or through onRetry?" }, { kind: "ANSWER", text: "console.warn: onRetry's for callers." }, { kind: "QUESTION", text: "Every attempt, or only the ones that will be retried?" }], id: "T-13 a", notes: "Log each attempt that fails, with its error and which round it was.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(19, "} catch (error) {", 0)) }, status: "RUNNING", sources_Answering: [] },
-    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-13 b", notes: "Say in the README what's logged, and where.", aim: { kind: "TASK", reference: null }, status: "WAITING", sources_Answering: [] }
+    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-13 a", notes: "Log each attempt that fails, with its error and which round it was.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(19, "} catch (error) {", 0)) }, status: "RUNNING", sources_Answering: [], isBehind_Question: false },
+    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-13 b", notes: "Say in the README what's logged, and where.", aim: { kind: "TASK", reference: null }, status: "WAITING", sources_Answering: [], isBehind_Question: false }
   ],
   documents_Elsewhere: []
 }
@@ -684,7 +696,7 @@ const task_Promises: _Other_Task_ = {
     {
       name: "README.md",
       counts_Proposals: { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 2, REJECTED: 0, WITHDRAWN: 0 },
-      counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }
+      counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0, QUESTION: 0 }
     }
   ]
 }
@@ -695,20 +707,22 @@ const task_Tries: _Other_Task_ = {
   name: "Rename attempts to tries",
   isStarted: true,
   requests: [
-    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-15 a", notes: "Call attempts tries, the option and the constant both.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "attempts = ATTEMPTS", 0)) }, status: "STAGED", sources_Answering: [] }
+    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-15 a", notes: "Call attempts tries, the option and the constant both.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "attempts = ATTEMPTS", 0)) }, status: "STAGED", sources_Answering: [], isBehind_Question: false }
   ],
   documents_Elsewhere: []
 }
 
-// the options named, started before, two requests staged since, on the
-// options' type and on how they're taken
+// the options named, started before: its request on the options' type at
+// work, asking you something, as notes/AGENT.md decided under 12, the
+// stand-in waiting on your answer, what was asked before it folded; and
+// one staged since, on how they're taken
 const task_Options: _Other_Task_ = {
   id: "T-17",
   name: "Name the retry options",
   isStarted: true,
   requests: [
-    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-17 a", notes: "Name the options' type RetryOptions, in a typedef of its own.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "{{ attempts?: number, signal?: AbortSignal, onRetry?: (error: unknown, n: number) => void }}", 0)) }, status: "STAGED", sources_Answering: [] },
-    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-17 b", notes: "Take the options whole, as options, and take them apart in the body.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "{ attempts = ATTEMPTS, signal, onRetry } = {}", 0)) }, status: "STAGED", sources_Answering: [] }
+    { minutes_Quiet: 0, isAwaited: false, turns: [{ kind: "QUESTION", text: "A typedef in this module, or in a types file beside it?" }, { kind: "ANSWER", text: "In this module, above retry." }, { kind: "QUESTION", text: "Should the typedef say each option's default, or leave that to retry's own comment?" }], id: "T-17 a", notes: "Name the options' type RetryOptions, in a typedef of its own.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "{{ attempts?: number, signal?: AbortSignal, onRetry?: (error: unknown, n: number) => void }}", 0)) }, status: "RUNNING", sources_Answering: [], isBehind_Question: false },
+    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-17 b", notes: "Take the options whole, as options, and take them apart in the body.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "{ attempts = ATTEMPTS, signal, onRetry } = {}", 0)) }, status: "STAGED", sources_Answering: [], isBehind_Question: false }
   ],
   documents_Elsewhere: []
 }
@@ -720,8 +734,8 @@ const task_Timeout: _Other_Task_ = {
   name: "Add a timeout option",
   isStarted: false,
   requests: [
-    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-16 a", notes: "Take a timeout, in milliseconds, and give up once it's passed.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "signal", 0)) }, status: "STAGED", sources_Answering: [] },
-    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-16 b", notes: "Say in the doc comment what timeout does.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "signal?: AbortSignal", 0)) }, status: "STAGED", sources_Answering: [] }
+    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-16 a", notes: "Take a timeout, in milliseconds, and give up once it's passed.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(13, "signal", 0)) }, status: "STAGED", sources_Answering: [], isBehind_Question: false },
+    { minutes_Quiet: 0, isAwaited: false, turns: [], id: "T-16 b", notes: "Say in the doc comment what timeout does.", aim: { kind: "DOCUMENT", reference: wordsOf(quoteOf(10, "signal?: AbortSignal", 0)) }, status: "STAGED", sources_Answering: [], isBehind_Question: false }
   ],
   documents_Elsewhere: []
 }
@@ -790,7 +804,8 @@ const javascript: _Example_ = {
               QUIET: 0,
               WAITING: 0,
               STAGED: 0,
-              RUNNING: 1
+              RUNNING: 1,
+              QUESTION: 0
             }
           }
         ]

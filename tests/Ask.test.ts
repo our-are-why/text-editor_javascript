@@ -123,7 +123,10 @@ program.shell.handle({
 })
 const ran_Checked = await doctor("check", "j-1", "keeping them")
 const ran_Checked_Again = await doctor("check", "j-1", "still keeping them")
+const at_Waited = Date.now()
 const ran_Unanswered = await doctor("wait", "j-1", "--for", "1")
+const state_Waited = program.shell.jobOf("j-1")?.state
+const heard_Waited = state_Waited?.kind === "BEING_WORKED_ON" ? state_Waited.heard : 0
 const ran_Level = await doctor("ask", "j-1", "Should its opening say so too?", "--file", "README.md")
 program.shell.handle({
   kind: "ANSWER_LEVEL",
@@ -173,6 +176,10 @@ test("a question on one of the task's files, through the command, a thread of th
   expect(ran_Level["kind"]).toBe("ASKED")
   expect(threads_Level).toEqual([["q-1", { kind: "DOCUMENT", path: "README.md" }, [["QUESTION", "Should its opening say so too?", "AGENT"], ["ANSWER", "Its first line, yes.", "HUMAN"]]]])
   expect([ran_Level_Waited["kind"], ran_Level_Waited["answers"]]).toEqual(["ANSWERED", [{ on: "file README.md", question: "Should its opening say so too?", answer: "Its first line, yes." }]])
+})
+
+test("a wait on your answer hears of its job as it ends, as it does each minute while it's held, so an agent waiting on you never goes quiet", () => {
+  expect(heard_Waited).toBeGreaterThanOrEqual(at_Waited + 900)
 })
 
 test("a wait with no answer in time answered nothing yet, saying to wait again as it was asked; one on a job stopped told it's stopped; what was said kept on the request, in order, whose each was", () => {

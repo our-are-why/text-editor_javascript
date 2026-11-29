@@ -264,7 +264,8 @@ const proposal_Timeout: _Proposal_Host_ = {
       id: "timeout-0",
       notes: "only when the request is safe to send twice, a GET or a PUT.",
       reference: null,
-      status: "WAITING"
+      status: "WAITING",
+      isBehind_Question: false
     }
   ],
   actions: ACTIONS_REVIEW,
@@ -318,7 +319,8 @@ const proposal_Cap: _Proposal_Host_ = {
       id: "cap-0",
       notes: "make the cap an option, 30 seconds unless the caller gives another.",
       reference: null,
-      status: "STAGED"
+      status: "STAGED",
+      isBehind_Question: false
     }
   ],
   actions: ACTIONS_REVIEW,
@@ -419,7 +421,8 @@ const requests_readme: Array<_Request_Task_> = [
     notes: "Link the section on why they grow, not the whole guide.",
     aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: quoteOf(43, "why the waits grow") }], text: "why the waits grow", side: "CURRENT" } },
     status: "STAGED",
-    sources_Answering: []
+    sources_Answering: [],
+    isBehind_Question: false
   }
 ]
 
@@ -462,13 +465,13 @@ const markdown: _Example_ = {
           name: "Tidy the retry loop",
           isStarted: true,
           requests: [
-            { id: "T-12 q", notes: "Say in the README what the cap is, and why.", aim: { kind: "TASK", reference: null }, status: "QUIET", minutes_Quiet: 14, isAwaited: false, turns: [], sources_Answering: [] }
+            { id: "T-12 q", notes: "Say in the README what the cap is, and why.", aim: { kind: "TASK", reference: null }, status: "QUIET", minutes_Quiet: 14, isAwaited: false, turns: [], sources_Answering: [], isBehind_Question: false }
           ],
           documents_Elsewhere: [
             {
               name: "retry.js",
               counts_Proposals: { OPEN: 14, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 },
-              counts_Requests: { QUIET: 0, WAITING: 3, STAGED: 8, RUNNING: 0 }
+              counts_Requests: { QUIET: 0, WAITING: 3, STAGED: 8, RUNNING: 0, QUESTION: 0 }
             }
           ]
         }

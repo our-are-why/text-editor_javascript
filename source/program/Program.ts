@@ -542,13 +542,30 @@ class _Program_ {
             status: 200
           })
         }
+        if (Date.now() - job_Shell.state.heard >= MS_HEARD__WAIT) {
+          this.shell.handle({
+            kind: "CHECK_IN",
+            id_Job,
+            note: ""
+          })
+        }
         await Promise.race([
           new Promise<void>((resolve) => this.wakers.push(resolve)),
           gone,
-          Bun.sleep(left)
+          Bun.sleep(Math.min(
+            left,
+            MS_HEARD__WAIT
+          ))
         ])
       }
     } finally {
+      if (this.shell.jobOf(id_Job)?.state.kind === "BEING_WORKED_ON") {
+        this.shell.handle({
+          kind: "CHECK_IN",
+          id_Job,
+          note: ""
+        })
+      }
       this.awaited({
         id_Job,
         change: -1
@@ -1404,6 +1421,8 @@ async function writtenIf__File({
 }
 
 const MS_LISTENING__AGENT = 60_000
+
+const MS_HEARD__WAIT = 60_000
 
 const DIR_DOCTOR = ".doctor"
 

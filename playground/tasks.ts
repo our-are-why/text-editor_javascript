@@ -1,14 +1,15 @@
-import type {
-  _Model_Tasks_,
-  _Task_Tasks_,
-  _Request_Tasks_,
-  _Proposal_Tasks_,
-  _Stamp_Tasks_,
-  _Status_Request_Tasks_,
-  _Turn_Request_Tasks_,
-  _Thread_Tasks_,
-  _Turn_Thread_Tasks_,
-  _How_Resolution_
+import {
+  type _Model_Tasks_,
+  type _Task_Tasks_,
+  type _Request_Tasks_,
+  type _Proposal_Tasks_,
+  type _Stamp_Tasks_,
+  type _Status_Request_Tasks_,
+  type _Turn_Request_Tasks_,
+  type _Thread_Tasks_,
+  type _Turn_Thread_Tasks_,
+  type _How_Resolution_,
+  questionOf__Request
 } from "../source/core/tasks/index.ts"
 import type {
   _Proposal_Host_,
@@ -591,13 +592,14 @@ interface _Api___jobsOf__Seed_ {
 }
 
 // the jobs of a task the example seeds with requests waiting for an agent,
-// or gone quiet: its running ones each a job of its own being worked on,
+// gone quiet, or asking you something: its running ones each a job of its
+// own being worked on,
 // never handed back, those gone quiet each one too, last heard of as many
 // minutes ago as the example says, and those waiting one job queued behind
 // them, so they wait, as they would behind an agent at work, till those
-// are stopped; a task with none waiting or quiet none, its running requests
-// jobless, as a seed's always were, so what's started in it runs at once,
-// as it did
+// are stopped, and those asking you something waited on; a task with none
+// waiting, quiet or asking none, its running requests jobless, as a seed's
+// always were, so what's started in it runs at once, as it did
 function jobsOf__Seed({
   seeded_Task,
   name_Document,
@@ -606,7 +608,9 @@ function jobsOf__Seed({
 }: _Api___jobsOf__Seed_): Array<_Job_Shell_> {
   const task = seeded_Task.task
   const ids_Waiting = seeded_Task.ids_Waiting
-  if (ids_Waiting.length + seeded_Task.quiets.length === 0) return []
+  if (ids_Waiting.length + seeded_Task.quiets.length === 0 && !task.requests.some((request) => questionOf__Request({
+    request
+  }) !== undefined)) return []
   const requests_With = task.requests.filter((request) => request.status.kind === "WITH_AGENT")
   const requests_Waiting = requests_With.filter((request) => ids_Waiting.includes(request.id))
   const heardOf = (id_Request: string) => at - (seeded_Task.quiets.find((quiet) => quiet.id_Request === id_Request)?.minutes_Quiet ?? 0) * 60_000

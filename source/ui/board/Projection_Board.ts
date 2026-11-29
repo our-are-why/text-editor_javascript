@@ -34,6 +34,7 @@ interface _Task_Board_ {
   count_Undecided: number
   count_Conflicts: number
   count_Running: number
+  count_Questions: number
   count_Quiet: number
   count_Waiting: number
   count_Staged: number
