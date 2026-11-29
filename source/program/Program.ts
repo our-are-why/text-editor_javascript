@@ -968,8 +968,13 @@ class _Program_ {
     this.watcher.closed()
     this.isClosing = true
     this.woken()
-    await Bun.sleep(50)
-    await this.server.stop(true)
+    for (const socket of this.sockets) {
+      socket.close(
+        CODE_CLOSE__STOPPED,
+        "doctor stopped"
+      )
+    }
+    await this.server.stop()
     await this.writing
     await rm(
       join(this.dir_Project, DIR_DOCTOR, NAME_ENDPOINT),
@@ -1193,6 +1198,8 @@ const NAME_LOCK = "lock"
 const WORDS_HELD = "doctor's already open"
 
 const CODE_EXIT__HELD = 3
+
+const CODE_CLOSE__STOPPED = 1001
 
 interface _Api___openedOf__Program_ {
   dir_Project: string

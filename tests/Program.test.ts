@@ -351,10 +351,18 @@ const seen_Pages = [page_A, page_B].map((page) => ({
 page_A.socket.close()
 page_B.socket.close()
 
+const page_Open = await pageOpened()
+const closed_Page = new Promise<[number, string]>((resolve) => page_Open.socket.addEventListener(
+  "close",
+  (event) => resolve([event.code, event.reason])
+))
 const closing = doctor("wait", "--for", "20", "--task", "T-9")
 await Bun.sleep(600)
+const at_Stopping = Date.now()
 await program.stop()
+const ms_Stopping = Date.now() - at_Stopping
 const ran_Closed = await closing
+const close_Page = await closed_Page
 await rm(
   dir_Demos,
   {
@@ -494,6 +502,8 @@ test("doctor opens only a git repository's root with a commit: a folder outside 
   expect([ran_Loose.exitCode, ran_Loose.stdout.toString().trim(), await Bun.file(join(dir_Loose, ".doctor", "endpoint.json")).exists()]).toEqual([1, `doctor won't open: ${dir_Loose} isn't a git repository, and doctor works on git projects: run git init there and make a first commit, then open it again.`, false])
 })
 
-test("a wait open as doctor stops is answered closed, so none hangs", () => {
+test("a wait open as doctor stops is answered closed, so none hangs; a page still open told doctor stopped, and doctor done stopping once they're answered, not after a guess", () => {
   expect(ran_Closed.answer["kind"]).toBe("CLOSED")
+  expect(close_Page).toEqual([1001, "doctor stopped"])
+  expect(ms_Stopping).toBeLessThan(2000)
 })

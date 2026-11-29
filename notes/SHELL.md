@@ -284,13 +284,14 @@ What's built first, each a step that works on its own:
    agent's token in `.doctor/endpoint.json` beside the page's: a wait
    held as long as it's asked, 50 seconds unless it says, up to an hour,
    answered the moment a job it may take is queued, never given one once
-   its caller's gone, and answered closed as doctor stops; an offer let
-   go after a minute untaken, queued again in its place; a job offered
-   with its brief, `briefOf__Job`, the shell's: its task, its requests,
-   the rest of the task's requests and its proposals to inform it, and the
-   task's files. `doctor wait|take|check|done`, the same command as
-   `doctor open`, finding the endpoint by `.doctor/` up from where it's
-   run; its answers saying the command as it can be run there, `doctor`
+   its caller's gone, and answered closed as doctor stops, doctor done
+   stopping once every answer's out, not after a guess, a page's socket closed
+   saying doctor stopped; an offer let go after a minute untaken, queued again
+   in its place; a job offered with its brief, `briefOf__Job`, the shell's:
+   its task, its requests, the rest of the task's requests and its proposals
+   to inform it, and the task's files. `doctor wait|take|check|done`, the same
+   command as `doctor open`, finding the endpoint by `.doctor/` up from where
+   it's run; its answers saying the command as it can be run there, `doctor`
    on the path, else `bun` and its file. Handed back, a job's requests
    addressed with the agent's note, nothing changed, as a job's asked to
    answer in words and change no file till working copies come, doctor
