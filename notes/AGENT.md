@@ -347,10 +347,16 @@ into proposals and into frames, which leans on what it reads, 5, and on
    worked out as the steps between its text and the new, never reset but for
    another file; an entry that set a source changed underneath, as an agent's
    revision of a proposal you edited, dropped, with all before it, as undo
-   can't skip one. Not yet: a change made while doctor isn't running, as tasks
-   aren't kept on disk yet; an accepted rename in a later job's copy, the file
-   given at its old path till the task's applied; the form edited, for files
-   stored otherwise.
+   can't skip one. **An agent's change to a file beyond its job, built
+   2026-11-29,** one it wasn't given, stated against the version its copy was
+   made from, as a given file's are, so it's carried across your edits since,
+   never refused for them: a file doctor has open found in its history, one it
+   hasn't opened opened as the copy had it and what's on disk now read in
+   after, your edit a step in its history; refused only if you've deleted the
+   file since, or edited it past the edits doctor keeps. Not yet: a change
+   made while doctor isn't running, as tasks aren't kept on disk yet; an
+   accepted rename in a later job's copy, the file given at its old path till
+   the task's applied; the form edited, for files stored otherwise.
 
 4. **How it's grouped: proposals, and frames.** Two groupings, kept apart. A
    proposal is what's decided together, one idea, what you accept, reject or

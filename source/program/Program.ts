@@ -18,6 +18,7 @@ import {
   _Documents_,
   parseTexts_Line,
   flatOf__Text,
+  versionOf__Text,
   renamesOf__Files,
   mergedOf__Texts,
   type _Model_Documents_
@@ -587,28 +588,67 @@ class _Program_ {
           isPresent: false
         })
       }
-      if (!isMade && this.files.includes(changed.path)) await this.kept(changed.path)
+      if (!isMade && this.files.includes(changed.path) && !this.shell.isKept(changed.path)) {
+        const text_Disk = await this.textOn(changed.path)
+        this.texts_Disk.set(
+          changed.path,
+          changed.text_Given
+        )
+        this.shell.handle({
+          kind: "OPEN_DOCUMENT",
+          path: changed.path,
+          text: {
+            lines: parseTexts_Line(changed.text_Given),
+            marks: []
+          },
+          isPresent: true
+        })
+        if (text_Disk !== undefined && text_Disk !== changed.text_Given) {
+          this.texts_Disk.set(
+            changed.path,
+            text_Disk
+          )
+          this.shell.handle({
+            kind: "READ_FILE",
+            path: changed.path,
+            text: {
+              lines: parseTexts_Line(text_Disk),
+              marks: []
+            }
+          })
+        }
+      }
       const document = this.shell.isKept(changed.path) ? this.shell.documentOf(changed.path) : undefined
-      if (document === undefined || document.isPresent === isMade || flatOf__Text(document.text) !== changed.text_Given) {
+      const text_Given = {
+        lines: parseTexts_Line(changed.text_Given),
+        marks: []
+      }
+      const version_Given = versionOf__Text({
+        text_Model: text_Given
+      })
+      const isTraced = document !== undefined && (document.version === version_Given || document.edits.some((edit) => edit.version_From === version_Given))
+      if (document === undefined || document.isPresent === isMade || !isTraced) {
         unplaceables.push({
           path: changed.path,
           why: isMade
             ? "was made in your copy, but the project has one there now: doctor can't place yours over it"
             : document === undefined
               ? "isn't one of the files doctor lists for the project"
-              : "has changed in the project since your copy was made: doctor can't place your changes on it"
+              : !document.isPresent
+                ? "has been deleted in the project since your copy was made: doctor can't place your changes on it"
+                : "has changed in the project since your copy was made, by more than doctor keeps track of: doctor can't place your changes on it"
         })
         continue
       }
       files.push({
         given: {
           path: changed.path,
-          version: document.version,
-          text_Document: document.text,
+          version: version_Given,
+          text_Document: text_Given,
           proposed: [],
           sources: [],
-          text: document.text,
-          isPresent: document.isPresent,
+          text: text_Given,
+          isPresent: !isMade,
           frames: []
         },
         effect: changed.effect,
