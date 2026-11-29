@@ -25,6 +25,7 @@ import {
   taskHostOf__Task,
   proposalsHostOf__Task,
   standingOf__Tasks,
+  atsNextOf__Standings,
   boardedOf__Tasks,
   roundsOf__Stale,
   scopeOf__Work,
@@ -70,6 +71,7 @@ class _Host_ {
   path_Editor: string
   json_Host: string
   json_Board: string
+  timer_Standing: ReturnType<typeof setTimeout> | null
   observers: Array<_Observer_Host_>
 
   constructor({
@@ -103,6 +105,7 @@ class _Host_ {
     this.path_Editor = ""
     this.json_Host = ""
     this.json_Board = ""
+    this.timer_Standing = null
     this.observers = observers
   }
 
@@ -188,6 +191,7 @@ class _Host_ {
   shown(
     isOwn: boolean
   ): void {
+    this.timed()
     const update_Host = this.updateOf__Host(isOwn ? this.model_Editor : undefined)
     if (update_Host !== undefined && (JSON.stringify(this.restOf(update_Host)) !== this.json_Host || update_Host.model_TextEditor !== this.model_Editor)) {
       this.recorded(update_Host)
@@ -198,6 +202,21 @@ class _Host_ {
     if (json_Board === this.json_Board) return
     this.json_Board = json_Board
     for (const observer of this.observers) observer.boarded(update_Board)
+  }
+
+  timed(): void {
+    if (this.timer_Standing !== null) clearTimeout(this.timer_Standing)
+    const at = this.atNow()
+    const ats_Next = atsNextOf__Standings({
+      jobs: this.state_Shell.jobs,
+      at
+    })
+    this.timer_Standing = ats_Next.length === 0
+      ? null
+      : setTimeout(
+        () => this.ticked(),
+        Math.min(...ats_Next) - at
+      )
   }
 
   recorded(

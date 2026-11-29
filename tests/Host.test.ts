@@ -3,7 +3,11 @@ import { _Tasks_ } from "../source/core/tasks/index.ts"
 import { _Documents_, parseTexts_Line, flatOf__Text, type _Change_, type _Transaction_Model_ } from "../source/core/documents/index.ts"
 import { _Shell_, type _Command_Shell_ } from "../source/core/shell/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
-import { statusHostOf__Request } from "../source/ui/host/Projection_Host.ts"
+import {
+  statusHostOf__Request,
+  atsNextOf__Standings,
+  MS_QUIET__JOB
+} from "../source/ui/host/Projection_Host.ts"
 import type { _Update_Host_ } from "../source/ui/editor/index.ts"
 import type { _Update_Board_ } from "../source/ui/board/index.ts"
 
@@ -114,6 +118,163 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
   expect(seen_Six).toEqual(["QUIET", ["QUIET 6"], [[0, 1]]])
   expect(count_Ticked).toBe(count_Before)
   expect(seen_Heard).toEqual(["WORKING", ["RUNNING 0"], [[1, 0]]])
+})
+
+test("a job being worked on shown quiet the moment five minutes pass since it was heard of, by the host's own timer, nothing ticking it", async () => {
+  let host: _Host_ | undefined
+  const files = ["README.md"]
+  const atOf_Program = () => Date.now() + MS_QUIET__JOB - 100
+  const {
+    promise: quiet,
+    resolve: quieted
+  } = Promise.withResolvers<void>()
+  const shell = new _Shell_({
+    tasks: new _Tasks_({
+      model_Tasks: {
+        tasks: []
+      },
+      observers: []
+    }),
+    documents: new _Documents_({
+      model_Documents: {
+        documents: []
+      },
+      observers: []
+    }),
+    jobs: [],
+    observers: [
+      {
+        changed: (state_Shell) => host?.heard({
+          state_Shell,
+          files,
+          isListening_Agent: true,
+          at: atOf_Program(),
+          count_Edit: 0
+        }),
+        started: () => {},
+        stopped: () => {},
+        landed: () => {}
+      }
+    ]
+  })
+  shell.handle({
+    kind: "OPEN_DOCUMENT",
+    path: "README.md",
+    text: {
+      lines: parseTexts_Line("# retry\n"),
+      marks: []
+    },
+    isPresent: true
+  })
+  const isQuietOf = (update_Host: _Update_Host_) => update_Host.mode.kind === "TASK" && update_Host.mode.task.state === "QUIET"
+  host = new _Host_({
+    name_Document: "README.md",
+    target_Mode: {
+      kind: "MANUAL"
+    },
+    files,
+    isListening_Agent: true,
+    at: atOf_Program(),
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    suffix_Id: "",
+    observers: [
+      {
+        sent: (command_Shell) => shell.handle(command_Shell),
+        opening: () => {},
+        gone: () => {},
+        shown: (update_Host) => {
+          if (isQuietOf(update_Host)) quieted()
+        },
+        boarded: () => {}
+      }
+    ]
+  })
+  host.showing()
+  host.asked({
+    kind: "REQUEST",
+    aim: {
+      kind: "DOCUMENT",
+      reference: null
+    },
+    notes: "Say what it retries.",
+    isStarting: true
+  })
+  shell.handle({
+    kind: "TAKE",
+    id_Job: "j-1",
+    note: "starting"
+  })
+  const at_Taken = performance.now()
+  const isQuiet = await Promise.race([
+    quiet.then(() => true),
+    Bun.sleep(1000).then(() => false)
+  ])
+  expect(isQuiet).toBe(true)
+  expect(performance.now() - at_Taken).toBeLessThan(300)
+})
+
+test("the moments a job's standing next changes: five minutes after it was heard of, then each whole minute it's quiet; none for a job queued", () => {
+  const shell = new _Shell_({
+    tasks: new _Tasks_({
+      model_Tasks: {
+        tasks: []
+      },
+      observers: []
+    }),
+    documents: new _Documents_({
+      model_Documents: {
+        documents: []
+      },
+      observers: []
+    }),
+    jobs: [],
+    observers: []
+  })
+  shell.handle({
+    kind: "OPEN_DOCUMENT",
+    path: "README.md",
+    text: {
+      lines: parseTexts_Line("# retry\n"),
+      marks: []
+    },
+    isPresent: true
+  })
+  shell.handle({
+    kind: "DRAFT",
+    request: {
+      id: "r-1",
+      notes: "Say what it retries.",
+      aim: {
+        kind: "DOCUMENT",
+        path: "README.md",
+        words: {
+          kind: "ALL"
+        }
+      }
+    },
+    isStarting: true,
+    path: "README.md"
+  })
+  const ats_Queued = atsNextOf__Standings({
+    jobs: shell.jobs,
+    at: Date.now()
+  })
+  shell.handle({
+    kind: "TAKE",
+    id_Job: "j-1",
+    note: "starting"
+  })
+  const state_Job = shell.jobs[0]?.state
+  const heard = state_Job?.kind === "BEING_WORKED_ON" ? state_Job.heard : Number.NaN
+  const atsOf = (at: number) => atsNextOf__Standings({
+    jobs: shell.jobs,
+    at
+  }).map((at_Next) => at_Next - heard)
+  expect(ats_Queued).toEqual([])
+  expect(atsOf(heard + 2 * 60_000)).toEqual([MS_QUIET__JOB])
+  expect(atsOf(heard + MS_QUIET__JOB)).toEqual([6 * 60_000])
+  expect(atsOf(heard + 7 * 60_000 + 30_000)).toEqual([8 * 60_000])
 })
 
 test("the file an editor shows, deleted by a task applied, nothing proposing it, is gone: the host says so, once, and taken back, as a page takes it, to the file it showed before; a new file an open task proposes, not there yet, isn't gone till the task's cancelled", () => {

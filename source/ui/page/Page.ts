@@ -24,7 +24,6 @@ export {
   _Page_,
   type _Api__Page_,
   type _Host_Page_,
-  MS_TICK__PAGE,
   type _Remembered_Editor_,
   rememberedOf__Editor,
   type _Api___rememberedOf__Editor_,
@@ -132,10 +131,6 @@ class _Page_<State> {
       "close",
       () => this.closed()
     )
-    setInterval(
-      () => this.host.ticked(),
-      MS_TICK__PAGE
-    )
   }
 
   heard(
@@ -236,8 +231,6 @@ interface _Api__Page_<State> {
 }
 
 type _Host_Page_ = "ALONE" | "FRAMED"
-
-const MS_TICK__PAGE = 15_000
 
 interface _Remembered_Editor_ {
   path: string

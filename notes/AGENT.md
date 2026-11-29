@@ -888,7 +888,9 @@ kinds of it, most else answered already by what's decided above.
     of by nothing for five minutes quiet, worked out by the host from when
     it was last checked in on, by the program's clock, which every state it
     tells a page carries, so a page anywhere measures by it, and looked for
-    again every 15 seconds, as time passes with nothing changing; its
+    again the moment it changes as time passes with nothing changing, five
+    minutes on and each whole minute after, the host's own timer set for the
+    soonest, **revised 2026-11-29** from looking every 15 seconds; its
     requests said quiet, their minutes after them, "quiet · 14 min", muted,
     still, the minutes counting on; the task and the file Quiet, said after
     their name, their mark the arc, still, in grey; counted apart, "1

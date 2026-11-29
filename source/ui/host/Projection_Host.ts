@@ -53,6 +53,8 @@ export {
   STANDINGMAP__STATUS_REQUEST_TASKS,
   standingWithAgentOf__Job,
   type _Api___standingWithAgentOf__Job_,
+  atsNextOf__Standings,
+  type _Api___atsNextOf__Standings_,
   MS_QUIET__JOB,
   type _Api___taskHostOf__Task_,
   referenceOf__Words,
@@ -350,6 +352,24 @@ function standingWithAgentOf__Job({
       status: "QUIET",
       minutes_Quiet: Math.floor(ms_Quiet / 60_000)
     }
+}
+
+interface _Api___atsNextOf__Standings_ {
+  jobs: Array<_Job_Shell_>
+  at: number
+}
+
+function atsNextOf__Standings({
+  jobs,
+  at
+}: _Api___atsNextOf__Standings_): Array<number> {
+  return jobs.flatMap((job_Shell) => {
+    if (job_Shell.state.kind !== "BEING_WORKED_ON") return []
+    const ms_Quiet = at - job_Shell.state.heard
+    return [
+      job_Shell.state.heard + (ms_Quiet < MS_QUIET__JOB ? MS_QUIET__JOB : (Math.floor(ms_Quiet / 60_000) + 1) * 60_000)
+    ]
+  })
 }
 
 const MS_QUIET__JOB = 5 * 60_000
