@@ -55,7 +55,7 @@ const dir_Sub = join(dir_Demo, "sub")
 await mkdir(dir_Sub)
 const checked_Projects = await Promise.all([dir_Loose, dir_Sub, dir_Fresh, dir_Demo].map((dir_Project) => checkedOf__Project({ dir_Project })))
 const opened_Loose = await openedOf__Program({ dir_Project: dir_Loose, files: ["notes.md"], path_First: "notes.md", dir_Copies: join(dir_Demos, "copies-loose"), port: 0 }).then(() => "opened", (error: unknown) => error instanceof Error ? error.message : String(error))
-const ran_Loose = await Bun.$`bun ${join(import.meta.dir, "..", "source", "program", "doctor.ts")} open ${dir_Loose}`.quiet().nothrow()
+const ran_Loose = await Bun.$`bun ${join(import.meta.dir, "doctor.ts")} open ${dir_Loose}`.quiet().nothrow()
 const program = await openedOf__Program({
   dir_Project: dir_Demo,
   files: await filesOf__Project({
@@ -78,7 +78,7 @@ const doctorIn = async (
   const subprocess = Bun.spawn(
     [
       "bun",
-      join(import.meta.dir, "..", "source", "program", "doctor.ts"),
+      join(import.meta.dir, "doctor.ts"),
       ...args
     ],
     {
@@ -250,7 +250,7 @@ const state_Gone = stateOf("j-3")
 const ran_Elsewhere = await doctor("wait", "--for", "1", "--task", "T-9")
 const status_Unasked = (await fetch(`${program.server.url}agent/take`)).status
 const ran_Nowhere = await doctorIn(dir_Demos, "wait", "--for", "1")
-const ran_Help = await Bun.$`bun ${join(import.meta.dir, "..", "source", "program", "doctor.ts")} help`.cwd(dir_Demo).quiet()
+const ran_Help = await Bun.$`bun ${join(import.meta.dir, "doctor.ts")} help`.cwd(dir_Demo).quiet()
 
 await doctor("take")
 const ran_Copied = await doctor("check", "j-3", "starting")

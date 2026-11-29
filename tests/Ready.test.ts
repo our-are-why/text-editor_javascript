@@ -35,7 +35,11 @@ mock.module(
 )
 const { startedOf__Doctor } = await import("../vscode/Adapter.ts")
 
-const PATH_DOCTOR = join(import.meta.dir, "..", "source", "program", "doctor.ts")
+// doctor bound to this test's process, as every doctor a test starts in a
+// process of its own is, so none outlives the run: tests/doctor.ts
+const PATH_DOCTOR = join(import.meta.dir, "doctor.ts")
+
+const PATH_BOUND = join(import.meta.dir, "bound.ts")
 
 const PATH_PROGRAM = join(import.meta.dir, "..", "source", "program", "Program.ts")
 
@@ -149,7 +153,7 @@ const holder_Dying = Bun.spawn(
   [
     "bun",
     "-e",
-    `const { claimedOf__Project } = await import(${JSON.stringify(PATH_PROGRAM)}); await claimedOf__Project({ dir_Project: ${JSON.stringify(dir_Dying)} }); console.log("claimed")`
+    `const { boundTo__Parent } = await import(${JSON.stringify(PATH_BOUND)}); boundTo__Parent(); const { claimedOf__Project } = await import(${JSON.stringify(PATH_PROGRAM)}); await claimedOf__Project({ dir_Project: ${JSON.stringify(dir_Dying)} }); console.log("claimed")`
   ],
   {
     stdout: "pipe"

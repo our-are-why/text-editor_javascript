@@ -53,7 +53,7 @@ const doctorIn = async (
   const subprocess = Bun.spawn(
     [
       "bun",
-      join(import.meta.dir, "..", "source", "program", "doctor.ts"),
+      join(import.meta.dir, "doctor.ts"),
       ...args
     ],
     {

@@ -91,7 +91,7 @@ const refused = await openedOf__Program({
   dir_Copies: join(dir_Demos, "copies-again"),
   port: 0
 }).then(() => "opened", (error: unknown) => error instanceof Error ? error.message : String(error))
-const opened_Again = Bun.spawn(["bun", join(import.meta.dir, "..", "source", "program", "doctor.ts"), "open", dir_Demo], { stdout: "pipe" })
+const opened_Again = Bun.spawn(["bun", join(import.meta.dir, "doctor.ts"), "open", dir_Demo], { stdout: "pipe" })
 const out_Again = await new Response(opened_Again.stdout).text()
 const code_Again = await opened_Again.exited
 const page_Open = `${program.server.url}?token=${program.token_Page}`

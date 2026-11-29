@@ -49,48 +49,78 @@ async function openExample(
   scale_Device: number
 ): Promise<_Opened_Example_> {
   const server = servePlayground(0, "testing")
-  const browser = await chromium.launch({ executablePath })
-  const page = await browser.newPage({
-    viewport: {
-      width: 1440,
-      height: 900
-    },
-    deviceScaleFactor: scale_Device
+  const browser = await openedOrClosed({
+    opening: () => chromium.launch({ executablePath }),
+    close: () => server.stop(true)
   })
-  const errors: Array<string> = []
-  await page.exposeFunction("reportError_Page", (message: string) => errors.push(message))
-  await page.addInitScript(() => window.addEventListener("error", (event) => (window as unknown as { reportError_Page: (message: string) => void }).reportError_Page(event.message)))
-  await page.goto(`http://localhost:${server.port}/?example=${encodeURIComponent(name)}`)
-  return {
-    page,
-    logged: () => page.evaluate(() => window.logged),
-    settled: () => settledOn(page),
-    stilled: async () => {
-      await page.evaluate(() => Promise.race([
-        window.stilled(),
-        new Promise((_resolve, reject) => setTimeout(
-          () => reject(new Error("the page never came to rest")),
-          5000
-        ))
-      ]))
+  const close = async () => {
+    await browser.close()
+    await server.stop(true)
+  }
+  return await openedOrClosed({
+    opening: async () => {
+      const page = await browser.newPage({
+        viewport: {
+          width: 1440,
+          height: 900
+        },
+        deviceScaleFactor: scale_Device
+      })
+      const errors: Array<string> = []
+      await page.exposeFunction("reportError_Page", (message: string) => errors.push(message))
+      await page.addInitScript(() => window.addEventListener("error", (event) => (window as unknown as { reportError_Page: (message: string) => void }).reportError_Page(event.message)))
+      await page.goto(`http://localhost:${server.port}/?example=${encodeURIComponent(name)}`)
+      return {
+        page,
+        logged: () => page.evaluate(() => window.logged),
+        settled: () => settledOn(page),
+        stilled: async () => {
+          await page.evaluate(() => Promise.race([
+            window.stilled(),
+            new Promise((_resolve, reject) => setTimeout(
+              () => reject(new Error("the page never came to rest")),
+              5000
+            ))
+          ]))
+        },
+        handedBack: async () => {
+          const at_Caller = new Error().stack?.split("\n").find((line) => line.includes(".test.ts")) ?? ""
+          const isHandedBack = await page.evaluate(() => Promise.race([
+            window.handedBack().then(() => true),
+            new Promise<boolean>((resolve) => setTimeout(
+              () => resolve(false),
+              5000
+            ))
+          ]))
+          if (!isHandedBack) throw new Error(`the stand-in agent never handed back, waited on ${at_Caller.trim()}`)
+          await settledOn(page)
+        },
+        errors,
+        close
+      }
     },
-    handedBack: async () => {
-      const at_Caller = new Error().stack?.split("\n").find((line) => line.includes(".test.ts")) ?? ""
-      const isHandedBack = await page.evaluate(() => Promise.race([
-        window.handedBack().then(() => true),
-        new Promise<boolean>((resolve) => setTimeout(
-          () => resolve(false),
-          5000
-        ))
-      ]))
-      if (!isHandedBack) throw new Error(`the stand-in agent never handed back, waited on ${at_Caller.trim()}`)
-      await settledOn(page)
-    },
-    errors,
-    close: async () => {
-      await browser.close()
-      await server.stop(true)
-    },
+    close
+  })
+}
+
+interface _Api___openedOrClosed_<Opened> {
+  opening: () => Promise<Opened>
+  close: () => Promise<void>
+}
+
+// what's opened, or, if opening it throws, as a page that never loads does,
+// what was opened for it closed before it's thrown on: a browser that's
+// launched, a server that's serving, so neither's left running for the rest
+// of the run, as nothing else would close them
+async function openedOrClosed<Opened>({
+  opening,
+  close
+}: _Api___openedOrClosed_<Opened>): Promise<Opened> {
+  try {
+    return await opening()
+  } catch (error) {
+    await close()
+    throw error
   }
 }
 
@@ -123,19 +153,28 @@ async function openDocument(
   name: string
 ): Promise<_Opened_Document_> {
   const server = servePlayground(0, "testing")
-  const browser = await chromium.launch({ executablePath })
-  const page = await browser.newPage()
-  const errors: Array<string> = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  await page.goto(`http://localhost:${server.port}/?document=${encodeURIComponent(name)}`)
-  return {
-    page,
-    errors,
-    close: async () => {
-      await browser.close()
-      await server.stop(true)
-    },
+  const browser = await openedOrClosed({
+    opening: () => chromium.launch({ executablePath }),
+    close: () => server.stop(true)
+  })
+  const close = async () => {
+    await browser.close()
+    await server.stop(true)
   }
+  return await openedOrClosed({
+    opening: async () => {
+      const page = await browser.newPage()
+      const errors: Array<string> = []
+      page.on("pageerror", (error) => errors.push(error.message))
+      await page.goto(`http://localhost:${server.port}/?document=${encodeURIComponent(name)}`)
+      return {
+        page,
+        errors,
+        close
+      }
+    },
+    close
+  })
 }
 
 interface _Opened_Fixture_ {
@@ -149,14 +188,23 @@ async function openFixture(
   fixture: HTMLBundle
 ): Promise<_Opened_Fixture_> {
   const server = Bun.serve({ port: 0, development: false, routes: { "/": fixture } })
-  const browser = await chromium.launch({ executablePath })
-  const page = await browser.newPage()
-  await page.goto(`http://localhost:${server.port}/`)
-  return {
-    page,
-    close: async () => {
-      await browser.close()
-      await server.stop(true)
-    },
+  const browser = await openedOrClosed({
+    opening: () => chromium.launch({ executablePath }),
+    close: () => server.stop(true)
+  })
+  const close = async () => {
+    await browser.close()
+    await server.stop(true)
   }
+  return await openedOrClosed({
+    opening: async () => {
+      const page = await browser.newPage()
+      await page.goto(`http://localhost:${server.port}/`)
+      return {
+        page,
+        close
+      }
+    },
+    close
+  })
 }
