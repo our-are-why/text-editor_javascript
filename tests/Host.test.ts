@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { _Tasks_ } from "../source/core/tasks/index.ts"
-import { _Documents_, parseTexts_Line, flatOf__Text, type _Change_ } from "../source/core/documents/index.ts"
-import { _Shell_ } from "../source/core/shell/index.ts"
+import { _Documents_, parseTexts_Line, flatOf__Text, type _Change_, type _Transaction_Model_ } from "../source/core/documents/index.ts"
+import { _Shell_, type _Command_Shell_ } from "../source/core/shell/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import { statusHostOf__Request } from "../source/ui/host/Projection_Host.ts"
 import type { _Update_Host_ } from "../source/ui/editor/index.ts"
@@ -167,6 +167,44 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
   expect([host.name_Document, gones]).toEqual(["README.md", ["retry.js", "docs/new.md"]])
 })
 
+test("keystrokes typed before doctor has the ones before them, a line read in from outside meanwhile, ahead of them all: each carried across what its editor hadn't seen, landing where it was typed", () => {
+  let host: _Host_ | undefined
+  let count_Delivered = 0
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const outbox: Array<_Command_Shell_> = []
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], isListening_Agent: false, count_Edit: count_Delivered }), started: () => {}, stopped: () => {}, landed: () => {} }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
+  host = new _Host_({
+    at: Date.now(),
+    name_Document: "retry.js",
+    target_Mode: { kind: "MANUAL" },
+    files: ["retry.js"],
+    isListening_Agent: false,
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    suffix_Id: "",
+    observers: [{ sent: (command_Shell) => outbox.push(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }]
+  })
+  const typed = (text_Before: string, offset: number, inserted: string) => {
+    const transaction = { steps: [{ kind: "TEXT" as const, id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 0, offset }, to: { line: 0, offset } }, next: textOf(inserted) }] } satisfies _Transaction_Model_
+    host?.edited({ request_Edit: { kind: "UNDO" }, transaction, transaction_Inverse: transaction, model_Before: { document: textOf(text_Before), proposed: [] }, model_After: { document: textOf(`${text_Before.slice(0, offset)}${inserted}${text_Before.slice(offset)}`), proposed: [] }, sources_Changed: [], isChanged_Document: true })
+  }
+  typed("let n = 1\n", 0, "a")
+  typed("alet n = 1\n", 1, "b")
+  shell.handle({ kind: "READ_FILE", path: "retry.js", text: textOf("// top\nlet n = 1\n") })
+  for (const command_Shell of outbox.splice(0)) {
+    count_Delivered += 1
+    shell.handle(command_Shell)
+  }
+  expect(flatOf__Text(shell.documentOf("retry.js").text)).toBe("// top\nablet n = 1\n")
+  expect(flatOf__Text(host.showing()?.update_Host.model_TextEditor.document ?? textOf(""))).toBe("// top\nablet n = 1\n")
+})
+
 test("an editor showing a file an applied task renamed follows it to its new path, never told it's gone; the file's text there, the old path absent", () => {
   let host: _Host_ | undefined
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
@@ -212,7 +250,7 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: { lines: parseTexts_Line("one\ntwo\nthree\nfour\nfive\nsix\n"), marks: [] }, isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
   const changes_Yours: [_Change_] = [{ kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, next: { lines: parseTexts_Line("2"), marks: [] } }]
-  shell.handle({ kind: "EDIT", path: "retry.js", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes: changes_Yours }] } })
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes: changes_Yours }] } })
   host = new _Host_({
     at: Date.now(),
     name_Document: "retry.js",

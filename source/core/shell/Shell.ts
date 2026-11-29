@@ -15,6 +15,10 @@ import {
 } from "../tasks/index.ts"
 import {
   carriedOf__Head,
+  stepsOf__Document,
+  stepsSince__Version,
+  rebasedOf__Steps,
+  type _TEXT_Step_Transaction_,
   mergedOf__Frames,
   WEIGHTMAP__FRAME,
   textWith__Sources,
@@ -123,6 +127,7 @@ class _Shell_ {
   dismissed: Map<string, Set<string>>
   jobs: Array<_Job_Shell_>
   renames: Array<_Rename_Shell_>
+  versions_Client: Map<string, _Base_Edit_>
   count_Job: number
   bases_Round: Map<string, _Base_Round_>
   count_Request: number
@@ -139,6 +144,7 @@ class _Shell_ {
     this.dismissed = new Map()
     this.jobs = jobs
     this.renames = []
+    this.versions_Client = new Map()
     this.count_Job = 0
     this.bases_Round = new Map()
     this.count_Request = 0
@@ -203,6 +209,26 @@ class _Shell_ {
     path
   }: _Api___headOf__Shell_): _Head_Document_ | undefined {
     return task.heads.find((head) => head.path === path)
+  }
+
+  baseOf({
+    path,
+    version
+  }: _Api___baseOf__Shell_): _Base_Edit_ {
+    const document = this.documentOf(path)
+    const isKept = (version_Each: string) => version_Each === document.version || document.edits.some((edit) => edit.version_From === version_Each)
+    const base_Client = this.versions_Client.get(version)
+    return isKept(version)
+      ? {
+        version,
+        steps_Unseen: []
+      }
+      : base_Client !== undefined && isKept(base_Client.version)
+        ? base_Client
+        : {
+          version: document.version,
+          steps_Unseen: []
+        }
   }
 
   documentOf(
@@ -569,13 +595,20 @@ class _Shell_ {
         }),
         ...this.jobs.flatMap((job) => job.state.kind === "BEING_WORKED_ON"
           ? job.state.givens.flatMap((given) => given.path === document.path ? [given.version] : [])
-          : [])
+          : []),
+        ...document.edits.slice(-COUNT_KEPT__EDITS).map((edit) => edit.version_From)
       ]
       this.documents.handle({
         kind: "RELEASE",
         path: document.path,
         versions
       })
+    }
+    for (const [
+      id_Client,
+      base
+    ] of this.versions_Client) {
+      if (!this.documents.model_Documents.documents.some((document) => document.version === base.version || document.edits.some((edit) => edit.version_From === base.version))) this.versions_Client.delete(id_Client)
     }
   }
 
@@ -951,6 +984,18 @@ interface _Again_Request_ {
   aim: _Aim_Request_Tasks_
 }
 
+const COUNT_KEPT__EDITS = 64
+
+interface _Api___baseOf__Shell_ {
+  path: string
+  version: string
+}
+
+interface _Base_Edit_ {
+  version: string
+  steps_Unseen: Array<_TEXT_Step_Transaction_>
+}
+
 interface _Api___headOf__Shell_ {
   task: _Task_Tasks_
   path: string
@@ -1050,6 +1095,8 @@ interface _OPEN_DOCUMENT__Command_Shell_ extends __BASE_Command_Shell_<"OPEN_DOC
 
 interface _EDIT_Command_Shell_ extends __BASE_Command_Shell_<"EDIT"> {
   path: string
+  version: string
+  id_After: string
   transaction: _Transaction_Model_
   mode: _Mode_Edit_
 }
@@ -1199,23 +1246,60 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     const path = command_Shell.path
     const mode = command_Shell.mode
     if (!shell.isKept(path)) return
-    shell.documents.handle({
-      kind: "EDIT",
+    const base = shell.baseOf({
       path,
-      version: shell.documentOf(path).version,
-      transaction: command_Shell.transaction
+      version: command_Shell.version
     })
+    const rebased = rebasedOf__Steps({
+      steps: stepsOf__Document({
+        transaction: command_Shell.transaction
+      }),
+      steps_Over: [
+        ...base.steps_Unseen,
+        ...stepsSince__Version({
+          document: shell.documentOf(path),
+          version: base.version
+        })
+      ]
+    })
+    const [
+      step_First,
+      ...steps_Rest
+    ] = rebased.steps
+    if (step_First !== undefined) {
+      shell.documents.handle({
+        kind: "EDIT",
+        path,
+        version: shell.documentOf(path).version,
+        transaction: {
+          steps: [
+            step_First,
+            ...steps_Rest
+          ]
+        }
+      })
+    }
+    shell.versions_Client.set(
+      command_Shell.id_After,
+      {
+        version: shell.documentOf(path).version,
+        steps_Unseen: rebased.steps_Over
+      }
+    )
     if (mode.kind === "TASK") {
       shell.restated({
         id_Task: mode.id_Task,
         path,
         change: (head) => checkedOf__Head({
           document: shell.documentOf(path),
-          head: {
-            ...head,
-            version: shell.documentOf(path).version,
-            proposed: mode.proposed
-          }
+          head: carriedOf__Head({
+            document: shell.documentOf(path),
+            head: {
+              ...head,
+              version: step_First === undefined ? base.version : shell.documentOf(path).version,
+              proposed: mode.proposed
+            }
+          })
         })
       })
     }

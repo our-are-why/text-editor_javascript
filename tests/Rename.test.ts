@@ -202,6 +202,8 @@ const change_Yours: _Change_ = {
 program.shell.handle({
   kind: "EDIT",
   path: "README.md",
+  version: program.shell.documentOf("README.md").version,
+  id_After: "test:yours",
   transaction: {
     steps: [
       {

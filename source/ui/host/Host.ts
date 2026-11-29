@@ -64,6 +64,8 @@ class _Host_ {
   suffix_Id: string
   count_Sent: number
   count_Acked: number
+  id_Host: string
+  id_Sent: string
   model_Editor: _Model_TextEditor_ | undefined
   path_Editor: string
   json_Host: string
@@ -95,6 +97,8 @@ class _Host_ {
     this.suffix_Id = suffix_Id
     this.count_Sent = 0
     this.count_Acked = 0
+    this.id_Host = crypto.randomUUID()
+    this.id_Sent = ""
     this.model_Editor = undefined
     this.path_Editor = ""
     this.json_Host = ""
@@ -353,12 +357,18 @@ class _Host_ {
     applied_Edit: _Applied_Edit_
   ): void {
     const task = this.taskIn()
+    const version = this.count_Sent > this.count_Acked && this.path_Editor === this.name_Document
+      ? this.id_Sent
+      : this.state_Shell.documents.find((document) => document.path === this.name_Document)?.version ?? ""
     this.model_Editor = applied_Edit.model_After
     this.path_Editor = this.name_Document
     this.count_Sent += 1
+    this.id_Sent = `${this.id_Host}:${this.count_Sent}`
     this.sent({
       kind: "EDIT",
       path: this.name_Document,
+      version,
+      id_After: this.id_Sent,
       transaction: applied_Edit.transaction,
       mode: task === undefined
         ? {

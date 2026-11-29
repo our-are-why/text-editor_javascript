@@ -52,8 +52,16 @@ test("an edit made on its version makes a new one: the copy edited, the edit rec
   const mixed: _Transaction_Model_ = { steps: [proposal.steps[0], ...editOf(on(4, 5), "round").steps] }
   expect(documentIn(after(opened, { kind: "EDIT", path: "retry.js", version, transaction: mixed }), "retry.js").edits[0]?.transaction).toEqual(editOf(on(4, 5), "round"))
   expect(documentIn(after(opened, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(4, 5), "n") }), "retry.js").edits).toEqual([])
-  expect(() => after(opened, { kind: "EDIT", path: "retry.js", version: versionOf("something else"), transaction: editOf(on(0, 0), "x") })).toThrow("isn't on retry.js as it is")
+  expect(() => after(opened, { kind: "EDIT", path: "retry.js", version: versionOf("something else"), transaction: editOf(on(0, 0), "x") })).toThrow("aren't kept")
   expect(() => after(opened, { kind: "EDIT", path: "README.md", version, transaction: editOf(on(0, 0), "x") })).toThrow("README.md isn't kept")
+})
+
+test("an edit made on an older version, the document changed since, carried across what changed: a word typed on what was line 1 lands on it after a line's put in above; typed where something else was put in, after it", () => {
+  const version = documentIn(opened, "retry.js").version
+  const read = after(opened, { kind: "READ", path: "retry.js", text: textOf("// tries\nlet n = attempts") })
+  expect(flatOf(documentIn(after(read, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(4, 5), "round") }), "retry.js").text)).toBe("// tries\nlet round = attempts")
+  const appended = after(opened, { kind: "READ", path: "retry.js", text: textOf("let n = attempts!") })
+  expect(flatOf(documentIn(after(appended, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(16, 16), "?") }), "retry.js").text)).toBe("let n = attempts!?")
 })
 
 test("read from outside, as it is now: unchanged, nothing; changed, the copy what was read, and the edits between worked out by comparing it with the copy, which make the one from the other, whatever the texts", () => {

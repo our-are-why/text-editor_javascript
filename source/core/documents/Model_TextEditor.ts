@@ -50,6 +50,11 @@ export {
   type _Rebased_Changes_,
   carried__Position,
   type _Bias_Position_,
+  rebasedOf__Steps,
+  type _Api___rebasedOf__Steps_,
+  type _Rebased_Steps_,
+  carriedOf__Step,
+  type _Api___carriedOf__Step_,
   textWith__Sources,
   piecesWith__Sources,
   type _Piece_Applied_,
@@ -1343,6 +1348,81 @@ function endOf__Next({
       line: from.line + lines_Rest.length,
       offset: countOf__CodePoints(line_Last)
     }
+}
+
+interface _Api___rebasedOf__Steps_ {
+  steps: Array<_TEXT_Step_Transaction_>
+  steps_Over: Array<_TEXT_Step_Transaction_>
+}
+
+interface _Rebased_Steps_ {
+  steps: Array<_TEXT_Step_Transaction_>
+  steps_Over: Array<_TEXT_Step_Transaction_>
+}
+
+function rebasedOf__Steps({
+  steps,
+  steps_Over
+}: _Api___rebasedOf__Steps_): _Rebased_Steps_ {
+  let steps_Ahead = steps_Over
+  const steps_Rebased = steps.map((step) => {
+    let step_Carried = step
+    steps_Ahead = steps_Ahead.map((step_Over) => {
+      const step_Over_Carried = carriedOf__Step({
+        step: step_Over,
+        step_Over: step_Carried,
+        bias: "BEFORE"
+      })
+      step_Carried = carriedOf__Step({
+        step: step_Carried,
+        step_Over,
+        bias: "AFTER"
+      })
+      return step_Over_Carried
+    })
+    return step_Carried
+  })
+  return {
+    steps: steps_Rebased,
+    steps_Over: steps_Ahead
+  }
+}
+
+interface _Api___carriedOf__Step_ {
+  step: _TEXT_Step_Transaction_
+  step_Over: _TEXT_Step_Transaction_
+  bias: _Bias_Position_
+}
+
+function carriedOf__Step({
+  step,
+  step_Over,
+  bias
+}: _Api___carriedOf__Step_): _TEXT_Step_Transaction_ {
+  const from = carried__Position({
+    position: step.range.from,
+    range: step_Over.range,
+    next: step_Over.next,
+    bias
+  })
+  const to = carried__Position({
+    position: step.range.to,
+    range: step_Over.range,
+    next: step_Over.next,
+    bias
+  })
+  return {
+    ...step,
+    range: {
+      from,
+      to: orderOf__Positions({
+        position: to,
+        position_Other: from
+      }) < 0
+        ? from
+        : to
+    }
+  }
 }
 
 interface _Api___inverseOf__Step_ {

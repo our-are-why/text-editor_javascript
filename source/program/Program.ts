@@ -9,10 +9,6 @@ import {
   rm,
   writeFile
 } from "node:fs/promises"
-import {
-  watch,
-  type FSWatcher
-} from "node:fs"
 import type {
   Server,
   ServerWebSocket
@@ -22,9 +18,11 @@ import {
   parseTexts_Line,
   flatOf__Text,
   renamesOf__Files,
+  mergedOf__Texts,
   type _Model_Documents_
 } from "../core/documents/index.ts"
 import { _Tasks_ } from "../core/tasks/index.ts"
+import { _Watcher_Project_ } from "./Watcher_Project.ts"
 import {
   _Shell_,
   type _State_Shell_,
@@ -105,10 +103,12 @@ class _Program_ {
   command_Agent: string
   dir_Copies: string
   ids_Copied: Set<string>
-  texts_Written: Map<string, string>
+  texts_Disk: Map<string, string>
   writing: Promise<void>
+  paths_Queued: Set<string>
   count_Noticed: number
-  watcher: FSWatcher
+  at_Noticed: number
+  watcher: _Watcher_Project_
   documents: _Documents_
   wakers: Array<() => void>
   isClosing: boolean
@@ -140,19 +140,15 @@ class _Program_ {
     this.command_Agent = command_Agent
     this.dir_Copies = dir_Copies
     this.ids_Copied = new Set()
-    this.texts_Written = new Map()
+    this.texts_Disk = new Map()
     this.writing = Promise.resolve()
+    this.paths_Queued = new Set()
     this.count_Noticed = 0
-    this.watcher = watch(
-      this.dir_Project,
-      {
-        recursive: true
-      },
-      (
-        _kind,
-        path
-      ) => this.noticed(path ?? "")
-    )
+    this.at_Noticed = 0
+    this.watcher = new _Watcher_Project_({
+      dir_Project: this.dir_Project,
+      noticed: (path) => this.noticed(path)
+    })
     this.documents = new _Documents_({
       model_Documents: {
         documents: []
@@ -629,11 +625,11 @@ class _Program_ {
   ): Promise<void> {
     if (this.shell.isKept(path)) return
     const text_Model = {
-      lines: parseTexts_Line(await Bun.file(join(this.dir_Project, path)).text()),
+      lines: parseTexts_Line(await this.textOf(path)),
       marks: []
     }
     if (this.shell.isKept(path)) return
-    this.texts_Written.set(
+    this.texts_Disk.set(
       path,
       flatOf__Text(text_Model)
     )
@@ -643,6 +639,12 @@ class _Program_ {
       text: text_Model,
       isPresent: true
     })
+  }
+
+  async textOf(
+    path: string
+  ): Promise<string> {
+    return await Bun.file(join(this.dir_Project, path)).text()
   }
 
   heard({
@@ -711,40 +713,124 @@ class _Program_ {
     model_Documents: _Model_Documents_
   ): void {
     for (const document of model_Documents.documents) {
-      if (!document.isPresent) {
-        if (!this.texts_Written.has(document.path)) continue
-        this.texts_Written.delete(document.path)
-        this.files = this.files.filter((path) => path !== document.path)
-        this.writing = this.writing
-          .then(() => rm(
-            join(this.dir_Project, document.path),
-            {
-              force: true
-            }
-          ))
-          .catch((error: unknown) => console.error(`doctor couldn't delete ${document.path}:`, error))
-        continue
+      const text_Disk = this.texts_Disk.get(document.path)
+      if (document.isPresent ? text_Disk === flatOf__Text(document.text) : text_Disk === undefined) continue
+      this.queued(document.path)
+    }
+  }
+
+  queued(
+    path: string
+  ): void {
+    if (this.paths_Queued.has(path)) return
+    this.paths_Queued.add(path)
+    this.writing = this.writing
+      .then(() => {
+        this.paths_Queued.delete(path)
+        return this.synced(path)
+      })
+      .catch((error: unknown) => console.error(`doctor couldn't bring ${path} up to date:`, error))
+  }
+
+  async synced(
+    path: string
+  ): Promise<void> {
+    if (!this.shell.isKept(path)) return
+    const text_Base = this.texts_Disk.get(path)
+    const text_Disk = await this.textOn(path)
+    if (!this.shell.documentOf(path).isPresent) {
+      if (text_Disk !== undefined && text_Disk !== text_Base) return
+      this.texts_Disk.delete(path)
+      this.files = this.files.filter((path_Each) => path_Each !== path)
+      if (text_Disk !== undefined) {
+        await rm(
+          join(this.dir_Project, path),
+          {
+            force: true
+          }
+        )
       }
-      const text = flatOf__Text(document.text)
-      if (this.texts_Written.get(document.path) === text) continue
-      this.texts_Written.set(
-        document.path,
+      return
+    }
+    if (text_Disk === undefined && text_Base !== undefined) return
+    if (text_Disk !== undefined && text_Disk !== text_Base) {
+      await Bun.sleep(MS_STILL__FILE)
+      if (await this.textOn(path) !== text_Disk) {
+        this.later(path)
+        return
+      }
+      this.texts_Disk.set(
+        path,
+        text_Disk
+      )
+      const text_Ours = this.shell.documentOf(path).text
+      const text_Merged = mergedOf__Texts({
+        text_Base: {
+          lines: parseTexts_Line(text_Base ?? ""),
+          marks: []
+        },
+        text_Ours,
+        text_Theirs: {
+          lines: parseTexts_Line(text_Disk),
+          marks: []
+        }
+      })
+      if (flatOf__Text(text_Merged) !== flatOf__Text(text_Ours)) {
+        this.shell.handle({
+          kind: "READ_FILE",
+          path,
+          text: text_Merged
+        })
+      }
+    }
+    const text = flatOf__Text(this.shell.documentOf(path).text)
+    if (text === text_Disk) {
+      this.texts_Disk.set(
+        path,
         text
       )
-      if (!this.files.includes(document.path)) {
-        this.files = [
-          ...this.files,
-          document.path
-        ].toSorted()
-      }
-      this.writing = this.writing
-        .then(() => writtenOf__File({
-          dir_Project: this.dir_Project,
-          path: document.path,
-          text
-        }))
-        .catch((error: unknown) => console.error(`doctor couldn't write ${document.path}:`, error))
+      return
     }
+    const isWritten = await writtenIf__File({
+      dir_Project: this.dir_Project,
+      path,
+      text,
+      text_Expected: text_Disk
+    })
+    if (!isWritten) {
+      this.queued(path)
+      return
+    }
+    this.texts_Disk.set(
+      path,
+      text
+    )
+    if (!this.files.includes(path)) {
+      this.files = [
+        ...this.files,
+        path
+      ].toSorted()
+    }
+  }
+
+  async textOn(
+    path: string
+  ): Promise<string | undefined> {
+    try {
+      return await this.textOf(path)
+    } catch {
+      return undefined
+    }
+  }
+
+  later(
+    path: string
+  ): void {
+    if (this.isClosing) return
+    setTimeout(
+      () => this.queued(path),
+      MS_STILL__FILE
+    )
   }
 
   noticed(
@@ -752,15 +838,18 @@ class _Program_ {
   ): void {
     if (path === ".git" || path.startsWith(".git/") || path.startsWith(`${DIR_DOCTOR}/`) || path.split("/").includes("node_modules")) return
     this.count_Noticed += 1
+    if (this.at_Noticed === 0) this.at_Noticed = Date.now()
     const count = this.count_Noticed
+    const isDue = Date.now() - this.at_Noticed >= MS_NOTICED_MOST
     setTimeout(
       () => {
-        if (count !== this.count_Noticed || this.isClosing) return
+        if ((count !== this.count_Noticed && !isDue) || this.isClosing) return
+        this.at_Noticed = 0
         this.writing = this.writing
           .then(() => this.reconciled())
           .catch((error: unknown) => console.error("doctor couldn't look over the project's files:", error))
       },
-      150
+      isDue ? 0 : MS_QUIET__NOTICED
     )
   }
 
@@ -772,7 +861,7 @@ class _Program_ {
     const paths_Made = files_Now.filter((path) => !this.files.includes(path))
     const mades = await Promise.all(paths_Made.map(async (path) => ({
       path,
-      text: await Bun.file(join(this.dir_Project, path)).text()
+      text: await this.textOf(path)
     })))
     const renames = renamesOf__Files({
       gones: paths_Gone.flatMap((path) => this.shell.isKept(path) && this.shell.documentOf(path).isPresent
@@ -788,8 +877,8 @@ class _Program_ {
     this.files = files_Now
     for (const rename_Each of renames) {
       const text = mades.find((made) => made.path === rename_Each.path_To)?.text ?? ""
-      this.texts_Written.delete(rename_Each.path)
-      this.texts_Written.set(
+      this.texts_Disk.delete(rename_Each.path)
+      this.texts_Disk.set(
         rename_Each.path_To,
         text
       )
@@ -805,39 +894,20 @@ class _Program_ {
     }
     for (const path of paths_Gone) {
       if (renames.some((rename_Each) => rename_Each.path === path) || !this.shell.isKept(path) || !this.shell.documentOf(path).isPresent) continue
-      this.texts_Written.delete(path)
+      this.texts_Disk.delete(path)
       this.shell.handle({
         kind: "DELETE_FILE",
         path
       })
     }
-    const reads = await Promise.all(this.documents.model_Documents.documents
-      .filter((document) => document.isPresent && files_Now.includes(document.path))
-      .map(async (document) => ({
-        path: document.path,
-        written: this.texts_Written.get(document.path),
-        text: await Bun.file(join(this.dir_Project, document.path)).text()
-      })))
-    for (const read of reads) {
-      if (this.texts_Written.get(read.path) !== read.written || read.text === read.written || !this.shell.isKept(read.path) || read.text === flatOf__Text(this.shell.documentOf(read.path).text)) continue
-      this.texts_Written.set(
-        read.path,
-        read.text
-      )
-      this.shell.handle({
-        kind: "READ_FILE",
-        path: read.path,
-        text: {
-          lines: parseTexts_Line(read.text),
-          marks: []
-        }
-      })
+    for (const document of this.documents.model_Documents.documents) {
+      if (document.isPresent && files_Now.includes(document.path)) this.queued(document.path)
     }
     if (paths_Gone.length > 0 || paths_Made.length > 0) this.told(this.shell.state())
   }
 
   async stop(): Promise<void> {
-    this.watcher.close()
+    this.watcher.closed()
     this.isClosing = true
     this.woken()
     await Bun.sleep(50)
@@ -995,17 +1065,19 @@ interface _Endpoint_Program_ {
   pid: number
 }
 
-interface _Api___writtenOf__File_ {
+interface _Api___writtenIf__File_ {
   dir_Project: string
   path: string
   text: string
+  text_Expected: string | undefined
 }
 
-async function writtenOf__File({
+async function writtenIf__File({
   dir_Project,
   path,
-  text
-}: _Api___writtenOf__File_): Promise<void> {
+  text,
+  text_Expected
+}: _Api___writtenIf__File_): Promise<boolean> {
   const path_Writing = join(dir_Project, DIR_DOCTOR, `${tokenOf()}.writing`)
   await mkdir(
     join(dir_Project, DIR_DOCTOR),
@@ -1023,13 +1095,30 @@ async function writtenOf__File({
       recursive: true
     }
   )
+  const text_Now = await Bun.file(join(dir_Project, path)).text().catch(() => undefined)
+  if (text_Now !== text_Expected) {
+    await rm(
+      path_Writing,
+      {
+        force: true
+      }
+    )
+    return false
+  }
   await rename(
     path_Writing,
     join(dir_Project, path)
   )
+  return true
 }
 
 const MS_LISTENING__AGENT = 60_000
+
+const MS_STILL__FILE = 50
+
+const MS_QUIET__NOTICED = 150
+
+const MS_NOTICED_MOST = 1000
 
 const DIR_DOCTOR = ".doctor"
 
@@ -1074,6 +1163,7 @@ async function openedOf__Program({
       recursive: true
     }
   )
+  await program.watcher.started()
   const file_Ignore = Bun.file(join(dir_Project, DIR_DOCTOR, ".gitignore"))
   if (!(await file_Ignore.exists())) await Bun.write(file_Ignore, `${NAME_ENDPOINT}\n*.writing\n`)
   const endpoint_Program: _Endpoint_Program_ = {

@@ -17,7 +17,9 @@ import {
   type _Kind_Run_,
   positionOf__Index,
   carried__Position,
-  parseTexts_Line
+  parseTexts_Line,
+  rebasedOf__Steps,
+  type _TEXT_Step_Transaction_
 } from "./Model_TextEditor.ts"
 
 export {
@@ -44,6 +46,12 @@ export {
   type _Api___sha256Of__Text_,
   transactionOf__Texts,
   type _Api___transactionOf__Texts_,
+  mergedOf__Texts,
+  type _Api___mergedOf__Texts_,
+  stepsOf__Document,
+  type _Api___stepsOf__Document_,
+  stepsSince__Version,
+  type _Api___stepsSince__Version_,
   carriedOf__Head,
   carriedOf__Frame,
   type _Api___carriedOf__Frame_,
@@ -455,11 +463,18 @@ function EDIT_modelAfter__Command({
     model_Documents,
     path: command.path,
     change: (document) => {
-      if (command.version !== document.version) throw new Error(`an edit made on ${command.version} isn't on ${document.path} as it is, ${document.version}`)
       const [
         step_First,
         ...steps_Rest
-      ] = command.transaction.steps.filter((step_Transaction) => step_Transaction.kind === "TEXT" && step_Transaction.id_Text.kind === "DOCUMENT")
+      ] = rebasedOf__Steps({
+        steps: stepsOf__Document({
+          transaction: command.transaction
+        }),
+        steps_Over: stepsSince__Version({
+          document,
+          version: command.version
+        })
+      }).steps
       if (step_First === undefined) return document
       const transaction: _Transaction_Model_ = {
         steps: [
@@ -484,6 +499,35 @@ function EDIT_modelAfter__Command({
       })
     }
   })
+}
+
+interface _Api___stepsOf__Document_ {
+  transaction: _Transaction_Model_
+}
+
+function stepsOf__Document({
+  transaction
+}: _Api___stepsOf__Document_): Array<_TEXT_Step_Transaction_> {
+  return transaction.steps.flatMap((step_Transaction) => step_Transaction.kind === "TEXT" && step_Transaction.id_Text.kind === "DOCUMENT" ? [step_Transaction] : [])
+}
+
+interface _Api___stepsSince__Version_ {
+  document: _Document_Documents_
+  version: string
+}
+
+function stepsSince__Version({
+  document,
+  version
+}: _Api___stepsSince__Version_): Array<_TEXT_Step_Transaction_> {
+  return version === document.version
+    ? []
+    : document.edits.slice(indexOf__Version({
+      document,
+      version
+    })).flatMap((edit) => stepsOf__Document({
+      transaction: edit.transaction
+    }))
 }
 
 interface _Api___documentChangedIn__Model_ {
@@ -616,6 +660,54 @@ function transactionOf__Texts({
         ...steps_Rest
       ]
     }
+}
+
+interface _Api___mergedOf__Texts_ {
+  text_Base: _Text_Model_
+  text_Ours: _Text_Model_
+  text_Theirs: _Text_Model_
+}
+
+function mergedOf__Texts({
+  text_Base,
+  text_Ours,
+  text_Theirs
+}: _Api___mergedOf__Texts_): _Text_Model_ {
+  const transaction_Theirs = transactionOf__Texts({
+    text_Before: text_Base,
+    text_After: text_Theirs
+  })
+  const transaction_Ours = transactionOf__Texts({
+    text_Before: text_Base,
+    text_After: text_Ours
+  })
+  if (transaction_Theirs === null) return text_Ours
+  if (transaction_Ours === null) return text_Theirs
+  const [
+    step_First,
+    ...steps_Rest
+  ] = rebasedOf__Steps({
+    steps: stepsOf__Document({
+      transaction: transaction_Theirs
+    }),
+    steps_Over: stepsOf__Document({
+      transaction: transaction_Ours
+    })
+  }).steps
+  return step_First === undefined
+    ? text_Ours
+    : applied__Transaction({
+      model_TextEditor: {
+        document: text_Ours,
+        proposed: []
+      },
+      transaction: {
+        steps: [
+          step_First,
+          ...steps_Rest
+        ]
+      }
+    }).model_TextEditor.document
 }
 
 function APPLY_modelAfter__Command({

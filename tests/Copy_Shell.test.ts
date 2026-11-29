@@ -298,7 +298,7 @@ test("an agent's change on lines no frame holds refused till it frames it, in it
   const second = jobFor(shell, "r-3")
   const inside = framedLanded(shell, second.job_Shell, "r-3", (text) => text.replace("= 100;", "= 50;"), [{ path: "retry.js", first: 3, last: 5, why: "" }])
   const frames_Second = framesOf(shell)
-  shell.handle({ kind: "EDIT", path: "retry.js", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 0 } }, next: textOf("// gap\n") }] }, mode: { kind: "MANUAL" } })
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:gap", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 0 } }, next: textOf("// gap\n") }] }, mode: { kind: "MANUAL" } })
   const host = new _Host_({ name_Document: "retry.js", target_Mode: { kind: "TASK", id: "T-1" }, files: ["retry.js"], isListening_Agent: false, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), suffix_Id: "", observers: [{ sent: () => {}, opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }] })
   const update_Host = host.showing()?.update_Host
   if (update_Host === undefined) throw new Error("nothing shown")
@@ -397,7 +397,7 @@ const landedBy = (shell: _Shell_, id_Job: string, id_Proposal: string, changes: 
   shell.handle({ kind: "TAKE", id_Job, note: "" })
   shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: id_Proposal, path: "retry.js", effect: { kind: "CHANGE" as const }, title: id_Proposal, rationale: "", version: shell.documentOf("retry.js").version, changes, ids_Request: [] }], nothings: [], frames: [] }, note: "" })
 }
-const yoursBy = (shell: _Shell_, changes: [_Change_, ...Array<_Change_>]) => shell.handle({ kind: "EDIT", path: "retry.js", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes }] } })
+const yoursBy = (shell: _Shell_, changes: [_Change_, ...Array<_Change_>]) => shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes }] } })
 const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
 const jobFor = (shell: _Shell_, id_Request: string) => {
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf(id_Request, "Tidy it."), isStarting: true, path: "retry.js" })

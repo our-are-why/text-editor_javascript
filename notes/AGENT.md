@@ -321,18 +321,31 @@ into proposals and into frames, which leans on what it reads, 5, and on
    written over; and every task's work on it follows it, its heads, proposals,
    requests and summaries, the tasks part's MOVE_FILE, nothing for you to
    accept, as it's your own. Either way the shell keeps each move, and an
-   editor showing the file follows it there, never told it's gone. **A file it
-   keeps, edited by hand,** read in by the same watcher, its text on disk
-   differing from the document's and from what doctor last wrote, which it
-   skips, and left alone if doctor wrote it again while it was read, so a
-   keystroke's never undone: the documents part's read, every task's proposals
-   carried across your edit, one written on what you changed stale, drawn with
-   the forward hatch, the line as the file has it now, the file as you left
-   it, never written over; **deleted by hand,** and no rename, the document
-   absent, as a deletion leaves it, never written again. Not yet: a change
-   made while doctor isn't running, as tasks aren't kept on disk yet; an
-   accepted rename in a later job's copy, the file given at its old path till
-   the task's applied; the form edited, for files stored otherwise.
+   editor showing the file follows it there, never told it's gone. **Kept in
+   step with the disk, revised 2026-11-29:** one sync a file, in the program's
+   queue, deciding with doctor's copy as it is when it runs; the disk holding
+   what doctor last saw there, the change doctor's, and written, the write
+   made only if the disk still holds it, looked at again if not; the disk
+   changed since, someone else's, read once the file holds still, so one
+   caught half written isn't, merged with doctor's copy by the documents
+   part's three-way merge, each side's changes carried across the other's, the
+   disk's winning where both changed the same words, read in, every task's
+   proposals carried across it, one written on what changed stale, drawn with
+   the forward hatch, then written; a file it keeps gone, and no rename,
+   absent, never written again; a deletion doctor makes left undone if the
+   disk changed since. The watcher noticing changes once they're quiet for
+   150ms, never waiting more than a second, watching each directory itself,
+   skipping .git, node_modules, .doctor and what git ignores, a new one as
+   it's made. **Edits stated against what their editor saw:** each from the
+   editor naming the version it was typed on, doctor's while it's caught up,
+   else an id for its own last edit, doctor keeping, for each id, the version
+   it made and the outside steps that editor hasn't seen, so a keystroke typed
+   before doctor had the one before it, an outside edit read in meanwhile, is
+   carried across what it hadn't seen and lands where it was typed; a file's
+   last 64 edits kept for it. Not yet: a change made while doctor isn't
+   running, as tasks aren't kept on disk yet; an accepted rename in a later
+   job's copy, the file given at its old path till the task's applied; the
+   form edited, for files stored otherwise.
 
 4. **How it's grouped: proposals, and frames.** Two groupings, kept apart. A
    proposal is what's decided together, one idea, what you accept, reject or
