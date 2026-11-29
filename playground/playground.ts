@@ -11,7 +11,6 @@ import {
   MODULE_WORDS_TEXT
 } from "../source/ui/editor/index.ts"
 import {
-  settledsHosted,
   handedBacksHosted,
   editorsHosted
 } from "./host.ts"
@@ -41,9 +40,12 @@ window.unsettled = () => [
     return `${name} on ${target instanceof Element ? target.className : "?"}`
   })
 ]
+window.stilled = async () => {
+  await Promise.all(editorsHosted.map((editor) => editor.stilled()))
+}
 window.settled = async () => {
   for (;;) {
-    await Promise.all(settledsHosted.map((settled) => settled()))
+    await Promise.all(editorsHosted.map((editor) => editor.settled()))
     const animations = document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity)
     if (animations.length === 0) return
     await Promise.all(animations.map((animation) => animation.finished.then(

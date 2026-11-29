@@ -40,7 +40,6 @@ import {
 
 export {
   hostedOf__Editor,
-  settledsHosted,
   handedBacksHosted,
   editorsHosted,
   type _Editor_Hosted_,
@@ -351,7 +350,6 @@ function hostedOf__Editor<State>({
       }
     ]
   })
-  settledsHosted.push(() => editor.settled())
   handedBacksHosted.push(() => {
     if (isHandedBack()) return Promise.resolve()
     const {
@@ -365,17 +363,17 @@ function hostedOf__Editor<State>({
   return editor
 }
 
-// each editor hosted, as it says it's settled, for the playground to wait
-// on all of them, and the editors themselves, to say which hasn't
-const settledsHosted: Array<() => Promise<void>> = []
-
 // each host's stand-in agent, as it says it's handed back every job it's
 // taken or could take
 const handedBacksHosted: Array<() => Promise<void>> = []
 
+// each editor hosted, for the playground to wait on all of them coming to
+// rest or settling, and to say which hasn't
 const editorsHosted: Array<_Editor_Hosted_> = []
 
 interface _Editor_Hosted_ {
+  stilled: () => Promise<void>
+  settled: () => Promise<void>
   unsettled: () => Array<string>
   name_Document: string
 }

@@ -462,6 +462,10 @@ class _View_TextEditor_ {
     if (Math.abs(top_Moved) > 0.5) element_Document.scrollTop += top_Moved
   }
 
+  isShown_Words(): boolean {
+    return this.containerElement.querySelector(".underlay_htmlView[data-underline][data-shown]") !== null
+  }
+
   revealWords(): void {
     const jump_View = revealWords__View_TextEditor({
       containerElement_View: this.containerElement

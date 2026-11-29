@@ -201,6 +201,10 @@ class _TextEditor_<State> {
     return this.viewer.drawn()
   }
 
+  stilled(): Promise<void> {
+    return this.viewer.stilled()
+  }
+
   settled(): Promise<void> {
     return this.viewer.settled()
   }

@@ -1390,9 +1390,10 @@
    quoted, it blinks as the caret does, on and off on its beat, no fading
    between, the dotted line showing while it's off, and begins on, as the
    caret does once it's moved; shown, it blinks twice on the caret's beat,
-   on, off, on, off, half a beat each, then settles, the dotted line
-   showing, before the words are no longer shown; still, solid, where
-   motion's asked to be reduced. Cutting no ring, as a
+   on, off, on, off, half a beat each, the words no longer shown as its
+   blinks end, the dotted line showing; still, solid, where motion's asked
+   to be reduced, for as long, the editor ending the words shown as either
+   ends, so how long they're shown is said here alone. Cutting no ring, as a
    request's own line
    does, as it's only for a moment, and the form's words have no line of
    their own yet to cut it */
@@ -1403,8 +1404,12 @@
   stroke-linecap: round;
 }
 
+.htmlView_editor {
+  --time_shown_htmlView: 1.65s;
+}
+
 .htmlView_editor .underlay_htmlView[data-underline][data-shown] {
-  animation: shown_Line_htmlView 1.65s step-end both;
+  animation: shown_Line_htmlView var(--time_shown_htmlView) step-end both;
 }
 
 /* while the words shown are lit, the pointer still on their request's
@@ -1427,9 +1432,16 @@
   }
 }
 
+@keyframes shown_Still_Line_htmlView {
+  0%,
+  100% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .htmlView_editor .underlay_htmlView[data-underline][data-shown] {
-    animation: none;
+    animation: shown_Still_Line_htmlView var(--time_shown_htmlView) step-end both;
   }
 }
 

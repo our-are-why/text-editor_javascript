@@ -769,6 +769,15 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
       : null
   },
   {
+    event: "animationend",
+    commandOf__Event: (event) => event.target instanceof Element && event.target.matches(".underlay_htmlView[data-underline][data-shown]")
+      ? {
+        kind: "SHOW_WORDS",
+        id_Request: null
+      }
+      : null
+  },
+  {
     event: "click",
     commandOf__Event: (event) => {
       const element_Show = event.target instanceof Element ? event.target.closest(".said_htmlView .show_Said_htmlView") : null

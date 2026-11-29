@@ -198,7 +198,6 @@ class _Viewer_TextEditor_ {
   request_Draw: number | null
   resolves_Drawn: Array<() => void>
   point_Screen: _Point_Screen_ | null
-  timeout_Shown: ReturnType<typeof setTimeout> | null
   edit: (request_Edit: _Request_Edit_) => _Answer_Edit_ | null
   ask: (asked_Host: _Asked_Host_) => void
   editContext: EditContext
@@ -257,7 +256,6 @@ class _Viewer_TextEditor_ {
     this.request_Draw = null
     this.resolves_Drawn = []
     this.point_Screen = null
-    this.timeout_Shown = null
     this.adapters = [
       ...CONTROLS__TEXTEDITOR,
       ...this.modules.flatMap((module_TextEditor) => module_TextEditor.adapters)
@@ -505,17 +503,12 @@ class _Viewer_TextEditor_ {
           ...this.state,
           isRevealing_Words: false
         }
-        if (this.timeout_Shown !== null) clearTimeout(this.timeout_Shown)
-        this.timeout_Shown = setTimeout(
-          () => {
-            this.timeout_Shown = null
-            this.dispatch({
-              kind: "SHOW_WORDS",
-              id_Request: null
-            })
-          },
-          DURATION_SHOWN__WORDS
-        )
+      }
+      if (this.state.words_Shown !== null && !this.view.isShown_Words()) {
+        this.dispatch({
+          kind: "SHOW_WORDS",
+          id_Request: null
+        })
       }
       if (this.state.visit_Item !== null) {
         this.view.visit(this.state.visit_Item)
@@ -551,6 +544,14 @@ class _Viewer_TextEditor_ {
     } = Promise.withResolvers<void>()
     this.resolves_Drawn.push(resolve)
     return promise
+  }
+
+  async stilled(): Promise<void> {
+    for (;;) {
+      await this.drawn()
+      await this.view.stilled()
+      if (this.request_Draw === null && !this.view.isJumping) return
+    }
   }
 
   async settled(): Promise<void> {
@@ -1002,8 +1003,6 @@ const EVENTS_UNBUBBLED = [
   "scroll",
   "scrollend"
 ]
-
-const DURATION_SHOWN__WORDS = 1800
 
 function viewModelOf__State(
   state: _State__Viewer_TextEditor_

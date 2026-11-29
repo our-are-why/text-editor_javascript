@@ -23,6 +23,9 @@ interface _Opened_Example_ {
   // once everything drawn has settled, as the playground says: every editor
   // drawn, still and done animating, the page's transitions done
   settled: () => Promise<void>
+  // once every editor's drawn and come to rest, nothing scrolling, though
+  // what's drawn may still be animating
+  stilled: () => Promise<void>
   // once the example's stand-in agent has handed back every job it's taken,
   // or could take, and everything drawn has settled after
   handedBack: () => Promise<void>
@@ -62,6 +65,15 @@ async function openExample(
     page,
     logged: () => page.evaluate(() => window.logged),
     settled: () => settledOn(page),
+    stilled: async () => {
+      await page.evaluate(() => Promise.race([
+        window.stilled(),
+        new Promise((_resolve, reject) => setTimeout(
+          () => reject(new Error("the page never came to rest")),
+          5000
+        ))
+      ]))
+    },
     handedBack: async () => {
       const at_Caller = new Error().stack?.split("\n").find((line) => line.includes(".test.ts")) ?? ""
       const isHandedBack = await page.evaluate(() => Promise.race([

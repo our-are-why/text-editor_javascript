@@ -2069,7 +2069,7 @@ await opened_Tiers.page.evaluate(() => {
 })
 await opened_Tiers.page.hover(".trigger_Document_htmlView")
 await opened_Tiers.page.locator(".card_Document_htmlView .said_htmlView", { hasText: "Check for an abort everywhere it waits." }).locator(".show_Said_htmlView").click()
-await opened_Tiers.settled()
+await opened_Tiers.stilled()
 const shown_Document = await opened_Tiers.page.evaluate(() => {
   const rect_Scroller = document.querySelector(".document_htmlView")?.getBoundingClientRect()
   const element$_Shown = [...document.querySelectorAll(".text_htmlView > [data-shown]")]
@@ -2086,11 +2086,17 @@ const shown_Document = await opened_Tiers.page.evaluate(() => {
     isShownHidden: [...document.querySelectorAll(".underlay_htmlView[data-underline][data-shown]")].every((line) => getComputedStyle(line).visibility === "hidden"),
     blinks: [...document.querySelectorAll(".underlay_htmlView[data-underline][data-shown]")].map((line) => {
       const [animation] = line.getAnimations()
+      const time_Before = animation?.currentTime ?? null
       animation?.pause()
-      return [0, 600, 1200, 1700].map((time) => {
+      const opacities = [0, 600, 1200, 1700].map((time) => {
         if (animation !== undefined) animation.currentTime = time
         return getComputedStyle(line).opacity
       }).join(" ")
+      if (animation !== undefined) {
+        animation.currentTime = time_Before
+        animation.play()
+      }
+      return opacities
     })
   }
 })

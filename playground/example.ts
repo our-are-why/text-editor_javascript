@@ -28,6 +28,10 @@ declare global {
     // animating, and the page's own transitions done, for the browser tests
     // to wait on in place of a guess at how long it takes
     settled: () => Promise<void>
+    // once every editor's drawn and come to rest, nothing scrolling, though
+    // what it's drawn may still be animating, for the browser tests to
+    // sample an animation as it runs
+    stilled: () => Promise<void>
     // what's kept it from settling, as said when it doesn't
     unsettled: () => Array<string>
     // once every stand-in agent has handed back each job it's taken, or
