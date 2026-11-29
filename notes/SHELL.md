@@ -168,7 +168,14 @@ under its editor for now; the `doctor` command on the terminals' path.
    state, the tasks and the documents open, with the project's files and
    how many of that page's edits are in, each page working out what it
    shows. The editor and the board unchanged: what's built against a
-   host's API is given one, `source/host/`, in the page.
+   host's API is given one, `source/host/`, in the page. **An echo, built
+   2026-11-29:** the page asking the program to echo, ECHO, answered,
+   ECHOED, once everything it's sent before is sent and any file the page
+   asked for before is open, so, the socket keeping its order, once it's
+   heard the answer it's heard every message before it; the page's
+   `settled`, on `window` for its browser tests, an echo between its
+   editor settling and its transitions ending, so a test waits on what's
+   on its way however slow the link, not a guess at how long it takes.
 3. **Where the host's work lives.** **Decided 2026-11-26,** as leaned, and
    the first thing built: one implementation, run by the program and by the
    playground's host alike, its browser tests testing it still. The

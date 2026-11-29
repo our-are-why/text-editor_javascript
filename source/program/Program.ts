@@ -140,6 +140,7 @@ class _Program_ {
   command_Agent: string
   dir_Copies: string
   ids_Copied: Set<string>
+  openings: Set<Promise<void>>
   texts_Disk: Map<string, string>
   writing: Promise<void>
   paths_Queued: Set<string>
@@ -178,6 +179,7 @@ class _Program_ {
     this.command_Agent = command_Agent
     this.dir_Copies = dir_Copies
     this.ids_Copied = new Set()
+    this.openings = new Set()
     this.texts_Disk = new Map()
     this.writing = Promise.resolve()
     this.paths_Queued = new Set()
@@ -1093,7 +1095,22 @@ const HANDLERMAP__MESSAGE_PAGE: _HandlerMap__Message_Page_ = {
     message_Page
   }) => {
     if (!program.files.includes(message_Page.path)) return
-    program.kept(message_Page.path).catch((error: unknown) => console.error(`doctor couldn't open ${message_Page.path}:`, error))
+    const opening = program.kept(message_Page.path).catch((error: unknown) => console.error(`doctor couldn't open ${message_Page.path}:`, error))
+    program.openings.add(opening)
+    opening.finally(() => program.openings.delete(opening))
+  },
+  ECHO: ({
+    socket,
+    program,
+    message_Page
+  }) => {
+    Promise.all(program.openings).then(() => {
+      const message_Shell: _Message_Shell_ = {
+        kind: "ECHOED",
+        id: message_Page.id
+      }
+      socket.send(JSON.stringify(message_Shell))
+    })
   }
 }
 

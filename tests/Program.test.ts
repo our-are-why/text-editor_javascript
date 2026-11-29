@@ -17,7 +17,7 @@ import {
 } from "../source/program/index.ts"
 import type {
   _Message_Page_,
-  _Message_Shell_
+  _STATE_Message_Shell_
 } from "../source/core/shell/index.ts"
 
 // the agent's side of doctor, end to end: doctor open on a fresh demo of the
@@ -142,22 +142,22 @@ const boundedOf = async <Value>(promise: Promise<Value>, what: string): Promise<
 ])
 
 interface _Page_Test_ {
-  messages: Array<_Message_Shell_>
+  messages: Array<_STATE_Message_Shell_>
   socket: WebSocket
-  until: (isWanted: (message: _Message_Shell_) => boolean) => Promise<_Message_Shell_>
+  until: (isWanted: (message: _STATE_Message_Shell_) => boolean) => Promise<_STATE_Message_Shell_>
 }
 
 const pageOpened = async (): Promise<_Page_Test_> => {
   const url = new URL(`socket?token=${program.token_Page}`, program.server.url)
   url.protocol = "ws:"
   const socket = new WebSocket(url)
-  const messages: Array<_Message_Shell_> = []
+  const messages: Array<_STATE_Message_Shell_> = []
   const untils: Array<() => void> = []
   socket.addEventListener("message", (event) => {
     messages.push(JSON.parse(String(event.data)))
     for (const until of untils.splice(0)) until()
   })
-  const until = async (isWanted: (message: _Message_Shell_) => boolean) => await boundedOf(
+  const until = async (isWanted: (message: _STATE_Message_Shell_) => boolean) => await boundedOf(
     (async () => {
       for (;;) {
         const message = messages.find(isWanted)

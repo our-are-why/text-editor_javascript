@@ -62,7 +62,18 @@ const page = await browser.newPage({
 })
 const errors: Array<string> = []
 page.on("pageerror", (error) => errors.push(error.message))
-const settled = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+// the page settled, as it says, every message the program sent before
+// heard; failing in five seconds if it never is, rather than hanging
+const settled = async () => {
+  const isSettled = await page.evaluate(() => Promise.race([
+    window.settled().then(() => true),
+    new Promise<boolean>((resolve) => setTimeout(
+      () => resolve(false),
+      5000
+    ))
+  ]))
+  if (!isSettled) throw new Error("the page never settled")
+}
 const shownOf = () => page.evaluate(() => ({
   task: document.querySelector(".name_Task_htmlView")?.textContent ?? null,
   document: document.querySelector(".name_Document_htmlView")?.textContent ?? null,
@@ -74,17 +85,17 @@ const shown_Opened = await shownOf()
 await page.click(".line_htmlView")
 await page.keyboard.press("Control+Home")
 await page.keyboard.type("Hi. ")
-await page.waitForTimeout(500)
+await settled()
+await program.settled()
 const text_Typed = await Bun.file(join(dir_Demo, "README.md")).text()
 await page.hover(".trigger_Document_htmlView")
-await page.waitForTimeout(300)
+await settled()
 await page.locator(".card_Document_htmlView [data-ask=\"DOCUMENT\"]").click()
 await settled()
 await page.keyboard.type("Say what it retries.")
 await page.keyboard.press("Control+Enter")
 await page.mouse.move(5, 5)
 await settled()
-await page.waitForTimeout(300)
 const shown_Requested = await shownOf()
 const agentOf = () => page.evaluate(() => ({
   footer: document.querySelector(".agent_Footer_htmlView")?.textContent ?? null,
@@ -109,7 +120,7 @@ const calledAgent = (
   }
 )
 await page.hover(".trigger_Document_htmlView")
-await page.waitForTimeout(300)
+await settled()
 // the file's Start all, folded behind its group's ellipsis, opened by
 // pointing at the ellipsis, as a person does
 const start_Document = page.locator(".card_Document_htmlView [data-scope=\"DOCUMENT\"][data-work=\"START\"]")
@@ -119,7 +130,7 @@ await page.mouse.move(
   box_More.x + box_More.width / 2,
   box_More.y + box_More.height / 2
 )
-await page.waitForTimeout(200)
+await settled()
 const box_Start = await start_Document.boundingBox()
 if (box_Start === null) throw new Error("no Start all for the file")
 await page.mouse.click(
@@ -128,20 +139,19 @@ await page.mouse.click(
 )
 await page.mouse.move(5, 5)
 await settled()
-await page.waitForTimeout(300)
 const shown_Waiting = await agentOf()
 await calledAgent("take", "GET")
-await page.waitForTimeout(300)
+await settled()
 const shown_Listening = await agentOf()
 await calledAgent("job/j-1/check", "POST")
-await page.waitForTimeout(300)
+await settled()
 const shown_Running = await agentOf()
 await page.hover(".trigger_Picker_htmlView")
-await page.waitForTimeout(400)
+await settled()
 const choices_Picker = await page.evaluate(() => [...document.querySelectorAll(".choice_Picker_htmlView")].map((choice) => choice.getAttribute("data-path")))
 await page.click(".choice_Picker_htmlView[data-path=\"retry.js\"]")
 await page.mouse.move(5, 5)
-await page.waitForTimeout(500)
+await settled()
 const shown_Picked = await shownOf()
 await page.reload()
 await page.waitForSelector(".htmlView_editor .line_htmlView")

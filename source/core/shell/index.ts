@@ -66,6 +66,7 @@ import type {
   _Message_Page_,
   __BASE_Message_Page_,
   _Message_Shell_,
+  __BASE_Message_Shell_,
   _STATE_Message_Shell_
 } from "./Message_Shell.ts"
 
@@ -122,6 +123,7 @@ export {
   type _Message_Page_,
   type __BASE_Message_Page_,
   type _Message_Shell_,
+  type __BASE_Message_Shell_,
   type _STATE_Message_Shell_,
   previewOf__Landing,
   type _File_Preview_,

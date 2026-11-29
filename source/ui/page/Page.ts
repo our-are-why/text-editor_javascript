@@ -17,12 +17,17 @@ import {
 import type {
   _Message_Page_,
   _Message_Shell_,
+  __BASE_Message_Shell_,
   _STATE_Message_Shell_
 } from "../../core/shell/index.ts"
 
 export {
   _Page_,
   type _Api__Page_,
+  heard__Message_Shell,
+  type _Api___heard__Message_Shell_,
+  type _HandlerMap__Message_Shell_,
+  HANDLERMAP__MESSAGE_SHELL,
   type _Host_Page_,
   type _Remembered_Editor_,
   rememberedOf__Editor,
@@ -40,6 +45,9 @@ class _Page_<State> {
   host: _Host_
   editor: _TextEditor_<State>
   board: _Board_
+  count_Heard: number
+  count_Echo: number
+  resolves_Echo: Map<string, () => void>
 
   constructor({
     socket,
@@ -58,6 +66,9 @@ class _Page_<State> {
     this.containerElement_Board = containerElement_Board
     this.containerElement_Status = containerElement_Status
     this.host_Page = host_Page
+    this.count_Heard = 0
+    this.count_Echo = 0
+    this.resolves_Echo = new Map()
     this.host = new _Host_({
       name_Document,
       target_Mode,
@@ -136,13 +147,49 @@ class _Page_<State> {
   heard(
     message_Shell: _Message_Shell_
   ): void {
-    this.host.heard({
-      state_Shell: message_Shell.state_Shell,
-      files: message_Shell.files,
-      isListening_Agent: message_Shell.isListening_Agent,
-      at: message_Shell.at,
-      count_Edit: message_Shell.count_Edit
+    this.count_Heard += 1
+    heard__Message_Shell({
+      host: this.host,
+      resolves_Echo: this.resolves_Echo,
+      message_Shell
     })
+  }
+
+  echoed(): Promise<void> {
+    if (this.socket.readyState !== WebSocket.OPEN) return Promise.resolve()
+    this.count_Echo += 1
+    const id = `${this.count_Echo}`
+    const {
+      promise,
+      resolve
+    } = Promise.withResolvers<void>()
+    this.resolves_Echo.set(
+      id,
+      resolve
+    )
+    this.sent({
+      kind: "ECHO",
+      id
+    })
+    return promise
+  }
+
+  async settled(): Promise<void> {
+    for (;;) {
+      await this.editor.settled()
+      const count_Heard = this.count_Heard
+      await this.echoed()
+      await this.editor.settled()
+      const animations = document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity)
+      if (animations.length > 0) {
+        await Promise.all(animations.map((animation) => animation.finished.then(
+          () => {},
+          () => {}
+        )))
+        continue
+      }
+      if (this.count_Heard <= count_Heard + 1) return
+    }
   }
 
   shown(
@@ -214,6 +261,8 @@ class _Page_<State> {
   closed(): void {
     this.containerElement_Status.textContent = "doctor's stopped: start it again, then reload."
     this.containerElement_Status.hidden = false
+    for (const resolve of this.resolves_Echo.values()) resolve()
+    this.resolves_Echo.clear()
   }
 }
 
@@ -228,6 +277,52 @@ interface _Api__Page_<State> {
   containerElement_Board: HTMLElement
   containerElement_Status: HTMLElement
   host_Page: _Host_Page_
+}
+
+interface _Api___heard__Message_Shell_<Kind extends _Message_Shell_["kind"]> {
+  host: _Host_
+  resolves_Echo: Map<string, () => void>
+  message_Shell: Extract<
+    _Message_Shell_,
+    __BASE_Message_Shell_<Kind>
+  >
+}
+
+function heard__Message_Shell<Kind extends _Message_Shell_["kind"]>({
+  host,
+  resolves_Echo,
+  message_Shell
+}: _Api___heard__Message_Shell_<Kind>): void {
+  const heard = HANDLERMAP__MESSAGE_SHELL[message_Shell.kind]
+  heard({
+    host,
+    resolves_Echo,
+    message_Shell
+  })
+}
+
+type _HandlerMap__Message_Shell_ = {
+  [Kind in _Message_Shell_["kind"]]: (api_Handler: _Api___heard__Message_Shell_<Kind>) => void
+}
+
+const HANDLERMAP__MESSAGE_SHELL: _HandlerMap__Message_Shell_ = {
+  STATE: ({
+    host,
+    message_Shell
+  }) => host.heard({
+    state_Shell: message_Shell.state_Shell,
+    files: message_Shell.files,
+    isListening_Agent: message_Shell.isListening_Agent,
+    at: message_Shell.at,
+    count_Edit: message_Shell.count_Edit
+  }),
+  ECHOED: ({
+    resolves_Echo,
+    message_Shell
+  }) => {
+    resolves_Echo.get(message_Shell.id)?.()
+    resolves_Echo.delete(message_Shell.id)
+  }
 }
 
 type _Host_Page_ = "ALONE" | "FRAMED"

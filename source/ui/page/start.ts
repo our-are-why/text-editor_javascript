@@ -9,6 +9,16 @@ import {
 } from "../editor/index.ts"
 import { openedOf__Page } from "./Page.ts"
 
+declare global {
+  interface Window {
+    // once everything the page shows has settled: its editor drawn, still
+    // and done animating, every message the program sent before now heard,
+    // and the page's transitions done, for the browser tests to wait on in
+    // place of a guess at how long it takes
+    settled: () => Promise<void>
+  }
+}
+
 const containerElement_Editor = document.createElement("div")
 containerElement_Editor.className = "editor_page"
 const containerElement_Board = document.createElement("div")
@@ -34,7 +44,7 @@ url_Socket.search = new URLSearchParams([
     params.get("token") ?? ""
   ]
 ]).toString()
-await openedOf__Page({
+const page = await openedOf__Page({
   url_Socket,
   id_Editor: params.get("editor") ?? "page",
   path_Asked: params.get("path") ?? undefined,
@@ -57,4 +67,6 @@ await openedOf__Page({
 }).catch((error: unknown) => {
   containerElement_Status.textContent = `doctor's page couldn't open: ${error instanceof Error ? error.message : String(error)}`
   containerElement_Status.hidden = false
+  return undefined
 })
+if (page !== undefined) window.settled = () => page.settled()
