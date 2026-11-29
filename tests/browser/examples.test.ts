@@ -429,8 +429,8 @@ const seeded_JavaScript = await opened_JavaScript.page.evaluate(async () => {
       const count = run.querySelectorAll(".underlay_htmlView[data-requested]").length
       return count === 0 ? [] : [`${run.getAttribute("data-run")}: ${count}`]
     }),
-    document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView")].map(saidOf),
-    turns_Document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView:has(> .turn_Said_htmlView)")].map((element) => [element.getAttribute("data-request"), [...element.querySelectorAll(":scope > .turn_Said_htmlView")].map((turn) => turn.textContent), element.querySelector(":scope > .row_Said_htmlView ~ .turn_Said_htmlView + .meta_Said_htmlView") !== null]),
+    document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView[data-request]")].map(saidOf),
+    turns_Document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView[data-request]:has(> .turn_Said_htmlView)")].map((element) => [element.getAttribute("data-request"), [...element.querySelectorAll(":scope > .turn_Said_htmlView")].map((turn) => turn.textContent), element.querySelector(":scope > .row_Said_htmlView ~ .turn_Said_htmlView + .meta_Said_htmlView") !== null]),
     task: [...document.querySelectorAll(".card_Task_htmlView .said_htmlView")].map(saidOf),
     dropped: [...new Set([...document.querySelectorAll(".item_htmlView[data-source=\"order\"] .stale_htmlView")].map((element) => element.textContent))],
     stale: ["header", "base", "status"].map((source) => document.querySelector(`.item_htmlView[data-source="${source}"] .stale_htmlView`)?.textContent ?? null),
@@ -999,7 +999,7 @@ test("the header over the document stays put as it scrolls, saying the host's ta
   expect(header_Working).toEqual({ task: ["Tidy the retry loop", "WORKING", "Working"], parts: [], spinners: 0, document: ["retry.js", "WORKING", "Working"], card: ["Cancel", "Accept all (10)", "Start all (6)", "Stop all (3)"], card_Document: ["Accept all (7)", "Start all (5)", "Stop all (2)"], isSticky: true })
   expect(card_Resting.isShown).toBe(false)
   expect(card_Hovered).toEqual({ isShown: true, head: "T-12Working…Cancel", summary: "Keeps every error, names the attempt counter round, caps the delay, and stops once the caller aborts; drops the onRetry hook and the opening comment.", id: "T-12", figures: ["Proposals: 6 of 19 decided (10 to review · 1 revision requested · 2 revising · 5 accepted · 1 rejected)", "Scope Revisions: 7 staged · 3 running", "Level Revisions: "], documents: ["retry.js (this document): 4 of 13 decided (7 to review · 1 revision requested · 1 revising · 3 accepted · 1 rejected)", "README.md: 2 of 6 decided (3 to review · 1 revising · 2 accepted)"], parts: ["head_Card_htmlView", "summary_Card_htmlView", "section_Card_htmlView", "section_Card_htmlView", "section_Card_htmlView"] })
-  expect(card_Document).toEqual({ isShown: true, label: "retry.js", summary: "In retry.js: the loop's errors, its counter's name, its delays and its abort, and two things it no longer needs.", figures: ["Proposals: 4 of 13 decided (7 to review · 1 revision requested · 1 revising · 3 accepted · 1 rejected)", "Scope Revisions: 6 staged · 2 running", "Level Revisions: "], actions: ["Accept all (7)", "Starts all 5 requests staged in this file, its own and its proposals'", "Stops all 2 with the agent in this file, its own and its proposals', staging them again"] })
+  expect(card_Document).toEqual({ isShown: true, label: "retry.js", summary: "In retry.js: the loop's errors, its counter's name, its delays and its abort, and two things it no longer needs.", figures: ["Proposals: 4 of 13 decided (7 to review · 1 revision requested · 1 revising · 3 accepted · 1 rejected)", "Scope Revisions: 6 staged · 2 running", "Level Questions: ", "Level Revisions: "], actions: ["Accept all (7)", "Starts all 5 requests staged in this file, its own and its proposals'", "Stops all 2 with the agent in this file, its own and its proposals', staging them again"] })
   expect(header_Stopped).toEqual({ task: ["Tidy the retry loop", "YOUR_TURN", "Your turn"], parts: [], spinners: 0, document: ["retry.js", "YOUR_TURN", "Your turn"], card: ["Cancel", "Accept all (10)", "Start all (10)"], card_Document: ["Accept all (7)", "Start all (8)"], isSticky: true })
   expect(header_Started).toEqual({ task: ["Tidy the retry loop", "WORKING", "Working"], parts: [], spinners: 0, document: ["retry.js", "WORKING", "Working"], card: ["Cancel", "Accept all (10)", "Start all (2)", "Stop all (8)"], card_Document: ["Accept all (7)", "Stop all (8)"], isSticky: true })
   expect(header_Done).toEqual({ task: ["Tidy the retry loop", "YOUR_TURN", "Your turn"], parts: [], spinners: 0, document: ["retry.js", "YOUR_TURN", "Your turn"], card: ["Cancel", "Accept all (12)", "Start all (2)"], card_Document: ["Accept all (9)"], isSticky: true })
@@ -1148,15 +1148,15 @@ const asked_Menu = (await opened_JavaScript.logged()).filter((entry) => "request
 // other removed
 const requestsOf_Document = () => opened_JavaScript.page.evaluate(async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  return [...document.querySelectorAll(".card_Document_htmlView .said_htmlView:not([data-request^=\"asked-\"])")].map((element) => {
+  return [...document.querySelectorAll(".card_Document_htmlView .said_htmlView[data-request]:not([data-request^=\"asked-\"])")].map((element) => {
     const progress = element.querySelector(".progress_Said_htmlView")?.textContent
     return `${element.querySelector(".notes_Said_htmlView")?.textContent}${progress === undefined ? "" : ` (${progress})`}`
   })
 })
 const requests_Added = await requestsOf_Document()
 const label_Requests = await opened_JavaScript.page.evaluate(() => {
-  const label = document.querySelector(".card_Document_htmlView .request_htmlView .label_Request_htmlView")
-  return label === null ? null : [label.textContent, getComputedStyle(label).color === getComputedStyle(document.querySelector(".item_htmlView .label_Request_htmlView") ?? label).color, getComputedStyle(label.closest(".request_htmlView") ?? label).borderLeftStyle]
+  const label = document.querySelector(".card_Document_htmlView .request_htmlView:not([data-questions]) .label_Request_htmlView")
+  return label === null ? null : [label.textContent, getComputedStyle(label).color === getComputedStyle(document.querySelector(".item_htmlView .request_htmlView:not([data-questions]) .label_Request_htmlView") ?? label).color, getComputedStyle(label.closest(".request_htmlView") ?? label).borderLeftStyle]
 })
 await opened_JavaScript.page.hover(".trigger_Document_htmlView")
 await pressedAt(opened_JavaScript.page.locator(".card_Document_htmlView [data-ask=\"DOCUMENT\"]"))
@@ -3662,4 +3662,72 @@ test("a question waiting on a request of another task, switched to: what was ask
   })
   expect(logged_Answer).toEqual([{ answered: "T-13 a", proposal: null, text: "Only the ones retried." }])
   expect(errors_Asked).toEqual([])
+})
+
+// a level's questions, as notes/AGENT.md decided under 12, the JavaScript
+// example's module's two, in a section of their own on its card, Level
+// Questions, between Scope Revisions and Level Revisions: the one you've
+// answered, your answer under it, and the one waiting on you, question and
+// Answer under it; answered from its own field, asked of the host as a
+// level's, your answer under it, the status line gone; and the question on
+// a proposal, a Questions group under its item's words, in the agent's
+// plum, never the item's indigo
+const opened_Level = await openExample(
+  "javascript",
+  1
+)
+await opened_Level.page.waitForSelector(".note_htmlView")
+await opened_Level.page.hover(".name_Document_htmlView")
+await opened_Level.settled()
+const threadsOf_Level = () => opened_Level.page.evaluate(() => {
+  const card = document.querySelector(".card_Document_htmlView")
+  return {
+    labels: [...(card?.querySelectorAll(".label_Card_htmlView") ?? [])].map((label) => label.textContent),
+    threads: [...(card?.querySelectorAll("section[aria-label=\"Level Questions\"] .said_htmlView[data-thread]") ?? [])].map((said) => [
+      said.getAttribute("data-thread"),
+      said.querySelector(".notes_Said_htmlView")?.textContent ?? null,
+      [...said.querySelectorAll(":scope > .turn_Said_htmlView")].map((turn) => turn.textContent),
+      said.querySelector(".progress_Said_htmlView")?.textContent ?? null,
+      said.querySelector(".answer_Said_htmlView")?.textContent ?? null
+    ])
+  }
+})
+const level_Asked = await threadsOf_Level()
+await opened_Level.page.click(".card_Document_htmlView .said_htmlView[data-thread=\"q-2\"] .answer_Said_htmlView")
+await opened_Level.settled()
+const isFocused_Level = await opened_Level.page.evaluate(() => document.activeElement?.classList.contains("notes_Answer_htmlView") ?? false)
+await opened_Level.page.keyboard.type("Only the lines each asks about.")
+await opened_Level.page.click(".card_Document_htmlView .said_htmlView[data-thread=\"q-2\"] [data-answer-action=\"ANSWER\"]")
+await opened_Level.settled()
+const level_Answered = await threadsOf_Level()
+const logged_Level = (await opened_Level.logged()).filter((entry) => "answered_Level" in entry)
+await opened_Level.page.mouse.move(5, 5)
+await opened_Level.settled()
+const item_Level = await opened_Level.page.evaluate(() => {
+  const group = document.querySelector(".item_htmlView[data-source=\"errors\"] .request_htmlView[data-questions]")
+  const label = group?.querySelector(".label_Request_htmlView")
+  const question = group?.querySelector(".notes_Said_htmlView")
+  return {
+    label: label?.textContent ?? null,
+    question: question?.textContent ?? null,
+    isPlum: label !== null && label !== undefined && question !== null && question !== undefined && getComputedStyle(label).color === getComputedStyle(question).color,
+    status: group?.querySelector(".progress_Said_htmlView")?.textContent ?? null
+  }
+})
+const errors_Level = opened_Level.errors
+await opened_Level.close()
+
+test("a level's questions on the module's card, a section of their own between Scope Revisions and Level Revisions: one answered, your answer under it, one waiting, Answer under it; answered from its field, asked of the host as a level's, your answer under it; a proposal's question a Questions group under its item's words, in the agent's plum", () => {
+  expect(level_Asked).toEqual({
+    labels: ["Proposals", "Scope Revisions", "Level Questions", "Level Revisions"],
+    threads: [
+      ["q-1", "The module's opening comment says it retries until it succeeds; should I fix that here, or is it another task's?", ["Fix it here."], null, null],
+      ["q-2", "Several of these touch the comment above backoff: should I rewrite it whole, or change only the lines each asks about?", [], "question", "Answer"]
+    ]
+  })
+  expect(isFocused_Level).toBe(true)
+  expect(level_Answered.threads[1]).toEqual(["q-2", "Several of these touch the comment above backoff: should I rewrite it whole, or change only the lines each asks about?", ["Only the lines each asks about."], null, null])
+  expect(logged_Level).toEqual([{ answered_Level: "q-2", text: "Only the lines each asks about." }])
+  expect(item_Level).toEqual({ label: "Questions", question: "Should the AggregateError's message say how many attempts failed, or keep the last error's?", isPlum: true, status: "question" })
+  expect(errors_Level).toEqual([])
 })

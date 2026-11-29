@@ -10,6 +10,7 @@ import type {
   _POINT_WORDS__Command_
 } from "./Viewer_TextEditor.ts"
 import type {
+  _Kind_Said_,
   _Id_Item_,
   _Range_Lines_,
   _Kind_End_
@@ -430,6 +431,9 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
         ? null
         : {
           kind: "ANSWER",
+          kind_Said: kindSaidOf__Element({
+            element: element_Answer
+          }),
           id_Item: idOf__Item({
             element: element_Answer
           }),
@@ -480,6 +484,9 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
         ? null
         : {
           kind: "TOGGLE_TURNS",
+          kind_Said: kindSaidOf__Element({
+            element: element_Fold
+          }),
           id_Item: idOf__Item({
             element: element_Fold
           }),
@@ -958,6 +965,16 @@ function savedOf__Edit({
       notes: element_Notes.value
     }
     : null
+}
+
+interface _Api___kindSaidOf__Element_ {
+  element: Element
+}
+
+function kindSaidOf__Element({
+  element
+}: _Api___kindSaidOf__Element_): _Kind_Said_ {
+  return element.getAttribute("data-said") === "THREAD" ? "THREAD" : "REQUEST"
 }
 
 interface _Api___savedOf__Answer_ {

@@ -21,8 +21,9 @@ import {
 // answered, a page told the job's awaited while it's held and not after,
 // your answer ending it at once with your words; an answer given while the
 // agent's busy told it with the next thing said of the job; a wait with no
-// answer in time answered nothing yet, saying to wait again; and a wait on
-// a job stopped told it's stopped
+// answer in time answered nothing yet, saying to wait again; a question on
+// one of the task's files, a thread of the task's, its answer told the
+// agent by what it was on; and a wait on a job stopped told it's stopped
 
 const dir_Demos = await mkdtemp(join(tmpdir(), "doctor-ask-"))
 const dir_Demo = await madeOf__Demo({
@@ -123,6 +124,15 @@ program.shell.handle({
 const ran_Checked = await doctor("check", "j-1", "keeping them")
 const ran_Checked_Again = await doctor("check", "j-1", "still keeping them")
 const ran_Unanswered = await doctor("wait", "j-1", "--for", "1")
+const ran_Level = await doctor("ask", "j-1", "Should its opening say so too?", "--file", "README.md")
+program.shell.handle({
+  kind: "ANSWER_LEVEL",
+  id_Task: "T-1",
+  id_Thread: "q-1",
+  text: "Its first line, yes."
+})
+const ran_Level_Waited = await doctor("wait", "j-1", "--for", "5")
+const threads_Level = program.shell.taskOf("T-1")?.threads.map((thread) => [thread.id, thread.level, thread.turns.map((turn) => [turn.kind, turn.text, turn.made.by])])
 program.shell.handle({
   kind: "STOP",
   id_Task: "T-1",
@@ -150,13 +160,19 @@ test("a question asked within a job, answered at once, saying how the answer com
 
 test("a wait on the job held while it's not answered, the page told the job's awaited while it's held and not after, your answer ending it at once with your words", () => {
   expect(message_Awaited.ids_Job_Awaited).toEqual(["j-1"])
-  expect([ran_Waited["kind"], ran_Waited["answers"]]).toEqual(["ANSWERED", [{ request: "r-1", question: "Every error, or one of each kind?", answer: "Every one." }]])
+  expect([ran_Waited["kind"], ran_Waited["answers"]]).toEqual(["ANSWERED", [{ on: "request r-1", question: "Every error, or one of each kind?", answer: "Every one." }]])
   expect(message_Released.ids_Job_Awaited).toEqual([])
 })
 
 test("an answer given while the agent's busy told it once, with the next thing said of the job", () => {
-  expect([ran_Checked["kind"], ran_Checked["answers"]]).toEqual(["STILL_ON", [{ request: "r-1", question: "In order, the first one first?", answer: "Yes." }]])
+  expect([ran_Checked["kind"], ran_Checked["answers"]]).toEqual(["STILL_ON", [{ on: "request r-1", question: "In order, the first one first?", answer: "Yes." }]])
   expect(ran_Checked_Again["answers"]).toEqual([])
+})
+
+test("a question on one of the task's files, through the command, a thread of the task's, its answer told the agent by what it was on", () => {
+  expect(ran_Level["kind"]).toBe("ASKED")
+  expect(threads_Level).toEqual([["q-1", { kind: "DOCUMENT", path: "README.md" }, [["QUESTION", "Should its opening say so too?", "AGENT"], ["ANSWER", "Its first line, yes.", "HUMAN"]]]])
+  expect([ran_Level_Waited["kind"], ran_Level_Waited["answers"]]).toEqual(["ANSWERED", [{ on: "file README.md", question: "Should its opening say so too?", answer: "Its first line, yes." }]])
 })
 
 test("a wait with no answer in time answered nothing yet, saying to wait again as it was asked; one on a job stopped told it's stopped; what was said kept on the request, in order, whose each was", () => {

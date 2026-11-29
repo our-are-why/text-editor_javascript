@@ -28,10 +28,12 @@ const USAGE = `doctor, the agent's side. Working through it is a loop: run \`${C
       --task, only that task's jobs
   ${COMMAND_DOCTOR} take [--task <id>]
       take a job now, if one's queued
-  ${COMMAND_DOCTOR} ask <job> "<question>" [--request <id>]
+  ${COMMAND_DOCTOR} ask <job> "<question>" [--request <id> | --proposal <id> | --file <path> | --task <id>]
       ask the person something you need their word on, keeping the job: on
-      its one request, or the one you say; answered at once, their answer
-      coming with whatever doctor next tells you of the job, under "answers"
+      its one request, or the one you say, or on one of the task's proposals,
+      one of its files, or the task as a whole; answered at once, their
+      answer coming with whatever doctor next tells you of the job, under
+      "answers"
   ${COMMAND_DOCTOR} wait <job> [--for <seconds>]
       wait for the person's answer to your question, when you can't go on
       without it: 50 seconds, or as long as you say, up to 3600
@@ -83,6 +85,9 @@ const {
       type: "string"
     },
     request: {
+      type: "string"
+    },
+    proposal: {
       type: "string"
     }
   },
@@ -261,7 +266,10 @@ if (command === "open") {
             body: JSON.stringify(command === "ask"
               ? {
                 question: second ?? "",
-                request: values.request ?? ""
+                request: values.request ?? "",
+                proposal: values.proposal ?? "",
+                file: values.file ?? "",
+                task: values.task ?? ""
               }
               : {
                 ...grouping,

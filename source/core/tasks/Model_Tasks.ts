@@ -38,6 +38,13 @@ export {
   type _NOTE_Turn_Request_Tasks_,
   type _QUESTION_Turn_Request_Tasks_,
   type _ANSWER_Turn_Request_Tasks_,
+  type _Thread_Tasks_,
+  type _Level_Thread_,
+  type __BASE_Level_Thread_,
+  type _TASK_Level_Thread_,
+  type _DOCUMENT_Level_Thread_,
+  type _PROPOSAL_Level_Thread_,
+  type _Turn_Thread_Tasks_,
   type _Proposal_Tasks_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
@@ -73,6 +80,8 @@ export {
   type _ADDRESS_Command_Tasks_,
   type _ASK_Command_Tasks_,
   type _ANSWER_Command_Tasks_,
+  type _ASK_LEVEL__Command_Tasks_,
+  type _ANSWER_LEVEL__Command_Tasks_,
   type _DECIDE_Command_Tasks_,
   type _RESTATE_Command_Tasks_,
   type _RENAME_Command_Tasks_,
@@ -95,7 +104,13 @@ export {
   pathsOf__Task,
   type _Api___pathsOf__Task_,
   questionOf__Request,
-  type _Api___questionOf__Request_
+  type _Api___questionOf__Request_,
+  questionOf__Thread,
+  type _Api___questionOf__Thread_,
+  isOn__Level,
+  type _Api___isOn__Level_,
+  isSame__Level,
+  type _Api___isSame__Level_
 }
 
 interface _Api___modelAfter__Command_<Kind extends _Command_Tasks_["kind"]> {
@@ -131,6 +146,7 @@ interface __BASE_Task_Tasks_<Kind extends string> {
   summary: string
   summaries_Document: Array<_Summary_Document_>
   requests: Array<_Request_Tasks_>
+  threads: Array<_Thread_Tasks_>
   proposals: Array<_Proposal_Tasks_>
   heads: Array<_Head_Document_>
   start: _Start_Task_
@@ -232,6 +248,30 @@ interface _QUESTION_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"QUES
 
 interface _ANSWER_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"ANSWER"> {}
 
+interface _Thread_Tasks_ {
+  id: string
+  level: _Level_Thread_
+  turns: Array<_Turn_Thread_Tasks_>
+}
+
+type _Level_Thread_ = _TASK_Level_Thread_ | _DOCUMENT_Level_Thread_ | _PROPOSAL_Level_Thread_
+
+interface __BASE_Level_Thread_<Kind extends string> {
+  kind: Kind
+}
+
+interface _TASK_Level_Thread_ extends __BASE_Level_Thread_<"TASK"> {}
+
+interface _DOCUMENT_Level_Thread_ extends __BASE_Level_Thread_<"DOCUMENT"> {
+  path: string
+}
+
+interface _PROPOSAL_Level_Thread_ extends __BASE_Level_Thread_<"PROPOSAL"> {
+  id_Proposal: string
+}
+
+type _Turn_Thread_Tasks_ = _QUESTION_Turn_Request_Tasks_ | _ANSWER_Turn_Request_Tasks_
+
 interface _Proposal_Tasks_ {
   id: string
   path: string
@@ -279,7 +319,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _ASK_LEVEL__Command_Tasks_ | _ANSWER_LEVEL__Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -387,6 +427,21 @@ interface _ANSWER_Command_Tasks_ extends __BASE_Command_Tasks_<"ANSWER"> {
   stamp: _Stamp_Tasks_
 }
 
+interface _ASK_LEVEL__Command_Tasks_ extends __BASE_Command_Tasks_<"ASK_LEVEL"> {
+  id_Task: string
+  id_Thread: string
+  level: _Level_Thread_
+  text: string
+  stamp: _Stamp_Tasks_
+}
+
+interface _ANSWER_LEVEL__Command_Tasks_ extends __BASE_Command_Tasks_<"ANSWER_LEVEL"> {
+  id_Task: string
+  id_Thread: string
+  text: string
+  stamp: _Stamp_Tasks_
+}
+
 interface _DECIDE_Command_Tasks_ extends __BASE_Command_Tasks_<"DECIDE"> {
   id_Task: string
   id_Proposal: string
@@ -449,6 +504,8 @@ const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   ADDRESS: ADDRESS_modelAfter__Command,
   ASK: ASK_modelAfter__Command,
   ANSWER: ANSWER_modelAfter__Command,
+  ASK_LEVEL: ASK_LEVEL_modelAfter__Command,
+  ANSWER_LEVEL: ANSWER_LEVEL_modelAfter__Command,
   DECIDE: DECIDE_modelAfter__Command,
   RESTATE: RESTATE_modelAfter__Command,
   RENAME: RENAME_modelAfter__Command,
@@ -482,6 +539,7 @@ function DRAFT_modelAfter__Command({
               stamp: command.stamp
             })
           ],
+          threads: [],
           proposals: [],
           heads: [],
           start: {
@@ -891,6 +949,102 @@ function ANSWER_modelAfter__Command({
   })
 }
 
+function ASK_LEVEL_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"ASK_LEVEL">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => {
+      if (command.text.trim() === "" || !isOn__Level({
+        task,
+        level: command.level
+      })) return task
+      const question: _Turn_Thread_Tasks_ = {
+        kind: "QUESTION",
+        text: command.text,
+        made: command.stamp
+      }
+      const thread = task.threads.find((thread_Each) => thread_Each.id === command.id_Thread)
+      return thread === undefined
+        ? {
+          ...task,
+          threads: [
+            ...task.threads,
+            {
+              id: command.id_Thread,
+              level: command.level,
+              turns: [question]
+            }
+          ]
+        }
+        : !isSame__Level({
+          level: thread.level,
+          level_Other: command.level
+        })
+          ? task
+          : {
+            ...task,
+            threads: task.threads.map((thread_Each) => thread_Each === thread
+              ? {
+                ...thread,
+                turns: [
+                  ...thread.turns,
+                  question
+                ]
+              }
+              : thread_Each)
+          }
+    }
+  })
+}
+
+interface _Api___isSame__Level_ {
+  level: _Level_Thread_
+  level_Other: _Level_Thread_
+}
+
+function isSame__Level({
+  level,
+  level_Other
+}: _Api___isSame__Level_): boolean {
+  return JSON.stringify(level) === JSON.stringify(level_Other)
+}
+
+function ANSWER_LEVEL_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"ANSWER_LEVEL">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => {
+      const thread = task.threads.find((thread_Each) => thread_Each.id === command.id_Thread)
+      return thread === undefined || questionOf__Thread({
+        thread
+      }) === undefined || command.text.trim() === ""
+        ? task
+        : {
+          ...task,
+          threads: task.threads.map((thread_Each) => thread_Each === thread
+            ? {
+              ...thread,
+              turns: [
+                ...thread.turns,
+                {
+                  kind: "ANSWER",
+                  text: command.text,
+                  made: command.stamp
+                }
+              ]
+            }
+            : thread_Each)
+        }
+    }
+  })
+}
+
 function DECIDE_modelAfter__Command({
   model_Tasks,
   command
@@ -967,7 +1121,7 @@ function MOVE_FILE_modelAfter__Command({
 }: _Api___modelAfter__Command_<"MOVE_FILE">): _Model_Tasks_ {
   const pathOf = (path: string) => path === command.path ? command.path_To : path
   const tasks = model_Tasks.tasks.map((task): _Task_Tasks_ => {
-    const isOn = task.heads.some((head) => head.path === command.path) || task.proposals.some((proposal) => proposal.path === command.path) || task.summaries_Document.some((summary) => summary.path === command.path) || task.requests.some((request) => request.aim.kind === "DOCUMENT" && request.aim.path === command.path)
+    const isOn = task.heads.some((head) => head.path === command.path) || task.proposals.some((proposal) => proposal.path === command.path) || task.summaries_Document.some((summary) => summary.path === command.path) || task.requests.some((request) => request.aim.kind === "DOCUMENT" && request.aim.path === command.path) || task.threads.some((thread) => thread.level.kind === "DOCUMENT" && thread.level.path === command.path)
     return !isOn
       ? task
       : {
@@ -985,6 +1139,15 @@ function MOVE_FILE_modelAfter__Command({
             }
           }
           : request),
+        threads: task.threads.map((thread) => thread.level.kind === "DOCUMENT"
+          ? {
+            ...thread,
+            level: {
+              ...thread.level,
+              path: pathOf(thread.level.path)
+            }
+          }
+          : thread),
         proposals: task.proposals.map((proposal) => ({
           ...proposal,
           path: pathOf(proposal.path)
@@ -1199,4 +1362,31 @@ function questionOf__Request({
 }: _Api___questionOf__Request_): _QUESTION_Turn_Request_Tasks_ | undefined {
   const turn = request.turns.at(-1)
   return turn?.kind === "QUESTION" ? turn : undefined
+}
+
+interface _Api___questionOf__Thread_ {
+  thread: _Thread_Tasks_
+}
+
+function questionOf__Thread({
+  thread
+}: _Api___questionOf__Thread_): _QUESTION_Turn_Request_Tasks_ | undefined {
+  const turn = thread.turns.at(-1)
+  return turn?.kind === "QUESTION" ? turn : undefined
+}
+
+interface _Api___isOn__Level_ {
+  task: _Task_Tasks_
+  level: _Level_Thread_
+}
+
+function isOn__Level({
+  task,
+  level
+}: _Api___isOn__Level_): boolean {
+  return level.kind === "TASK"
+    || (level.kind === "DOCUMENT" && pathsOf__Task({
+      task
+    }).includes(level.path))
+    || (level.kind === "PROPOSAL" && task.proposals.some((proposal) => proposal.id === level.id_Proposal))
 }

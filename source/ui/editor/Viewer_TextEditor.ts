@@ -69,6 +69,8 @@ import {
   answeringAt__ViewModel,
   unfoldedAt__ViewModel,
   type _Id_Request_,
+  type _Id_Said_,
+  type _Kind_Said_,
   type _Kind_Settle_
 } from "./ViewModel_TextEditor.ts"
 import type {
@@ -188,6 +190,7 @@ export {
   type _FRAMES_Asked_Host_,
   type _EDIT_Asked_Host_,
   type _ANSWER_Asked_Host_,
+  type _ANSWER_LEVEL__Asked_Host_,
   type _Answer_Dispatch_,
   type _Unit_Move_,
   type _Direction_Move_,
@@ -255,8 +258,8 @@ class _Viewer_TextEditor_ {
       confirm_Item: null,
       editing_Request: null,
       focus_Edited: null,
-      answering_Request: null,
-      unfolded_Requests: [],
+      answering_Said: null,
+      unfolded_Said: [],
       words_Pointed: null,
       words_Shown: null,
       isRevealing_Words: false,
@@ -597,7 +600,7 @@ interface _Answer_Edit_ {
   selection: _Selection_TextEditor_
 }
 
-type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _EDIT_Asked_Host_ | _ANSWER_Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_ | _FRAMES_Asked_Host_
+type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _EDIT_Asked_Host_ | _ANSWER_Asked_Host_ | _ANSWER_LEVEL__Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_ | _FRAMES_Asked_Host_
 
 interface __BASE_Asked_Host_<Kind extends string> {
   kind: Kind
@@ -714,6 +717,11 @@ interface _EDIT_Asked_Host_ extends __BASE_Asked_Host_<"EDIT"> {
 
 interface _ANSWER_Asked_Host_ extends __BASE_Asked_Host_<"ANSWER"> {
   source: string | null
+  id: string
+  text: string
+}
+
+interface _ANSWER_LEVEL__Asked_Host_ extends __BASE_Asked_Host_<"ANSWER_LEVEL"> {
   id: string
   text: string
 }
@@ -886,6 +894,7 @@ interface _SAVE_EDIT__Command_ extends __BASE_Command_<"SAVE_EDIT"> {
 interface _CLOSE_EDIT__Command_ extends __BASE_Command_<"CLOSE_EDIT"> {}
 
 interface _ANSWER_Command_ extends __BASE_Command_<"ANSWER"> {
+  kind_Said: _Kind_Said_
   id_Item: _Id_Item_ | null
   id: string
 }
@@ -897,6 +906,7 @@ interface _SAVE_ANSWER__Command_ extends __BASE_Command_<"SAVE_ANSWER"> {
 interface _CLOSE_ANSWER__Command_ extends __BASE_Command_<"CLOSE_ANSWER"> {}
 
 interface _TOGGLE_TURNS__Command_ extends __BASE_Command_<"TOGGLE_TURNS"> {
+  kind_Said: _Kind_Said_
   id_Item: _Id_Item_ | null
   id: string
 }
@@ -1011,8 +1021,8 @@ interface _State__Viewer_TextEditor_ {
   confirm_Item: _Pending_Confirm_ | null
   editing_Request: _Id_Request_ | null
   focus_Edited: _Id_Request_ | null
-  answering_Request: _Id_Request_ | null
-  unfolded_Requests: Array<_Id_Request_>
+  answering_Said: _Id_Said_ | null
+  unfolded_Said: Array<_Id_Said_>
   words_Pointed: _Id_Request_ | null
   words_Shown: _Id_Request_ | null
   isRevealing_Words: boolean
@@ -1055,9 +1065,9 @@ function viewModelOf__State(
         viewModel_TextEditor: viewModel_Asked,
         editing_Request: state.editing_Request
       }),
-      answering_Request: state.answering_Request
+      answering_Said: state.answering_Said
     }),
-    unfolded_Requests: state.unfolded_Requests
+    unfolded_Said: state.unfolded_Said
   })
   return wordsAt__ViewModel({
     viewModel_TextEditor: wordsAt__ViewModel({
@@ -2432,7 +2442,8 @@ function ANSWER_stateAfter__Command({
 }: _Api___stateAfter__Command_<"ANSWER">): _State__Viewer_TextEditor_ {
   return {
     ...state,
-    answering_Request: {
+    answering_Said: {
+      kind_Said: command.kind_Said,
       id_Item: command.id_Item,
       id: command.id
     },
@@ -2445,44 +2456,71 @@ function SAVE_ANSWER_stateAfter__Command({
   command,
   ask_View
 }: _Api___stateAfter__Command_<"SAVE_ANSWER">): _State__Viewer_TextEditor_ {
-  if (state.answering_Request === null || command.text.trim() === "") return state
-  ask_View({
-    kind: "ANSWER",
-    source: state.answering_Request.id_Item?.source ?? null,
-    id: state.answering_Request.id,
-    text: command.text.trim()
+  const answering_Said = state.answering_Said
+  if (answering_Said === null || command.text.trim() === "") return state
+  ask_View(answering_Said.kind_Said === "REQUEST"
+    ? {
+      kind: "ANSWER",
+      source: answering_Said.id_Item?.source ?? null,
+      id: answering_Said.id,
+      text: command.text.trim()
+    }
+    : {
+      kind: "ANSWER_LEVEL",
+      id: answering_Said.id,
+      text: command.text.trim()
+    })
+  return closedOf__Answer({
+    state,
+    answering_Said
   })
+}
+
+interface _Api___closedOf__Answer_ {
+  state: _State__Viewer_TextEditor_
+  answering_Said: _Id_Said_
+}
+
+function closedOf__Answer({
+  state,
+  answering_Said
+}: _Api___closedOf__Answer_): _State__Viewer_TextEditor_ {
   return {
     ...state,
-    answering_Request: null,
-    focus_Edited: state.answering_Request
+    answering_Said: null,
+    focus_Edited: answering_Said.kind_Said === "REQUEST"
+      ? {
+        id_Item: answering_Said.id_Item,
+        id: answering_Said.id
+      }
+      : state.focus_Edited
   }
 }
 
 function CLOSE_ANSWER_stateAfter__Command({
   state
 }: _Api___stateAfter__Command_<"CLOSE_ANSWER">): _State__Viewer_TextEditor_ {
-  return state.answering_Request === null
+  return state.answering_Said === null
     ? state
-    : {
-      ...state,
-      answering_Request: null,
-      focus_Edited: state.answering_Request
-    }
+    : closedOf__Answer({
+      state,
+      answering_Said: state.answering_Said
+    })
 }
 
 function TOGGLE_TURNS_stateAfter__Command({
   state,
   command
 }: _Api___stateAfter__Command_<"TOGGLE_TURNS">): _State__Viewer_TextEditor_ {
-  const isUnfolded = state.unfolded_Requests.some((id_Request) => id_Request.id === command.id)
+  const isOf = (id_Said: _Id_Said_) => id_Said.kind_Said === command.kind_Said && id_Said.id === command.id
   return {
     ...state,
-    unfolded_Requests: isUnfolded
-      ? state.unfolded_Requests.filter((id_Request) => id_Request.id !== command.id)
+    unfolded_Said: state.unfolded_Said.some(isOf)
+      ? state.unfolded_Said.filter((id_Said) => !isOf(id_Said))
       : [
-        ...state.unfolded_Requests,
+        ...state.unfolded_Said,
         {
+          kind_Said: command.kind_Said,
           id_Item: command.id_Item,
           id: command.id
         }

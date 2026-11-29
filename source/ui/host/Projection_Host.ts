@@ -6,6 +6,8 @@ import type {
   _Counts_Requests_,
   _Proposal_Host_,
   _Request_Host_,
+  _Thread_Task_,
+  _Thread_Host_,
   _Attributes_Element_,
   _Decision_Proposal_,
   _Action_Item_,
@@ -22,8 +24,10 @@ import {
   stateOf__Task,
   countsOf__Task,
   questionOf__Request,
+  questionOf__Thread,
   type _Task_Tasks_,
   type _Request_Tasks_,
+  type _Thread_Tasks_,
   type _Status_Request_Tasks_,
   type _Scope_Tasks_,
   type _Words_Aim_,
@@ -192,6 +196,19 @@ function taskHostOf__Task({
         }
       ]
       : []),
+    threads: task.threads.flatMap((thread): Array<_Thread_Task_> => thread.level.kind === "TASK" || (thread.level.kind === "DOCUMENT" && thread.level.path === name_Document)
+      ? [
+        {
+          ...threadHostOf__Thread({
+            task,
+            thread,
+            jobs,
+            ids_Job_Awaited
+          }),
+          level: thread.level.kind
+        }
+      ]
+      : []),
     actions: count_Waiting_Task === 0
       ? []
       : [
@@ -210,6 +227,37 @@ function taskHostOf__Task({
           section: "PROPOSALS"
         }
       ]
+  }
+}
+
+interface _Api___threadHostOf__Thread_ {
+  task: _Task_Tasks_
+  thread: _Thread_Tasks_
+  jobs: Array<_Job_Shell_>
+  ids_Job_Awaited: Array<string>
+}
+
+function threadHostOf__Thread({
+  task,
+  thread,
+  jobs,
+  ids_Job_Awaited
+}: _Api___threadHostOf__Thread_): _Thread_Host_ {
+  const job_Shell = jobs.find((job) => job.id_Task === task.id && job.ids_Thread.includes(thread.id))
+  return {
+    id: thread.id,
+    turns: thread.turns.map((turn) => ({
+      kind: turn.kind,
+      text: turn.text
+    })),
+    status: questionOf__Thread({
+      thread
+    }) === undefined
+      ? "ANSWERED"
+      : job_Shell === undefined || job_Shell.state.kind === "BEING_WORKED_ON"
+        ? "QUESTION"
+        : "UNANSWERED",
+    isAwaited: job_Shell !== undefined && ids_Job_Awaited.includes(job_Shell.id)
   }
 }
 
@@ -545,6 +593,16 @@ function proposalsHostOf__Task({
             }
           ]
           : []),
+        threads: task.threads.flatMap((thread) => thread.level.kind === "PROPOSAL" && thread.level.id_Proposal === proposal.id
+          ? [
+            threadHostOf__Thread({
+              task,
+              thread,
+              jobs,
+              ids_Job_Awaited
+            })
+          ]
+          : []),
         actions: SHOWNMAP_STATE[proposal.decision].actions,
         attributes: content.attributes.get(proposal.id) ?? {}
       }))
@@ -564,6 +622,7 @@ const PROPOSAL_YOURS: _Proposal_Host_ = {
   status: "",
   rationale: "",
   requests: [],
+  threads: [],
   actions: [],
   attributes: {}
 }

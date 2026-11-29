@@ -131,6 +131,55 @@ test("a request whose job's being worked on, its latest turn the agent's questio
   expect(shell.taskOf("T-1")?.requests[0]?.turns.map((turn) => turn.made.by)).toEqual(["AGENT", "HUMAN"])
 })
 
+test("a level's questions, the task's and the file's, each a thread the editor's given with its level, a proposal's on its proposal: a question while its job's being worked on, awaited while its agent waits on it; answered through the editor, the answer yours; one whose job's stopped without an answer, unanswered", () => {
+  let host: _Host_ | undefined
+  let ids_Awaited: Array<string> = []
+  const files = ["README.md"]
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, isListening_Agent: true, ids_Job_Awaited: ids_Awaited, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+  const shown: Array<_Update_Host_> = []
+  host = new _Host_({
+    at: Date.now(),
+    name_Document: "README.md",
+    target_Mode: { kind: "MANUAL" },
+    files,
+    isListening_Agent: true,
+    ids_Job_Awaited: ids_Awaited,
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    suffix_Id: "",
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+  })
+  host.showing()
+  const threadsOf = () => {
+    const update_Host = shown.at(-1)
+    return update_Host?.mode.kind === "TASK" ? update_Host.mode.task.threads.map((thread) => [thread.id, thread.level, thread.status, thread.isAwaited, thread.turns.map((turn) => [turn.kind, turn.text])]) : []
+  }
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  shell.handle({ kind: "ASK_LEVEL", id_Job: "j-1", level: { kind: "DOCUMENT", path: "README.md" }, text: "Its opening too?" })
+  shell.handle({ kind: "ASK_LEVEL", id_Job: "j-1", level: { kind: "TASK" }, text: "Is the changelog this task's?" })
+  const seen_Asked = threadsOf()
+  ids_Awaited = ["j-1"]
+  host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: ids_Awaited, count_Edit: 0 })
+  const seen_Awaited = threadsOf()
+  ids_Awaited = []
+  host.asked({ kind: "ANSWER_LEVEL", id: "q-1", text: "Its first line." })
+  const seen_Answered = threadsOf()
+  shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
+  const seen_Handed = threadsOf()
+  expect(seen_Asked).toEqual([["q-1", "DOCUMENT", "QUESTION", false, [["QUESTION", "Its opening too?"]]], ["q-2", "TASK", "QUESTION", false, [["QUESTION", "Is the changelog this task's?"]]]])
+  expect(seen_Awaited.map((thread) => thread[3])).toEqual([true, true])
+  expect(seen_Answered[0]).toEqual(["q-1", "DOCUMENT", "ANSWERED", false, [["QUESTION", "Its opening too?"], ["ANSWER", "Its first line."]]])
+  expect(seen_Handed.map((thread) => thread[2])).toEqual(["ANSWERED", "UNANSWERED"])
+  expect(shell.taskOf("T-1")?.threads[0]?.turns.map((turn) => turn.made.by)).toEqual(["AGENT", "HUMAN"])
+})
+
 test("a job being worked on that nothing's heard of for five minutes is quiet, its requests saying how many minutes, the task Quiet; checked in on, it's running again; time's the program's, as its page is told it, whatever the page's own clock says; ticked with nothing changed, nothing's shown", () => {
   let host: _Host_ | undefined
   const files = ["README.md"]

@@ -47,7 +47,7 @@ function proposalOf(
   title: string,
   rationale: string
 ): _Proposal_Host_ {
-  return { source, title, state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale, requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+  return { source, title, state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale, requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }
 }
 
 const round = proposalOf("round", "Call the attempt counter round", "n says nothing; round says what it counts.")
@@ -339,7 +339,7 @@ test("what's asked of a proposal: each request listed on its item, the words it 
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state, effect: { kind: "CHANGE" as const }, status, rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "both", notes: "Both.", reference, status: statuses[0] }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "this", notes: "And this.", reference: null, status: statuses[1] }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state, effect: { kind: "CHANGE" as const }, status, rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "both", notes: "Both.", reference, status: statuses[0] }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "this", notes: "And this.", reference: null, status: statuses[1] }], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },
@@ -372,9 +372,9 @@ test("the header over the document: how many of its proposals are decided, how m
     ]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const task = (state: _State_Task_): _Task_Host_ => ({ id: "tidy", name: "Tidy", state, summary: "Tidies it.", reason: state === "CANCELED" ? "Not needed." : "", documents: [{ name: "digits.txt", counts_Proposals: { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }, { name: "README.md", counts_Proposals: { OPEN: 2, REQUESTED: 1, REVISING: 0, ACCEPTED: 1, REJECTED: 1, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 1, RUNNING: 0 }, isShown: false, actions: [] }], summary_Document: "Here, the digits.", requests: [], actions: [], actions_Document: [{ command: "accept-here", label: "Accept the ones waiting here", section: "PROPOSALS" }] })
-  const header_Task = (state: _State_Task_, label_State: string, figure_Task: { value: string, more: string }, here: { value: string, more: string }) => ({ id: "tidy", name: "Tidy", state, label_State, ends: state === "DRAFT" ? [{ kind: "DISCARD" as const, label: "Cancel", title: "Lets the draft go, its requests and any edits made in it" }] : state === "CANCELED" ? [] : [{ kind: "CANCEL" as const, label: "Cancel", title: "Lets the task go, what's accepted in it and your edits in it, stopping what's running" }], summary: "Tidies it.", reason: state === "CANCELED" ? "Not needed." : "", proposals: { figure: figure_Task, documents: [{ path: "digits.txt", folder: "", name: "digits.txt", ...here, isShown: true, isDecided: false, label_Open: "Open here", actions: [] }, { path: "README.md", folder: "", name: "README.md", value: "2 of 5 decided", more: "2 to review · 1 revision requested · 1 accepted · 1 rejected", isShown: false, isDecided: false, label_Open: "Open here", actions: [] }], actions: [] }, revisions_Scope: { figure: { value: "1 staged", more: "" }, start_All: { label: "Start all (1)", title: "Starts everything staged in the task, in every file it touches" }, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } } })
-  const header_Document = (figure_Here: { value: string, more: string }, value_Revisions: string | null, count_Startable: number, count_Running: number, isTasked: boolean, state: "YOUR_TURN" | "WORKING", label_State: string) => ({ folder: "notes/", name: "digits.txt", state, label_State, summary: isTasked ? "Here, the digits." : "", proposals: { figure: figure_Here, documents: [], actions: isTasked ? [{ command: "accept-here", label: "Accept the ones waiting here", section: "PROPOSALS" as const }] : [] }, revisions_Scope: { figure: value_Revisions === null ? null : { value: value_Revisions, more: "" }, start_All: count_Startable === 0 ? null : { label: `Start all (${count_Startable})`, title: `Starts all ${count_Startable} requests staged in this file, its own and its proposals'` }, stop_All: count_Running === 0 ? null : { label: `Stop all (${count_Running})`, title: `Stops all ${count_Running} with the agent in this file, its own and its proposals', staging them again` }, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise this file" } } })
+  const task = (state: _State_Task_): _Task_Host_ => ({ id: "tidy", name: "Tidy", state, summary: "Tidies it.", reason: state === "CANCELED" ? "Not needed." : "", documents: [{ name: "digits.txt", counts_Proposals: { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }, { name: "README.md", counts_Proposals: { OPEN: 2, REQUESTED: 1, REVISING: 0, ACCEPTED: 1, REJECTED: 1, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 1, RUNNING: 0 }, isShown: false, actions: [] }], summary_Document: "Here, the digits.", requests: [], actions: [], actions_Document: [{ command: "accept-here", label: "Accept the ones waiting here", section: "PROPOSALS" }], threads: [] })
+  const header_Task = (state: _State_Task_, label_State: string, figure_Task: { value: string, more: string }, here: { value: string, more: string }) => ({ id: "tidy", name: "Tidy", state, label_State, ends: state === "DRAFT" ? [{ kind: "DISCARD" as const, label: "Cancel", title: "Lets the draft go, its requests and any edits made in it" }] : state === "CANCELED" ? [] : [{ kind: "CANCEL" as const, label: "Cancel", title: "Lets the task go, what's accepted in it and your edits in it, stopping what's running" }], summary: "Tidies it.", reason: state === "CANCELED" ? "Not needed." : "", proposals: { figure: figure_Task, documents: [{ path: "digits.txt", folder: "", name: "digits.txt", ...here, isShown: true, isDecided: false, label_Open: "Open here", actions: [] }, { path: "README.md", folder: "", name: "README.md", value: "2 of 5 decided", more: "2 to review · 1 revision requested · 1 accepted · 1 rejected", isShown: false, isDecided: false, label_Open: "Open here", actions: [] }], actions: [] }, revisions_Scope: { figure: { value: "1 staged", more: "" }, start_All: { label: "Start all (1)", title: "Starts everything staged in the task, in every file it touches" }, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] })
+  const header_Document = (figure_Here: { value: string, more: string }, value_Revisions: string | null, count_Startable: number, count_Running: number, isTasked: boolean, state: "YOUR_TURN" | "WORKING", label_State: string) => ({ folder: "notes/", name: "digits.txt", state, label_State, summary: isTasked ? "Here, the digits." : "", proposals: { figure: figure_Here, documents: [], actions: isTasked ? [{ command: "accept-here", label: "Accept the ones waiting here", section: "PROPOSALS" as const }] : [] }, revisions_Scope: { figure: value_Revisions === null ? null : { value: value_Revisions, more: "" }, start_All: count_Startable === 0 ? null : { label: `Start all (${count_Startable})`, title: `Starts all ${count_Startable} requests staged in this file, its own and its proposals'` }, stop_All: count_Running === 0 ? null : { label: `Stop all (${count_Running})`, title: `Stops all ${count_Running} with the agent in this file, its own and its proposals', staging them again` }, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise this file" } }, questions_Level: [] })
   const MANUAL: _Mode_Host_ = { kind: "MANUAL" }
   const inTask = (task_Host: _Task_Host_): _Mode_Host_ => ({ kind: "TASK", task: task_Host })
   const taskIn = (header: _Header_ViewModel_) => {
@@ -390,9 +390,9 @@ test("the header over the document: how many of its proposals are decided, how m
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: statuses_Digit.map((status, index) => ({ id: `digit-${index}`, notes: "Say it.", reference: null, status, minutes_Quiet: 0, isAwaited: false, turns: [] })), actions: ACTIONS_REVIEW, attributes: {} },
-      { source: "first", title: "Write one as a digit", state: decision_First, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} },
-      { source: "unseen", title: "Nothing here", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "unseen-0", notes: "Never drawn.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: statuses_Digit.map((status, index) => ({ id: `digit-${index}`, notes: "Say it.", reference: null, status, minutes_Quiet: 0, isAwaited: false, turns: [] })), actions: ACTIONS_REVIEW, attributes: {}, threads: [] },
+      { source: "first", title: "Write one as a digit", state: decision_First, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] },
+      { source: "unseen", title: "Nothing here", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "unseen-0", notes: "Never drawn.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }
     ],
     mode: mode_Host,
     tasks: [],
@@ -445,7 +445,7 @@ test("a task's own actions, at the end of its card's heading, the ways it ends: 
   const parsed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed.kind === "REFUSED") throw new Error("refused")
   const counts_None: _Counts_Proposals_ = { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }
-  const taskOf = (state: _State_Task_, counts_Proposals: _Counts_Proposals_, counts_Requests: _Counts_Requests_): _Task_Host_ => ({ id: "tidy", name: "Tidy", state, summary: "", reason: "", documents: [{ name: "README.md", counts_Proposals, counts_Requests, isShown: false, actions: [] }], summary_Document: "", requests: [], actions: [], actions_Document: [] })
+  const taskOf = (state: _State_Task_, counts_Proposals: _Counts_Proposals_, counts_Requests: _Counts_Requests_): _Task_Host_ => ({ id: "tidy", name: "Tidy", state, summary: "", reason: "", documents: [{ name: "README.md", counts_Proposals, counts_Requests, isShown: false, actions: [] }], summary_Document: "", requests: [], actions: [], actions_Document: [], threads: [] })
   const headOf = (task_Host: _Task_Host_, count_Conflicts: number) => {
     const header = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "notes/digits.txt", proposals: [], mode: { kind: "TASK", task: task_Host }, tasks: [{ count_Quiet: 0, count_Waiting: 0, id: "tidy", name: "Tidy", state: task_Host.state, isOnDocument: false, count_Undecided: 0, count_Conflicts, count_Staged: 0, count_Running: 0 }], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header
     if (header.mode.kind !== "TASK") throw new Error("not in a task")
@@ -473,7 +473,7 @@ test("a round that landed after your edits: open, it's stale, said under its tit
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "retry.js",
-    proposals: [{ source: "errors", title: "Keep every error", state, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: status === null ? [] : [{ id: "again", notes: "Again.", reference: null, status, minutes_Quiet: 0, isAwaited: false, turns: [] }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "errors", title: "Keep every error", state, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: status === null ? [] : [{ id: "again", notes: "Again.", reference: null, status, minutes_Quiet: 0, isAwaited: false, turns: [] }], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }],
     source_Yours: "yours",
     rounds_Landed: [{ source: "errors", changes_Stale: indexes_Stale.map((index) => ({ index, over })), count_Dropped }],
     mode: { kind: "MANUAL" },
@@ -520,8 +520,8 @@ test("your edits in a task: frames of only yours on lines next to each other, a 
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {} },
-      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {}, threads: [] },
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }
     ],
     rounds_Landed: [],
     source_Yours: "yours",
@@ -563,8 +563,8 @@ test("your edits on lines next to each other, each held by a frame of the task's
     model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {} },
-      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {}, threads: [] },
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }
     ],
     rounds_Landed: [],
     source_Yours: "yours",
@@ -595,8 +595,8 @@ test("a proposal renaming the file, with no change on its lines: a frame of its 
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "move", title: "Keep it with the numbers", state: "OPEN", effect: { kind: "RENAME", path_To: "notes/numbers/digits.txt" }, status: "", rationale: "It's one of them.", requests: [], actions: ACTIONS_REVIEW, attributes: {} },
-      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "move", title: "Keep it with the numbers", state: "OPEN", effect: { kind: "RENAME", path_To: "notes/numbers/digits.txt" }, status: "", rationale: "It's one of them.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] },
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }
     ],
     rounds_Landed: [],
     source_Yours: "yours",
@@ -634,7 +634,7 @@ test("a frame of yours the agent reshaped: under the frame's head, before its li
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [
-      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }
+      { source: "digits", title: "Write them as digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }
     ],
     rounds_Landed: [],
     source_Yours: "yours",
@@ -674,7 +674,7 @@ test("requests' words underlined with one line however many requests are on them
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/count.txt",
     proposals: [],
-    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [requestOf("a", 0, 7), requestOf("b", 4, 13), requestOf("c", 14, 18), requestOf("d", 14, 18)], reason: "", documents: [], summary_Document: "", actions: [], actions_Document: [] } },
+    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [requestOf("a", 0, 7), requestOf("b", 4, 13), requestOf("c", 14, 18), requestOf("d", 14, 18)], reason: "", documents: [], summary_Document: "", actions: [], actions_Document: [], threads: [] } },
     tasks: [],
     files: [],
     source_Yours: "yours",
@@ -688,6 +688,54 @@ test("requests' words underlined with one line however many requests are on them
   expect(viewModel.runs.flatMap((run) => run.groups.flatMap((group) => group.underlays.flatMap((underlay) => underlay.kind === "UNDERLINE" ? [`${text.slice(underlay.from.offset, underlay.to.offset)}|${"data-many" in underlay.attributes ? "dashed" : "dotted"}`] : [])))).toEqual(["one |dotted", "two|dashed", " three|dotted", "four|dashed"])
 })
 
+test("a level's questions, each a thread: the task's on the task's card, the file's on the file's, a proposal's on its item; the thread's first question leading it, its answer under it, the follow-ups before the latest folded behind a count of them, the latest shown; a question while its job's at work, answerable, awaited while its agent waits; answered, no status line; one left unanswered as its job ended, said so, not answerable", () => {
+  const parsed = parseModel_TextEditor({
+    multilineText: "one two three\nfour five",
+    marks: [],
+    proposed: [{ source: "digit", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
+  })
+  if (parsed.kind === "REFUSED") throw new Error("refused")
+  const Q = (text: string) => ({ kind: "QUESTION" as const, text })
+  const A = (text: string) => ({ kind: "ANSWER" as const, text })
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: true,
+    model_TextEditor: parsed.model_TextEditor,
+    name_Document: "notes/digits.txt",
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [{ id: "q-3", turns: [Q("Three too?")], status: "UNANSWERED", isAwaited: false }] }],
+    mode: {
+      kind: "TASK",
+      task: {
+        id: "count",
+        name: "Count them",
+        state: "WORKING",
+        summary: "",
+        requests: [],
+        reason: "",
+        documents: [{ name: "notes/digits.txt", counts_Proposals: { OPEN: 1, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }],
+        summary_Document: "",
+        actions: [],
+        actions_Document: [],
+        threads: [
+          { id: "q-1", level: "DOCUMENT", turns: [Q("Digits for all of them?"), A("Up to ten."), Q("And four?"), A("Yes."), Q("And five?")], status: "QUESTION", isAwaited: true },
+          { id: "q-2", level: "TASK", turns: [Q("Is the README this task's?"), A("No.")], status: "ANSWERED", isAwaited: false }
+        ]
+      }
+    },
+    tasks: [],
+    files: [],
+    source_Yours: "yours",
+    rounds_Landed: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT
+  })
+  const items = viewModel.blocks.flatMap((block_ViewModel) => block_ViewModel.kind === "FRAME" ? block_ViewModel.parts.flatMap((part_Frame) => part_Frame.kind === "PROPOSAL_LIST" ? part_Frame.items : []) : [])
+  expect(viewModel.header.document.questions_Level).toEqual([{ id: "q-1", question: "Digits for all of them?", turn$_First: [A("Up to ten.")], turn$_Earlier: [Q("And four?"), A("Yes.")], label_Earlier: "1 earlier question", isUnfolded: false, turn$: [Q("And five?")], status: "QUESTION", progress: "question", isAwaited: true, isAnswerable: true, isAnswering: false }])
+  expect(viewModel.header.mode.kind === "TASK" ? viewModel.header.mode.task.questions_Level : null).toEqual([{ id: "q-2", question: "Is the README this task's?", turn$_First: [A("No.")], turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "ANSWERED", progress: "", isAwaited: false, isAnswerable: false, isAnswering: false }])
+  expect(items.find((item) => item.source === "digit")?.threads).toEqual([{ id: "q-3", question: "Three too?", turn$_First: [], turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "UNANSWERED", progress: "unanswered", isAwaited: false, isAnswerable: false, isAnswering: false }])
+})
+
 test("a task's own requests, on no proposal, aimed at the whole document or the task itself, with words for reference or none: those aimed here listed for this document, those at the task for the task, the words one's sent with quoted, and where they are while it waits or is under way, not once it's done with, all counted, each startable and removable while it's staged, in progress while it's worked on, and, addressed, saying by how many proposals, or that nothing needed changing; listed in the document's card, counted with the rest, its Start there while one's staged; the words one was sent with underlined, behind the text, while it's waiting or under way, wherever the document's text is drawn, outside frames, and in a frame's lines as they are, where they were selected, not as proposed too; and the agent's last words on each, its note as it handed it back, what it said before folded behind a count of it", () => {
   const parsed = parseModel_TextEditor({
     multilineText: "one two three\nfour five",
@@ -699,7 +747,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }],
     mode: {
       kind: "TASK",
       task: {
@@ -718,7 +766,8 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
         documents: [{ name: "count.txt", counts_Proposals: { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }],
         summary_Document: "Counts them here.",
         actions: [],
-        actions_Document: [{ command: "accept-here", label: "Accept the ones waiting here", section: "PROPOSALS" }]
+        actions_Document: [{ command: "accept-here", label: "Accept the ones waiting here", section: "PROPOSALS" }],
+        threads: []
       }
     },
     tasks: [],
@@ -754,7 +803,8 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
           isStartable_Requests: true,
           isStoppable_Requests: false,
           ask: { label: "Revise", label_Form: "Revise the task" }
-        }
+        },
+        questions_Level: []
       }
     },
     switcher: { label: "Switch task", label_Here: "this editor", options: [] },
@@ -786,7 +836,8 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
         isStartable_Requests: true,
         isStoppable_Requests: true,
         ask: { label: "Revise", label_Form: "Revise this file" }
-      }
+      },
+      questions_Level: []
     },
     picker: { label: "Open a file", label_Here: "this editor", sections: [{ label: "Files in task", files: [{ path: "count.txt", folder: "", name: "count.txt", figure: "0 of 1 decided", isHere: true }] }] }
   })
@@ -803,7 +854,7 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
     standing("T-15", "Rename attempts to tries", "YOUR_TURN", true, [2, 1, 0, 0]),
     standing("T-16", "Add a timeout option", "DRAFT", true, [0, 0, 2, 0])
   ]
-  const task_Here: _Task_Host_ = { id: "T-12", name: "Tidy the retry loop", state: "WORKING", summary: "", reason: "", documents: [], summary_Document: "", requests: [], actions: [], actions_Document: [] }
+  const task_Here: _Task_Host_ = { id: "T-12", name: "Tidy the retry loop", state: "WORKING", summary: "", reason: "", documents: [], summary_Document: "", requests: [], actions: [], actions_Document: [], threads: [] }
   const viewModelIn = (mode_Host: _Mode_Host_, tasks_Given: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: tasks_Given, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
   const optionsOf = (viewModel: _ViewModel_TextEditor_) => viewModel.header.switcher.options.map((option) => option.kind === "TASK" ? `${option.label} | ${option.parts.map((part) => `${part.kind} ${part.text}`).join(", ")}${option.isHere ? " | here" : ""}` : `${option.label}${option.isHere ? " | here" : ""}`)
   const inTask = viewModelIn({ kind: "TASK", task: task_Here }, tasks)
@@ -835,7 +886,7 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
 test("a request with the agent, its job queued and no agent on it yet, waits: drawn waiting, never running, still stoppable, counted waiting in the file's figure and in its Stop; the file Waiting, and the task Waiting in the switcher, its part still; counted in the footer apart from the tasks at work; and the footer saying whether an agent's listening whenever there are tasks", () => {
   const parsed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "WAITING", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "WAITING", sources_Answering: [] }], actions: [], actions_Document: [] }
+  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "WAITING", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "WAITING", sources_Answering: [] }], actions: [], actions_Document: [], threads: [] }
   const standing_Here: _Standing_Task_ = { count_Quiet: 0, id: "T-1", name: "Say it", state: "WAITING", isOnDocument: true, count_Undecided: 0, count_Conflicts: 0, count_Staged: 0, count_Running: 0, count_Waiting: 1 }
   const standing_Working: _Standing_Task_ = { ...standing_Here, id: "T-2", name: "Tidy", state: "WORKING", count_Running: 1, count_Waiting: 1 }
   const viewModelOf = (isListening_Agent: boolean, tasks: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
@@ -859,7 +910,7 @@ test("a request with the agent, its job queued and no agent on it yet, waits: dr
 test("a request whose job's gone quiet, nothing heard of it a while: drawn quiet, its minutes after it, never running, still stoppable, counted quiet in the file's figure and in its Stop; the file Quiet, the task Quiet in the switcher, its part muted; counted in the footer apart from the tasks at work and those waiting", () => {
   const parsed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "QUIET", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "QUIET", minutes_Quiet: 14, isAwaited: false, turns: [], sources_Answering: [] }], actions: [], actions_Document: [] }
+  const task_Here: _Task_Host_ = { id: "T-1", name: "Say it", state: "QUIET", summary: "", reason: "", documents: [], summary_Document: "", requests: [{ id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", reference: null }, status: "QUIET", minutes_Quiet: 14, isAwaited: false, turns: [], sources_Answering: [] }], actions: [], actions_Document: [], threads: [] }
   const standing_Here: _Standing_Task_ = { id: "T-1", name: "Say it", state: "QUIET", isOnDocument: true, count_Undecided: 0, count_Conflicts: 0, count_Staged: 0, count_Running: 0, count_Quiet: 1, count_Waiting: 1 }
   const standing_Waiting: _Standing_Task_ = { ...standing_Here, id: "T-2", name: "Tidy", state: "WAITING", count_Quiet: 0 }
   const viewModel = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: { kind: "TASK", task: task_Here }, tasks: [standing_Here, standing_Waiting], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
@@ -878,7 +929,7 @@ test("the files a host gives: in a task, the picker lists the task's files, how 
   const parsed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed.kind === "REFUSED") throw new Error("refused")
   const counts = (open: number, accepted: number) => ({ OPEN: open, REQUESTED: 0, REVISING: 0, ACCEPTED: accepted, REJECTED: 0, WITHDRAWN: 0 })
-  const task_Here: _Task_Host_ = { id: "T-12", name: "Tidy the retry loop", state: "WORKING", summary: "", reason: "", documents: [{ name: "retry.js", counts_Proposals: counts(0, 0), counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }, { name: "README.md", counts_Proposals: counts(4, 2), counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: false, actions: [] }], summary_Document: "", requests: [], actions: [], actions_Document: [] }
+  const task_Here: _Task_Host_ = { id: "T-12", name: "Tidy the retry loop", state: "WORKING", summary: "", reason: "", documents: [{ name: "retry.js", counts_Proposals: counts(0, 0), counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: true, actions: [] }, { name: "README.md", counts_Proposals: counts(4, 2), counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0 }, isShown: false, actions: [] }], summary_Document: "", requests: [], actions: [], actions_Document: [], threads: [] }
   const files_Project = ["retry.js", "README.md", "CHANGELOG.md", "source/backoff.js"]
   const pickerIn = (mode_Host: _Mode_Host_, files_Given: Array<string>) => viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: [], files: files_Given, source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT }).header.picker.sections.map((section) => [section.label, ...section.files.map((file) => `${file.folder}|${file.name}${file.figure === "" ? "" : ` ${file.figure}`}${file.isHere ? " here" : ""}`)])
   expect(pickerIn({ kind: "TASK", task: task_Here }, files_Project)).toEqual([
@@ -900,7 +951,7 @@ test("a frame's edges: its top may go up to the document's first line and down t
     isListening_Agent: false,
     model_TextEditor,
     name_Document: "numbers.txt",
-    proposals: [{ source: "s", title: "Digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "s", title: "Digits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },

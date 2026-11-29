@@ -1225,6 +1225,20 @@
   font-size: 0.85em;
 }
 
+/* a level's questions, the file's, the task's or a proposal's, the
+   agent's: their group, its rule, heading and bullets, in its plum
+   whatever the state of the item they're under, never the proposals'
+   indigo; each question the item it leads in that plum, at a request's
+   size, as what a request says leads its own; what's said after it as a
+   request's turns are */
+.htmlView_editor .request_htmlView[data-questions] {
+  --ink_state_htmlView: var(--accent_revision_htmlView);
+}
+
+.htmlView_editor .said_htmlView[data-thread] > .row_Said_htmlView .notes_Said_htmlView {
+  color: var(--accent_revision_htmlView);
+}
+
 /* your answer to its question, under it, in your words' neutral ink,
    italic, told from the question by more than its ink */
 .htmlView_editor .turn_Said_htmlView[data-kind="ANSWER"] {

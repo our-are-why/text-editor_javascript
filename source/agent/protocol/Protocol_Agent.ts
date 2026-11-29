@@ -28,10 +28,12 @@ import {
   type _Change_Preview_,
   type _Lines_Preview_
 } from "../../core/shell/index.ts"
-import type {
-  _Task_Tasks_,
-  _Effect_Proposal_Tasks_,
-  __BASE_Effect_Proposal_Tasks_
+import {
+  pathsOf__Task,
+  type _Task_Tasks_,
+  type _Effect_Proposal_Tasks_,
+  type __BASE_Effect_Proposal_Tasks_,
+  type _Level_Thread_
 } from "../../core/tasks/index.ts"
 
 export {
@@ -291,7 +293,7 @@ interface _ANSWERED_Answer_Agent_ extends __BASE_Answer_Agent_<"ANSWERED"> {
 }
 
 interface _Answer_Question_ {
-  request: string
+  on: string
   question: string
   answer: string
 }
@@ -728,40 +730,27 @@ const ASKMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
     command_Agent
   }),
   BEING_WORKED_ON: ({
+    task,
     job_Shell,
     said,
     command_Agent
   }) => {
-    const record = recordOf({
-      value: said
+    const ask_Said = askOf__Said({
+      task,
+      job_Shell,
+      said
     })
-    const question = typeof record["question"] === "string" ? record["question"] : ""
-    const id_Given = typeof record["request"] === "string" ? record["request"] : ""
-    const ids_Job = job_Shell.requests.map((request) => request.id)
-    const id_Request = id_Given !== "" ? id_Given : ids_Job.length === 1 ? ids_Job[0] ?? "" : ""
-    const issues = [
-      ...question.trim() === "" ? ["say what you're asking"] : [],
-      ...id_Given !== "" && !ids_Job.includes(id_Given) ? [`request ${id_Given} isn't this job's: its requests are ${ids_Job.join(", ")}`] : [],
-      ...id_Given === "" && ids_Job.length > 1 ? [`say which request it's on, with --request <id>: this job's are ${ids_Job.join(", ")}`] : []
-    ]
-    return issues.length > 0
+    return ask_Said.issues.length > 0
       ? {
         commands_Shell: [],
         answer_Agent: {
           kind: "REFUSED",
-          issues,
-          next: `Nothing's asked. Ask again with \`${command_Agent} ask ${job_Shell.id} "<your question>" --request <id>\`.`
+          issues: ask_Said.issues,
+          next: `Nothing's asked. Ask again with \`${command_Agent} ask ${job_Shell.id} "<your question>"\` and what it's on: --request <id>, --proposal <id>, --file <path> or --task ${task.id}.`
         }
       }
       : {
-        commands_Shell: [
-          {
-            kind: "ASK",
-            id_Job: job_Shell.id,
-            id_Request,
-            text: question
-          }
-        ],
+        commands_Shell: ask_Said.commands_Shell,
         answer_Agent: {
           kind: "ASKED",
           next: `Asked. Go on with what doesn't need the answer: it comes with whatever doctor next tells you of job ${job_Shell.id}, under "answers". If you can't go further without it, run \`${command_Agent} wait ${job_Shell.id}\`, which waits for it.`
@@ -770,6 +759,94 @@ const ASKMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
   },
   DONE: CHECKMAP__STANDING_JOB.DONE,
   CANCELLED: CHECKMAP__STANDING_JOB.CANCELLED
+}
+
+interface _Api___askOf__Said_ {
+  task: _Task_Tasks_
+  job_Shell: _Job_Shell_
+  said: unknown
+}
+
+interface _Ask_Said_ {
+  commands_Shell: Array<_Command_Shell_>
+  issues: Array<string>
+}
+
+function askOf__Said({
+  task,
+  job_Shell,
+  said
+}: _Api___askOf__Said_): _Ask_Said_ {
+  const record = recordOf({
+    value: said
+  })
+  const stringOf = (value: unknown) => typeof value === "string" ? value : ""
+  const question = stringOf(record["question"])
+  const id_Given = stringOf(record["request"])
+  const id_Proposal = stringOf(record["proposal"])
+  const path = stringOf(record["file"])
+  const id_Task = stringOf(record["task"])
+  const ids_Job = job_Shell.requests.map((request) => request.id)
+  const ids_Proposal = task.proposals.map((proposal) => proposal.id)
+  const paths = pathsOf__Task({
+    task
+  })
+  const isLevel = id_Proposal !== "" || path !== "" || id_Task !== ""
+  const id_Request = id_Given !== "" ? id_Given : !isLevel && ids_Job.length === 1 ? ids_Job[0] ?? "" : ""
+  const levelOf = (level: _Level_Thread_): _Command_Shell_ => ({
+    kind: "ASK_LEVEL",
+    id_Job: job_Shell.id,
+    level,
+    text: question
+  })
+  const commands_Shell: Array<_Command_Shell_> = [
+    ...id_Request === ""
+      ? []
+      : [
+        {
+          kind: "ASK",
+          id_Job: job_Shell.id,
+          id_Request,
+          text: question
+        } satisfies _Command_Shell_
+      ],
+    ...id_Proposal === ""
+      ? []
+      : [
+        levelOf({
+          kind: "PROPOSAL",
+          id_Proposal
+        })
+      ],
+    ...path === ""
+      ? []
+      : [
+        levelOf({
+          kind: "DOCUMENT",
+          path
+        })
+      ],
+    ...id_Task === ""
+      ? []
+      : [
+        levelOf({
+          kind: "TASK"
+        })
+      ]
+  ]
+  const issues = [
+    ...question.trim() === "" ? ["say what you're asking"] : [],
+    ...commands_Shell.length > 1 ? ["say one thing it's on: a request, a proposal, a file or the task"] : [],
+    ...commands_Shell.length === 0 ? [`say what it's on: --request <id>, this job's being ${ids_Job.join(", ")}; --proposal <id>; --file <path>; or --task ${task.id}`] : [],
+    ...id_Given !== "" && !ids_Job.includes(id_Given) ? [`request ${id_Given} isn't this job's: its requests are ${ids_Job.join(", ")}`] : [],
+    ...id_Proposal !== "" && !ids_Proposal.includes(id_Proposal) ? [ids_Proposal.length === 0 ? `proposal ${id_Proposal} isn't this task's: it has none` : `proposal ${id_Proposal} isn't this task's: its proposals are ${ids_Proposal.join(", ")}`] : [],
+    ...path !== "" && !paths.includes(path) ? [`file ${path} isn't this task's: its files are ${paths.join(", ")}`] : [],
+    ...id_Task !== "" && id_Task !== task.id ? [`task ${id_Task} isn't this job's: its task is ${task.id}`] : []
+  ]
+  return {
+    commands_Shell: issues.length > 0 ? [] : commands_Shell,
+    issues
+  }
 }
 
 const ANSWERMAPS__CALL: _AnswerMaps__Call_ = {
@@ -1190,26 +1267,77 @@ function answersOf__Job({
   task,
   job_Shell
 }: _Api___answersOf__Job_): Array<_Answer_Keyed_> {
-  return job_Shell.requests.flatMap((request_Job) => {
-    const request = task.requests.find((request_Each) => request_Each.id === request_Job.id)
-    return request === undefined
-      ? []
-      : request.turns.flatMap((turn, index) => {
-        const turn_Before = request.turns[index - 1]
-        return turn.kind === "ANSWER" && turn_Before?.kind === "QUESTION"
-          ? [
-            {
-              key: `${request.id} ${index}`,
-              answer_Question: {
-                request: request.id,
-                question: turn_Before.text,
-                answer: turn.text
-              }
-            }
-          ]
-          : []
-      })
+  return [
+    ...job_Shell.requests.flatMap((request_Job) => {
+      const request = task.requests.find((request_Each) => request_Each.id === request_Job.id)
+      return request === undefined
+        ? []
+        : answersOf__Turns({
+          id: request.id,
+          on: `request ${request.id}`,
+          turns: request.turns
+        })
+    }),
+    ...task.threads
+      .filter((thread) => job_Shell.ids_Thread.includes(thread.id))
+      .flatMap((thread) => answersOf__Turns({
+        id: thread.id,
+        on: onOf__Level({
+          level: thread.level
+        }),
+        turns: thread.turns
+      }))
+  ]
+}
+
+interface _Api___answersOf__Turns_ {
+  id: string
+  on: string
+  turns: Array<_Turn_Said_>
+}
+
+interface _Turn_Said_ {
+  kind: string
+  text: string
+}
+
+function answersOf__Turns({
+  id,
+  on,
+  turns
+}: _Api___answersOf__Turns_): Array<_Answer_Keyed_> {
+  return turns.flatMap((
+    turn,
+    index
+  ) => {
+    const turn_Before = turns[index - 1]
+    return turn.kind === "ANSWER" && turn_Before?.kind === "QUESTION"
+      ? [
+        {
+          key: `${id} ${index}`,
+          answer_Question: {
+            on,
+            question: turn_Before.text,
+            answer: turn.text
+          }
+        }
+      ]
+      : []
   })
+}
+
+interface _Api___onOf__Level_ {
+  level: _Level_Thread_
+}
+
+function onOf__Level({
+  level
+}: _Api___onOf__Level_): string {
+  return level.kind === "TASK"
+    ? "the task"
+    : level.kind === "DOCUMENT"
+      ? `file ${level.path}`
+      : `proposal ${level.id_Proposal}`
 }
 
 interface _Api___answerOf__Stopped_ {

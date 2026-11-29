@@ -617,6 +617,19 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
       text: asked_Host.text
     })
   },
+  ANSWER_LEVEL: ({
+    host,
+    asked_Host
+  }) => {
+    const task = host.taskIn()
+    if (task === undefined) return
+    host.sent({
+      kind: "ANSWER_LEVEL",
+      id_Task: task.id,
+      id_Thread: asked_Host.id,
+      text: asked_Host.text
+    })
+  },
   REMOVE: ({
     host,
     asked_Host

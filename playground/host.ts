@@ -20,7 +20,8 @@ import {
 } from "../source/ui/board/index.ts"
 import {
   _Tasks_,
-  questionOf__Request
+  questionOf__Request,
+  questionOf__Thread
 } from "../source/core/tasks/index.ts"
 import {
   stampOf,
@@ -180,7 +181,9 @@ function hostedOf__Editor<State>({
         return request !== undefined && questionOf__Request({
           request
         }) !== undefined
-      })
+      }) || (task?.threads ?? []).some((thread) => job_Shell.ids_Thread.includes(thread.id) && questionOf__Thread({
+        thread
+      }) !== undefined)
         ? [job_Shell.id]
         : []
     })
@@ -469,6 +472,13 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
   }) => log({
     answered: asked_Host.id,
     proposal: asked_Host.source,
+    text: asked_Host.text
+  }),
+  ANSWER_LEVEL: ({
+    asked_Host,
+    log
+  }) => log({
+    answered_Level: asked_Host.id,
     text: asked_Host.text
   }),
   REMOVE: ({

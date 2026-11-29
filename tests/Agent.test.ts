@@ -103,10 +103,10 @@ test("a question asked within a job taken: refused blank, on a request not the j
   expect(asked.kind).toBe("ASKED")
   expect(request_Asked?.turns.map((turn) => [turn.kind, turn.text, turn.made.by])).toEqual([["QUESTION", "Every error, or one of each kind?", "AGENT"]])
   expect(state_Asked?.kind === "BEING_WORKED_ON" ? state_Asked.heard : null).toBeGreaterThanOrEqual(30)
-  expect([answers_Unanswered, answers_Answered, answers_Again]).toEqual([[], [{ request: "r-a", question: "Every error, or one of each kind?", answer: "Every one." }], []])
+  expect([answers_Unanswered, answers_Answered, answers_Again]).toEqual([[], [{ on: "request r-a", question: "Every error, or one of each kind?", answer: "Every one." }], []])
 })
 
-test("a question asked of a job of several requests, without saying which, refused, told to say which; saying which, asked on it", () => {
+test("a question asked of a job of several requests, without saying what it's on, refused, told what it can be on; saying which, asked on it", () => {
   const { shell, agent } = wired()
   shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: false, path: "README.md" })
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("b"), isStarting: false, path: "README.md" })
@@ -116,8 +116,40 @@ test("a question asked of a job of several requests, without saying which, refus
   called("CHECK", {})
   const unsaid = called("ASK", { question: "Which first?" })
   const said = called("ASK", { question: "Which first?", request: "r-b" })
-  expect(unsaid.kind === "REFUSED" ? unsaid.issues : unsaid.kind).toEqual(["say which request it's on, with --request <id>: this job's are r-a, r-b"])
+  expect(unsaid.kind === "REFUSED" ? unsaid.issues : unsaid.kind).toEqual(["say what it's on: --request <id>, this job's being r-a, r-b; --proposal <id>; --file <path>; or --task T-1"])
   expect([said.kind, shell.taskOf("T-1")?.requests.map((request) => request.turns.length)]).toEqual(["ASKED", [0, 1]])
+})
+
+test("a question on a level, asked within a job taken: on one of the task's files or the task, each its own thread, the same level asked of again in the same job the same thread; refused on a proposal, a file or a task not the job's, or said on two things; your answer told once, said by what it was on", () => {
+  const { shell, agent } = wired()
+  shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
+  const called = (kind_Call: "CHECK" | "ASK", said: object, at: number) => agent.called({ kind_Call, id_Job: "j-1", note: "", said, copy: COPY_EMPTY, clashesOf: () => [], at, command_Agent: COMMAND })
+  offered(agent, ANY, 0)
+  called("CHECK", {}, 10)
+  agent.answersTold("j-1")
+  const refusals = [
+    called("ASK", { question: "Which?", proposal: "p-9" }, 20),
+    called("ASK", { question: "Which?", file: "NOTES.md" }, 20),
+    called("ASK", { question: "Which?", task: "T-9" }, 20),
+    called("ASK", { question: "Which?", file: "README.md", task: "T-1" }, 20)
+  ].map((answer) => answer.kind === "REFUSED" ? answer.issues : [answer.kind])
+  const asked = [
+    called("ASK", { question: "Rewrite the README's opening too?", file: "README.md" }, 30),
+    called("ASK", { question: "Is the changelog this task's?", task: "T-1" }, 30),
+    called("ASK", { question: "And its title?", file: "README.md" }, 40)
+  ].map((answer) => answer.kind)
+  const threads = shell.taskOf("T-1")?.threads.map((thread) => [thread.id, thread.level, thread.turns.map((turn) => [turn.kind, turn.text, turn.made.by])])
+  const job_Asked = shell.jobOf("j-1")
+  shell.handle({ kind: "ANSWER_LEVEL", id_Task: "T-1", id_Thread: "q-1", text: "Only its first line." })
+  const answers_Answered = agent.answersTold("j-1")
+  expect(refusals).toEqual([["proposal p-9 isn't this task's: it has none"], ["file NOTES.md isn't this task's: its files are README.md"], ["task T-9 isn't this job's: its task is T-1"], ["say one thing it's on: a request, a proposal, a file or the task"]])
+  expect(asked).toEqual(["ASKED", "ASKED", "ASKED"])
+  expect(threads).toEqual([
+    ["q-1", { kind: "DOCUMENT", path: "README.md" }, [["QUESTION", "Rewrite the README's opening too?", "AGENT"], ["QUESTION", "And its title?", "AGENT"]]],
+    ["q-2", { kind: "TASK" }, [["QUESTION", "Is the changelog this task's?", "AGENT"]]]
+  ])
+  expect([job_Asked?.ids_Thread, job_Asked?.state.kind === "BEING_WORKED_ON" ? job_Asked.state.heard : null]).toEqual([["q-1", "q-2"], expect.any(Number)])
+  expect(answers_Answered).toEqual([{ on: "file README.md", question: "And its title?", answer: "Only its first line." }])
 })
 
 test("a hand back's notes read from its file, \"notes\" a list of each request's note: not a list, or one naming no request, said so", () => {

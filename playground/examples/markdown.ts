@@ -166,6 +166,7 @@ const proposal_Move: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 const proposal_Signal: _Proposal_Host_ = {
@@ -178,6 +179,7 @@ const proposal_Signal: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 const proposal_Example: _Proposal_Host_ = {
@@ -190,6 +192,7 @@ const proposal_Example: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 const proposal_Stress: _Proposal_Host_ = {
@@ -202,6 +205,7 @@ const proposal_Stress: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 const proposal_Aborted: _Proposal_Host_ = {
@@ -214,6 +218,7 @@ const proposal_Aborted: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 const proposal_Hook: _Proposal_Host_ = {
@@ -226,6 +231,7 @@ const proposal_Hook: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 const proposal_Order: _Proposal_Host_ = {
@@ -238,6 +244,7 @@ const proposal_Order: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 // open, a revision of it waiting for an agent, none listening here, its
@@ -262,6 +269,7 @@ const proposal_Timeout: _Proposal_Host_ = {
   ],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 // rejected, as the module's own proposal is: not applied, so not ringed,
@@ -276,6 +284,7 @@ const proposal_Retry501: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REOPEN,
   attributes: {},
+  threads: [],
 }
 
 // accepted, and applied, as the host would once the task's settled: its
@@ -290,6 +299,7 @@ const proposal_Base: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REOPEN,
   attributes: {},
+  threads: [],
 }
 
 // a revision asked for, staged, as the module's own proposal is
@@ -313,6 +323,7 @@ const proposal_Cap: _Proposal_Host_ = {
   ],
   actions: ACTIONS_REVIEW,
   attributes: {},
+  threads: [],
 }
 
 // withdrawn by the agent, the old address redirecting after all, its
@@ -327,6 +338,7 @@ const proposal_Link: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_DISMISS,
   attributes: {},
+  threads: [],
 }
 
 // the proposals, in the order a frame lists them, decided ones after the
@@ -441,7 +453,8 @@ const markdown: _Example_ = {
         summary: "Says what retry retries and how long it waits, with the module's cap and its options.",
         summary_Document: "In the README: what's retried, the delays, and the options, moved before the example.",
         requests: requests_readme,
-        documents_Elsewhere: []
+        documents_Elsewhere: [],
+        threads: []
       },
       tasks_Other: [
         {

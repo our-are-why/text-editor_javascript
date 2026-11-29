@@ -66,6 +66,8 @@ export {
   type _Turn_Request_,
   type _Kind_Turn_,
   type _Status_Request_,
+  type _Thread_Item_,
+  type _Status_Thread_,
   type _Stale_Item_,
   type _Kind_Stale_,
   type _Way_Stale_,
@@ -102,6 +104,13 @@ export {
   type _Api___requestChangedAt__ViewModel_,
   answeringAt__ViewModel,
   type _Api___answeringAt__ViewModel_,
+  type _Id_Said_,
+  type _Kind_Said_,
+  saidChangedAt__ViewModel,
+  type _Api___saidChangedAt__ViewModel_,
+  type _Said_Item_,
+  threadChangedAt__ViewModel,
+  type _Api___threadChangedAt__ViewModel_,
   unfoldedAt__ViewModel,
   type _Api___unfoldedAt__ViewModel_,
   wordsAt__ViewModel,
@@ -290,6 +299,7 @@ interface _Document_Header_ {
   summary: string
   proposals: _Proposals_Card_
   revisions_Scope: _Revisions_Scope_
+  questions_Level: Array<_Thread_Item_>
   revisions_Level: _Revisions_Level_
 }
 
@@ -352,6 +362,7 @@ interface _Task_Header_ {
   reason: string
   proposals: _Proposals_Card_
   revisions_Scope: _Revisions_Scope_
+  questions_Level: Array<_Thread_Item_>
   revisions_Level: _Revisions_Level_
 }
 
@@ -577,6 +588,7 @@ interface _Item_Proposals_ {
   neighbors: _Neighbors_Item_
   rationale: string
   requests: Array<_Request_Item_>
+  threads: Array<_Thread_Item_>
   isRunning: boolean
   isStartable: boolean
   stale: _Stale_Item_ | null
@@ -625,6 +637,23 @@ interface _Turn_Request_ {
 type _Kind_Turn_ = "NOTE" | "QUESTION" | "ANSWER"
 
 type _Status_Request_ = "STAGED" | "WAITING" | "RUNNING" | "QUESTION" | "QUIET" | "ADDRESSED"
+
+interface _Thread_Item_ {
+  id: string
+  question: string
+  turn$_First: Array<_Turn_Request_>
+  turn$_Earlier: Array<_Turn_Request_>
+  label_Earlier: string
+  isUnfolded: boolean
+  turn$: Array<_Turn_Request_>
+  status: _Status_Thread_
+  progress: string
+  isAwaited: boolean
+  isAnswerable: boolean
+  isAnswering: boolean
+}
+
+type _Status_Thread_ = "QUESTION" | "ANSWERED" | "UNANSWERED"
 
 interface _Stale_Item_ {
   kind: _Kind_Stale_
@@ -764,6 +793,7 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
       stop_All: null,
       actions: []
     },
+    questions_Level: [],
     revisions_Level: {
       requests: [],
       isStartable_Requests: false,
@@ -1689,42 +1719,146 @@ function requestChangedAt__ViewModel({
 
 interface _Api___answeringAt__ViewModel_ {
   viewModel_TextEditor: _ViewModel_TextEditor_
-  answering_Request: _Id_Request_ | null
+  answering_Said: _Id_Said_ | null
 }
+
+interface _Id_Said_ {
+  kind_Said: _Kind_Said_
+  id_Item: _Id_Item_ | null
+  id: string
+}
+
+type _Kind_Said_ = "REQUEST" | "THREAD"
 
 function answeringAt__ViewModel({
   viewModel_TextEditor,
-  answering_Request
+  answering_Said
 }: _Api___answeringAt__ViewModel_): _ViewModel_TextEditor_ {
-  return answering_Request === null
+  return answering_Said === null
     ? viewModel_TextEditor
-    : requestChangedAt__ViewModel({
+    : saidChangedAt__ViewModel({
       viewModel_TextEditor,
-      id_Request: answering_Request,
-      change: (request_Item) => request_Item.isAnswerable
+      id_Said: answering_Said,
+      change: <Item extends _Said_Item_>(item: Item): Item => item.isAnswerable
         ? {
-          ...request_Item,
+          ...item,
           isAnswering: true
         }
-        : request_Item
+        : item
     })
+}
+
+interface _Api___saidChangedAt__ViewModel_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  id_Said: _Id_Said_
+  change: <Item extends _Said_Item_>(item: Item) => Item
+}
+
+interface _Said_Item_ {
+  isUnfolded: boolean
+  isAnswerable: boolean
+  isAnswering: boolean
+}
+
+function saidChangedAt__ViewModel({
+  viewModel_TextEditor,
+  id_Said,
+  change
+}: _Api___saidChangedAt__ViewModel_): _ViewModel_TextEditor_ {
+  return id_Said.kind_Said === "REQUEST"
+    ? requestChangedAt__ViewModel({
+      viewModel_TextEditor,
+      id_Request: id_Said,
+      change
+    })
+    : threadChangedAt__ViewModel({
+      viewModel_TextEditor,
+      id_Thread: id_Said,
+      change
+    })
+}
+
+interface _Api___threadChangedAt__ViewModel_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  id_Thread: _Id_Request_
+  change: (thread_Item: _Thread_Item_) => _Thread_Item_
+}
+
+function threadChangedAt__ViewModel({
+  viewModel_TextEditor,
+  id_Thread,
+  change
+}: _Api___threadChangedAt__ViewModel_): _ViewModel_TextEditor_ {
+  const id_Item = id_Thread.id_Item
+  const changedOf = (thread$_Item: Array<_Thread_Item_>) => thread$_Item.map((thread_Item) => thread_Item.id === id_Thread.id
+    ? change(thread_Item)
+    : thread_Item)
+  const header = viewModel_TextEditor.header
+  return id_Item === null
+    ? {
+      ...viewModel_TextEditor,
+      header: {
+        ...header,
+        mode: header.mode.kind === "TASK"
+          ? {
+            ...header.mode,
+            task: {
+              ...header.mode.task,
+              questions_Level: changedOf(header.mode.task.questions_Level)
+            }
+          }
+          : header.mode,
+        document: {
+          ...header.document,
+          questions_Level: changedOf(header.document.questions_Level)
+        }
+      }
+    }
+    : {
+      ...viewModel_TextEditor,
+      blocks: viewModel_TextEditor.blocks.map((block_ViewModel): _Block_ViewModel_ => block_ViewModel.kind !== "FRAME" || block_ViewModel.range.first !== id_Item.range_Frame.first || block_ViewModel.range.last !== id_Item.range_Frame.last
+        ? block_ViewModel
+        : {
+          ...block_ViewModel,
+          parts: mapped__NonEmpty({
+            items: block_ViewModel.parts,
+            map: (part_Frame): _Part_Frame_ => part_Frame.kind === "PROPOSAL_LIST"
+              ? {
+                ...part_Frame,
+                items: mapped__NonEmpty({
+                  items: part_Frame.items,
+                  map: (item_Proposals) => item_Proposals.source === id_Item.source
+                    ? {
+                      ...item_Proposals,
+                      threads: changedOf(item_Proposals.threads)
+                    }
+                    : item_Proposals
+                })
+              }
+              : part_Frame
+          })
+        })
+    }
 }
 
 interface _Api___unfoldedAt__ViewModel_ {
   viewModel_TextEditor: _ViewModel_TextEditor_
-  unfolded_Requests: Array<_Id_Request_>
+  unfolded_Said: Array<_Id_Said_>
 }
 
 function unfoldedAt__ViewModel({
   viewModel_TextEditor,
-  unfolded_Requests
+  unfolded_Said
 }: _Api___unfoldedAt__ViewModel_): _ViewModel_TextEditor_ {
-  return unfolded_Requests.reduce(
-    (viewModel_Unfolded, id_Request) => requestChangedAt__ViewModel({
+  return unfolded_Said.reduce(
+    (
+      viewModel_Unfolded,
+      id_Said
+    ) => saidChangedAt__ViewModel({
       viewModel_TextEditor: viewModel_Unfolded,
-      id_Request,
-      change: (request_Item) => ({
-        ...request_Item,
+      id_Said,
+      change: <Item extends _Said_Item_>(item: Item): Item => ({
+        ...item,
         isUnfolded: true
       })
     }),

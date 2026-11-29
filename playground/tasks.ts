@@ -6,12 +6,15 @@ import type {
   _Stamp_Tasks_,
   _Status_Request_Tasks_,
   _Turn_Request_Tasks_,
+  _Thread_Tasks_,
+  _Turn_Thread_Tasks_,
   _How_Resolution_
 } from "../source/core/tasks/index.ts"
 import type {
   _Proposal_Host_,
   _Request_Task_,
   _Request_Host_,
+  _Thread_Task_,
   _Turn_Request_,
   _Counts_Proposals_,
   _Counts_Requests_,
@@ -62,14 +65,16 @@ interface _Api___seededOf__Example_ {
 // what the playground says of the task it's on: its id, a counter, as a
 // host keeps one, mechanical, so it stays put however its name and its
 // scope change, its name saying what it's about; what the agent says of it
-// and of this document; its own requests; and what it has on the documents
-// it touches elsewhere, counted, as nothing of them is shown here
+// and of this document; its own requests; the agent's questions on it and
+// on this document; and what it has on the documents it touches elsewhere,
+// counted, as nothing of them is shown here
 interface _About_Task_ {
   id: string
   name: string
   summary: string
   summary_Document: string
   requests: Array<_Request_Task_>
+  threads: Array<_Thread_Task_>
   documents_Elsewhere: Array<_Elsewhere_Task_>
 }
 
@@ -143,6 +148,7 @@ function seededOf__Example({
       isStarted: true,
       proposals: proposals_Own,
       requests: about_Task.requests,
+      threads: about_Task.threads,
       documents_Elsewhere: about_Task.documents_Elsewhere,
       heads: [
         {
@@ -164,6 +170,7 @@ function seededOf__Example({
       isStarted: task_Other.isStarted,
       proposals: [],
       requests: task_Other.requests,
+      threads: [],
       documents_Elsewhere: task_Other.documents_Elsewhere,
       heads: [],
       name_Document,
@@ -201,6 +208,7 @@ interface _Api___taskOf__Content_ {
   isStarted: boolean
   proposals: Array<_Proposal_Host_>
   requests: Array<_Request_Task_>
+  threads: Array<_Thread_Task_>
   documents_Elsewhere: Array<_Elsewhere_Task_>
   heads: Array<_Head_Document_>
   name_Document: string
@@ -233,6 +241,7 @@ function taskOf__Content({
   isStarted,
   proposals,
   requests,
+  threads,
   documents_Elsewhere,
   heads,
   name_Document,
@@ -314,6 +323,34 @@ function taskOf__Content({
         })
       })),
       ...elsewhere.flatMap((counted) => counted.requests)
+    ],
+    threads: [
+      ...proposals.flatMap((proposal_Host) => proposal_Host.threads.map((thread_Host): _Thread_Tasks_ => ({
+        id: thread_Host.id,
+        level: {
+          kind: "PROPOSAL",
+          id_Proposal: proposal_Host.source
+        },
+        turns: turnsOf__Thread({
+          turns: thread_Host.turns,
+          stamp
+        })
+      }))),
+      ...threads.map((thread_Task): _Thread_Tasks_ => ({
+        id: thread_Task.id,
+        level: thread_Task.level === "TASK"
+          ? {
+            kind: "TASK"
+          }
+          : {
+            kind: "DOCUMENT",
+            path: name_Document
+          },
+        turns: turnsOf__Thread({
+          turns: thread_Task.turns,
+          stamp
+        })
+      }))
     ],
     proposals: [
       ...proposals.map((proposal_Host): _Proposal_Tasks_ => ({
@@ -412,6 +449,23 @@ function turnsOf__Host({
       by: turn.kind === "ANSWER" ? "HUMAN" : "AGENT"
     }
   }))
+}
+
+interface _Api___turnsOf__Thread_ {
+  turns: Array<_Turn_Request_>
+  stamp: _Stamp_Tasks_
+}
+
+// what's been said on a level, a thread's questions and your answers, as
+// the tasks part holds them, said when the example's seeded
+function turnsOf__Thread({
+  turns,
+  stamp
+}: _Api___turnsOf__Thread_): Array<_Turn_Thread_Tasks_> {
+  return turnsOf__Host({
+    turns,
+    stamp
+  }).flatMap((turn) => turn.kind === "NOTE" ? [] : [turn])
 }
 
 interface _Api___countedOn__Path_ {
@@ -623,7 +677,8 @@ function jobOf__Seed({
     version,
     proposed: (task.heads.find((head) => head.path === name_Document)?.proposed ?? []).filter((changes_Source) => sources.includes(changes_Source.source)),
     queued: at,
-    state
+    state,
+    ids_Thread: []
   }
 }
 
@@ -648,6 +703,7 @@ function taskOf__Resolved({
     summary: "",
     summaries_Document: [],
     requests: [],
+    threads: [],
     proposals: [],
     heads: [],
     start: how === "DISCARDED"

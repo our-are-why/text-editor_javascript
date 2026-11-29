@@ -1859,7 +1859,19 @@ it is with only what's new added, as `AGENT.md` decided under 12 and 13:
   request's are; the task's card the same, and a proposal's item a
   Questions group under its requests. A request's own questions stay on it,
   apart. Tried: a level's question under the Requests heading, and after
-  its last request.
+  its last request. **Built 2026-11-29:** the cards' `questions_Level`,
+  a proposal item's `threads`, each a `_Thread_Item_`, drawn by
+  `Thread$__Html`, `data-thread`: the thread's first question leading
+  it, your answer to it under it, the follow-ups before the latest folded
+  behind a count of them, the latest at the status line's size, as a
+  request's turns are; "question" and Answer while it waits, nothing once
+  answered, "unanswered" once its job's over without an answer; the group
+  in the agent's plum, `data-questions`, whatever the item's state, as a
+  question in an open item's indigo read as the proposal's. Answering and
+  unfolding tell a thread from a request, the viewer's `answering_Said`
+  and `unfolded_Said`, `kind_Said`. The JavaScript example's module
+  has two, one answered, one waiting, and its Keep every error a question
+  of its own.
 
 **the task's Proposals one section, its documents and their total, and
 Cancel neutral, decided 2026-11-18:** the task card's figure, "5 of 20

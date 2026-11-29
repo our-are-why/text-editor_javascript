@@ -6,6 +6,7 @@ import {
   countsOf__Task,
   pathsOf__Task,
   questionOf__Request,
+  questionOf__Thread,
   type _Model_Tasks_,
   type _Command_Tasks_,
   type _Task_Tasks_,
@@ -31,7 +32,7 @@ const drafted = after(MODEL_EMPTY, { kind: "DRAFT", id_Task: "T-1", name: "Tidy 
 
 test("a task's made with its first request, staged, as a draft: open, never started, its state worked out, never stored; made again with the same id, nothing changes", () => {
   const task = taskIn(drafted, "T-1")
-  expect(task).toEqual({ kind: "OPEN", id: "T-1", name: "Tidy the retry loop", made: stampAt("1"), summary: "", summaries_Document: [], requests: [{ id: "r-1", notes: "Keep every error.", made: stampAt("1"), aim: AIM_TASK, status: { kind: "STAGED" }, turns: [] }], proposals: [], heads: [], start: { kind: "UNSTARTED" } })
+  expect(task).toEqual({ kind: "OPEN", id: "T-1", name: "Tidy the retry loop", made: stampAt("1"), summary: "", summaries_Document: [], requests: [{ id: "r-1", notes: "Keep every error.", made: stampAt("1"), aim: AIM_TASK, status: { kind: "STAGED" }, turns: [] }], threads: [], proposals: [], heads: [], start: { kind: "UNSTARTED" } })
   expect(stateOf__Task({ task })).toBe("DRAFT")
   expect(after(drafted, { kind: "DRAFT", id_Task: "T-1", name: "Again", request: { id: "r-9", notes: "", aim: AIM_TASK }, stamp: stampAt("2") })).toBe(drafted)
 })
@@ -50,6 +51,35 @@ test("a question asked on a request with the agent, its latest turn, waiting on 
     after(started, { kind: "ANSWER", id_Task: "T-1", id_Request: "r-1", text: "Unasked.", stamp: stampAt("4") }),
     after(asked, { kind: "ANSWER", id_Task: "T-1", id_Request: "r-1", text: " ", stamp: stampAt("4") })
   ]).toEqual([drafted, started, started, asked])
+})
+
+test("a question on a level, the task, one of its files or one of its proposals, a thread of the task's: asked again on the thread, a follow-up in it; answered while a question waits, the person's; asked blank, on a file or a proposal not the task's, or on a thread of another level, or answered with nothing asked, or blank, changing nothing; the file renamed, its threads with it", () => {
+  const proposed = after(drafted, { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep every error", rationale: "" }, stamp: stampAgentAt("2") })
+  const asked = after(
+    proposed,
+    { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-1", level: { kind: "DOCUMENT", path: "retry.js" }, text: "Rewrite its opening comment too?", stamp: stampAgentAt("3") },
+    { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-2", level: { kind: "PROPOSAL", id_Proposal: "p-1" }, text: "Keep the old name as an alias?", stamp: stampAgentAt("3") },
+    { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-3", level: { kind: "TASK" }, text: "Is the changelog this task's?", stamp: stampAgentAt("3") }
+  )
+  const answered = after(asked, { kind: "ANSWER_LEVEL", id_Task: "T-1", id_Thread: "q-1", text: "Only its first line.", stamp: stampAt("4") })
+  const followed = after(answered, { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-1", level: { kind: "DOCUMENT", path: "retry.js" }, text: "And the one above backoff?", stamp: stampAgentAt("5") })
+  const threadIn = (model: _Model_Tasks_, id: string) => taskIn(model, "T-1").threads.find((thread) => thread.id === id)!
+  expect(taskIn(asked, "T-1").threads.map((thread) => [thread.id, thread.level, questionOf__Thread({ thread })?.text])).toEqual([
+    ["q-1", { kind: "DOCUMENT", path: "retry.js" }, "Rewrite its opening comment too?"],
+    ["q-2", { kind: "PROPOSAL", id_Proposal: "p-1" }, "Keep the old name as an alias?"],
+    ["q-3", { kind: "TASK" }, "Is the changelog this task's?"]
+  ])
+  expect(questionOf__Thread({ thread: threadIn(answered, "q-1") })).toBeUndefined()
+  expect(threadIn(followed, "q-1").turns.map((turn) => [turn.kind, turn.text, turn.made.by])).toEqual([["QUESTION", "Rewrite its opening comment too?", "AGENT"], ["ANSWER", "Only its first line.", "HUMAN"], ["QUESTION", "And the one above backoff?", "AGENT"]])
+  expect([
+    after(proposed, { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-1", level: { kind: "TASK" }, text: " ", stamp: stampAgentAt("3") }),
+    after(proposed, { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-1", level: { kind: "DOCUMENT", path: "NOTES.md" }, text: "Here?", stamp: stampAgentAt("3") }),
+    after(proposed, { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-1", level: { kind: "PROPOSAL", id_Proposal: "p-9" }, text: "Here?", stamp: stampAgentAt("3") }),
+    after(asked, { kind: "ASK_LEVEL", id_Task: "T-1", id_Thread: "q-1", level: { kind: "TASK" }, text: "Here?", stamp: stampAgentAt("3") }),
+    after(answered, { kind: "ANSWER_LEVEL", id_Task: "T-1", id_Thread: "q-1", text: "Again.", stamp: stampAt("4") }),
+    after(asked, { kind: "ANSWER_LEVEL", id_Task: "T-1", id_Thread: "q-2", text: " ", stamp: stampAt("4") })
+  ]).toEqual([proposed, proposed, proposed, asked, answered, asked])
+  expect(threadIn(after(asked, { kind: "MOVE_FILE", path: "retry.js", path_To: "lib/retry.js" }), "q-1").level).toEqual({ kind: "DOCUMENT", path: "lib/retry.js" })
 })
 
 test("a start, at any scope, sets what's staged there running and the task working, started once, when it was first started; the last run addressed, it's your turn; Stop stages what's running again, your turn, never a draft again", () => {

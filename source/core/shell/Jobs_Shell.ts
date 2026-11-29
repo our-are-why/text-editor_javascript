@@ -24,6 +24,7 @@ export {
   type _QUEUE_Command_Jobs_,
   type _TAKE_Command_Jobs_,
   type _CHECK_IN__Command_Jobs_,
+  type _ASK_LEVEL__Command_Jobs_,
   type _HAND_BACK__Command_Jobs_,
   type _CANCEL_Command_Jobs_,
   type _HandlerMap__Jobs_,
@@ -68,6 +69,7 @@ interface _Job_Shell_ {
   proposed: Array<_Changes_Source_>
   queued: number
   state: _State_Job_
+  ids_Thread: Array<string>
 }
 
 type _State_Job_ = _QUEUED_State_Job_ | _BEING_WORKED_ON__State_Job_ | _DONE_State_Job_ | _CANCELLED_State_Job_
@@ -104,7 +106,7 @@ interface _CANCELLED_State_Job_ extends __BASE_State_Job_<"CANCELLED"> {
   cancelled: number
 }
 
-type _Command_Jobs_ = _QUEUE_Command_Jobs_ | _TAKE_Command_Jobs_ | _CHECK_IN__Command_Jobs_ | _HAND_BACK__Command_Jobs_ | _CANCEL_Command_Jobs_
+type _Command_Jobs_ = _QUEUE_Command_Jobs_ | _TAKE_Command_Jobs_ | _CHECK_IN__Command_Jobs_ | _ASK_LEVEL__Command_Jobs_ | _HAND_BACK__Command_Jobs_ | _CANCEL_Command_Jobs_
 
 interface __BASE_Command_Jobs_<Kind extends string> {
   kind: Kind
@@ -124,6 +126,12 @@ interface _TAKE_Command_Jobs_ extends __BASE_Command_Jobs_<"TAKE"> {
 interface _CHECK_IN__Command_Jobs_ extends __BASE_Command_Jobs_<"CHECK_IN"> {
   id_Job: string
   note: string
+  at: number
+}
+
+interface _ASK_LEVEL__Command_Jobs_ extends __BASE_Command_Jobs_<"ASK_LEVEL"> {
+  id_Job: string
+  id_Thread: string
   at: number
 }
 
@@ -187,6 +195,28 @@ const HANDLERMAP__JOBS: _HandlerMap__Jobs_ = {
           heard: command.at,
           note: command.note === "" ? job.state.note : command.note
         }
+      }
+      : job
+  }),
+  ASK_LEVEL: ({
+    jobs,
+    command
+  }) => jobChangedIn__Jobs({
+    jobs,
+    id_Job: command.id_Job,
+    change: (job) => job.state.kind === "BEING_WORKED_ON"
+      ? {
+        ...job,
+        state: {
+          ...job.state,
+          heard: command.at
+        },
+        ids_Thread: job.ids_Thread.includes(command.id_Thread)
+          ? job.ids_Thread
+          : [
+            ...job.ids_Thread,
+            command.id_Thread
+          ]
       }
       : job
   }),

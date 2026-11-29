@@ -415,7 +415,11 @@ The least it needs, each stated against its layer:
   under 12; and, detached, the words it was on.
 - **its levels' questions,** decided 2026-11-29: the task's, each
   document's and each proposal's, each a thread, the agent's questions and
-  your answers in order, apart from any request's.
+  your answers in order, apart from any request's. Built the same day:
+  `threads`, each its id, its level, `TASK`, `DOCUMENT` with its path
+  or `PROPOSAL` with its id, and its turns; `ASK_LEVEL` taking a question
+  on a level that's the task's, `ANSWER_LEVEL` an answer while one waits;
+  a file moved, its threads with it.
 - **for each document it's on:** the version its positions are stated
   against, by hash, always the document's current one; that's how, the app
   opened again, a task tells the document changed while it was closed.

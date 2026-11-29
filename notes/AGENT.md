@@ -891,8 +891,19 @@ kinds of it, most else answered already by what's decided above.
     ANSWERED, nothing yet in time, or stopped, the page told the job's
     awaited while it's held, `ids_Job_Awaited`, beside whether an agent's
     listening. Till the counts are done, a question's counted as running,
-    its agent at work on the job. Not yet: a level's questions; the counts;
-    answering one no agent's waiting on any more.
+    its agent at work on the job. **A level's questions built the same
+    day:** `doctor ask <job> "<question>"` on `--proposal <id>`, `--file
+    <path>` or `--task <id>`, the task's id, as `--task` already names a
+    task for `wait` and `take`; refused on a proposal or a file not the
+    task's, a task not the job's, or on more than one thing; each a thread
+    of the task's, `threads`, `q-1` on, its level and its turns, a
+    question asked again on the same level in the same job a follow-up in
+    the same thread, the job keeping which it's asked on, `ids_Thread`;
+    your answer told the agent as a request's is, each answer saying what
+    it was on, `"on": "request r-1"`, `"file README.md"`, `"proposal
+    p-2"` or `"the task"`; the brief giving the task's threads, those of
+    earlier jobs too. A thread whose job's over unanswered is unanswered.
+    Not yet: the counts; answering one no agent's waiting on any more.
 
 13. **Where the agent's work shows.** **Decided 2026-11-26:** beside what's
     drawn already, a request staged, running, shimmering, and addressed, the

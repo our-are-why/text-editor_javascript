@@ -66,6 +66,8 @@ import type {
   _Footer_ViewModel_,
   _Proposals_Card_,
   _Revisions_Scope_,
+  _Thread_Item_,
+  _Turn_Request_,
   _Revisions_Level_,
   _Document_Header_,
   _Document_Card_,
@@ -884,6 +886,7 @@ function Task_Header__Html({
           revisions_Scope={task_Header.revisions_Scope}
           scope_Work="TASK"
         />
+        <Questions_Level__Html thread$={task_Header.questions_Level} />
         <Revisions_Level__Html
           componentMap_View={componentMap_View}
           revisions_Level={task_Header.revisions_Level}
@@ -1172,6 +1175,119 @@ function Action$_Scope__Html({
     )
 }
 
+interface _Api___Questions_Level__Html_ {
+  thread$: Array<_Thread_Item_>
+}
+
+function Questions_Level__Html({
+  thread$
+}: _Api___Questions_Level__Html_): _Node_Jsx_ {
+  return thread$.length === 0
+    ? null
+    : (
+      <section
+        class="section_Card_htmlView"
+        aria-label="Level Questions"
+      >
+        <p class="label_Card_htmlView">Level Questions</p>
+        <Thread$__Html thread$={thread$} />
+      </section>
+    )
+}
+
+interface _Api___Thread$__Html_ {
+  thread$: Array<_Thread_Item_>
+}
+
+function Thread$__Html({
+  thread$
+}: _Api___Thread$__Html_): JSX.Element {
+  return (
+    <div
+      class="request_htmlView"
+      data-questions=""
+    >
+      <p class="head_Request_htmlView">
+        <span class="label_Request_htmlView">Questions</span>
+      </p>
+      <ol class="list_Request_htmlView">
+        {thread$.map((thread_Item) => (
+          <li
+            class="said_htmlView"
+            data-thread={thread_Item.id}
+          >
+            <div class="row_Said_htmlView">
+              <div class="text_Said_htmlView">
+                <span class="notes_Said_htmlView">{thread_Item.question}</span>
+              </div>
+            </div>
+            <Turn$_Said__Html turn$={thread_Item.turn$_First} />
+            {thread_Item.turn$_Earlier.length > 0 && (
+              <button
+                type="button"
+                class="fold_Turns_htmlView"
+                data-turns={thread_Item.id}
+                data-said="THREAD"
+                aria-expanded={thread_Item.isUnfolded ? "true" : "false"}
+              >
+                {`${thread_Item.label_Earlier} `}
+                <span class="chevron_Turns_htmlView">›</span>
+              </button>
+            )}
+            <Turn$_Said__Html
+              turn$={[
+                ...thread_Item.isUnfolded ? thread_Item.turn$_Earlier : [],
+                ...thread_Item.turn$
+              ]}
+            />
+            {thread_Item.progress !== "" && (
+              <p class="meta_Said_htmlView">
+                <span
+                  class="progress_Said_htmlView"
+                  data-status={thread_Item.status}
+                  data-awaited={thread_Item.isAwaited ? "" : undefined}
+                >
+                  {thread_Item.progress}
+                </span>
+                {thread_Item.isAnswerable && !thread_Item.isAnswering && [
+                  <span class="separator_Said_htmlView">·</span>,
+                  <button
+                    type="button"
+                    class="answer_Said_htmlView"
+                    data-answer={thread_Item.id}
+                    data-said="THREAD"
+                    aria-label={`Answer the agent's question “${thread_Item.question}”`}
+                  >
+                    Answer
+                  </button>
+                ]}
+              </p>
+            )}
+            {thread_Item.isAnswering && <Answer_Said__Html label={`Your answer to the agent's question “${thread_Item.question}”`} />}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+interface _Api___Turn$_Said__Html_ {
+  turn$: Array<_Turn_Request_>
+}
+
+function Turn$_Said__Html({
+  turn$
+}: _Api___Turn$_Said__Html_): _Node_Jsx_ {
+  return turn$.map((turn_Request) => (
+    <p
+      class="turn_Said_htmlView"
+      data-kind={turn_Request.kind}
+    >
+      {turn_Request.text}
+    </p>
+  ))
+}
+
 interface _Api___Revisions_Level__Html_ {
   componentMap_View: _ComponentMap__View_TextEditor_
   revisions_Level: _Revisions_Level_
@@ -1433,6 +1549,7 @@ function Document_Header__Html({
           revisions_Scope={document_Header.revisions_Scope}
           scope_Work="DOCUMENT"
         />
+        <Questions_Level__Html thread$={document_Header.questions_Level} />
         <Revisions_Level__Html
           componentMap_View={componentMap_View}
           revisions_Level={document_Header.revisions_Level}
@@ -2276,6 +2393,7 @@ function Item_ProposalList__Html({
           )}
         </Request$__Html>
       )}
+      {item_ProposalList.threads.length > 0 && <Thread$__Html thread$={item_ProposalList.threads} />}
       {item_ProposalList.confirming === null
         ? item_ProposalList.stale !== null && item_ProposalList.stale.ways.length > 0
           ? (
@@ -2682,17 +2800,14 @@ function Request$__Html({
                 <span class="chevron_Turns_htmlView">›</span>
               </button>
             )}
-            {!request_Item.isEditing && [
-              ...request_Item.isUnfolded ? request_Item.turn$_Earlier : [],
-              ...request_Item.turn$
-            ].map((turn_Request) => (
-              <p
-                class="turn_Said_htmlView"
-                data-kind={turn_Request.kind}
-              >
-                {turn_Request.text}
-              </p>
-            ))}
+            {!request_Item.isEditing && (
+              <Turn$_Said__Html
+                turn$={[
+                  ...request_Item.isUnfolded ? request_Item.turn$_Earlier : [],
+                  ...request_Item.turn$
+                ]}
+              />
+            )}
             {!request_Item.isEditing && (
               <p class="meta_Said_htmlView">
                 <span
@@ -2717,7 +2832,7 @@ function Request$__Html({
                 ]}
               </p>
             )}
-            {request_Item.isAnswering && <Answer_Said__Html request_Item={request_Item} />}
+            {request_Item.isAnswering && <Answer_Said__Html label={`Your answer to the agent's question on “${request_Item.notes}”`} />}
           </li>
         ))}
         {children}
@@ -2835,17 +2950,17 @@ interface _Api___Reference_Said__Html_ {
 }
 
 interface _Api___Answer_Said__Html_ {
-  request_Item: _Request_Item_
+  label: string
 }
 
 function Answer_Said__Html({
-  request_Item
+  label
 }: _Api___Answer_Said__Html_): JSX.Element {
   return (
     <div class="answering_Said_htmlView">
       <textarea
         class="notes_Answer_htmlView"
-        aria-label={`Your answer to the agent's question on “${request_Item.notes}”`}
+        aria-label={label}
         placeholder="Your answer"
         rows="3"
       />
