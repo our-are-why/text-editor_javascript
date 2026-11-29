@@ -10,7 +10,6 @@ import {
   rm,
   writeFile
 } from "node:fs/promises"
-import { watch } from "node:fs"
 import type {
   Server,
   ServerWebSocket
@@ -26,6 +25,11 @@ import {
 } from "../core/documents/index.ts"
 import { _Tasks_ } from "../core/tasks/index.ts"
 import { _Watcher_Project_ } from "./Watcher_Project.ts"
+import {
+  _Lock_Project_,
+  isListening__Lock,
+  readyOf__Lock
+} from "./Lock_Project.ts"
 import {
   _Shell_,
   type _State_Shell_,
@@ -124,7 +128,6 @@ export {
   NAME_LOCK,
   WORDS_HELD,
   CODE_EXIT__HELD,
-  MS_ALIVE__HOLD,
   MS_LISTENING__AGENT
 }
 
@@ -154,6 +157,7 @@ class _Program_ {
   path_First: string
   sockets: Set<ServerWebSocket<_Data_Socket_>>
   server: Server<_Data_Socket_>
+  lock: _Lock_Project_
 
   constructor({
     dir_Project,
@@ -164,7 +168,8 @@ class _Program_ {
     token_Agent,
     command_Agent,
     dir_Copies,
-    port
+    port,
+    lock
   }: _Api__Program_) {
     this.dir_Project = dir_Project
     this.files = files
@@ -241,6 +246,7 @@ class _Program_ {
         }
       }
     })
+    this.lock = lock
   }
 
   fetched(
@@ -1011,6 +1017,7 @@ class _Program_ {
         force: true
       }
     )
+    this.lock.closed()
   }
 }
 
@@ -1024,6 +1031,7 @@ interface _Api__Program_ {
   command_Agent: string
   dir_Copies: string
   port: number
+  lock: _Lock_Project_
 }
 
 interface _Data_Socket_ {
@@ -1221,8 +1229,6 @@ const WORDS_HELD = "doctor's already open"
 
 const CODE_EXIT__HELD = 3
 
-const MS_ALIVE__HOLD = 1000
-
 const CODE_CLOSE__STOPPED = 1001
 
 interface _Api___openedOf__Program_ {
@@ -1249,41 +1255,55 @@ async function openedOf__Program({
     dir_Project
   })
   if (claim.kind === "HELD") throw new Error(`${WORDS_HELD} on ${dir_Project}, as process ${claim.pid}`)
-  const program = new _Program_({
-    dir_Project,
-    files,
-    path_First,
-    page_Built: await builtOf__Page({
-      title: basename(dir_Project)
-    }),
-    token_Page: tokenOf(),
-    token_Agent: tokenOf(),
-    command_Agent: commandOf__Doctor(),
-    dir_Copies,
-    port
-  })
-  await mkdir(
-    join(dir_Project, DIR_DOCTOR),
-    {
-      recursive: true
-    }
-  )
-  await program.watcher.started()
-  const file_Ignore = Bun.file(join(dir_Project, DIR_DOCTOR, ".gitignore"))
-  const text_Ignore = await file_Ignore.exists() ? await file_Ignore.text() : `${NAME_ENDPOINT}\n*.writing\n`
-  if (!text_Ignore.split("\n").includes(NAME_LOCK) || !(await file_Ignore.exists())) await Bun.write(file_Ignore, text_Ignore.split("\n").includes(NAME_LOCK) ? text_Ignore : `${text_Ignore}${NAME_LOCK}\n`)
-  const path_Writing = join(dir_Project, DIR_DOCTOR, `${tokenOf()}.writing`)
-  await writeFile(
-    path_Writing,
-    `${JSON.stringify(endpointOf__Program({
+  try {
+    const program = new _Program_({
+      dir_Project,
+      files,
+      path_First,
+      page_Built: await builtOf__Page({
+        title: basename(dir_Project)
+      }),
+      token_Page: tokenOf(),
+      token_Agent: tokenOf(),
+      command_Agent: commandOf__Doctor(),
+      dir_Copies,
+      port,
+      lock: claim.lock
+    })
+    await mkdir(
+      join(dir_Project, DIR_DOCTOR),
+      {
+        recursive: true
+      }
+    )
+    await program.watcher.started()
+    const file_Ignore = Bun.file(join(dir_Project, DIR_DOCTOR, ".gitignore"))
+    const text_Ignore = await file_Ignore.exists() ? await file_Ignore.text() : `${NAME_ENDPOINT}\n*.writing\n`
+    if (!text_Ignore.split("\n").includes(NAME_LOCK) || !(await file_Ignore.exists())) await Bun.write(file_Ignore, text_Ignore.split("\n").includes(NAME_LOCK) ? text_Ignore : `${text_Ignore}${NAME_LOCK}\n`)
+    const endpoint_Program = endpointOf__Program({
       program
-    }), null, 2)}\n`
-  )
-  await rename(
-    path_Writing,
-    join(dir_Project, DIR_DOCTOR, NAME_ENDPOINT)
-  )
-  return program
+    })
+    const path_Writing = join(dir_Project, DIR_DOCTOR, `${tokenOf()}.writing`)
+    await writeFile(
+      path_Writing,
+      `${JSON.stringify(endpoint_Program, null, 2)}\n`
+    )
+    await rename(
+      path_Writing,
+      join(dir_Project, DIR_DOCTOR, NAME_ENDPOINT)
+    )
+    program.lock.opened(JSON.stringify(endpoint_Program))
+    return program
+  } catch (error) {
+    await rm(
+      join(dir_Project, DIR_DOCTOR, NAME_LOCK),
+      {
+        force: true
+      }
+    )
+    claim.lock.closed()
+    throw error
+  }
 }
 
 interface _Api___claimedOf__Project_ {
@@ -1294,6 +1314,7 @@ type _Claim_Project_ = _CLAIMED_Claim_Project_ | _HELD_Hold_Project_
 
 interface _CLAIMED_Claim_Project_ {
   kind: "CLAIMED"
+  lock: _Lock_Project_
 }
 
 async function claimedOf__Project({
@@ -1306,10 +1327,11 @@ async function claimedOf__Project({
     }
   )
   const path_Lock = join(dir_Project, DIR_DOCTOR, NAME_LOCK)
+  const lock = new _Lock_Project_()
   for (let count_Tries = 0; count_Tries < 3; count_Tries += 1) {
     const isClaimed = await writeFile(
       path_Lock,
-      `${process.pid}\n`,
+      `${process.pid} ${lock.listener.port}\n`,
       {
         flag: "wx"
       }
@@ -1322,14 +1344,18 @@ async function claimedOf__Project({
     )
     if (isClaimed) {
       return {
-        kind: "CLAIMED"
+        kind: "CLAIMED",
+        lock
       }
     }
     const text_Lock = await readFile(path_Lock, "utf8").catch(() => "")
-    const hold = holdOf__Lock({
+    const hold = await holdOf__Lock({
       text_Lock
     })
-    if (hold.kind === "HELD") return hold
+    if (hold.kind === "HELD") {
+      lock.closed()
+      return hold
+    }
     if (await readFile(path_Lock, "utf8").catch(() => "") === text_Lock) {
       await rm(
         path_Lock,
@@ -1339,6 +1365,7 @@ async function claimedOf__Project({
       )
     }
   }
+  lock.closed()
   throw new Error(`doctor couldn't claim ${dir_Project}: its lock kept changing`)
 }
 
@@ -1349,7 +1376,7 @@ interface _Api___heldOf__Project_ {
 async function heldOf__Project({
   dir_Project
 }: _Api___heldOf__Project_): Promise<_Hold_Project_> {
-  return holdOf__Lock({
+  return await holdOf__Lock({
     text_Lock: await readFile(join(dir_Project, DIR_DOCTOR, NAME_LOCK), "utf8").catch(() => "")
   })
 }
@@ -1368,18 +1395,25 @@ interface _FREE_Hold_Project_ extends __BASE_Hold_Project_<"FREE"> {}
 
 interface _HELD_Hold_Project_ extends __BASE_Hold_Project_<"HELD"> {
   pid: number
+  port: number
 }
 
-function holdOf__Lock({
+async function holdOf__Lock({
   text_Lock
-}: _Api___holdOf__Lock_): _Hold_Project_ {
-  const pid = Number(text_Lock.trim())
-  return text_Lock.trim() !== "" && Number.isInteger(pid) && pid > 0 && isAlive__Process({
+}: _Api___holdOf__Lock_): Promise<_Hold_Project_> {
+  const numbers = text_Lock.trim().split(" ").map(Number)
+  const pid = numbers[0] ?? 0
+  const port = numbers[1] ?? 0
+  const isHeld = Number.isInteger(pid) && pid > 0 && Number.isInteger(port) && port > 0 && isAlive__Process({
     pid
+  }) && await isListening__Lock({
+    port
   })
+  return isHeld
     ? {
       kind: "HELD",
-      pid
+      pid,
+      port
     }
     : {
       kind: "FREE"
@@ -1423,8 +1457,7 @@ function endpointOf__Program({
 }
 
 interface _Api___readyOf__Hold_ {
-  dir_Project: string
-  pid: number
+  port: number
 }
 
 type _Ready_Hold_ = _OPEN_Ready_Hold_ | _GONE_Ready_Hold_
@@ -1440,59 +1473,26 @@ interface _OPEN_Ready_Hold_ extends __BASE_Ready_Hold_<"OPEN"> {
 interface _GONE_Ready_Hold_ extends __BASE_Ready_Hold_<"GONE"> {}
 
 async function readyOf__Hold({
-  dir_Project,
-  pid
+  port
 }: _Api___readyOf__Hold_): Promise<_Ready_Hold_> {
-  const dir_Doctor = join(dir_Project, DIR_DOCTOR)
-  await mkdir(
-    dir_Doctor,
-    {
-      recursive: true
-    }
-  )
-  const {
-    promise,
-    resolve
-  } = Promise.withResolvers<_Ready_Hold_>()
-  const looked = async () => {
-    const endpoint: _Endpoint_Program_ | undefined = await readFile(
-      join(dir_Doctor, NAME_ENDPOINT),
-      "utf8"
-    ).then((text) => JSON.parse(text)).catch(() => undefined)
-    const hold = await heldOf__Project({
-      dir_Project
-    })
-    const isHolding = hold.kind === "HELD" && hold.pid === pid
-    if (!isHolding) {
-      resolve({
-        kind: "GONE"
-      })
-      return
-    }
-    if (endpoint?.pid === pid) {
-      resolve({
-        kind: "OPEN",
-        endpoint
-      })
+  const ready = await readyOf__Lock({
+    port
+  })
+  if (ready.kind === "GONE") {
+    return {
+      kind: "GONE"
     }
   }
-  const watcher = watch(
-    dir_Doctor,
-    () => looked()
-  )
-  watcher.on(
-    "error",
-    () => {}
-  )
-  const timer = setInterval(
-    () => looked(),
-    MS_ALIVE__HOLD
-  )
-  await looked()
-  const ready = await promise
-  watcher.close()
-  clearInterval(timer)
-  return ready
+  try {
+    return {
+      kind: "OPEN",
+      endpoint: JSON.parse(ready.text_Endpoint)
+    }
+  } catch {
+    return {
+      kind: "GONE"
+    }
+  }
 }
 
 type _Answer_Open_ = _REFUSED_Answer_Open_ | _HELD_Answer_Open_ | _OPEN_Answer_Open_

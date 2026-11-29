@@ -148,13 +148,16 @@ under its editor for now; the `doctor` command on the terminals' path.
    tokens as it starts; the same command, given `wait`, `take`, `check`,
    `done`, an agent's face over the endpoint. **One to a project, built
    2026-11-29:** `.doctor/lock`, made only if there's none, holding the
-   program's process; a second `doctor open` told it's held, by which process,
-   and where the open one's page is, waiting for one still opening, watching
-   `.doctor/` for its endpoint and checking once a second that it's alive, as
-   nothing says when another process dies, and taking the project over if it's
-   died, then exiting with 3; a lock whose process is gone taken over, removed
-   only while it's still the one judged dead; the lock kept out of git, and
-   removed as doctor stops.
+   program's process and the port it listens on while it holds it; a second
+   `doctor open` told it's held, by which process, and where the open one's
+   page is, waiting for one still opening on that port, told the moment it's
+   open, or by the connection closing as it dies that it's died, then taking
+   the project over, no time guessed, **revised the same day** from watching
+   `.doctor/` and checking once a second that it's alive; then exiting with
+   3; a lock whose process is gone, or is alive but listens for no claim, as
+   when its id's been given to another, taken over, removed only while it's
+   still the one judged dead; the lock kept out of git, and removed as doctor
+   stops.
 2. **How the page talks to it.** **Decided 2026-11-26,** as leaned, the
    socket's address relative and the page's token given it in its own, so a
    tab and a webview behind code-server's proxy are alike: a WebSocket the

@@ -127,8 +127,7 @@ if (command === "open") {
       })
       if (held.kind === "HELD") {
         const ready = await readyOf__Hold({
-          dir_Project,
-          pid: held.pid
+          port: held.port
         })
         if (ready.kind === "OPEN") {
           told(

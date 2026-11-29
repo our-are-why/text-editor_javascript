@@ -203,6 +203,16 @@ class _View_TextEditor_ {
         capture: true
       }
     )
+    for (const event of EVENTS_TAKING__JUMP) {
+      this.containerElement.addEventListener(
+        event,
+        () => this.takenOver(),
+        {
+          capture: true,
+          passive: true
+        }
+      )
+    }
   }
 
   draw(
@@ -476,24 +486,20 @@ class _View_TextEditor_ {
   settled(
     element_Document: Element
   ): void {
-    const top = element_Document.scrollTop
-    if (this.isJumping && Math.abs(top - this.top_Jumped) >= 1) {
-      setTimeout(
-        () => {
-          if (!this.isJumping || element_Document.scrollTop !== top) return
-          this.isJumping = false
-          this.settled(element_Document)
-        },
-        150
-      )
-      return
-    }
+    if (this.isJumping && !isArrived__Jump({
+      element_Scroller: element_Document,
+      top_Target: this.top_Jumped
+    })) return
     this.isJumping = false
     this.scrolled()
     this.room = roomScrolled__View_TextEditor({
       containerElement_View: this.containerElement,
       room_View: this.room
     })
+  }
+
+  takenOver(): void {
+    this.isJumping = false
   }
 
   scrolled(): void {
@@ -5379,6 +5385,27 @@ function keptRoom__Document({
   const top_Moved = (element_First?.getBoundingClientRect().top ?? 0) - top_Before
   if (Math.abs(top_Moved) > 0.01) element_Document.scrollTop += top_Moved
   return room_View
+}
+
+const EVENTS_TAKING__JUMP = [
+  "wheel",
+  "touchstart",
+  "pointerdown",
+  "keydown"
+]
+
+interface _Api___isArrived__Jump_ {
+  element_Scroller: Element
+  top_Target: number
+}
+
+function isArrived__Jump({
+  element_Scroller,
+  top_Target
+}: _Api___isArrived__Jump_): boolean {
+  const top = element_Scroller.scrollTop
+  const top_Most = element_Scroller.scrollHeight - element_Scroller.clientHeight
+  return Math.abs(top - top_Target) < 1 || (top_Target < top && top < 1) || (top_Target > top && top > top_Most - 1)
 }
 
 interface _Api___released__Focus_Jump_ {

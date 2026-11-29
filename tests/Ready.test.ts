@@ -4,23 +4,27 @@ import {
   test
 } from "bun:test"
 import {
-  mkdir,
   mkdtemp,
-  rename,
+  readFile,
   rm,
   writeFile
 } from "node:fs/promises"
+import { watch } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { madeOf__Demo } from "../scripts/demo.ts"
-import { isAlive__Process } from "../source/program/Program.ts"
+import {
+  claimedOf__Project,
+  isAlive__Process
+} from "../source/program/Program.ts"
 
 // doctor open saying how it went the moment it knows, as one line of JSON
 // when asked, as VS Code asks: open, with its endpoint, as written to
 // .doctor/; refused, with doctor's own words for why; held by a doctor still
-// opening, waiting for it, watching .doctor/, and answering with the open
-// one's endpoint the moment it's written; held by one that dies before it's
-// open, taking the project over and opening it itself. And VS Code's
+// opening, waiting for it on the socket its claim listens on, and answering
+// with the open one's endpoint the moment it says it's open; held by one
+// that dies before it's open, its socket closed as it dies, taking the
+// project over at once and opening it itself. And VS Code's
 // adapter reading that answer in place of polling for the endpoint: a
 // doctor started and its endpoint given, a second start given the same one,
 // a refusal given in doctor's words
@@ -32,6 +36,8 @@ mock.module(
 const { startedOf__Doctor } = await import("../vscode/Adapter.ts")
 
 const PATH_DOCTOR = join(import.meta.dir, "..", "source", "program", "doctor.ts")
+
+const PATH_PROGRAM = join(import.meta.dir, "..", "source", "program", "Program.ts")
 
 interface _Answered_Open_ {
   answer: Record<string, unknown>
@@ -83,14 +89,23 @@ const isAnsweredBy = async (answered: Promise<_Answered_Open_>, ms: number) => a
   answered.then(() => true),
   Bun.sleep(ms).then(() => false)
 ])
-const heldIn = async (dir: string, pid: number) => {
-  await mkdir(
+const claimedBy = async (dir: string, pid: number) => {
+  const {
+    promise,
+    resolve
+  } = Promise.withResolvers<number>()
+  const looked = async () => {
+    const text_Lock = await readFile(join(dir, ".doctor", "lock"), "utf8").catch(() => "")
+    if (text_Lock.startsWith(`${pid} `)) resolve(performance.now())
+  }
+  const watcher = watch(
     join(dir, ".doctor"),
-    {
-      recursive: true
-    }
+    () => looked()
   )
-  await writeFile(join(dir, ".doctor", "lock"), `${pid}\n`)
+  await looked()
+  const at = await promise
+  watcher.close()
+  return at
 }
 const dir_Demos = await mkdtemp(join(tmpdir(), "doctor-ready-"))
 const demoOf = async (name: string) => await madeOf__Demo({
@@ -112,29 +127,43 @@ const answered_Loose = await opening_Loose.answered
 const code_Loose = await opening_Loose.subprocess.exited
 
 const dir_Starting = await demoOf("starting")
-const sleeper_Starting = Bun.spawn(["sleep", "30"])
-await heldIn(dir_Starting, sleeper_Starting.pid)
+const claim_Starting = await claimedOf__Project({
+  dir_Project: dir_Starting
+})
 const opening_Starting = openingIn(dir_Starting)
 const isAnswered_Early = await isAnsweredBy(opening_Starting.answered, 800)
 const endpoint_Starting = {
   address: "http://127.0.0.1:9/",
   token_Page: "page",
   token_Agent: "agent",
-  pid: sleeper_Starting.pid
+  pid: process.pid
 }
-await writeFile(join(dir_Starting, ".doctor", "endpoint.json.writing"), JSON.stringify(endpoint_Starting))
-const at_Written = performance.now()
-await rename(join(dir_Starting, ".doctor", "endpoint.json.writing"), join(dir_Starting, ".doctor", "endpoint.json"))
+const at_Opened = performance.now()
+if (claim_Starting.kind === "CLAIMED") claim_Starting.lock.opened(JSON.stringify(endpoint_Starting))
 const answered_Starting = await opening_Starting.answered
 const code_Starting = await opening_Starting.subprocess.exited
-sleeper_Starting.kill()
+if (claim_Starting.kind === "CLAIMED") claim_Starting.lock.closed()
 
 const dir_Dying = await demoOf("dying")
-const sleeper_Dying = Bun.spawn(["sleep", "30"])
-await heldIn(dir_Dying, sleeper_Dying.pid)
+const holder_Dying = Bun.spawn(
+  [
+    "bun",
+    "-e",
+    `const { claimedOf__Project } = await import(${JSON.stringify(PATH_PROGRAM)}); await claimedOf__Project({ dir_Project: ${JSON.stringify(dir_Dying)} }); console.log("claimed")`
+  ],
+  {
+    stdout: "pipe"
+  }
+)
+const reader_Holder = holder_Dying.stdout.getReader()
+await reader_Holder.read()
+reader_Holder.releaseLock()
 const opening_Dying = openingIn(dir_Dying)
-const isAnswered_Alive = await isAnsweredBy(opening_Dying.answered, 600)
-sleeper_Dying.kill()
+const isAnswered_Alive = await isAnsweredBy(opening_Dying.answered, 800)
+const claiming_Dying = claimedBy(dir_Dying, opening_Dying.subprocess.pid)
+const at_Killed = performance.now()
+holder_Dying.kill()
+const at_Claimed_Dying = await claiming_Dying
 const answered_Dying = await opening_Dying.answered
 const text_Lock_Dying = await Bun.file(join(dir_Dying, ".doctor", "lock")).text()
 opening_Dying.subprocess.kill("SIGINT")
@@ -176,20 +205,21 @@ test("doctor open --json on a folder that isn't a git repository answers refused
   expect(code_Loose).toBe(1)
 })
 
-test("held by a doctor still opening: waits for it, then answers with the open one's endpoint the moment it's written, exiting with 3", () => {
+test("held by a doctor still opening: waits for it, then answers with the open one's endpoint the moment it says it's open, exiting with 3", () => {
   expect(isAnswered_Early).toBe(false)
   expect(answered_Starting.answer).toEqual({
     kind: "HELD",
     endpoint: endpoint_Starting
   })
-  expect(answered_Starting.at - at_Written).toBeLessThan(100)
+  expect(answered_Starting.at - at_Opened).toBeLessThan(100)
   expect(code_Starting).toBe(3)
 })
 
-test("held by one that dies before it's open: the project taken over and opened", () => {
+test("held by one that dies before it's open: the project taken over the moment it dies, and opened", () => {
   expect(isAnswered_Alive).toBe(false)
+  expect(at_Claimed_Dying - at_Killed).toBeLessThan(300)
   expect(answered_Dying.answer["kind"]).toBe("OPEN")
-  expect(text_Lock_Dying).toBe(`${opening_Dying.subprocess.pid}\n`)
+  expect(text_Lock_Dying).toStartWith(`${opening_Dying.subprocess.pid} `)
 })
 
 test("VS Code's adapter given the endpoint of the doctor it starts, the same one starting it again, and a refusal in doctor's words", () => {

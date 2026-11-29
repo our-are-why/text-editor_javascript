@@ -16,11 +16,13 @@ import {
 import { claimedOf__Project } from "../source/program/Program.ts"
 
 // one doctor to a project: its .doctor claimed with a lock made only if
-// there's none, holding the process's id; a second claim told it's held,
-// and by whom; two at once, one getting it; a lock whose process is gone
-// taken over; opening a held project refused, and doctor open saying where
-// the one that's open is, its own exit code telling VS Code to wait for
-// it; the lock gone once doctor stops, so the project opens again
+// there's none, holding the process's id and the port it listens on while
+// it holds it; a second claim told it's held, and by whom; two at once, one
+// getting it; a lock whose process is gone taken over, and one whose
+// process is alive but listens for no claim, as when its id's been given to
+// another, taken over too; opening a held project refused, and doctor open
+// saying where the one that's open is, its own exit code telling VS Code to
+// wait for it; the lock gone once doctor stops, so the project opens again
 
 const dir_Demos = await mkdtemp(join(tmpdir(), "doctor-claim-"))
 const dir_Demo = await madeOf__Demo({
@@ -51,6 +53,27 @@ await Bun.write(join(dir_Stale, ".doctor", "lock"), `${exited.pid}\n`)
 const claimed_Stale = await claimedOf__Project({
   dir_Project: dir_Stale
 })
+const dir_Alive = await madeOf__Demo({
+  name_Sample: "retry",
+  dir_Demos: await mkdtemp(join(dir_Demos, "alive-"))
+})
+const listener_Gone = Bun.listen({
+  hostname: "127.0.0.1",
+  port: 0,
+  socket: {
+    data: () => {}
+  }
+})
+const port_Gone = listener_Gone.port
+listener_Gone.stop(true)
+await Bun.write(join(dir_Alive, ".doctor", "lock"), `${process.pid} ${port_Gone}\n`)
+const claimed_Alive = await claimedOf__Project({
+  dir_Project: dir_Alive
+})
+const port_First = claimed_First.kind === "CLAIMED" ? claimed_First.lock.listener.port : 0
+for (const claim of [claimed_First, ...claimed_Together, claimed_Stale, claimed_Alive]) {
+  if (claim.kind === "CLAIMED") claim.lock.closed()
+}
 const files = await filesOf__Project({
   dir_Project: dir_Demo
 })
@@ -89,14 +112,15 @@ await rm(
   }
 )
 
-test("a project claimed by one, a second claim told it's held and by which process; three at once, one claiming it", () => {
-  expect(claimed_First).toEqual({ kind: "CLAIMED" })
-  expect(claimed_Second).toEqual({ kind: "HELD", pid: process.pid })
+test("a project claimed by one, a second claim told it's held, by which process and where it listens; three at once, one claiming it", () => {
+  expect(claimed_First.kind).toBe("CLAIMED")
+  expect(claimed_Second).toEqual({ kind: "HELD", pid: process.pid, port: port_First })
   expect(claimed_Together.filter((claim) => claim.kind === "CLAIMED").length).toBe(1)
 })
 
-test("a lock whose process is gone taken over", () => {
-  expect(claimed_Stale).toEqual({ kind: "CLAIMED" })
+test("a lock whose process is gone taken over, and one whose process is alive but listens for no claim", () => {
+  expect(claimed_Stale.kind).toBe("CLAIMED")
+  expect(claimed_Alive.kind).toBe("CLAIMED")
 })
 
 test("opening a project doctor's open on refused; doctor open saying where the open one is, and exiting with the code VS Code waits on", () => {
