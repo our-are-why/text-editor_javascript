@@ -42,7 +42,6 @@ import {
   commandOf__Wait,
   ANSWER_CLOSED,
   answerOf__NothingYet,
-  MS_LAPSE__OFFER,
   SECONDS_WAIT_MOST,
   type _From_Wait_,
   type _Kind_Call_,
@@ -319,6 +318,7 @@ class _Program_ {
       return responseOf__Answer({
         answer_Agent: this.offeredOf({
           from,
+          at: Date.now(),
           command_Wait
         }) ?? answerOf__NothingYet({
           command_Wait
@@ -395,8 +395,10 @@ class _Program_ {
             }
           )
         }
+        const at = Date.now()
         const answer_Offer = this.offeredOf({
           from,
+          at,
           command_Wait
         })
         if (answer_Offer !== undefined) {
@@ -405,7 +407,7 @@ class _Program_ {
             status: 200
           })
         }
-        const left = until - Date.now()
+        const left = until - at
         if (left <= 0) {
           return responseOf__Answer({
             answer_Agent: answerOf__NothingYet({
@@ -417,7 +419,10 @@ class _Program_ {
         await Promise.race([
           new Promise<void>((resolve) => this.wakers.push(resolve)),
           gone,
-          Bun.sleep(left)
+          Bun.sleep(Math.min(
+            left,
+            ...this.agent.lapsesAfter(at).map((at_Lapse) => at_Lapse - at)
+          ))
         ])
       }
     } finally {
@@ -428,12 +433,13 @@ class _Program_ {
   }
 
   listened(): void {
+    const at = Date.now()
     const at_Quiet = this.at_Called_Agent + MS_LISTENING__AGENT
-    const isListening_Agent = this.count_Waits > 0 || Date.now() < at_Quiet
+    const isListening_Agent = this.count_Waits > 0 || at < at_Quiet
     if (isListening_Agent && this.count_Waits === 0) {
       setTimeout(
         () => this.listened(),
-        at_Quiet - Date.now() + 50
+        at_Quiet - at
       ).unref()
     }
     if (isListening_Agent === this.isListening_Agent) return
@@ -449,20 +455,16 @@ class _Program_ {
 
   offeredOf({
     from,
+    at,
     command_Wait
   }: _Api___offeredOf__Program_): _Answer_Agent_ | undefined {
     const answer_Agent = this.agent.offeredOf({
       from,
-      at: Date.now(),
+      at,
       command_Agent: this.command_Agent,
       command_Wait
     })
-    if (answer_Agent !== undefined) {
-      setTimeout(
-        () => this.woken(),
-        MS_LAPSE__OFFER + 100
-      ).unref()
-    }
+    if (answer_Agent !== undefined) this.woken()
     return answer_Agent
   }
 
@@ -1069,6 +1071,7 @@ interface _Api___waited__Program_ {
 
 interface _Api___offeredOf__Program_ {
   from: _From_Wait_
+  at: number
   command_Wait: string
 }
 

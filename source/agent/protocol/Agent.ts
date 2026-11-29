@@ -9,6 +9,7 @@ import {
   isFrom__Job,
   standingOf__Job,
   answerOf__Offer,
+  MS_LAPSE__OFFER,
   answerOf__Refused,
   ANSWERMAPS__CALL,
   type _From_Wait_,
@@ -82,6 +83,14 @@ class _Agent_ {
       command_Agent,
       command_Wait
     })
+  }
+
+  lapsesAfter(
+    at: number
+  ): Array<number> {
+    return [...this.offers.values()].flatMap((at_Offered) => at - at_Offered < MS_LAPSE__OFFER
+      ? [at_Offered + MS_LAPSE__OFFER]
+      : [])
   }
 
   called({

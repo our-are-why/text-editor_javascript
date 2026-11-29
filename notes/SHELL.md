@@ -286,7 +286,9 @@ What's built first, each a step that works on its own:
    answered the moment a job it may take is queued, never given one once
    its caller's gone, and answered closed as doctor stops, doctor done
    stopping once every answer's out, not after a guess, a page's socket closed
-   saying doctor stopped; an offer let go after a minute untaken, queued again
+   saying doctor stopped; an offer let go after a minute untaken, the moment
+   it lapses, each wait's sleep ending at the soonest lapse and looking again
+   whenever an offer's made, not at a timer set past it, queued again
    in its place; a job offered with its brief, `briefOf__Job`, the shell's:
    its task, its requests, the rest of the task's requests and its proposals
    to inform it, and the task's files. `doctor wait|take|check|done`, the same
