@@ -70,17 +70,7 @@ const doctorIn = async (
     at: performance.now()
   }
 }
-const settled = async () => {
-  for (let index = 0; index < 3; index += 1) {
-    let writing = program.writing
-    await writing
-    while (writing !== program.writing) {
-      writing = program.writing
-      await writing
-    }
-    await Bun.sleep(300)
-  }
-}
+const settled = () => program.settled()
 await program.kept("README.md")
 await program.kept("retry.js")
 const text_Retry = await Bun.file(join(dir_Demo, "retry.js")).text()

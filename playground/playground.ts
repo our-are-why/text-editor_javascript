@@ -10,6 +10,11 @@ import {
   MODULE_KEYBOARD,
   MODULE_WORDS_TEXT
 } from "../source/ui/editor/index.ts"
+import {
+  settledsHosted,
+  handedBacksHosted,
+  editorsHosted
+} from "./host.ts"
 import type { _Entry_Log_, _Example_ } from "./example.ts"
 import type { _Case_Document_, _Document_, _Status_Case_ } from "./document.ts"
 import type { _Invariant_Scene_, _Scene_ } from "./scene.ts"
@@ -25,6 +30,28 @@ const asked_Document = new URLSearchParams(location.search).get("document")
 const shown_Document = documents.find((each) => each.name === asked_Document)
 
 window.logged = []
+window.handedBack = async () => {
+  await Promise.all(handedBacksHosted.map((handedBack) => handedBack()))
+}
+window.unsettled = () => [
+  ...editorsHosted.flatMap((editor) => editor.unsettled().map((unsettled) => `the editor on ${editor.name_Document} ${unsettled}`)),
+  ...document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity).map((animation) => {
+    const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+    const name = animation instanceof CSSAnimation ? animation.animationName : animation instanceof CSSTransition ? `transition of ${animation.transitionProperty}` : "animation"
+    return `${name} on ${target instanceof Element ? target.className : "?"}`
+  })
+]
+window.settled = async () => {
+  for (;;) {
+    await Promise.all(settledsHosted.map((settled) => settled()))
+    const animations = document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity)
+    if (animations.length === 0) return
+    await Promise.all(animations.map((animation) => animation.finished.then(
+      () => {},
+      () => {}
+    )))
+  }
+}
 
 // the view as the scenes and a document's cases are drawn: its own
 // components, but no header or footer, which say how a document's work
@@ -249,7 +276,7 @@ function drawScene(
   // pointing at a proposal shows it
   const containerElement = document.createElement("div")
   containerElement.dataset["look"] = LOOK_CHANGES.name
-  new _Viewer_TextEditor_({
+  const viewer = new _Viewer_TextEditor_({
     containerElement,
     componentMap: componentMap_Scene,
     modules: [MODULE_MOUSE, MODULE_KEYBOARD],
@@ -313,8 +340,8 @@ function drawScene(
   containerElement.addEventListener("mouseleave", unlight)
 
   // the labels placed beside their lines, and every invariant checked, once
-  // the scene's laid out and its text underlays drawn, the frame after it's
-  // first laid out, and again when fonts arrive or the window resizes
+  // the scene's drawn, its text underlays too, and again when fonts arrive or
+  // the window resizes
   const measure = () => {
     const top = gutter.getBoundingClientRect().top
     const row = getComputedStyle(containerElement.querySelector(".htmlView_editor") ?? containerElement).lineHeight
@@ -329,7 +356,7 @@ function drawScene(
       failing.textContent = names.join(", ")
     }
   }
-  requestAnimationFrame(() => requestAnimationFrame(measure))
+  viewer.drawn().then(measure)
   document.fonts.ready.then(measure)
   window.addEventListener("resize", measure)
   return figure

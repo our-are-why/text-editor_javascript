@@ -24,14 +24,7 @@ await page.waitForSelector(".note_htmlView")
 const note_Moved = ".note_htmlView[data-target-source=\"sleep\"][data-target-side=\"after\"]"
 const note_From = ".note_htmlView[data-target-source=\"sleep\"][data-target-side=\"before\"]"
 const msBound = 3000
-const stilled = () => page.evaluate(async (ms) => {
-  const scroller = document.querySelector(".document_htmlView")
-  let top = -1
-  for (let count = 0; scroller !== null && scroller.scrollTop !== top && count < ms / 250; count += 1) {
-    top = scroller.scrollTop
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-}, msBound)
+const stilled = () => opened.settled()
 const awaitedIn = async (name: string) => await page.evaluate(({
   name,
   ms

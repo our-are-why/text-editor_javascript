@@ -158,7 +158,7 @@ program.shell.handle({
   id_Task: "T-1",
   kind_End: "APPLY"
 })
-await Bun.sleep(1000)
+await program.settled()
 const applied = {
   isOld_Gone: !(await Bun.file(join(dir_Demo, "retry.js")).exists()),
   text_New: await Bun.file(join(dir_Demo, "source", "retry.js")).text().catch(() => "none"),
@@ -235,9 +235,11 @@ await mkdir(
     recursive: true
   }
 )
+const hearing_Moved = program.watcher.heardOf("README.md")
 await rename(join(dir_Demo, "README.md"), join(dir_Demo, "docs", "README.md"))
 await Bun.write(join(dir_Demo, "docs", "README.md"), text_Moved)
-await Bun.sleep(1000)
+await hearing_Moved
+await program.settled()
 const task_Moved = program.shell.taskOf("T-2")
 const byHand = {
   files: [program.files.includes("docs/README.md"), program.files.includes("README.md")],

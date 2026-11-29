@@ -105,15 +105,7 @@ await Bun.sleep(1000)
 isWriting = false
 await writingTool
 const count_Writing = count_Reads
-for (let index = 0; index < 3; index += 1) {
-  let writing = program.writing
-  await writing
-  while (writing !== program.writing) {
-    writing = program.writing
-    await writing
-  }
-  await Bun.sleep(300)
-}
+await program.settled()
 const isRead_Whole = flatOf__Text(program.shell.documentOf("retry.js").text) === await Bun.file(join(dir_Demo, "retry.js")).text()
 await program.stop()
 await rm(

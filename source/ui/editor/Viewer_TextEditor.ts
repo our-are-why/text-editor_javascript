@@ -196,6 +196,7 @@ class _Viewer_TextEditor_ {
   adapters: Array<_Adapter_Event_>
   state: _State__Viewer_TextEditor_
   request_Draw: number | null
+  resolves_Drawn: Array<() => void>
   point_Screen: _Point_Screen_ | null
   timeout_Shown: ReturnType<typeof setTimeout> | null
   edit: (request_Edit: _Request_Edit_) => _Answer_Edit_ | null
@@ -254,6 +255,7 @@ class _Viewer_TextEditor_ {
       edge_Dragged: null
     }
     this.request_Draw = null
+    this.resolves_Drawn = []
     this.point_Screen = null
     this.timeout_Shown = null
     this.adapters = [
@@ -533,7 +535,40 @@ class _Viewer_TextEditor_ {
           target_Revealed: null
         }
       }
+      if (this.request_Draw === null) {
+        const resolves = this.resolves_Drawn
+        this.resolves_Drawn = []
+        for (const resolve of resolves) resolve()
+      }
     })
+  }
+
+  drawn(): Promise<void> {
+    if (this.request_Draw === null) return Promise.resolve()
+    const {
+      promise,
+      resolve
+    } = Promise.withResolvers<void>()
+    this.resolves_Drawn.push(resolve)
+    return promise
+  }
+
+  async settled(): Promise<void> {
+    for (;;) {
+      await this.drawn()
+      await this.view.stilled()
+      const animations = this.containerElement.getAnimations({
+        subtree: true
+      }).filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity)
+      if (animations.length > 0) {
+        await Promise.all(animations.map((animation) => animation.finished.then(
+          () => {},
+          () => {}
+        )))
+        continue
+      }
+      if (this.request_Draw === null && !this.view.isJumping) return
+    }
   }
 }
 

@@ -24,5 +24,14 @@ declare global {
     // what the example shown has reported, in order, for the browser tests
     // to read
     logged: Array<_Entry_Log_>
+    // once everything drawn has settled: every editor drawn, still and done
+    // animating, and the page's own transitions done, for the browser tests
+    // to wait on in place of a guess at how long it takes
+    settled: () => Promise<void>
+    // what's kept it from settling, as said when it doesn't
+    unsettled: () => Array<string>
+    // once every stand-in agent has handed back each job it's taken, or
+    // could take, for the browser tests to wait on in place of its delay
+    handedBack: () => Promise<void>
   }
 }

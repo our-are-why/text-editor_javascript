@@ -40,6 +40,10 @@ import {
 
 export {
   hostedOf__Editor,
+  settledsHosted,
+  handedBacksHosted,
+  editorsHosted,
+  type _Editor_Hosted_,
   type _Other_Task_,
   type _Resolved_Task_
 }
@@ -157,6 +161,21 @@ function hostedOf__Editor<State>({
   // when each job the stand-in's given goes back, a moment after its Start
   const ats_Done = new Map<string, number>()
   const delayOf = (id_Task: string) => id_Task === about_Task.id ? 1600 : 1500
+  // the jobs the stand-in's taken and not yet handed back, and who's
+  // waiting on it handing back every job it's taken, or could take, told as
+  // the core changes and as it hands one back
+  const ids_Taken = new Set<string>()
+  let resolves_HandedBack: Array<() => void> = []
+  const isHandedBack = () => ids_Taken.size === 0 && !(isListening_Agent && shell.jobs.some((job_Shell) => isTakeable__Job({
+    jobs: shell.jobs,
+    job: job_Shell
+  })))
+  const handedBackChecked = () => {
+    if (!isHandedBack()) return
+    const resolves = resolves_HandedBack
+    resolves_HandedBack = []
+    for (const resolve of resolves) resolve()
+  }
   const shell: _Shell_ = new _Shell_({
     tasks: new _Tasks_({
       model_Tasks: seed.model_Tasks,
@@ -167,6 +186,7 @@ function hostedOf__Editor<State>({
     observers: [
       {
         changed: (state_Shell) => {
+          handedBackChecked()
           host.heard({
             state_Shell,
             files,
@@ -181,6 +201,7 @@ function hostedOf__Editor<State>({
                 jobs: shell.jobs,
                 job: job_Shell
               })) continue
+              ids_Taken.add(job_Shell.id)
               shell.handle({
                 kind: "TAKE",
                 id_Job: job_Shell.id,
@@ -189,6 +210,7 @@ function hostedOf__Editor<State>({
               setTimeout(
                 () => {
                   const task = shell.taskOf(job_Shell.id_Task)
+                  ids_Taken.delete(job_Shell.id)
                   shell.handle({
                     kind: "HAND_BACK",
                     id_Job: job_Shell.id,
@@ -200,6 +222,7 @@ function hostedOf__Editor<State>({
                       }),
                     note: ""
                   })
+                  handedBackChecked()
                 },
                 Math.max(
                   0,
@@ -334,7 +357,33 @@ function hostedOf__Editor<State>({
       }
     ]
   })
+  settledsHosted.push(() => editor.settled())
+  handedBacksHosted.push(() => {
+    if (isHandedBack()) return Promise.resolve()
+    const {
+      promise,
+      resolve
+    } = Promise.withResolvers<void>()
+    resolves_HandedBack.push(resolve)
+    return promise
+  })
+  editorsHosted.push(editor)
   return editor
+}
+
+// each editor hosted, as it says it's settled, for the playground to wait
+// on all of them, and the editors themselves, to say which hasn't
+const settledsHosted: Array<() => Promise<void>> = []
+
+// each host's stand-in agent, as it says it's handed back every job it's
+// taken or could take
+const handedBacksHosted: Array<() => Promise<void>> = []
+
+const editorsHosted: Array<_Editor_Hosted_> = []
+
+interface _Editor_Hosted_ {
+  unsettled: () => Array<string>
+  name_Document: string
 }
 
 interface _Api___logged__Asked_Host_<Kind extends _Asked_Host_["kind"]> {

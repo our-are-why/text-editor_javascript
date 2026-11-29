@@ -114,6 +114,8 @@ class _View_TextEditor_ {
   room: _Room_View_
   isJumping: boolean
   top_Jumped: number
+  isScrolled_Frame: boolean
+  resolves_Landed: Array<() => void>
   placed$: _Placed$_View_
   heightKept_Card: number
   key$_Option_Switcher: Array<string>
@@ -150,6 +152,8 @@ class _View_TextEditor_ {
     }
     this.isJumping = false
     this.top_Jumped = 0
+    this.isScrolled_Frame = false
+    this.resolves_Landed = []
     this.placed$ = {
       MENU: null,
       FORM: null
@@ -187,7 +191,10 @@ class _View_TextEditor_ {
     )
     this.containerElement.addEventListener(
       "scroll",
-      () => this.scrolled(),
+      () => {
+        this.isScrolled_Frame = true
+        this.scrolled()
+      },
       {
         capture: true,
         passive: true
@@ -198,6 +205,7 @@ class _View_TextEditor_ {
       (event) => {
         if (!(event.target instanceof Element) || !event.target.matches(".document_htmlView")) return
         this.settled(event.target)
+        this.landedChecked()
       },
       {
         capture: true
@@ -455,8 +463,15 @@ class _View_TextEditor_ {
   }
 
   revealWords(): void {
-    revealWords__View_TextEditor({
+    const jump_View = revealWords__View_TextEditor({
       containerElement_View: this.containerElement
+    })
+    if (jump_View === null) return
+    this.isJumping = jump_View.behavior === "smooth" && Math.abs(jump_View.top) >= 1
+    this.top_Jumped = jump_View.element_Scroller.scrollTop + jump_View.top
+    jump_View.element_Scroller.scrollBy({
+      top: jump_View.top,
+      behavior: jump_View.behavior
     })
   }
 
@@ -500,6 +515,33 @@ class _View_TextEditor_ {
 
   takenOver(): void {
     this.isJumping = false
+    this.landedChecked()
+  }
+
+  async stilled(): Promise<void> {
+    for (;;) {
+      if (this.isJumping) await this.landed()
+      this.isScrolled_Frame = false
+      for (let count = 0; count < COUNT_FRAMES__STILL; count += 1) await new Promise((resolve) => requestAnimationFrame(resolve))
+      if (!this.isScrolled_Frame && !this.isJumping) return
+    }
+  }
+
+  landed(): Promise<void> {
+    if (!this.isJumping) return Promise.resolve()
+    const {
+      promise,
+      resolve
+    } = Promise.withResolvers<void>()
+    this.resolves_Landed.push(resolve)
+    return promise
+  }
+
+  landedChecked(): void {
+    if (this.isJumping) return
+    const resolves = this.resolves_Landed
+    this.resolves_Landed = []
+    for (const resolve of resolves) resolve()
   }
 
   scrolled(): void {
@@ -5106,20 +5148,21 @@ interface _Api___revealWords__View_TextEditor_ {
 
 function revealWords__View_TextEditor({
   containerElement_View
-}: _Api___revealWords__View_TextEditor_): void {
+}: _Api___revealWords__View_TextEditor_): _Jump_View_ | null {
   const element_Scroller = containerElement_View.querySelector(".document_htmlView")
   const rect$_Shown = [...containerElement_View.querySelectorAll(".document_htmlView .text_htmlView > [data-shown]")].flatMap((element_Shown) => [...element_Shown.getClientRects()])
-  if (!(element_Scroller instanceof HTMLElement) || rect$_Shown.length === 0) return
+  if (!(element_Scroller instanceof HTMLElement) || rect$_Shown.length === 0) return null
   const rect_Scroller = element_Scroller.getBoundingClientRect()
   const top = Math.min(...rect$_Shown.map((rect_Shown) => rect_Shown.top))
   const bottom = Math.max(...rect$_Shown.map((rect_Shown) => rect_Shown.bottom))
   const top_Wanted = bottom - top <= rect_Scroller.height * 0.6
     ? rect_Scroller.top + (rect_Scroller.height - (bottom - top)) / 2
     : rect_Scroller.top + rect_Scroller.height * 0.2
-  element_Scroller.scrollBy({
+  return {
+    element_Scroller,
     top: top - top_Wanted,
     behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
-  })
+  }
 }
 
 interface _Api___reveal__View_TextEditor_ {
@@ -5386,6 +5429,8 @@ function keptRoom__Document({
   if (Math.abs(top_Moved) > 0.01) element_Document.scrollTop += top_Moved
   return room_View
 }
+
+const COUNT_FRAMES__STILL = 2
 
 const EVENTS_TAKING__JUMP = [
   "wheel",

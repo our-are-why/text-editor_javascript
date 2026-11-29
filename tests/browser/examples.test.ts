@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { openExample } from "./harness.ts"
+import {
+  openExample,
+  settledOn
+} from "./harness.ts"
 
 // the Markdown example, opened as you'd open it to read: its changes read as
 // Markdown first, then, its button pressed, as text, then as Markdown again;
@@ -1458,7 +1461,7 @@ const count_Stopping = (await opened_JavaScript.logged()).length
 await pressedIn(said_Stop, ".stop_Said_htmlView")
 const stop_Stopped = await progressOf("Stop me.")
 await opened_JavaScript.page.mouse.move(700, 700)
-await opened_JavaScript.page.waitForTimeout(450)
+await opened_JavaScript.settled()
 const card_Kept = await opened_JavaScript.page.evaluate(() => {
   const card = document.querySelector(".card_Document_htmlView")
   return card !== null && getComputedStyle(card).visibility === "visible"
@@ -1623,7 +1626,7 @@ await opened_JavaScript.page.evaluate(() => new Promise((resolve) => requestAnim
 await opened_JavaScript.page.keyboard.type("Drop me.")
 const form_Before = await opened_JavaScript.page.evaluate(() => document.querySelectorAll(".card_Document_htmlView .asking_htmlView").length)
 await pressedAt(ask_Document)
-await opened_JavaScript.page.waitForTimeout(250)
+await opened_JavaScript.settled()
 const toggled_Card = await opened_JavaScript.page.evaluate(async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   const card = document.querySelector(".card_Document_htmlView")
@@ -1680,15 +1683,8 @@ test("a fold opened where it is: nothing on any line, or under it, moving as its
 // it scroll so far
 await opened_JavaScript.page.keyboard.press("Escape")
 await opened_JavaScript.page.mouse.move(700, 700)
-// the document's scroll come to rest: no change in a quarter of a second
-const stilled = () => opened_JavaScript.page.evaluate(async () => {
-  const scroller = document.querySelector(".document_htmlView")
-  let top = -1
-  while (scroller !== null && scroller.scrollTop !== top) {
-    top = scroller.scrollTop
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-})
+// the document's scroll come to rest, as the playground says
+const stilled = () => opened_JavaScript.settled()
 const landings: Array<number> = []
 let scroll_Furthest = 0
 const count_Arrows = Math.min(3, await opened_JavaScript.page.locator(".neighbor_htmlView[data-way=\"NEXT\"]:not(:disabled)").count())
@@ -1878,14 +1874,7 @@ const opened_Dense = await openExample(
   2
 )
 await opened_Dense.page.waitForSelector(".note_htmlView")
-const stilled_Dense = () => opened_Dense.page.evaluate(async () => {
-  const scroller = document.querySelector(".document_htmlView")
-  let top = -1
-  while (scroller !== null && scroller.scrollTop !== top) {
-    top = scroller.scrollTop
-    await new Promise((resolve) => setTimeout(resolve, 250))
-  }
-})
+const stilled_Dense = () => opened_Dense.settled()
 const note_Moved = ".note_htmlView[data-target-source=\"sleep\"][data-target-side=\"after\"]"
 const note_From = ".note_htmlView[data-target-source=\"sleep\"][data-target-side=\"before\"]"
 const landedOf_Dense = async (pressed: string, counterpart: string) => {
@@ -1985,7 +1974,7 @@ const pressedIn_Dense = async (head: ReturnType<typeof opened_Dense.page.locator
   const box = await head.locator(`${fold} .more_htmlView`).first().boundingBox()
   if (box !== null) await opened_Dense.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await head.locator(control).first().click()
-  await opened_Dense.page.waitForTimeout(300)
+  await opened_Dense.settled()
 }
 const logged_Before_Frame = (await opened_Dense.logged()).length
 await pressedIn_Dense(opened_Dense.page.locator(".head_Proposals_htmlView", { has: opened_Dense.page.locator("[data-scope=\"FRAME\"][data-work=\"START\"]") }), ".scope_Head_htmlView", "[data-scope=\"FRAME\"][data-work=\"START\"]")
@@ -2080,7 +2069,7 @@ await opened_Tiers.page.evaluate(() => {
 })
 await opened_Tiers.page.hover(".trigger_Document_htmlView")
 await opened_Tiers.page.locator(".card_Document_htmlView .said_htmlView", { hasText: "Check for an abort everywhere it waits." }).locator(".show_Said_htmlView").click()
-await opened_Tiers.page.waitForTimeout(900)
+await opened_Tiers.settled()
 const shown_Document = await opened_Tiers.page.evaluate(() => {
   const rect_Scroller = document.querySelector(".document_htmlView")?.getBoundingClientRect()
   const element$_Shown = [...document.querySelectorAll(".text_htmlView > [data-shown]")]
@@ -2238,7 +2227,7 @@ const at_Popover = await page_Popover.evaluate(() => {
   const rect = element_Line.getBoundingClientRect()
   return { x: rect.left + 60, y: rect.top + rect.height / 2 }
 })
-await page_Popover.waitForTimeout(300)
+await opened_Popover.settled()
 const formOpened_Popover = async () => {
   await page_Popover.mouse.click(at_Popover.x, at_Popover.y, { button: "right" })
   await page_Popover.locator(".menu_htmlView > .choice_htmlView[data-tier=\"DOCUMENT\"]", { hasText: "Request change" }).click()
@@ -2274,7 +2263,7 @@ const scrolledWith_Form_Popover = async () => {
   })
   await page_Popover.mouse.move(rect_Document.x, rect_Document.y)
   await page_Popover.mouse.wheel(0, 160)
-  await page_Popover.waitForTimeout(400)
+  await opened_Popover.settled()
   const after = await page_Popover.evaluate(() => ({ top_Form: document.querySelector(".asking_htmlView")?.getBoundingClientRect().top ?? null, top_Scroller: document.querySelector(".document_htmlView")?.scrollTop ?? 0 }))
   return {
     isScrolled: after.top_Scroller !== before.top_Scroller,
@@ -2290,7 +2279,7 @@ await page_Popover.evaluate(() => {
   const element_Line = [...document.querySelectorAll(".run_htmlView > .line_htmlView > .text_htmlView")].find((element) => (element.textContent ?? "").includes("export function backoff"))
   if (element_Line instanceof HTMLElement) element_Line.scrollIntoView({ block: "center" })
 })
-await page_Popover.waitForTimeout(300)
+await opened_Popover.settled()
 await formOpened_Popover()
 const scrolled_Empty_Popover = await scrolledWith_Form_Popover()
 const asked_Popover = (await opened_Popover.logged()).filter((entry) => "requested" in entry || "asked" in entry)
@@ -2301,7 +2290,7 @@ const at_Lines_Popover = await page_Popover.evaluate(() => {
   const rect = element_Line.getBoundingClientRect()
   return { x: rect.left + 60, y: rect.top + rect.height / 2, height: rect.height }
 })
-await page_Popover.waitForTimeout(300)
+await opened_Popover.settled()
 await page_Popover.mouse.click(at_Lines_Popover.x, at_Lines_Popover.y)
 await page_Popover.mouse.move(at_Lines_Popover.x, at_Lines_Popover.y)
 await page_Popover.mouse.down()
@@ -2332,7 +2321,7 @@ const placed_Quoted_Popover = await page_Popover.evaluate(() => {
 })
 await page_Popover.hover(".asking_htmlView .chip_Quote_htmlView")
 const isLit_Pointed_Popover = await litOf_Quoted_Popover()
-await page_Popover.waitForTimeout(600)
+await opened_Popover.settled()
 const peekShown_Popover = () => page_Popover.evaluate(() => {
   const element_Peek = document.querySelector(".asking_htmlView .peek_Quote_htmlView")
   return element_Peek instanceof HTMLElement && element_Peek.checkVisibility({ visibilityProperty: true }) ? element_Peek.querySelector(".text_Peek_htmlView")?.textContent ?? null : null
@@ -2348,12 +2337,12 @@ const rect_Document_Peek = await page_Popover.evaluate(() => {
 })
 await page_Popover.mouse.move(rect_Document_Peek.x, rect_Document_Peek.y)
 await page_Popover.mouse.wheel(0, 1.5 * at_Lines_Popover.height)
-await page_Popover.waitForTimeout(400)
+await opened_Popover.settled()
 await page_Popover.hover(".asking_htmlView .words_Quote_htmlView")
-await page_Popover.waitForTimeout(600)
+await opened_Popover.settled()
 const peek_Unseen_Popover = await peekShown_Popover()
 await page_Popover.mouse.move(5, 5)
-await page_Popover.waitForTimeout(300)
+await opened_Popover.settled()
 const isPeekGone_Popover = await page_Popover.evaluate(() => {
   const element_Peek = document.querySelector(".asking_htmlView .peek_Quote_htmlView")
   return element_Peek instanceof HTMLElement && !element_Peek.checkVisibility({ visibilityProperty: true })
@@ -2412,7 +2401,7 @@ const footer_Switch = await opened_Switch.page.evaluate(() => ({
   title: document.querySelector(".tasks_Footer_htmlView")?.getAttribute("title") ?? null
 }))
 await opened_Switch.page.hover(".trigger_Switcher_htmlView")
-await opened_Switch.page.waitForTimeout(400)
+await opened_Switch.settled()
 const cards_Chevron = await cardsOf_Switch()
 const options_Switch = await opened_Switch.page.evaluate(() => [...document.querySelectorAll(".choice_Switcher_htmlView")].map((choice) => [
   choice.getAttribute("data-switch"),
@@ -2421,13 +2410,13 @@ const options_Switch = await opened_Switch.page.evaluate(() => [...document.quer
   choice.hasAttribute("aria-current") ? "here" : ""
 ].join(" | ")))
 await opened_Switch.page.hover(".trigger_Task_htmlView")
-await opened_Switch.page.waitForTimeout(400)
+await opened_Switch.settled()
 const cards_Name = await cardsOf_Switch()
 await opened_Switch.page.hover(".trigger_Switcher_htmlView")
-await opened_Switch.page.waitForTimeout(300)
+await opened_Switch.settled()
 await opened_Switch.page.click(".choice_Switcher_htmlView[data-switch=\"MANUAL\"]")
 await opened_Switch.page.mouse.move(5, 5)
-await opened_Switch.page.waitForTimeout(500)
+await opened_Switch.settled()
 const manual_Switch = await opened_Switch.page.evaluate(() => ({
   name: document.querySelector(".manual_Header_htmlView .name_Manual_htmlView")?.textContent ?? null,
   frames: document.querySelectorAll(".frame_htmlView").length,
@@ -2438,10 +2427,10 @@ const manual_Switch = await opened_Switch.page.evaluate(() => ({
 await opened_Switch.page.click(".line_htmlView .text_htmlView", { position: { x: 2, y: 5 } })
 await opened_Switch.page.keyboard.type("// typed in manual\n")
 await opened_Switch.page.hover(".trigger_Switcher_htmlView")
-await opened_Switch.page.waitForTimeout(300)
+await opened_Switch.settled()
 await opened_Switch.page.click(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-12\"]")
 await opened_Switch.page.mouse.move(5, 5)
-await opened_Switch.page.waitForTimeout(500)
+await opened_Switch.settled()
 const back_Switch = await opened_Switch.page.evaluate(() => ({
   name: document.querySelector(".task_Header_htmlView .name_Task_htmlView")?.textContent ?? null,
   frames: document.querySelectorAll(".frame_htmlView").length,
@@ -2473,7 +2462,7 @@ test("a chevron after the task's name opens the switcher's card, never with the 
 // the task's two cards' content flush with the text,
 // the file's two hugging the editor's right edge
 await opened_Switch.page.mouse.move(5, 5)
-await opened_Switch.page.waitForTimeout(300)
+await opened_Switch.settled()
 const rhythm_Header = await opened_Switch.page.evaluate(() => {
   const header = document.querySelector(".header_htmlView")!.getBoundingClientRect()
   const inkOf = (selector: string) => {
@@ -2514,7 +2503,7 @@ const rhythm_Header = await opened_Switch.page.evaluate(() => {
 // asked to open it, the keyboard back in the text; and a task's file
 // pressed in its card
 await opened_Switch.page.hover(".trigger_Picker_htmlView")
-await opened_Switch.page.waitForTimeout(400)
+await opened_Switch.settled()
 const cards_Picker = await opened_Switch.page.evaluate(() => [".card_Document_htmlView", ".card_Picker_htmlView"].map((selector) => getComputedStyle(document.querySelector(selector)!).visibility))
 const files_Picker = await opened_Switch.page.evaluate(() => [...document.querySelectorAll(".card_Picker_htmlView section")].map((section) => [
   section.querySelector(".label_Card_htmlView")?.textContent,
@@ -2522,13 +2511,13 @@ const files_Picker = await opened_Switch.page.evaluate(() => [...document.queryS
 ]))
 await opened_Switch.page.click(".choice_Picker_htmlView[data-path=\"README.md\"]")
 await opened_Switch.page.mouse.move(5, 5)
-await opened_Switch.page.waitForTimeout(300)
+await opened_Switch.settled()
 const opened_Picker = await opened_Switch.page.evaluate(() => ({ logged: window.logged.at(-1) ?? null, focus: document.activeElement?.className ?? null }))
 await opened_Switch.page.hover(".trigger_Task_htmlView")
-await opened_Switch.page.waitForTimeout(400)
+await opened_Switch.settled()
 await opened_Switch.page.click(".document_Card_htmlView:not([aria-current]) .open_Document_Card_htmlView[data-path=\"README.md\"]")
 await opened_Switch.page.mouse.move(5, 5)
-await opened_Switch.page.waitForTimeout(300)
+await opened_Switch.settled()
 const opened_Card = await opened_Switch.page.evaluate(() => window.logged.at(-1) ?? null)
 
 test("the header's halves on one rhythm, measured as drawn: the task's at the start, where the text starts, its switcher after it; the file's at the end; the task's name and its cards' content flush with the text, the file's cards hugging the right edge", () => {
@@ -2648,10 +2637,10 @@ const nameShown = () => opened_Switch.page.evaluate(async () => {
 })
 const switchedTo = async (id: string) => {
   await opened_Switch.page.hover(".trigger_Switcher_htmlView")
-  await opened_Switch.page.waitForTimeout(300)
+  await opened_Switch.settled()
   await opened_Switch.page.click(`.choice_Switcher_htmlView[data-switch="TASK"][data-id="${id}"]`)
   await opened_Switch.page.mouse.move(5, 5)
-  await opened_Switch.page.waitForTimeout(500)
+  await opened_Switch.settled()
 }
 const name_Working = await nameShown()
 await opened_Switch.page.emulateMedia({ reducedMotion: "reduce" })
@@ -2698,7 +2687,7 @@ const boardShown = () => opened_Board.page.evaluate(() => ({
 }))
 const board_Before = await boardShown()
 await opened_Board.page.click(".tasks_Footer_htmlView")
-await opened_Board.page.waitForTimeout(200)
+await opened_Board.settled()
 const board_Shown = await boardShown()
 // each column's mark after its heading's words and before how many, as
 // the footer has it; with the agent's turning; a running part shimmering
@@ -2771,21 +2760,21 @@ const flush_Narrow = await flushOf_Board()
 await tracks_Board("")
 await heightOf_Board("")
 await opened_Board.page.click(".tile_htmlView[data-id=\"T-15\"] .switch_Tile_htmlView")
-await opened_Board.page.waitForTimeout(300)
+await opened_Board.settled()
 const board_Switched = await boardShown()
 await opened_Board.page.hover(".tile_htmlView[data-id=\"T-15\"] .switch_Tile_htmlView")
 await opened_Board.page.hover(".tile_htmlView[data-id=\"T-15\"] .switch_Tile_htmlView")
 await opened_Board.page.click(".tile_htmlView[data-id=\"T-15\"] .trigger_More_htmlView")
 await opened_Board.page.click(".tile_htmlView[data-id=\"T-15\"] .menu_Tile_htmlView [data-ask=\"CANCEL\"]")
-await opened_Board.page.waitForTimeout(300)
+await opened_Board.settled()
 const board_Canceled = await boardShown()
 await opened_Board.page.hover(".tile_htmlView[data-id=\"T-16\"] .switch_Tile_htmlView")
 await opened_Board.page.hover(".tile_htmlView[data-id=\"T-16\"] .switch_Tile_htmlView")
 await opened_Board.page.click(".tile_htmlView[data-id=\"T-16\"] .trigger_More_htmlView")
 await opened_Board.page.click(".tile_htmlView[data-id=\"T-16\"] .menu_Tile_htmlView [data-ask=\"START\"]")
-await opened_Board.page.waitForTimeout(200)
+await opened_Board.settled()
 const board_Started = await boardShown()
-await opened_Board.page.waitForTimeout(1800)
+await opened_Board.handedBack()
 const board_Answered = await boardShown()
 const figures_Answered = await opened_Board.page.evaluate(() => document.querySelector(".tile_htmlView[data-id=\"T-16\"] .part_Tile_htmlView")?.textContent ?? null)
 // Delete folded behind the ellipsis in Resolved's heading, the ellipsis
@@ -2800,12 +2789,12 @@ const collect_Folded = await collectOf()
 await opened_Board.page.hover(".fold_Board_htmlView")
 const collect_Shown = await collectOf()
 await opened_Board.page.click(".collect_Board_htmlView")
-await opened_Board.page.waitForTimeout(200)
+await opened_Board.settled()
 const board_Collected = await boardShown()
 const collect_Placed = await opened_Board.page.evaluate(() => document.querySelector(".column_Board_htmlView[data-kind=\"RESOLVED\"] .collect_Board_htmlView") === null)
 const empty_Resolved = await opened_Board.page.evaluate(() => document.querySelector(".column_Board_htmlView[data-kind=\"RESOLVED\"] .empty_Column_htmlView")?.textContent ?? null)
 await opened_Board.page.click(".tasks_Footer_htmlView")
-await opened_Board.page.waitForTimeout(200)
+await opened_Board.settled()
 const board_Hidden = await boardShown()
 const logged_Board = (await opened_Board.logged()).filter((entry) => "board" in entry)
 
@@ -3128,18 +3117,18 @@ const opened_Ends = await openExample(
 await opened_Ends.page.waitForSelector(".note_htmlView")
 const switchedTo_Ends = async (id: string) => {
   await opened_Ends.page.mouse.move(5, 300)
-  await opened_Ends.page.waitForTimeout(300)
+  await opened_Ends.settled()
   await opened_Ends.page.hover(".trigger_Switcher_htmlView")
-  await opened_Ends.page.waitForTimeout(300)
+  await opened_Ends.settled()
   await opened_Ends.page.click(`.choice_Switcher_htmlView[data-switch="TASK"][data-id="${id}"]`)
   await opened_Ends.page.mouse.move(5, 300)
-  await opened_Ends.page.waitForTimeout(400)
+  await opened_Ends.settled()
 }
 const headOf_Ends = async () => {
   const trigger = await opened_Ends.page.locator(".trigger_Task_htmlView").boundingBox()
   if (trigger === null) throw new Error("no task")
   await opened_Ends.page.mouse.move(trigger.x + 20, trigger.y + trigger.height / 2)
-  await opened_Ends.page.waitForTimeout(300)
+  await opened_Ends.settled()
   const head = await opened_Ends.page.locator(".card_Task_htmlView .head_Card_htmlView").boundingBox()
   if (head === null) throw new Error("no card")
   await opened_Ends.page.mouse.move(trigger.x + 20, head.y + head.height / 2, { steps: 4 })
@@ -3148,7 +3137,7 @@ const headOf_Ends = async () => {
   const more = await opened_Ends.page.locator(".card_Task_htmlView .head_Card_htmlView .more_htmlView").boundingBox()
   if (more === null) throw new Error("no ellipsis")
   await opened_Ends.page.mouse.move(more.x + more.width / 2, more.y + more.height / 2, { steps: 8 })
-  await opened_Ends.page.waitForTimeout(300)
+  await opened_Ends.settled()
   return {
     isShown_Before,
     isShown: await shownOf(),
@@ -3181,25 +3170,25 @@ const modeOf_Ends = () => opened_Ends.page.evaluate(() => ({
 await switchedTo_Ends("T-16")
 const head_Draft = await headOf_Ends()
 await opened_Ends.page.click(".card_Task_htmlView .head_Card_htmlView [data-end=\"DISCARD\"]")
-await opened_Ends.page.waitForTimeout(200)
+await opened_Ends.settled()
 const mode_Discarded = await modeOf_Ends()
 await switchedTo_Ends("T-14")
 const head_Ready = await headOf_Ends()
 await opened_Ends.page.click(".card_Task_htmlView .head_Card_htmlView [data-end=\"APPLY\"]")
-await opened_Ends.page.waitForTimeout(200)
+await opened_Ends.settled()
 const mode_Applied = await modeOf_Ends()
 await switchedTo_Ends("T-17")
 const head_Left = await headOf_Ends()
 const more_Scope = await opened_Ends.page.locator(".card_Task_htmlView [aria-label=\"Scope Revisions\"] .more_htmlView").boundingBox()
 if (more_Scope === null) throw new Error("no ellipsis")
 await opened_Ends.page.mouse.move(more_Scope.x + more_Scope.width / 2, more_Scope.y + more_Scope.height / 2, { steps: 8 })
-await opened_Ends.page.waitForTimeout(300)
+await opened_Ends.settled()
 await opened_Ends.page.click(".card_Task_htmlView [aria-label=\"Scope Revisions\"] [data-scope=\"TASK\"][data-work=\"START\"]")
-await opened_Ends.page.waitForTimeout(200)
+await opened_Ends.settled()
 const mode_Started = await modeOf_Ends()
 const head_Started = await headOf_Ends()
 await opened_Ends.page.click(".card_Task_htmlView .head_Card_htmlView [data-end=\"CANCEL\"]")
-await opened_Ends.page.waitForTimeout(200)
+await opened_Ends.settled()
 const mode_Canceled = await modeOf_Ends()
 const logged_Ends = (await opened_Ends.logged()).filter((entry) => "ended" in entry || "started" in entry)
 await opened_Ends.close()
@@ -3238,13 +3227,13 @@ await opened_Order.page.waitForSelector(".note_htmlView")
 const orderOf_Switcher = () => opened_Order.page.evaluate(() => [...document.querySelectorAll(".choice_Switcher_htmlView")].map((choice) => `${choice.getAttribute("data-id") ?? "none"}${choice.hasAttribute("aria-current") ? " here" : ""}`))
 const visibilityOf_Switcher = () => opened_Order.page.evaluate(() => getComputedStyle(document.querySelector(".card_Switcher_htmlView")!).visibility)
 await opened_Order.page.hover(".trigger_Switcher_htmlView")
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 const order_Opened = await orderOf_Switcher()
 const box_Choice = await opened_Order.page.locator(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-16\"]").boundingBox()
 if (box_Choice === null) throw new Error("no T-16 in the switcher")
 await opened_Order.page.mouse.move(box_Choice.x + 40, box_Choice.y + box_Choice.height / 2, { steps: 4 })
 await opened_Order.page.evaluate(() => document.querySelector<HTMLElement>(".tile_htmlView[data-id=\"T-14\"] .switch_Tile_htmlView")?.click())
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 const switcher_Elsewhere = {
   order: await orderOf_Switcher(),
   visibility: await visibilityOf_Switcher()
@@ -3252,9 +3241,9 @@ const switcher_Elsewhere = {
 await opened_Order.page.mouse.move(5, 400)
 await opened_Order.page.waitForTimeout(150)
 const order_Fading = await orderOf_Switcher()
-await opened_Order.page.waitForTimeout(400)
+await opened_Order.settled()
 await opened_Order.page.hover(".trigger_Switcher_htmlView")
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 const order_Reopened = await orderOf_Switcher()
 const box_Pressed = await opened_Order.page.locator(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-13\"]").boundingBox()
 if (box_Pressed === null) throw new Error("no T-13 in the switcher")
@@ -3263,28 +3252,28 @@ const visibility_Pressed = await opened_Order.page.evaluate(() => {
   document.querySelector<HTMLElement>(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-13\"]")?.click()
   return getComputedStyle(document.querySelector(".card_Switcher_htmlView")!).visibility
 })
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 const switcher_Shut = {
   order: await orderOf_Switcher(),
   visibility: await visibilityOf_Switcher()
 }
 await opened_Order.page.mouse.move(box_Pressed.x + 60, box_Pressed.y + box_Pressed.height / 2 + 10, { steps: 4 })
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 const visibility_Moved = await visibilityOf_Switcher()
 await opened_Order.page.mouse.move(5, 400)
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 await opened_Order.page.hover(".trigger_Switcher_htmlView")
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 const visibility_Back = await visibilityOf_Switcher()
 await opened_Order.page.mouse.move(5, 400)
-await opened_Order.page.waitForTimeout(400)
+await opened_Order.settled()
 await opened_Order.page.focus(".trigger_Switcher_htmlView")
 await opened_Order.page.focus(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-17\"]")
 await opened_Order.page.keyboard.press("Enter")
-await opened_Order.page.waitForTimeout(400)
+await opened_Order.settled()
 const visibility_Keyed = await visibilityOf_Switcher()
 await opened_Order.page.focus(".trigger_Switcher_htmlView")
-await opened_Order.page.waitForTimeout(300)
+await opened_Order.settled()
 const visibility_Refocused = await visibilityOf_Switcher()
 await opened_Order.close()
 test("the switcher's order kept while it's open, a task switched to from the board marked where it is, nothing moving, nor as it fades, sorted again once it's shut; a task chosen in it, shut at once though the pointer's still on it, shown again once the pointer's left it and come back; chosen from the keyboard, shown again when its chevron's focused", () => {
@@ -3315,33 +3304,33 @@ const shownOf_Draft = () => opened_Draft.page.evaluate(() => ({
   footer: document.querySelector(".tasks_Footer_htmlView")?.getAttribute("title") ?? null
 }))
 await opened_Draft.page.hover(".trigger_Switcher_htmlView")
-await opened_Draft.page.waitForTimeout(300)
+await opened_Draft.settled()
 await opened_Draft.page.click(".choice_Switcher_htmlView[data-switch=\"MANUAL\"]")
 await opened_Draft.page.mouse.move(5, 400)
-await opened_Draft.page.waitForTimeout(500)
+await opened_Draft.settled()
 await opened_Draft.page.hover(".trigger_Document_htmlView")
-await opened_Draft.page.waitForTimeout(300)
+await opened_Draft.settled()
 await opened_Draft.page.click(".card_Document_htmlView [data-ask=\"DOCUMENT\"]")
-await opened_Draft.page.waitForTimeout(200)
+await opened_Draft.settled()
 await opened_Draft.page.keyboard.type("Say what the timeout throws.")
 await opened_Draft.page.keyboard.press("Control+Enter")
-await opened_Draft.page.waitForTimeout(300)
+await opened_Draft.settled()
 await opened_Draft.page.keyboard.press("Escape")
 await opened_Draft.page.mouse.move(700, 700)
-await opened_Draft.page.waitForTimeout(500)
+await opened_Draft.settled()
 const draft_Made = await shownOf_Draft()
 await opened_Draft.page.hover(".trigger_Task_htmlView")
-await opened_Draft.page.waitForTimeout(300)
+await opened_Draft.settled()
 const staged_Draft = await opened_Draft.page.evaluate(() => document.querySelector(".card_Task_htmlView [aria-label=\"Scope Revisions\"] .value_Card_htmlView")?.textContent ?? null)
 const more_Draft = await opened_Draft.page.locator(".card_Task_htmlView [aria-label=\"Scope Revisions\"] .more_htmlView").boundingBox()
 if (more_Draft === null) throw new Error("no ellipsis")
 await opened_Draft.page.mouse.move(more_Draft.x + more_Draft.width / 2, more_Draft.y + more_Draft.height / 2, { steps: 8 })
 await opened_Draft.page.locator(".card_Task_htmlView [aria-label=\"Scope Revisions\"] [data-work=\"START\"]").waitFor({ state: "visible", timeout: 3000 })
 await opened_Draft.page.click(".card_Task_htmlView [aria-label=\"Scope Revisions\"] [data-work=\"START\"]")
-await opened_Draft.page.waitForTimeout(200)
+await opened_Draft.settled()
 const draft_Started = await shownOf_Draft()
 await opened_Draft.page.mouse.move(700, 700)
-await opened_Draft.page.waitForTimeout(1800)
+await opened_Draft.handedBack()
 const draft_Answered = await shownOf_Draft()
 await opened_Draft.close()
 test("a request sent with no task drafts a new one, named for it, the editor in it, its request staged; started, working; answered a moment later with nothing to change, your turn, applicable; the footer counting it each time", () => {
@@ -3379,17 +3368,17 @@ const typedAtEnd_Conflict = async (snippet: string, words: string) => {
   await opened_Conflict.page.locator(".line_htmlView", { hasText: snippet }).first().click()
   await opened_Conflict.page.keyboard.press("End")
   await opened_Conflict.page.keyboard.type(words)
-  await opened_Conflict.page.waitForTimeout(300)
+  await opened_Conflict.settled()
 }
 const writtenBefore_Conflict = () => opened_Conflict.page.evaluate(() => [...document.querySelectorAll(".item_htmlView")].filter((item) => /before your edits/i.test(item.textContent ?? "")).map((item) => item.querySelector(".title_htmlView")?.textContent ?? null))
 const switchedTo_Conflict = async (selector: string) => {
   await opened_Conflict.page.mouse.move(5, 400)
-  await opened_Conflict.page.waitForTimeout(300)
+  await opened_Conflict.settled()
   await opened_Conflict.page.hover(".trigger_Switcher_htmlView")
-  await opened_Conflict.page.waitForTimeout(300)
+  await opened_Conflict.settled()
   await opened_Conflict.page.click(selector)
   await opened_Conflict.page.mouse.move(5, 400)
-  await opened_Conflict.page.waitForTimeout(500)
+  await opened_Conflict.settled()
 }
 const written_Seeded = await writtenBefore_Conflict()
 await switchedTo_Conflict(".choice_Switcher_htmlView[data-switch=\"MANUAL\"]")
@@ -3400,9 +3389,9 @@ const line_Conflicted = await lineWith_Conflict("const status = error?.response?
 await typedAtEnd_Conflict("const status = error?.response?.status", "")
 for (let count = 0; count < " // no response: 0".length; count = count + 1) {
   await opened_Conflict.page.keyboard.press("Backspace")
-  await opened_Conflict.page.waitForTimeout(50)
+  await opened_Conflict.settled()
 }
-await opened_Conflict.page.waitForTimeout(300)
+await opened_Conflict.settled()
 const standing_Erased = await standingOf_Conflict()
 const line_Erased = await lineWith_Conflict("const status = error?.response?.status")
 await typedAtEnd_Conflict("const status = error?.response?.status", " // why")
@@ -3416,9 +3405,9 @@ const lines_Undone = [
 // stops on the line the press before left, one undo too many
 for (let count = 0; count < 20 && !lines_Undone.includes(await lineWith_Conflict("const status = error?.response?.status")); count = count + 1) {
   await opened_Conflict.page.keyboard.press("Control+z")
-  await opened_Conflict.page.waitForTimeout(100)
+  await opened_Conflict.settled()
 }
-await opened_Conflict.page.waitForTimeout(300)
+await opened_Conflict.settled()
 const standing_Undone = await standingOf_Conflict()
 const line_Undone_Conflict = await lineWith_Conflict("const status = error?.response?.status")
 await opened_Conflict.page.locator(".line_htmlView", { hasText: "backing off further each time" }).first().click()
@@ -3429,7 +3418,7 @@ for (let count = 0; count < "further ".length; count = count + 1) {
   await opened_Conflict.page.waitForTimeout(30)
 }
 await opened_Conflict.page.keyboard.press("Backspace")
-await opened_Conflict.page.waitForTimeout(300)
+await opened_Conflict.settled()
 const line_Comment = await lineWith_Conflict("backing off each time")
 await switchedTo_Conflict(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-12\"]")
 const written_After = await writtenBefore_Conflict()
@@ -3478,11 +3467,11 @@ const footer_Conflicted = await conflictsOf_Settle()
 const status_Conflicted = await itemOf_Settle("status")
 const base_Conflicted = await itemOf_Settle("base")
 await opened_Settle.page.click(".item_htmlView[data-source=\"status\"] .way_htmlView[data-way=\"BOTH\"]")
-await opened_Settle.page.waitForTimeout(400)
+await opened_Settle.settled()
 const status_Both = await itemOf_Settle("status")
 const proposed_Both = await proposedWith_Settle("const status = error?.response?.status")
 await opened_Settle.page.click(".item_htmlView[data-source=\"base\"] .way_htmlView[data-way=\"KEEP\"]")
-await opened_Settle.page.waitForTimeout(400)
+await opened_Settle.settled()
 const base_Kept = await itemOf_Settle("base")
 const proposed_Kept = await proposedWith_Settle("const delay = ")
 const footer_Settled = await conflictsOf_Settle()
@@ -3521,7 +3510,7 @@ test("a conflict settled from its item: each says what the file did and offers i
 const pressedVia = async (page: Awaited<ReturnType<typeof openExample>>["page"], control: ReturnType<Awaited<ReturnType<typeof openExample>>["page"]["locator"]>) => {
   const box_More = await control.locator("xpath=ancestor::*[contains(concat(' ', @class, ' '), ' fold_Action_htmlView ')][1]").locator(":scope > .more_htmlView").boundingBox()
   if (box_More !== null) await page.mouse.move(box_More.x + box_More.width / 2, box_More.y + box_More.height / 2)
-  await page.waitForTimeout(200)
+  await settledOn(page)
   const box = await control.boundingBox()
   if (box === null) throw new Error("nothing to press")
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
@@ -3534,19 +3523,19 @@ const opened_Agent = await openExample(
 await opened_Agent.page.waitForSelector(".htmlView_editor .line_htmlView")
 const footer_Listening = await opened_Agent.page.evaluate(() => document.querySelector(".agent_Footer_htmlView")?.textContent ?? null)
 await opened_Agent.page.hover(".trigger_Switcher_htmlView")
-await opened_Agent.page.waitForTimeout(300)
+await opened_Agent.settled()
 await opened_Agent.page.click(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-13\"]")
 await opened_Agent.page.mouse.move(5, 5)
-await opened_Agent.page.waitForTimeout(500)
+await opened_Agent.settled()
 const said_Queued = await saidOf(opened_Agent.page)
 const state_Queued = await opened_Agent.page.evaluate(() => document.querySelector(".trigger_Task_htmlView")?.getAttribute("data-state") ?? null)
 await opened_Agent.page.hover(".trigger_Document_htmlView")
-await opened_Agent.page.waitForTimeout(300)
+await opened_Agent.settled()
 await pressedVia(opened_Agent.page, opened_Agent.page.locator(".card_Document_htmlView .said_htmlView", { hasText: "Log each attempt that fails" }).locator(".stop_Said_htmlView"))
 await opened_Agent.page.mouse.move(5, 5)
-await opened_Agent.page.waitForTimeout(400)
+await opened_Agent.settled()
 const said_Taken = await saidOf(opened_Agent.page)
-await opened_Agent.page.waitForTimeout(2000)
+await opened_Agent.handedBack()
 const said_Done = await saidOf(opened_Agent.page)
 await opened_Agent.close()
 
@@ -3555,7 +3544,7 @@ const opened_Away = await openExample(
   1
 )
 await opened_Away.page.waitForSelector(".htmlView_editor .line_htmlView")
-await opened_Away.page.waitForTimeout(300)
+await opened_Away.settled()
 const away_Opened = await opened_Away.page.evaluate(() => ({
   footer: document.querySelector(".agent_Footer_htmlView")?.textContent ?? null,
   counts: document.querySelector(".tasks_Footer_htmlView")?.getAttribute("title") ?? null,
@@ -3563,17 +3552,17 @@ const away_Opened = await opened_Away.page.evaluate(() => ({
   revision: document.querySelector(".item_htmlView[data-source=\"timeout\"] .progress_Said_htmlView")?.textContent ?? null
 }))
 await opened_Away.page.hover(".trigger_Document_htmlView")
-await opened_Away.page.waitForTimeout(300)
+await opened_Away.settled()
 await pressedVia(opened_Away.page, opened_Away.page.locator(".card_Document_htmlView .said_htmlView .start_Said_htmlView").first())
 await opened_Away.page.mouse.move(5, 5)
-await opened_Away.page.waitForTimeout(2000)
+await opened_Away.settled()
 const said_Away = await opened_Away.page.evaluate(() => [...new Set([...document.querySelectorAll(".card_Document_htmlView .said_htmlView .progress_Said_htmlView")].map((progress) => progress.textContent))])
 await opened_Away.page.hover(".trigger_Switcher_htmlView")
-await opened_Away.page.waitForTimeout(300)
+await opened_Away.settled()
 const option_Quiet = await opened_Away.page.evaluate(() => [...document.querySelectorAll(".choice_Switcher_htmlView[data-id=\"T-12\"] .part_Option_htmlView")].map((part) => `${part.getAttribute("data-kind")} ${part.textContent}`))
 await opened_Away.page.click(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-12\"]")
 await opened_Away.page.mouse.move(5, 5)
-await opened_Away.page.waitForTimeout(500)
+await opened_Away.settled()
 const quiet_Switched = await opened_Away.page.evaluate(() => ({
   task: [document.querySelector(".trigger_Task_htmlView")?.getAttribute("data-state") ?? null, document.querySelector(".trigger_Task_htmlView .state_Task_htmlView")?.textContent ?? null],
   said: [...new Set([...document.querySelectorAll(".card_Task_htmlView .said_htmlView")].map((said) => `${said.querySelector(".notes_Said_htmlView")?.textContent ?? ""} | ${said.querySelector(".progress_Said_htmlView")?.textContent ?? ""}`))]

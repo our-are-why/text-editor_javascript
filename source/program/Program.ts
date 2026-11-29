@@ -929,6 +929,15 @@ class _Program_ {
     }
   }
 
+  async settled(): Promise<void> {
+    for (;;) {
+      await this.watcher.idled()
+      const writing = this.writing
+      await writing
+      if (writing === this.writing && this.watcher.isIdle()) return
+    }
+  }
+
   quieted(): void {
     if (this.isClosing) return
     this.writing = this.writing

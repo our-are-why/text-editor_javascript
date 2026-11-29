@@ -134,9 +134,17 @@ await program.kept("README.md")
 const stateOf = (id_Job: string) => program.shell.state().jobs.find((job) => job.id === id_Job)?.state.kind
 const requestOf = (notes: string) => program.shell.tasks.model_Tasks.tasks.flatMap((task) => task.requests).find((request) => request.notes === notes)
 
+const boundedOf = async <Value>(promise: Promise<Value>, what: string): Promise<Value> => await Promise.race([
+  promise,
+  Bun.sleep(5000).then(() => {
+    throw new Error(`never ${what}`)
+  })
+])
+
 interface _Page_Test_ {
   messages: Array<_Message_Shell_>
   socket: WebSocket
+  until: (isWanted: (message: _Message_Shell_) => boolean) => Promise<_Message_Shell_>
 }
 
 const pageOpened = async (): Promise<_Page_Test_> => {
@@ -144,22 +152,60 @@ const pageOpened = async (): Promise<_Page_Test_> => {
   url.protocol = "ws:"
   const socket = new WebSocket(url)
   const messages: Array<_Message_Shell_> = []
-  socket.addEventListener("message", (event) => messages.push(JSON.parse(String(event.data))))
+  const untils: Array<() => void> = []
+  socket.addEventListener("message", (event) => {
+    messages.push(JSON.parse(String(event.data)))
+    for (const until of untils.splice(0)) until()
+  })
+  const until = async (isWanted: (message: _Message_Shell_) => boolean) => await boundedOf(
+    (async () => {
+      for (;;) {
+        const message = messages.find(isWanted)
+        if (message !== undefined) return message
+        await new Promise<void>((resolve) => untils.push(resolve))
+      }
+    })(),
+    "sent the message the page waits for"
+  )
   await new Promise((resolve) => socket.addEventListener("open", resolve, { once: true }))
+  await until(() => true)
   return {
     messages,
-    socket
+    socket,
+    until
   }
 }
+interface _Held_Wait_ {
+  answered: Promise<Response>
+}
+
+const waited_Program = program.waited.bind(program)
+let held_Next = Promise.withResolvers<_Held_Wait_>()
+program.waited = (api_Waited) => {
+  const answered = waited_Program(api_Waited)
+  const held = held_Next
+  held_Next = Promise.withResolvers()
+  held.resolve({
+    answered
+  })
+  return answered
+}
+const waitHeld = () => {
+  const held = held_Next.promise
+  return async () => await boundedOf(
+    held,
+    "held an agent's wait"
+  )
+}
 const page_Listening = await pageOpened()
-await Bun.sleep(200)
 const listening_Before = page_Listening.messages.map((message) => message.isListening_Agent)
 const ran_Nothing = await doctor("wait", "--for", "1")
 const listening_After = page_Listening.messages.map((message) => message.isListening_Agent)
 const isClocked = page_Listening.messages.every((message) => Math.abs(message.at - Date.now()) < 10_000)
 page_Listening.socket.close()
+const held_Waiting = waitHeld()
 const waiting = doctor("wait", "--for", "20")
-await Bun.sleep(600)
+await held_Waiting()
 requested("Say what it retries.")
 const ran_Job = await waiting
 const ran_Taken = await doctor("check", "j-1", "starting")
@@ -182,6 +228,7 @@ const ran_Refused = await doctor("done", "j-2", "Did it anyway.")
 const request_Stopped = requestOf("Stop me.")
 
 const controller = new AbortController()
+const held_Gone = waitHeld()
 const gone = fetch(
   `${program.server.url}agent/wait?for=20`,
   {
@@ -191,12 +238,14 @@ const gone = fetch(
     signal: controller.signal
   }
 ).catch(() => "aborted")
-await Bun.sleep(200)
+const held_Wait_Gone = await held_Gone()
 controller.abort()
 await gone
-await Bun.sleep(100)
+await boundedOf(
+  held_Wait_Gone.answered,
+  "answered a wait whose agent's gone"
+)
 requested("Wait for an agent that's here.")
-await Bun.sleep(200)
 const state_Gone = stateOf("j-3")
 const ran_Elsewhere = await doctor("wait", "--for", "1", "--task", "T-9")
 const status_Unasked = (await fetch(`${program.server.url}agent/take`)).status
@@ -291,7 +340,7 @@ program.shell.handle({
   id_Task: "T-1",
   kind_End: "APPLY"
 })
-await Bun.sleep(1500)
+await program.settled()
 const applied_Copy = {
   isREADME_Gone: !(await Bun.file(join(dir_Demo, "README.md")).exists()),
   text_Backoff: await Bun.file(join(dir_Demo, "docs", "backoff.md")).text().catch(() => "none"),
@@ -314,13 +363,12 @@ const files_Listed: unknown = await (await listedFor(program.token_Page)).json()
 
 const page_A = await pageOpened()
 const page_B = await pageOpened()
-await Bun.sleep(200)
 const sent = (page: _Page_Test_, message_Page: _Message_Page_) => page.socket.send(JSON.stringify(message_Page))
 sent(page_A, {
   kind: "OPEN",
   path: "retry.js"
 })
-await Bun.sleep(300)
+await page_A.until((message) => message.state_Shell.documents.some((document) => document.path === "retry.js"))
 sent(page_A, {
   kind: "COMMAND",
   command_Shell: {
@@ -340,7 +388,7 @@ sent(page_A, {
     path: "retry.js"
   }
 })
-await Bun.sleep(300)
+for (const page of [page_A, page_B]) await page.until((message) => message.state_Shell.model_Tasks.tasks.some((task) => task.requests.some((request) => request.id === "request-two-pages")))
 const lastOf = (page: _Page_Test_) => page.messages.at(-1)
 const seen_Pages = [page_A, page_B].map((page) => ({
   isOpened: lastOf(page)?.state_Shell.documents.some((document) => document.path === "retry.js") ?? false,
@@ -356,8 +404,9 @@ const closed_Page = new Promise<[number, string]>((resolve) => page_Open.socket.
   "close",
   (event) => resolve([event.code, event.reason])
 ))
+const held_Closing = waitHeld()
 const closing = doctor("wait", "--for", "20", "--task", "T-9")
-await Bun.sleep(600)
+await held_Closing()
 const at_Stopping = Date.now()
 await program.stop()
 const ms_Stopping = Date.now() - at_Stopping

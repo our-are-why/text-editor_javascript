@@ -128,8 +128,10 @@ program.shell.handle({
   note: ""
 })
 const text_Yours = text_Retry.replace("const ATTEMPTS = 5;", "const ATTEMPTS = 4;")
+const hearing_Yours = program.watcher.heardOf("retry.js")
 await Bun.write(join(dir_Demo, "retry.js"), text_Yours)
-await Bun.sleep(1000)
+await hearing_Yours
+await program.settled()
 const head_Read = program.shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")
 const read = {
   isDocument_Yours: flatOf__Text(program.shell.documentOf("retry.js").text) === text_Yours,
@@ -137,8 +139,10 @@ const read = {
   stale: head_Read?.stale.map((stale_Source) => [stale_Source.source, stale_Source.changes_Stale.length]),
   isDisk_Yours: await Bun.file(join(dir_Demo, "retry.js")).text() === text_Yours
 }
+const hearing_Gone = program.watcher.heardOf("README.md")
 await rm(join(dir_Demo, "README.md"))
-await Bun.sleep(1000)
+await hearing_Gone
+await program.settled()
 const deleted = {
   isPresent: program.shell.documentOf("README.md").isPresent,
   isOnDisk: await Bun.file(join(dir_Demo, "README.md")).exists(),
@@ -187,17 +191,7 @@ program.textOf = async (path: string) => {
   }
   return text
 }
-const settled = async () => {
-  for (let index = 0; index < 3; index += 1) {
-    let writing = program.writing
-    await writing
-    while (writing !== program.writing) {
-      writing = program.writing
-      await writing
-    }
-    await Bun.sleep(300)
-  }
-}
+const settled = () => program.settled()
 program.writing = program.writing.then(() => program.reconciled())
 await settled()
 program.textOf = textOf_Disk
@@ -245,7 +239,9 @@ program.shell.handle({
     kind: "MANUAL"
   }
 })
+const hearing_Outside = program.watcher.heardOf("retry.js")
 await Bun.write(join(dir_Demo, "retry.js"), `${text_Apart}// outside\n`)
+await hearing_Outside
 released()
 await settled()
 const text_Both = `// in doctor\n${text_Apart}// outside\n`

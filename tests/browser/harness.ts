@@ -6,6 +6,7 @@ import { servePlayground } from "../../scripts/servePlayground.ts"
 export {
   type _Opened_Example_,
   openExample,
+  settledOn,
   type _Opened_Document_,
   openDocument,
   type _Opened_Fixture_,
@@ -19,6 +20,12 @@ interface _Opened_Example_ {
   page: Page
   // what the example has reported so far, as the playground logs it
   logged: () => Promise<Array<_Entry_Log_>>
+  // once everything drawn has settled, as the playground says: every editor
+  // drawn, still and done animating, the page's transitions done
+  settled: () => Promise<void>
+  // once the example's stand-in agent has handed back every job it's taken,
+  // or could take, and everything drawn has settled after
+  handedBack: () => Promise<void>
   // every error the page reports, in order, from the moment it was opened:
   // what it throws, and what the browser reports to it, as a resize
   // observer's loop
@@ -54,6 +61,19 @@ async function openExample(
   return {
     page,
     logged: () => page.evaluate(() => window.logged),
+    settled: () => settledOn(page),
+    handedBack: async () => {
+      const at_Caller = new Error().stack?.split("\n").find((line) => line.includes(".test.ts")) ?? ""
+      const isHandedBack = await page.evaluate(() => Promise.race([
+        window.handedBack().then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(
+          () => resolve(false),
+          5000
+        ))
+      ]))
+      if (!isHandedBack) throw new Error(`the stand-in agent never handed back, waited on ${at_Caller.trim()}`)
+      await settledOn(page)
+    },
     errors,
     close: async () => {
       await browser.close()
@@ -67,6 +87,22 @@ interface _Opened_Document_ {
   // what the page threw, in order, from the moment it was opened
   errors: Array<string>
   close: () => Promise<void>
+}
+
+// waits on the playground saying everything drawn has settled, failing in
+// five seconds if it never does, rather than hanging
+async function settledOn(
+  page: Page
+): Promise<void> {
+  const at_Caller = new Error().stack?.split("\n").find((line) => line.includes(".test.ts")) ?? ""
+  const unsettled = await page.evaluate(() => Promise.race([
+    window.settled().then(() => []),
+    new Promise<Array<string>>((resolve) => setTimeout(
+      () => resolve(window.unsettled()),
+      5000
+    ))
+  ]))
+  if (unsettled.length > 0) throw new Error(`the page never settled: ${unsettled.join("; ")}, waited on ${at_Caller.trim()}`)
 }
 
 // opens one of the playground's documents in Chromium, as you'd open it to

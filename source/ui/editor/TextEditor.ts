@@ -197,6 +197,21 @@ class _TextEditor_<State> {
     this.viewer.show(this.projected())
   }
 
+  drawn(): Promise<void> {
+    return this.viewer.drawn()
+  }
+
+  settled(): Promise<void> {
+    return this.viewer.settled()
+  }
+
+  unsettled(): Array<string> {
+    return [
+      ...this.viewer.request_Draw === null ? [] : ["drawing"],
+      ...this.viewer.view.isJumping ? ["jumping"] : []
+    ]
+  }
+
   projected(): _ViewModel_TextEditor_ {
     return viewModelOf__Model({
       model_TextEditor: this.model_TextEditor,

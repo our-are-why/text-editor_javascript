@@ -27,6 +27,8 @@ class _Watcher_Project_ {
   waits_Quiet: Map<string, _Wait_Quiet_>
   at_Unquiet: number
   timer_Quiet: ReturnType<typeof setTimeout> | null
+  resolves_Idle: Array<() => void>
+  resolves_Heard: Map<string, Array<() => void>>
 
   constructor({
     dir_Project,
@@ -39,6 +41,8 @@ class _Watcher_Project_ {
     this.waits_Quiet = new Map()
     this.at_Unquiet = 0
     this.timer_Quiet = null
+    this.resolves_Idle = []
+    this.resolves_Heard = new Map()
   }
 
   async started(): Promise<void> {
@@ -81,6 +85,8 @@ class _Watcher_Project_ {
     path: string
   ): void {
     if (path === "" || path.split("/").some((name) => NAMES_UNWATCHED.includes(name))) return
+    for (const resolve of this.resolves_Heard.get(path) ?? []) resolve()
+    this.resolves_Heard.delete(path)
     const wait = this.waits_Quiet.get(path)
     if (wait !== undefined) {
       this.awaited(
@@ -96,6 +102,7 @@ class _Watcher_Project_ {
         this.at_Unquiet = 0
         this.timer_Quiet = null
         this.quieted()
+        this.idleChecked()
       },
       Math.max(
         0,
@@ -150,11 +157,50 @@ class _Watcher_Project_ {
           () => {
             this.waits_Quiet.delete(path)
             for (const resolve of resolves) resolve()
+            this.idleChecked()
           },
           MS_QUIET__FILE
         )
       }
     )
+  }
+
+  heardOf(
+    path: string
+  ): Promise<void> {
+    const {
+      promise,
+      resolve
+    } = Promise.withResolvers<void>()
+    this.resolves_Heard.set(
+      path,
+      [
+        ...this.resolves_Heard.get(path) ?? [],
+        resolve
+      ]
+    )
+    return promise
+  }
+
+  isIdle(): boolean {
+    return this.timer_Quiet === null && this.waits_Quiet.size === 0
+  }
+
+  idled(): Promise<void> {
+    if (this.isIdle()) return Promise.resolve()
+    const {
+      promise,
+      resolve
+    } = Promise.withResolvers<void>()
+    this.resolves_Idle.push(resolve)
+    return promise
+  }
+
+  idleChecked(): void {
+    if (!this.isIdle()) return
+    const resolves = this.resolves_Idle
+    this.resolves_Idle = []
+    for (const resolve of resolves) resolve()
   }
 
   unwatched(
@@ -180,6 +226,11 @@ class _Watcher_Project_ {
       for (const resolve of wait.resolves) resolve()
     }
     this.waits_Quiet.clear()
+    for (const resolves of this.resolves_Heard.values()) {
+      for (const resolve of resolves) resolve()
+    }
+    this.resolves_Heard.clear()
+    this.idleChecked()
   }
 }
 
