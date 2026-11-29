@@ -8,7 +8,6 @@ import {
   join
 } from "node:path"
 import {
-  copyFile,
   lstat,
   mkdir,
   readFile,
@@ -17,7 +16,6 @@ import {
   symlink,
   writeFile
 } from "node:fs/promises"
-import { constants } from "node:fs"
 import {
   createHash,
   randomUUID
@@ -40,9 +38,12 @@ export {
   type _REFUSED_Checked_Project_,
   copiedOf__Job,
   type _Api___copiedOf__Job_,
+  type _Document_Copy_,
   entriesOf__Status,
   type _Api___entriesOf__Status_,
   type _Entry_Status_,
+  bytesOf__Still,
+  type _Api___bytesOf__Still_,
   isThere,
   type _Api___isThere_,
   readOf__Copy,
@@ -59,7 +60,9 @@ export {
   type _Api___isOwn__Path_Copy_,
   removedOf__Copy,
   type _Api___removedOf__Copy_,
-  NAME_DEPENDENCIES
+  NAME_DEPENDENCIES,
+  MS_STILL__FILE,
+  MS_STILL_MOST__FILE
 }
 
 interface _Api___dirOf__Copies_ {
@@ -121,14 +124,22 @@ async function checkedOf__Project({
 interface _Api___copiedOf__Job_ {
   dir_Project: string
   dir_Copy: string
+  documents: Array<_Document_Copy_>
   givens: Array<_Given_Job_>
   id_Job: string
   text_Endpoint: string
 }
 
+interface _Document_Copy_ {
+  path: string
+  text: string
+  isPresent: boolean
+}
+
 async function copiedOf__Job({
   dir_Project,
   dir_Copy,
+  documents,
   givens,
   id_Job,
   text_Endpoint
@@ -156,15 +167,20 @@ async function copiedOf__Job({
     await Bun.$`git -C ${dir_Project} worktree prune`.quiet()
     await Bun.$`git -C ${dir_Project} worktree add --detach --force ${dir_Copy} ${sha}`.quiet()
   }
+  const paths_Kept = new Set(documents.map((document) => document.path))
   const entries = entriesOf__Status({
     bytes: (await Bun.$`git -C ${dir_Project} status --porcelain=v1 -z --untracked-files=all`.quiet()).stdout
+  }).filter((entry) => !paths_Kept.has(entry.path) && !isOwn__Path_Copy({
+    path: entry.path
+  }))
+  const bytes_Still = await bytesOf__Still({
+    dir_Project,
+    paths: entries.filter((entry) => !entry.isGone).map((entry) => entry.path)
   })
   for (const entry of entries) {
-    if (isOwn__Path_Copy({
-      path: entry.path
-    })) continue
     const path_Copy = join(dir_Copy, entry.path)
-    if (entry.isGone) {
+    const bytes = bytes_Still.get(entry.path)
+    if (bytes === undefined) {
       await rm(
         path_Copy,
         {
@@ -179,10 +195,31 @@ async function copiedOf__Job({
         recursive: true
       }
     )
-    await copyFile(
-      join(dir_Project, entry.path),
+    await writeFile(
       path_Copy,
-      constants.COPYFILE_FICLONE
+      bytes
+    )
+  }
+  for (const document of documents) {
+    const path_Copy = join(dir_Copy, document.path)
+    if (!document.isPresent) {
+      await rm(
+        path_Copy,
+        {
+          force: true
+        }
+      )
+      continue
+    }
+    await mkdir(
+      dirname(path_Copy),
+      {
+        recursive: true
+      }
+    )
+    await writeFile(
+      path_Copy,
+      document.text
     )
   }
   for (const given of givens) {
@@ -275,6 +312,40 @@ function entriesOf__Status({
     }
   }
   return entries
+}
+
+interface _Api___bytesOf__Still_ {
+  dir_Project: string
+  paths: Array<string>
+}
+
+async function bytesOf__Still({
+  dir_Project,
+  paths
+}: _Api___bytesOf__Still_): Promise<Map<string, Buffer | undefined>> {
+  const bytesOf = async (path: string) => await readFile(join(dir_Project, path)).catch(() => undefined)
+  const bytes_Read = new Map(await Promise.all(paths.map(async (path) => [
+    path,
+    await bytesOf(path)
+  ] as const)))
+  const at_Most = Date.now() + MS_STILL_MOST__FILE
+  let paths_Moving = paths
+  while (paths_Moving.length > 0 && Date.now() < at_Most) {
+    await Bun.sleep(MS_STILL__FILE)
+    const paths_Moved: Array<string> = []
+    for (const path of paths_Moving) {
+      const bytes = await bytesOf(path)
+      const bytes_Before = bytes_Read.get(path)
+      if (bytes === undefined ? bytes_Before === undefined : bytes_Before !== undefined && bytes.equals(bytes_Before)) continue
+      bytes_Read.set(
+        path,
+        bytes
+      )
+      paths_Moved.push(path)
+    }
+    paths_Moving = paths_Moved
+  }
+  return bytes_Read
 }
 
 interface _Api___isThere_ {
@@ -481,3 +552,7 @@ async function removedOf__Copy({
 }
 
 const NAME_DEPENDENCIES = "node_modules"
+
+const MS_STILL__FILE = 50
+
+const MS_STILL_MOST__FILE = 1000

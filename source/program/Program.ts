@@ -54,7 +54,8 @@ import {
   copiedOf__Job,
   readOf__Copy,
   isThere,
-  removedOf__Copy
+  removedOf__Copy,
+  MS_STILL__FILE
 } from "./Copy_Program.ts"
 
 export {
@@ -551,6 +552,11 @@ class _Program_ {
     await copiedOf__Job({
       dir_Project: this.dir_Project,
       dir_Copy: join(this.dir_Copies, job_Shell.id_Task),
+      documents: this.shell.state().documents.map((document) => ({
+        path: document.path,
+        text: flatOf__Text(document.text),
+        isPresent: document.isPresent
+      })),
       givens: job_Shell.state.givens,
       id_Job,
       text_Endpoint: await Bun.file(join(this.dir_Project, DIR_DOCTOR, NAME_ENDPOINT)).text()
@@ -1200,8 +1206,6 @@ async function writtenIf__File({
 }
 
 const MS_LISTENING__AGENT = 60_000
-
-const MS_STILL__FILE = 50
 
 const MS_QUIET__NOTICED = 150
 

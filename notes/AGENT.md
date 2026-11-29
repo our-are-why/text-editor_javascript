@@ -254,7 +254,12 @@ into proposals and into frames, which leans on what it reads, 5, and on
    project so its tools never find it, sharing git's objects so it's quick
    however big the project; made, or refreshed, as a job's taken: the
    project's HEAD checked out, its uncommitted and untracked files written
-   over it, the task's files as the task has them, recorded in the core with
+   over it, **revised 2026-11-29,** each file doctor keeps as its document has
+   it, a version doctor's history knows, not as the disk has it, which can lag
+   or lead it a moment, and each other file once two reads 50ms apart agree,
+   as the sync reads one, so one being written isn't copied cut short, a file
+   that never holds still copied as it last stood after a second; the task's
+   files as the task has them, recorded in the core with
    the version each was given at, its node_modules linked in, doctor's
    endpoint in it so the command works from inside, all committed as given,
    so the agent's own git diff shows only its changes; taken away as the
