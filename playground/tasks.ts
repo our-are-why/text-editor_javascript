@@ -397,8 +397,9 @@ interface _Api___turnsOf__Host_ {
   stamp: _Stamp_Tasks_
 }
 
-// what the agent's said on a request the editor's told of, as the tasks
-// part holds it, said when the example's seeded
+// what's been said on a request the editor's told of, as the tasks part
+// holds it, the agent's notes and questions and your answers, said when
+// the example's seeded
 function turnsOf__Host({
   turns,
   stamp
@@ -408,7 +409,7 @@ function turnsOf__Host({
     text: turn.text,
     made: {
       at: stamp.at,
-      by: "AGENT"
+      by: turn.kind === "ANSWER" ? "HUMAN" : "AGENT"
     }
   }))
 }

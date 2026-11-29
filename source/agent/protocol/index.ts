@@ -10,6 +10,10 @@ import {
   answerOf__NothingYet,
   ANSWER_CLOSED,
   commandOf__Wait,
+  commandOf__Wait__Job,
+  answerOf__Stopped,
+  answerOf__Answered,
+  answerOf__Unanswered,
   SECONDS_WAIT,
   SECONDS_WAIT_MOST,
   type _From_Wait_,
@@ -18,7 +22,8 @@ import {
   type _Answer_Agent_,
   type _JOB_Answer_Agent_,
   type _Offered_Job_,
-  type _Kind_Call_
+  type _Kind_Call_,
+  type _Answer_Question_
 } from "./Protocol_Agent.ts"
 import {
   briefOf__Job,
@@ -35,6 +40,10 @@ export {
   answerOf__NothingYet,
   ANSWER_CLOSED,
   commandOf__Wait,
+  commandOf__Wait__Job,
+  answerOf__Stopped,
+  answerOf__Answered,
+  answerOf__Unanswered,
   SECONDS_WAIT,
   SECONDS_WAIT_MOST,
   type _From_Wait_,
@@ -44,6 +53,7 @@ export {
   type _JOB_Answer_Agent_,
   type _Offered_Job_,
   type _Kind_Call_,
+  type _Answer_Question_,
   briefOf__Job,
   type _Brief_Job_
 }

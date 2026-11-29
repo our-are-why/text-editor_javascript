@@ -21,6 +21,7 @@ import {
   pathsOf__Task,
   stateOf__Task,
   countsOf__Task,
+  questionOf__Request,
   type _Task_Tasks_,
   type _Request_Tasks_,
   type _Status_Request_Tasks_,
@@ -95,6 +96,7 @@ interface _Api___taskHostOf__Task_ {
   task: _Task_Tasks_
   name_Document: string
   jobs: Array<_Job_Shell_>
+  ids_Job_Awaited: Array<string>
   at: number
 }
 
@@ -102,6 +104,7 @@ function taskHostOf__Task({
   task,
   name_Document,
   jobs,
+  ids_Job_Awaited,
   at
 }: _Api___taskHostOf__Task_): _Task_Host_ {
   const paths = pathsOf__Task({
@@ -180,7 +183,12 @@ function taskHostOf__Task({
           turns: request.turns.map((turn) => ({
             kind: turn.kind,
             text: turn.text
-          }))
+          })),
+          isAwaited: ids_Job_Awaited.includes(jobOf__Request({
+            jobs,
+            id_Task: task.id,
+            id_Request: request.id
+          })?.id ?? "")
         }
       ]
       : []),
@@ -256,7 +264,7 @@ function countsAgentOf__Task({
     at
   }))
   return {
-    count_Running: statuses.filter((status) => status === "RUNNING").length,
+    count_Running: statuses.filter((status) => status === "RUNNING" || status === "QUESTION").length,
     count_Quiet: statuses.filter((status) => status === "QUIET").length,
     count_Waiting: statuses.filter((status) => status === "WAITING").length
   }
@@ -317,14 +325,24 @@ const STANDINGMAP__STATUS_REQUEST_TASKS: _StandingMap__Status_Request_Tasks_ = {
     request,
     jobs,
     at
-  }) => standingWithAgentOf__Job({
-    job_Shell: jobOf__Request({
+  }) => {
+    const job_Shell = jobOf__Request({
       jobs,
       id_Task: task.id,
       id_Request: request.id
-    }),
-    at
-  }),
+    })
+    return (job_Shell === undefined || job_Shell.state.kind === "BEING_WORKED_ON") && questionOf__Request({
+      request
+    }) !== undefined
+      ? {
+        status: "QUESTION",
+        minutes_Quiet: 0
+      }
+      : standingWithAgentOf__Job({
+        job_Shell,
+        at
+      })
+  },
   ADDRESSED: () => ({
     status: "ADDRESSED",
     minutes_Quiet: 0
@@ -451,7 +469,7 @@ function countsOf__Requests_Path({
   return {
     STAGED: statuses.filter((status) => status === "STAGED").length,
     WAITING: statuses.filter((status) => status === "WAITING").length,
-    RUNNING: statuses.filter((status) => status === "RUNNING").length,
+    RUNNING: statuses.filter((status) => status === "RUNNING" || status === "QUESTION").length,
     QUIET: statuses.filter((status) => status === "QUIET").length
   }
 }
@@ -478,6 +496,7 @@ interface _Api___proposalsHostOf__Task_ {
   content: _Content_Task_
   name_Document: string
   jobs: Array<_Job_Shell_>
+  ids_Job_Awaited: Array<string>
   at: number
 }
 
@@ -486,6 +505,7 @@ function proposalsHostOf__Task({
   content,
   name_Document,
   jobs,
+  ids_Job_Awaited,
   at
 }: _Api___proposalsHostOf__Task_): Array<_Proposal_Host_> {
   return [
@@ -516,7 +536,12 @@ function proposalsHostOf__Task({
               turns: request.turns.map((turn) => ({
                 kind: turn.kind,
                 text: turn.text
-              }))
+              })),
+              isAwaited: ids_Job_Awaited.includes(jobOf__Request({
+                jobs,
+                id_Task: task.id,
+                id_Request: request.id
+              })?.id ?? "")
             }
           ]
           : []),

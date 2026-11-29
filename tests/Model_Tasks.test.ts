@@ -5,6 +5,7 @@ import {
   stateOf__Task,
   countsOf__Task,
   pathsOf__Task,
+  questionOf__Request,
   type _Model_Tasks_,
   type _Command_Tasks_,
   type _Task_Tasks_,
@@ -33,6 +34,22 @@ test("a task's made with its first request, staged, as a draft: open, never star
   expect(task).toEqual({ kind: "OPEN", id: "T-1", name: "Tidy the retry loop", made: stampAt("1"), summary: "", summaries_Document: [], requests: [{ id: "r-1", notes: "Keep every error.", made: stampAt("1"), aim: AIM_TASK, status: { kind: "STAGED" }, turns: [] }], proposals: [], heads: [], start: { kind: "UNSTARTED" } })
   expect(stateOf__Task({ task })).toBe("DRAFT")
   expect(after(drafted, { kind: "DRAFT", id_Task: "T-1", name: "Again", request: { id: "r-9", notes: "", aim: AIM_TASK }, stamp: stampAt("2") })).toBe(drafted)
+})
+
+test("a question asked on a request with the agent, its latest turn, waiting on it till it's answered, the answer the person's, kept after it; asked on one not with the agent, or blank, or an answer with nothing asked, or blank, changing nothing", () => {
+  const started = after(drafted, { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, stamp: stampAt("2") })
+  const asked = after(started, { kind: "ASK", id_Task: "T-1", id_Request: "r-1", text: "Every error, or one of each kind?", stamp: stampAgentAt("3") })
+  const answered = after(asked, { kind: "ANSWER", id_Task: "T-1", id_Request: "r-1", text: "Every one.", stamp: stampAt("4") })
+  const requestIn = (model: _Model_Tasks_) => taskIn(model, "T-1").requests[0]!
+  expect(questionOf__Request({ request: requestIn(asked) })?.text).toBe("Every error, or one of each kind?")
+  expect(requestIn(answered).turns.map((turn) => [turn.kind, turn.text, turn.made.by])).toEqual([["QUESTION", "Every error, or one of each kind?", "AGENT"], ["ANSWER", "Every one.", "HUMAN"]])
+  expect(questionOf__Request({ request: requestIn(answered) })).toBeUndefined()
+  expect([
+    after(drafted, { kind: "ASK", id_Task: "T-1", id_Request: "r-1", text: "Staged?", stamp: stampAgentAt("3") }),
+    after(started, { kind: "ASK", id_Task: "T-1", id_Request: "r-1", text: "  ", stamp: stampAgentAt("3") }),
+    after(started, { kind: "ANSWER", id_Task: "T-1", id_Request: "r-1", text: "Unasked.", stamp: stampAt("4") }),
+    after(asked, { kind: "ANSWER", id_Task: "T-1", id_Request: "r-1", text: " ", stamp: stampAt("4") })
+  ]).toEqual([drafted, started, started, asked])
 })
 
 test("a start, at any scope, sets what's staged there running and the task working, started once, when it was first started; the last run addressed, it's your turn; Stop stages what's running again, your turn, never a draft again", () => {

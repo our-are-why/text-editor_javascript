@@ -98,6 +98,12 @@ export {
   draftingAt__ViewModel,
   confirmingAt__ViewModel,
   editingAt__ViewModel,
+  requestChangedAt__ViewModel,
+  type _Api___requestChangedAt__ViewModel_,
+  answeringAt__ViewModel,
+  type _Api___answeringAt__ViewModel_,
+  unfoldedAt__ViewModel,
+  type _Api___unfoldedAt__ViewModel_,
   wordsAt__ViewModel,
   isLines__Part_Frame,
   type _Id_Request_,
@@ -584,6 +590,9 @@ interface _Request_Item_ {
   id: string
   notes: string
   reference: _Reference_Request_ | null
+  turn$_Earlier: Array<_Turn_Request_>
+  label_Earlier: string
+  isUnfolded: boolean
   turn$: Array<_Turn_Request_>
   status: _Status_Request_
   progress: string
@@ -594,6 +603,9 @@ interface _Request_Item_ {
   isEditing: boolean
   isStoppable: boolean
   isDismissable: boolean
+  isAwaited: boolean
+  isAnswerable: boolean
+  isAnswering: boolean
 }
 
 interface _Reference_Request_ {
@@ -610,9 +622,9 @@ interface _Turn_Request_ {
   text: string
 }
 
-type _Kind_Turn_ = "NOTE"
+type _Kind_Turn_ = "NOTE" | "QUESTION" | "ANSWER"
 
-type _Status_Request_ = "STAGED" | "WAITING" | "RUNNING" | "QUIET" | "ADDRESSED"
+type _Status_Request_ = "STAGED" | "WAITING" | "RUNNING" | "QUESTION" | "QUIET" | "ADDRESSED"
 
 interface _Stale_Item_ {
   kind: _Kind_Stale_
@@ -1594,12 +1606,33 @@ function editingAt__ViewModel({
   viewModel_TextEditor,
   editing_Request
 }: _Api___editingAt__ViewModel_): _ViewModel_TextEditor_ {
-  if (editing_Request === null) return viewModel_TextEditor
-  const id_Item = editing_Request.id_Item
-  const editedOf = (request$_Item: Array<_Request_Item_>) => request$_Item.map((request_Item) => ({
-    ...request_Item,
-    isEditing: request_Item.id === editing_Request.id
-  }))
+  return editing_Request === null
+    ? viewModel_TextEditor
+    : requestChangedAt__ViewModel({
+      viewModel_TextEditor,
+      id_Request: editing_Request,
+      change: (request_Item) => ({
+        ...request_Item,
+        isEditing: true
+      })
+    })
+}
+
+interface _Api___requestChangedAt__ViewModel_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  id_Request: _Id_Request_
+  change: (request_Item: _Request_Item_) => _Request_Item_
+}
+
+function requestChangedAt__ViewModel({
+  viewModel_TextEditor,
+  id_Request,
+  change
+}: _Api___requestChangedAt__ViewModel_): _ViewModel_TextEditor_ {
+  const id_Item = id_Request.id_Item
+  const editedOf = (request$_Item: Array<_Request_Item_>) => request$_Item.map((request_Item) => request_Item.id === id_Request.id
+    ? change(request_Item)
+    : request_Item)
   const header = viewModel_TextEditor.header
   return id_Item === null
     ? {
@@ -1652,6 +1685,51 @@ function editingAt__ViewModel({
           })
         })
     }
+}
+
+interface _Api___answeringAt__ViewModel_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  answering_Request: _Id_Request_ | null
+}
+
+function answeringAt__ViewModel({
+  viewModel_TextEditor,
+  answering_Request
+}: _Api___answeringAt__ViewModel_): _ViewModel_TextEditor_ {
+  return answering_Request === null
+    ? viewModel_TextEditor
+    : requestChangedAt__ViewModel({
+      viewModel_TextEditor,
+      id_Request: answering_Request,
+      change: (request_Item) => request_Item.isAnswerable
+        ? {
+          ...request_Item,
+          isAnswering: true
+        }
+        : request_Item
+    })
+}
+
+interface _Api___unfoldedAt__ViewModel_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  unfolded_Requests: Array<_Id_Request_>
+}
+
+function unfoldedAt__ViewModel({
+  viewModel_TextEditor,
+  unfolded_Requests
+}: _Api___unfoldedAt__ViewModel_): _ViewModel_TextEditor_ {
+  return unfolded_Requests.reduce(
+    (viewModel_Unfolded, id_Request) => requestChangedAt__ViewModel({
+      viewModel_TextEditor: viewModel_Unfolded,
+      id_Request,
+      change: (request_Item) => ({
+        ...request_Item,
+        isUnfolded: true
+      })
+    }),
+    viewModel_TextEditor
+  )
 }
 
 interface _Api___wordsAt__ViewModel_ {

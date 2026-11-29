@@ -1843,7 +1843,14 @@ it is with only what's new added, as `AGENT.md` decided under 12 and 13:
 - **earlier turns folded:** the latest question and your answer shown, the
   ones before behind a line in the status line's grey, "1 earlier question
   ›", opened in the order they were said. Tried: each earlier exchange a
-  faded line;
+  faded line. **The question, its answer and the fold built 2026-11-29:**
+  the status `QUESTION`, `data-awaited` shimmering it, Answer,
+  `answer_Said_htmlView`, opening `answering_Said_htmlView`, the viewer's
+  `answering_Request`, as editing is; your answer a turn,
+  `data-kind="ANSWER"`; the fold, `fold_Turns_htmlView`, the earlier
+  turns the view model's `turn$_Earlier`, open in the viewer's
+  `unfolded_Requests`. The JavaScript example's Log each retry shows it,
+  its request at work asking you something;
 - **a level's own questions,** the file's, the task's or a proposal's, in a
   section of their own, **Level Questions,** under Scope Revisions and
   before Level Revisions, so what's waiting on you comes before the

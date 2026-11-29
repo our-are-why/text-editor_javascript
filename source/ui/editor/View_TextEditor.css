@@ -1202,7 +1202,7 @@
   font-size: 0.85em;
 }
 
-.htmlView_editor .card_htmlView .said_htmlView:has(> .row_Said_htmlView > .fold_Action_htmlView) > :is(.meta_Said_htmlView, .quote_Said_htmlView, .turn_Said_htmlView) {
+.htmlView_editor .card_htmlView .said_htmlView:has(> .row_Said_htmlView > .fold_Action_htmlView) > :is(.meta_Said_htmlView, .quote_Said_htmlView, .turn_Said_htmlView, .fold_Turns_htmlView, .answering_Said_htmlView) {
   margin-right: calc((1.2em * 0.82 + 0.75em) / 0.85);
 }
 
@@ -1223,6 +1223,72 @@
   margin: 0.25rem 0 0;
   color: var(--accent_revision_htmlView);
   font-size: 0.85em;
+}
+
+/* your answer to its question, under it, in your words' neutral ink,
+   italic, told from the question by more than its ink */
+.htmlView_editor .turn_Said_htmlView[data-kind="ANSWER"] {
+  color: inherit;
+  font-style: italic;
+}
+
+/* what was said before the latest, folded behind a quiet line in the
+   status line's grey, "1 earlier question ›", opened in the order it was
+   said, its chevron turned down */
+.htmlView_editor .fold_Turns_htmlView {
+  display: block;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  font: inherit;
+  font-size: 0.85em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.htmlView_editor .fold_Turns_htmlView:hover {
+  text-decoration: underline;
+}
+
+.htmlView_editor .fold_Turns_htmlView:focus-visible {
+  outline: 2px solid var(--view-focus-ring, CanvasText);
+  outline-offset: 2px;
+}
+
+.htmlView_editor .chevron_Turns_htmlView {
+  display: inline-block;
+}
+
+.htmlView_editor .fold_Turns_htmlView[aria-expanded="true"] > .chevron_Turns_htmlView {
+  transform: rotate(90deg);
+}
+
+/* a question waiting on you: Answer beside its status, bold, as Start
+   is, in the status line's grey, opening the request's own form under it,
+   Answer, as Save is, and Cancel */
+.htmlView_editor .answer_Said_htmlView {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.htmlView_editor .answer_Said_htmlView:hover {
+  text-decoration: underline;
+}
+
+.htmlView_editor .answer_Said_htmlView:focus-visible {
+  outline: 2px solid var(--view-focus-ring, CanvasText);
+  outline-offset: 2px;
+}
+
+.htmlView_editor .answering_Said_htmlView {
+  margin-top: 0.5rem;
 }
 
 .htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) > * {
@@ -1312,12 +1378,12 @@
   margin-top: 0.35rem;
 }
 
-.htmlView_editor .actions_Edit_htmlView > [data-edit-action="SAVE"] {
+.htmlView_editor .actions_Edit_htmlView > :is([data-edit-action="SAVE"], [data-answer-action="ANSWER"]) {
   background: var(--view-action-revision-ground, light-dark(#8e3591, #a2449f));
   color: var(--view-action-main-ink, #ffffff);
 }
 
-.htmlView_editor .actions_Edit_htmlView > [data-edit-action="SAVE"]:hover:not(:disabled) {
+.htmlView_editor .actions_Edit_htmlView > :is([data-edit-action="SAVE"], [data-answer-action="ANSWER"]):hover:not(:disabled) {
   background: var(--view-action-revision-hover-ground, light-dark(#782b7b, #b252af));
 }
 
@@ -1639,7 +1705,7 @@
     animation: revising_htmlView var(--time_revising_htmlView) linear infinite;
   }
 
-  .htmlView_editor :is(.item_htmlView[data-state="REVISING"] .status_htmlView, .state_Card_htmlView[data-state="WORKING"], .trigger_Task_htmlView[data-state="WORKING"] > .name_Task_htmlView, .trigger_Document_htmlView[data-state="WORKING"] > .name_Document_htmlView, .part_Option_htmlView[data-kind="AGENT"], .progress_Said_htmlView[data-status="RUNNING"]) {
+  .htmlView_editor :is(.item_htmlView[data-state="REVISING"] .status_htmlView, .state_Card_htmlView[data-state="WORKING"], .trigger_Task_htmlView[data-state="WORKING"] > .name_Task_htmlView, .trigger_Document_htmlView[data-state="WORKING"] > .name_Document_htmlView, .part_Option_htmlView[data-kind="AGENT"], .progress_Said_htmlView[data-status="RUNNING"], .progress_Said_htmlView[data-status="QUESTION"][data-awaited]) {
     mask-image: var(--band_Shimmer_htmlView);
     mask-size: 250% 100%;
     animation: shimmer_htmlView calc(var(--time_revising_htmlView) * 2) linear infinite;
@@ -1773,7 +1839,7 @@
   background: var(--view-action-pressed-ground, light-dark(#cfcfcf, #454545));
 }
 
-.htmlView_editor :is(.notes_htmlView, .notes_Edit_htmlView) {
+.htmlView_editor :is(.notes_htmlView, .notes_Edit_htmlView, .notes_Answer_htmlView) {
   grid-column: 1;
   box-sizing: border-box;
   width: 100%;
@@ -1789,14 +1855,14 @@
   resize: none;
 }
 
-.htmlView_editor :is(.notes_htmlView, .notes_Edit_htmlView)::placeholder {
+.htmlView_editor :is(.notes_htmlView, .notes_Edit_htmlView, .notes_Answer_htmlView)::placeholder {
   color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
 }
 
 /* the box written in, focused: its own edge a step nearer the page's
    ink than it was, no ring round it, no colour, as each colour here says
    where a proposal stands */
-.htmlView_editor :is(.notes_htmlView, .notes_Edit_htmlView):focus-visible {
+.htmlView_editor :is(.notes_htmlView, .notes_Edit_htmlView, .notes_Answer_htmlView):focus-visible {
   outline: none;
   border-color: var(--view-focus-edge, color-mix(in srgb, CanvasText 72%, transparent));
 }

@@ -57,6 +57,7 @@ class _Host_ {
   target_Mode: _Target_Switch_
   files: Array<string>
   isListening_Agent: boolean
+  ids_Job_Awaited: Array<string>
   offset_Clock: number
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
@@ -79,6 +80,7 @@ class _Host_ {
     target_Mode,
     files,
     isListening_Agent,
+    ids_Job_Awaited,
     at,
     attributes,
     state_Shell,
@@ -91,6 +93,7 @@ class _Host_ {
     this.target_Mode = target_Mode
     this.files = files
     this.isListening_Agent = isListening_Agent
+    this.ids_Job_Awaited = ids_Job_Awaited
     this.offset_Clock = at - Date.now()
     this.attributes = attributes
     this.state_Shell = state_Shell
@@ -113,6 +116,7 @@ class _Host_ {
     state_Shell,
     files,
     isListening_Agent,
+    ids_Job_Awaited,
     at,
     count_Edit
   }: _Heard_Host_): void {
@@ -121,6 +125,7 @@ class _Host_ {
     this.state_Shell = state_Shell
     this.files = files
     this.isListening_Agent = isListening_Agent
+    this.ids_Job_Awaited = ids_Job_Awaited
     this.offset_Clock = at - Date.now()
     for (const id_Request of this.ids_Drafting) {
       const task = this.state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.kind === "OPEN" && task_Each.requests.some((request) => request.id === id_Request))
@@ -280,6 +285,7 @@ class _Host_ {
           },
           name_Document: this.name_Document,
           jobs: this.state_Shell.jobs,
+          ids_Job_Awaited: this.ids_Job_Awaited,
           at: this.atNow()
         }),
       mode: task === undefined
@@ -292,6 +298,7 @@ class _Host_ {
             task,
             name_Document: this.name_Document,
             jobs: this.state_Shell.jobs,
+            ids_Job_Awaited: this.ids_Job_Awaited,
             at: this.atNow()
           })
         },
@@ -451,6 +458,7 @@ interface _Api__Host_ {
   target_Mode: _Target_Switch_
   files: Array<string>
   isListening_Agent: boolean
+  ids_Job_Awaited: Array<string>
   at: number
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
@@ -470,6 +478,7 @@ interface _Heard_Host_ {
   state_Shell: _State_Shell_
   files: Array<string>
   isListening_Agent: boolean
+  ids_Job_Awaited: Array<string>
   at: number
   count_Edit: number
 }
@@ -593,6 +602,19 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
         id_Request: asked_Host.id,
         notes: asked_Host.notes
       }
+    })
+  },
+  ANSWER: ({
+    host,
+    asked_Host
+  }) => {
+    const task = host.taskIn()
+    if (task === undefined) return
+    host.sent({
+      kind: "ANSWER",
+      id_Task: task.id,
+      id_Request: asked_Host.id,
+      text: asked_Host.text
     })
   },
   REMOVE: ({

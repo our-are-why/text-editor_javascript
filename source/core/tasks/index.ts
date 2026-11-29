@@ -36,6 +36,8 @@ import {
   type _Turn_Request_Tasks_,
   type __BASE_Turn_Request_Tasks_,
   type _NOTE_Turn_Request_Tasks_,
+  type _QUESTION_Turn_Request_Tasks_,
+  type _ANSWER_Turn_Request_Tasks_,
   type _Proposal_Tasks_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
@@ -66,6 +68,8 @@ import {
   type _PROPOSE_Command_Tasks_,
   type _Asked_Proposal_,
   type _ADDRESS_Command_Tasks_,
+  type _ASK_Command_Tasks_,
+  type _ANSWER_Command_Tasks_,
   type _DECIDE_Command_Tasks_,
   type _RESTATE_Command_Tasks_,
   type _RENAME_Command_Tasks_,
@@ -86,7 +90,9 @@ import {
   isOwn__Source,
   type _Api___isOwn__Source_,
   pathsOf__Task,
-  type _Api___pathsOf__Task_
+  type _Api___pathsOf__Task_,
+  questionOf__Request,
+  type _Api___questionOf__Request_
 } from "./Model_Tasks.ts"
 
 export {
@@ -125,6 +131,8 @@ export {
   type _Turn_Request_Tasks_,
   type __BASE_Turn_Request_Tasks_,
   type _NOTE_Turn_Request_Tasks_,
+  type _QUESTION_Turn_Request_Tasks_,
+  type _ANSWER_Turn_Request_Tasks_,
   type _Proposal_Tasks_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
@@ -155,6 +163,8 @@ export {
   type _PROPOSE_Command_Tasks_,
   type _Asked_Proposal_,
   type _ADDRESS_Command_Tasks_,
+  type _ASK_Command_Tasks_,
+  type _ANSWER_Command_Tasks_,
   type _DECIDE_Command_Tasks_,
   type _RESTATE_Command_Tasks_,
   type _RENAME_Command_Tasks_,
@@ -175,5 +185,7 @@ export {
   isOwn__Source,
   type _Api___isOwn__Source_,
   pathsOf__Task,
-  type _Api___pathsOf__Task_
+  type _Api___pathsOf__Task_,
+  questionOf__Request,
+  type _Api___questionOf__Request_
 }

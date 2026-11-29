@@ -47,6 +47,7 @@ interface _STATE_Message_Shell_ extends __BASE_Message_Shell_<"STATE"> {
   state_Shell: _State_Shell_
   files: Array<string>
   isListening_Agent: boolean
+  ids_Job_Awaited: Array<string>
   at: number
   path_First: string
   count_Edit: number

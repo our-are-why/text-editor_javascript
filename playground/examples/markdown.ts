@@ -252,6 +252,7 @@ const proposal_Timeout: _Proposal_Host_ = {
   requests: [
     {
       minutes_Quiet: 0,
+      isAwaited: false,
       turns: [],
       id: "timeout-0",
       notes: "only when the request is safe to send twice, a GET or a PUT.",
@@ -302,6 +303,7 @@ const proposal_Cap: _Proposal_Host_ = {
   requests: [
     {
       minutes_Quiet: 0,
+      isAwaited: false,
       turns: [],
       id: "cap-0",
       notes: "make the cap an option, 30 seconds unless the caller gives another.",
@@ -399,6 +401,7 @@ const labels_Perspective = new Map<_Perspective_TextEditor_, string>([
 const requests_readme: Array<_Request_Task_> = [
   {
     minutes_Quiet: 0,
+    isAwaited: false,
     turns: [],
     id: "asked-1",
     notes: "Link the section on why they grow, not the whole guide.",
@@ -446,7 +449,7 @@ const markdown: _Example_ = {
           name: "Tidy the retry loop",
           isStarted: true,
           requests: [
-            { id: "T-12 q", notes: "Say in the README what the cap is, and why.", aim: { kind: "TASK", reference: null }, status: "QUIET", minutes_Quiet: 14, turns: [], sources_Answering: [] }
+            { id: "T-12 q", notes: "Say in the README what the cap is, and why.", aim: { kind: "TASK", reference: null }, status: "QUIET", minutes_Quiet: 14, isAwaited: false, turns: [], sources_Answering: [] }
           ],
           documents_Elsewhere: [
             {

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { parseModel_TextEditor, type _Changes_Host_ } from "../source/core/documents/Model_TextEditor.ts"
 import { viewModelOf__Model } from "../source/ui/editor/Projection_TextEditor.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
-import { MODULE_PLAINTEXT, confirmingAt__ViewModel, editingAt__ViewModel, askingAt__ViewModel, wordsAt__ViewModel, headOf__Quote, sizeOf__Quote, peekOf__Quote, placeIn__Line, positionIn__Run, textOf__Line, type _Selection_TextEditor_, type _End_Selection_ } from "../source/ui/editor/ViewModel_TextEditor.ts"
+import { MODULE_PLAINTEXT, confirmingAt__ViewModel, editingAt__ViewModel, answeringAt__ViewModel, unfoldedAt__ViewModel, askingAt__ViewModel, wordsAt__ViewModel, headOf__Quote, sizeOf__Quote, peekOf__Quote, placeIn__Line, positionIn__Run, textOf__Line, type _Selection_TextEditor_, type _End_Selection_ } from "../source/ui/editor/ViewModel_TextEditor.ts"
 import { HANDLERMAP__TEXTEDITOR, type _State__Viewer_TextEditor_, type _Command_TextEditor_ } from "../source/ui/editor/Viewer_TextEditor.ts"
 import type { _Request_Edit_ } from "../source/ui/editor/Editing_TextEditor.ts"
 import type { _Layout_View_ } from "../source/ui/editor/View_TextEditor.tsx"
@@ -66,7 +66,7 @@ const layout_View: _Layout_View_ = {
 function stateOf(
   selection: _Selection_TextEditor_ | null
 ): _State__Viewer_TextEditor_ {
-  return { viewModel_TextEditor: viewModel, source_Pointed: null, place_Pointed: null, target_Pointed: null, target_Revealed: null, ranges_Folded: [], range_Peeked: null, items_Drafted: [], focus_Draft: null, visit_Item: null, selection, isSelecting: false, x_Goal: null, isRevealing_Caret: false, isHolding_Caret: false, isFocusing_Input: false, menu: null, request: null, focus_Asking: null, confirm_Item: null, editing_Request: null, focus_Edited: null, words_Pointed: null, words_Shown: null, isRevealing_Words: false, edge_Dragged: null }
+  return { viewModel_TextEditor: viewModel, source_Pointed: null, place_Pointed: null, target_Pointed: null, target_Revealed: null, ranges_Folded: [], range_Peeked: null, items_Drafted: [], focus_Draft: null, visit_Item: null, selection, isSelecting: false, x_Goal: null, isRevealing_Caret: false, isHolding_Caret: false, isFocusing_Input: false, menu: null, request: null, focus_Asking: null, confirm_Item: null, editing_Request: null, focus_Edited: null, answering_Request: null, unfolded_Requests: [], words_Pointed: null, words_Shown: null, isRevealing_Words: false, edge_Dragged: null }
 }
 
 // the state after each command in turn, as the viewer works it out
@@ -522,10 +522,10 @@ test("a listed request's words pointed at, by the pointer or the keyboard, lit w
     isListening_Agent: false,
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "spell", notes: "Spell it.", reference: reference_Digit, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "spell", notes: "Spell it.", reference: reference_Digit, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
-    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [{ minutes_Quiet: 0, turns: [], id: "count", notes: "Count them.", aim: { kind: "DOCUMENT", reference: reference_One }, status: "STAGED", sources_Answering: [] }, { minutes_Quiet: 0, turns: [], id: "done", notes: "Say it.", aim: { kind: "DOCUMENT", reference: reference_Four }, status: "ADDRESSED", sources_Answering: [] }], reason: "", documents: [], summary_Document: "", actions: [], actions_Document: [] } },
+    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "count", notes: "Count them.", aim: { kind: "DOCUMENT", reference: reference_One }, status: "STAGED", sources_Answering: [] }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "done", notes: "Say it.", aim: { kind: "DOCUMENT", reference: reference_Four }, status: "ADDRESSED", sources_Answering: [] }], reason: "", documents: [], summary_Document: "", actions: [], actions_Document: [] } },
     tasks: [],
     files: [],
     ranges_Frame: [],
@@ -597,13 +597,38 @@ test("revisions staged: a revision's notes added, asked of the host, its draft c
   ])
 })
 
+test("a question answered from its request: Answer opens its field, the keyboard in it; answered blank, nothing; answered, your words asked of the host, trimmed, the field closed and the keyboard back on the request; cancelled, closed; and what was said before it unfolded, and folded again", () => {
+  const asked: Array<unknown> = []
+  const ask_View = (asked_Host: unknown) => {
+    asked.push(asked_Host)
+  }
+  const handled = <Kind extends _Command_TextEditor_["kind"]>(state: _State__Viewer_TextEditor_, command: Extract<_Command_TextEditor_, { kind: Kind }>) => (HANDLERMAP__TEXTEDITOR[command.kind] as (api: unknown) => _State__Viewer_TextEditor_)({ state, command, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
+  const state_Base = stateOf(null)
+  const header = state_Base.viewModel_TextEditor.header
+  const request_Asked = { id: "half", notes: "Say why half a delay at random.", reference: null, turn$_Earlier: [{ kind: "QUESTION" as const, text: "Above backoff, or where it's worked out?" }, { kind: "ANSWER" as const, text: "Above backoff." }], label_Earlier: "1 earlier question", isUnfolded: false, turn$: [{ kind: "QUESTION" as const, text: "Was half chosen?" }], status: "QUESTION" as const, progress: "question", detail_Progress: null, isRunning: false, isStartable: false, isRemovable: false, isEditing: false, isStoppable: true, isDismissable: false, isAwaited: true, isAnswerable: true, isAnswering: false }
+  const state_Asked: _State__Viewer_TextEditor_ = { ...state_Base, viewModel_TextEditor: { ...state_Base.viewModel_TextEditor, header: { ...header, document: { ...header.document, revisions_Level: { ...header.document.revisions_Level, requests: [request_Asked] } } } } }
+  const answering = handled(state_Asked, { kind: "ANSWER", id_Item: null, id: "half" })
+  expect([answering.answering_Request, answering.focus_Asking]).toEqual([{ id_Item: null, id: "half" }, "ANSWER"])
+  expect(answeringAt__ViewModel({ viewModel_TextEditor: answering.viewModel_TextEditor, answering_Request: answering.answering_Request }).header.document.revisions_Level.requests.map((request) => request.isAnswering)).toEqual([true])
+  expect(handled(answering, { kind: "SAVE_ANSWER", text: " " })).toBe(answering)
+  const answered = handled(answering, { kind: "SAVE_ANSWER", text: " Chosen. " })
+  expect([answered.answering_Request, answered.focus_Edited, asked]).toEqual([null, { id_Item: null, id: "half" }, [{ kind: "ANSWER", source: null, id: "half", text: "Chosen." }]])
+  const cancelled = handled(answering, { kind: "CLOSE_ANSWER" })
+  expect([cancelled.answering_Request, cancelled.focus_Edited]).toEqual([null, { id_Item: null, id: "half" }])
+  expect(handled(state_Asked, { kind: "CLOSE_ANSWER" })).toBe(state_Asked)
+  const unfolded = handled(state_Asked, { kind: "TOGGLE_TURNS", id_Item: null, id: "half" })
+  const folded = handled(unfolded, { kind: "TOGGLE_TURNS", id_Item: null, id: "half" })
+  expect([unfolded.unfolded_Requests, folded.unfolded_Requests]).toEqual([[{ id_Item: null, id: "half" }], []])
+  expect(unfoldedAt__ViewModel({ viewModel_TextEditor: unfolded.viewModel_TextEditor, unfolded_Requests: unfolded.unfolded_Requests }).header.document.revisions_Level.requests.map((request) => request.isUnfolded)).toEqual([true])
+})
+
 test("an action that would drop revisions staged is asked first: pressed, nothing asked of the host, the item asking in its place, which action and how many it'd drop, the keyboard on Cancel; confirmed, asked; cancelled, nothing; one with nothing staged asked at once; a staged request removed, asked of the host by its id; Start, on one request, a proposal's or the document's, from the header, asked with that scope; Stop, by its scope, as Start is; a host's task action, from the header, asked as it is; Run again, on a round that landed after your edits, asked for its proposal; the document's own requests removed, started and, addressed, dismissed, on no proposal; Revise, from the document's card, a form for the whole document, in that card, saying it's a revision, the document's proposals being in, no point of its own, put away, the keyboard back on that card's Add a request; Revise, from the task's card, one for the task as a whole, aimed at no document, none with no task, in the task's card, sent or put away, the keyboard back on its Add a request, left empty, put away where the keyboard's gone; each form saying, where there's a task, where what's written goes; Escape in the task's card, the keyboard back on the text; a staged request's Edit, a proposal's in its frame's item, or the document's in its card, marked as being edited, the keyboard in its box; saved, asked of the host, its words trimmed, nothing written, nothing; cancelled, nothing asked; the keyboard back on its Edit either way; and one being revised, accepted, asks to stop its revision, dropping what's asked of it", () => {
   const id_Item = { source: "digit", range_Frame: { first: 1, last: 1 } }
   const viewModel_Staged = viewModelOf__Model({
     isListening_Agent: false,
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "say", notes: "Say it.", reference: null, status: "STAGED" }, { minutes_Quiet: 0, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "say", notes: "Say it.", reference: null, status: "STAGED" }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },
@@ -686,7 +711,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
           ...header_Staged.document,
           revisions_Level: {
             ...header_Staged.document.revisions_Level,
-            requests: [{ id: "all", notes: "Number them all.", reference: null, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false }]
+            requests: [{ id: "all", notes: "Number them all.", reference: null, turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false, isAwaited: false, isAnswerable: false, isAnswering: false }]
           }
         }
       }
@@ -715,7 +740,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     isListening_Agent: false,
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
-    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, turns: [], id: "say", notes: "Say it.", reference: null, status: "RUNNING" }, { minutes_Quiet: 0, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
+    proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "say", notes: "Say it.", reference: null, status: "RUNNING" }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED" }], actions: ACTIONS_REVIEW, attributes: {} }],
     source_Yours: "yours",
     rounds_Landed: [],
     mode: { kind: "MANUAL" },

@@ -18,10 +18,14 @@ import {
   _Board_,
   COMPONENTMAP__VIEW_BOARD
 } from "../source/ui/board/index.ts"
-import { _Tasks_ } from "../source/core/tasks/index.ts"
+import {
+  _Tasks_,
+  questionOf__Request
+} from "../source/core/tasks/index.ts"
 import {
   stampOf,
   _Shell_,
+  type _State_Shell_,
   isTakeable__Job,
   landingOf__Base,
   LANDING_NONE
@@ -165,6 +169,22 @@ function hostedOf__Editor<State>({
   // the core changes and as it hands one back
   const ids_Taken = new Set<string>()
   let resolves_HandedBack: Array<() => void> = []
+  // the jobs whose stand-in waits on your answer, as an agent that can't go
+  // on without it does: each being worked on with a question waiting on one
+  // of its requests, while the stand-in's listening
+  const idsAwaitedOf = (state_Shell: _State_Shell_) => isListening_Agent
+    ? state_Shell.jobs.flatMap((job_Shell) => {
+      const task = state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell.id_Task)
+      return job_Shell.state.kind === "BEING_WORKED_ON" && job_Shell.requests.some((request_Job) => {
+        const request = task?.requests.find((request_Each) => request_Each.id === request_Job.id)
+        return request !== undefined && questionOf__Request({
+          request
+        }) !== undefined
+      })
+        ? [job_Shell.id]
+        : []
+    })
+    : []
   const isHandedBack = () => ids_Taken.size === 0 && !(isListening_Agent && shell.jobs.some((job_Shell) => isTakeable__Job({
     jobs: shell.jobs,
     job: job_Shell
@@ -190,6 +210,7 @@ function hostedOf__Editor<State>({
             state_Shell,
             files,
             isListening_Agent,
+            ids_Job_Awaited: idsAwaitedOf(state_Shell),
             at: Date.now(),
             count_Edit: host.count_Sent
           })
@@ -274,6 +295,7 @@ function hostedOf__Editor<State>({
     },
     files,
     isListening_Agent,
+    ids_Job_Awaited: idsAwaitedOf(shell.state()),
     at: Date.now(),
     attributes: seed.attributes_Own,
     state_Shell: shell.state(),
@@ -440,6 +462,14 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
     edited: asked_Host.id,
     proposal: asked_Host.source,
     notes: asked_Host.notes
+  }),
+  ANSWER: ({
+    asked_Host,
+    log
+  }) => log({
+    answered: asked_Host.id,
+    proposal: asked_Host.source,
+    text: asked_Host.text
   }),
   REMOVE: ({
     asked_Host,

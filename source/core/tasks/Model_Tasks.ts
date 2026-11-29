@@ -36,6 +36,8 @@ export {
   type _Turn_Request_Tasks_,
   type __BASE_Turn_Request_Tasks_,
   type _NOTE_Turn_Request_Tasks_,
+  type _QUESTION_Turn_Request_Tasks_,
+  type _ANSWER_Turn_Request_Tasks_,
   type _Proposal_Tasks_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
@@ -69,6 +71,8 @@ export {
   type _PROPOSE_Command_Tasks_,
   type _Asked_Proposal_,
   type _ADDRESS_Command_Tasks_,
+  type _ASK_Command_Tasks_,
+  type _ANSWER_Command_Tasks_,
   type _DECIDE_Command_Tasks_,
   type _RESTATE_Command_Tasks_,
   type _RENAME_Command_Tasks_,
@@ -89,7 +93,9 @@ export {
   isOwn__Source,
   type _Api___isOwn__Source_,
   pathsOf__Task,
-  type _Api___pathsOf__Task_
+  type _Api___pathsOf__Task_,
+  questionOf__Request,
+  type _Api___questionOf__Request_
 }
 
 interface _Api___modelAfter__Command_<Kind extends _Command_Tasks_["kind"]> {
@@ -212,7 +218,7 @@ interface _PROPOSALS_Answer_Request_ extends __BASE_Answer_Request_<"PROPOSALS">
 
 interface _NOTHING_Answer_Request_ extends __BASE_Answer_Request_<"NOTHING"> {}
 
-type _Turn_Request_Tasks_ = _NOTE_Turn_Request_Tasks_
+type _Turn_Request_Tasks_ = _NOTE_Turn_Request_Tasks_ | _QUESTION_Turn_Request_Tasks_ | _ANSWER_Turn_Request_Tasks_
 
 interface __BASE_Turn_Request_Tasks_<Kind extends string> {
   kind: Kind
@@ -221,6 +227,10 @@ interface __BASE_Turn_Request_Tasks_<Kind extends string> {
 }
 
 interface _NOTE_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"NOTE"> {}
+
+interface _QUESTION_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"QUESTION"> {}
+
+interface _ANSWER_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"ANSWER"> {}
 
 interface _Proposal_Tasks_ {
   id: string
@@ -269,7 +279,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -363,6 +373,20 @@ interface _ADDRESS_Command_Tasks_ extends __BASE_Command_Tasks_<"ADDRESS"> {
   stamp: _Stamp_Tasks_
 }
 
+interface _ASK_Command_Tasks_ extends __BASE_Command_Tasks_<"ASK"> {
+  id_Task: string
+  id_Request: string
+  text: string
+  stamp: _Stamp_Tasks_
+}
+
+interface _ANSWER_Command_Tasks_ extends __BASE_Command_Tasks_<"ANSWER"> {
+  id_Task: string
+  id_Request: string
+  text: string
+  stamp: _Stamp_Tasks_
+}
+
 interface _DECIDE_Command_Tasks_ extends __BASE_Command_Tasks_<"DECIDE"> {
   id_Task: string
   id_Proposal: string
@@ -423,6 +447,8 @@ const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   STOP: STOP_modelAfter__Command,
   PROPOSE: PROPOSE_modelAfter__Command,
   ADDRESS: ADDRESS_modelAfter__Command,
+  ASK: ASK_modelAfter__Command,
+  ANSWER: ANSWER_modelAfter__Command,
   DECIDE: DECIDE_modelAfter__Command,
   RESTATE: RESTATE_modelAfter__Command,
   RENAME: RENAME_modelAfter__Command,
@@ -811,6 +837,60 @@ function ADDRESS_modelAfter__Command({
   })
 }
 
+function ASK_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"ASK">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => requestsChangedIn__Task({
+      task,
+      change: (request) => request.id === command.id_Request && request.status.kind === "WITH_AGENT" && command.text.trim() !== ""
+        ? {
+          ...request,
+          turns: [
+            ...request.turns,
+            {
+              kind: "QUESTION",
+              text: command.text,
+              made: command.stamp
+            }
+          ]
+        }
+        : request
+    })
+  })
+}
+
+function ANSWER_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"ANSWER">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => requestsChangedIn__Task({
+      task,
+      change: (request) => request.id === command.id_Request && questionOf__Request({
+        request
+      }) !== undefined && command.text.trim() !== ""
+        ? {
+          ...request,
+          turns: [
+            ...request.turns,
+            {
+              kind: "ANSWER",
+              text: command.text,
+              made: command.stamp
+            }
+          ]
+        }
+        : request
+    })
+  })
+}
+
 function DECIDE_modelAfter__Command({
   model_Tasks,
   command
@@ -1108,4 +1188,15 @@ function pathsOf__Task({
       ...task.heads.map((head) => head.path)
     ])
   ]
+}
+
+interface _Api___questionOf__Request_ {
+  request: _Request_Tasks_
+}
+
+function questionOf__Request({
+  request
+}: _Api___questionOf__Request_): _QUESTION_Turn_Request_Tasks_ | undefined {
+  const turn = request.turns.at(-1)
+  return turn?.kind === "QUESTION" ? turn : undefined
 }

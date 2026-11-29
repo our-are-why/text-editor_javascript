@@ -880,6 +880,19 @@ kinds of it, most else answered already by what's decided above.
     told to ask what it changed, which says how to say why nothing needs to
     change; each note kept on its request as the agent's, a turn of its
     `turns`, the tasks part's, after anything said on it before.
+    **Questions on a request built the same day:** `doctor ask <job>
+    "<question>" [--request <id>]`, on the job's one request or the one it
+    says, refused blank, on a request not the job's, or unsaid among
+    several; the question a turn of its request's, the agent's, its job
+    heard of; your answer, through the editor, a turn after it, yours, told
+    the agent once, under "answers", with whatever's next said of the job,
+    the adapter keeping which it's told, those of earlier jobs in their
+    brief; `doctor wait <job>` held till you've answered, answered
+    ANSWERED, nothing yet in time, or stopped, the page told the job's
+    awaited while it's held, `ids_Job_Awaited`, beside whether an agent's
+    listening. Till the counts are done, a question's counted as running,
+    its agent at work on the job. Not yet: a level's questions; the counts;
+    answering one no agent's waiting on any more.
 
 13. **Where the agent's work shows.** **Decided 2026-11-26:** beside what's
     drawn already, a request staged, running, shimmering, and addressed, the

@@ -601,9 +601,9 @@ interface _Api___heldTillWritten__Form_ {
 function heldTillWritten__Form({
   containerElement_View
 }: _Api___heldTillWritten__Form_): void {
-  for (const element_Notes of containerElement_View.querySelectorAll<HTMLTextAreaElement>(":is(.asking_htmlView, .draft_htmlView) > .notes_htmlView, .text_Said_htmlView > .notes_Edit_htmlView")) {
+  for (const element_Notes of containerElement_View.querySelectorAll<HTMLTextAreaElement>(":is(.asking_htmlView, .draft_htmlView) > .notes_htmlView, .text_Said_htmlView > .notes_Edit_htmlView, .answering_Said_htmlView > .notes_Answer_htmlView")) {
     const isWritten = element_Notes.value.trim() !== ""
-    for (const element_Button of element_Notes.parentElement?.querySelectorAll<HTMLButtonElement>(":scope > :is(.actions_htmlView, .actions_Edit_htmlView) > :is([data-request=ADD], [data-request=START], [data-draft=ADD], [data-draft=START], [data-edit-action=SAVE])") ?? []) {
+    for (const element_Button of element_Notes.parentElement?.querySelectorAll<HTMLButtonElement>(":scope > :is(.actions_htmlView, .actions_Edit_htmlView) > :is([data-request=ADD], [data-request=START], [data-draft=ADD], [data-draft=START], [data-edit-action=SAVE], [data-answer-action=ANSWER])") ?? []) {
       element_Button.disabled = !isWritten
     }
   }
@@ -2671,7 +2671,21 @@ function Request$__Html({
                 <Reference_Said__Html reference={request_Item.reference} />
               </p>
             )}
-            {!request_Item.isEditing && request_Item.turn$.map((turn_Request) => (
+            {!request_Item.isEditing && request_Item.turn$_Earlier.length > 0 && (
+              <button
+                type="button"
+                class="fold_Turns_htmlView"
+                data-turns={request_Item.id}
+                aria-expanded={request_Item.isUnfolded ? "true" : "false"}
+              >
+                {`${request_Item.label_Earlier} `}
+                <span class="chevron_Turns_htmlView">›</span>
+              </button>
+            )}
+            {!request_Item.isEditing && [
+              ...request_Item.isUnfolded ? request_Item.turn$_Earlier : [],
+              ...request_Item.turn$
+            ].map((turn_Request) => (
               <p
                 class="turn_Said_htmlView"
                 data-kind={turn_Request.kind}
@@ -2684,13 +2698,26 @@ function Request$__Html({
                 <span
                   class="progress_Said_htmlView"
                   data-status={request_Item.status}
+                  data-awaited={request_Item.isAwaited ? "" : undefined}
                 >
                   {request_Item.progress}
                   {request_Item.detail_Progress !== null && <span class="detail_Said_htmlView">{` · ${request_Item.detail_Progress}`}</span>}
                 </span>
                 {request_Item.turn$.length === 0 && <Reference_Said__Html reference={request_Item.reference} />}
+                {request_Item.isAnswerable && !request_Item.isAnswering && [
+                  <span class="separator_Said_htmlView">·</span>,
+                  <button
+                    type="button"
+                    class="answer_Said_htmlView"
+                    data-answer={request_Item.id}
+                    aria-label={`Answer the agent's question on “${request_Item.notes}”`}
+                  >
+                    Answer
+                  </button>
+                ]}
               </p>
             )}
+            {request_Item.isAnswering && <Answer_Said__Html request_Item={request_Item} />}
           </li>
         ))}
         {children}
@@ -2805,6 +2832,41 @@ function Edit_Said__Html({
 
 interface _Api___Reference_Said__Html_ {
   reference: _Reference_Request_ | null
+}
+
+interface _Api___Answer_Said__Html_ {
+  request_Item: _Request_Item_
+}
+
+function Answer_Said__Html({
+  request_Item
+}: _Api___Answer_Said__Html_): JSX.Element {
+  return (
+    <div class="answering_Said_htmlView">
+      <textarea
+        class="notes_Answer_htmlView"
+        aria-label={`Your answer to the agent's question on “${request_Item.notes}”`}
+        placeholder="Your answer"
+        rows="3"
+      />
+      <span class="actions_Edit_htmlView">
+        <button
+          type="button"
+          class="action_htmlView"
+          data-answer-action="ANSWER"
+        >
+          Answer
+        </button>
+        <button
+          type="button"
+          class="action_htmlView"
+          data-answer-action="CANCEL"
+        >
+          Cancel
+        </button>
+      </span>
+    </div>
+  )
 }
 
 function Reference_Said__Html({
@@ -6198,7 +6260,7 @@ const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
   request: Request_TextEditor__Html
 }
 
-type _Focus_Asking_ = "MENU" | "REQUEST" | "CONFIRM" | "ASK_TASK" | "ASK_DOCUMENT" | "EDIT"
+type _Focus_Asking_ = "MENU" | "REQUEST" | "CONFIRM" | "ASK_TASK" | "ASK_DOCUMENT" | "EDIT" | "ANSWER"
 
 type _SelectorMap__Focus_Asking_ = {
   [Focus in _Focus_Asking_]: string
@@ -6210,7 +6272,8 @@ const SELECTORMAP__FOCUS_ASKING: _SelectorMap__Focus_Asking_ = {
   CONFIRM: ".actions_htmlView[data-confirming] > [data-confirm='NO']",
   ASK_TASK: ".card_Task_htmlView [data-ask='TASK']",
   ASK_DOCUMENT: ".card_Document_htmlView [data-ask='DOCUMENT']",
-  EDIT: ".text_Said_htmlView > .notes_Edit_htmlView"
+  EDIT: ".text_Said_htmlView > .notes_Edit_htmlView",
+  ANSWER: ".answering_Said_htmlView > .notes_Answer_htmlView"
 }
 
 interface _Api___drawHeightKept__Card_ {

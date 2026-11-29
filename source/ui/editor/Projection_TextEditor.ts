@@ -259,7 +259,7 @@ function viewModelOf__Model<State>({
         })
       ],
       references: (mode.kind === "TASK" ? mode.task.requests : []).flatMap((request_Task) => request_Task.status !== "ADDRESSED" && request_Task.aim.reference !== null ? [request_Task.aim.reference] : []),
-      references_Running: (mode.kind === "TASK" ? mode.task.requests : []).flatMap((request_Task) => request_Task.status === "RUNNING" && request_Task.aim.reference !== null ? [request_Task.aim.reference] : []),
+      references_Running: (mode.kind === "TASK" ? mode.task.requests : []).flatMap((request_Task) => (request_Task.status === "RUNNING" || request_Task.status === "QUESTION") && request_Task.aim.reference !== null ? [request_Task.aim.reference] : []),
       attributes: {
         "data-requested": ""
       }
@@ -309,7 +309,7 @@ function headerOf__Proposals({
   ]
   const count_Staged = requests_Counted.filter((request_Host) => request_Host.status === "STAGED").length
   const count_Waiting = requests_Counted.filter((request_Host) => request_Host.status === "WAITING").length
-  const count_Running = requests_Counted.filter((request_Host) => request_Host.status === "RUNNING").length
+  const count_Running = requests_Counted.filter((request_Host) => request_Host.status === "RUNNING" || request_Host.status === "QUESTION").length
   const count_Quiet = requests_Counted.filter((request_Host) => request_Host.status === "QUIET").length
   const parts: Array<_Part_Header_> = mode.kind === "TASK" ? [] : [
     ...proposals_Here.length === 0
@@ -368,7 +368,7 @@ function headerOf__Proposals({
   const counts_Requests_Here: _Counts_Requests_ = {
     STAGED: requests_Counted_Here.filter((request_Host) => request_Host.status === "STAGED").length,
     WAITING: requests_Counted_Here.filter((request_Host) => request_Host.status === "WAITING").length,
-    RUNNING: requests_Counted_Here.filter((request_Host) => request_Host.status === "RUNNING").length,
+    RUNNING: requests_Counted_Here.filter((request_Host) => request_Host.status === "RUNNING" || request_Host.status === "QUESTION").length,
     QUIET: requests_Counted_Here.filter((request_Host) => request_Host.status === "QUIET").length
   }
   const documents_Task = (mode.kind === "TASK" ? mode.task.documents : [])
@@ -397,7 +397,7 @@ function headerOf__Proposals({
   const counts_Requests_Task: _Counts_Requests_ = {
     STAGED: requests_Whole.filter((request_Task) => request_Task.status === "STAGED").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.STAGED, 0),
     WAITING: requests_Whole.filter((request_Task) => request_Task.status === "WAITING").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.WAITING, 0),
-    RUNNING: requests_Whole.filter((request_Task) => request_Task.status === "RUNNING").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.RUNNING, 0),
+    RUNNING: requests_Whole.filter((request_Task) => request_Task.status === "RUNNING" || request_Task.status === "QUESTION").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.RUNNING, 0),
     QUIET: requests_Whole.filter((request_Task) => request_Task.status === "QUIET").length + documents_Task.reduce((sum, document_Task) => sum + document_Task.counts_Requests.QUIET, 0)
   }
   const count_Startable_Task = count_Startable_Here
@@ -880,7 +880,10 @@ function itemOf__Request_Task({
       status: request_Task.status,
       model_TextEditor
     }),
-    turn$: request_Task.turns.slice(-1),
+    ...turn$Of__Request({
+      turns: request_Task.turns
+    }),
+    isUnfolded: false,
     status: request_Task.status,
     progress: PROGRESSMAP__STATUS_REQUEST[request_Task.status],
     detail_Progress: request_Task.status === "ADDRESSED"
@@ -893,7 +896,10 @@ function itemOf__Request_Task({
     isRemovable: request_Task.status === "STAGED",
     isEditing: false,
     isStoppable: ISWITHAGENTMAP__STATUS_REQUEST[request_Task.status],
-    isDismissable: request_Task.status === "ADDRESSED"
+    isDismissable: request_Task.status === "ADDRESSED",
+    isAwaited: request_Task.isAwaited,
+    isAnswerable: request_Task.status === "QUESTION",
+    isAnswering: false
   }
 }
 
@@ -931,6 +937,53 @@ function referenceOf__Request({
     }),
     pieces: isShown ? reference.pieces : null
   }
+}
+
+interface _Api___turn$Of__Request_ {
+  turns: Array<_Turn_Request_>
+}
+
+interface _Turn$_Request_ {
+  turn$_Earlier: Array<_Turn_Request_>
+  label_Earlier: string
+  turn$: Array<_Turn_Request_>
+}
+
+function turn$Of__Request({
+  turns
+}: _Api___turn$Of__Request_): _Turn$_Request_ {
+  const at_Latest = Math.max(
+    turns.findLastIndex((turn) => turn.kind !== "ANSWER"),
+    0
+  )
+  const turn$_Earlier = turns.slice(0, at_Latest)
+  return {
+    turn$_Earlier,
+    label_Earlier: labelOf__Turn$_Earlier({
+      turn$_Earlier
+    }),
+    turn$: turns.slice(at_Latest)
+  }
+}
+
+interface _Api___labelOf__Turn$_Earlier_ {
+  turn$_Earlier: Array<_Turn_Request_>
+}
+
+function labelOf__Turn$_Earlier({
+  turn$_Earlier
+}: _Api___labelOf__Turn$_Earlier_): string {
+  const count_Questions = turn$_Earlier.filter((turn) => turn.kind === "QUESTION").length
+  const count_Notes = turn$_Earlier.filter((turn) => turn.kind === "NOTE").length
+  const questions = `${count_Questions} earlier ${count_Questions === 1 ? "question" : "questions"}`
+  const notes = `${count_Notes} ${count_Notes === 1 ? "note" : "notes"}`
+  return count_Questions > 0 && count_Notes > 0
+    ? `${questions} and ${notes}`
+    : count_Questions > 0
+      ? questions
+      : count_Notes > 0
+        ? `${count_Notes} earlier ${count_Notes === 1 ? "note" : "notes"}`
+        : ""
 }
 
 interface _Api___rangeOf__Pieces_ {
@@ -1102,6 +1155,7 @@ const PROGRESSMAP__STATUS_REQUEST: _ProgressMap__Status_Request_ = {
   STAGED: "staged",
   WAITING: "waiting",
   RUNNING: "running",
+  QUESTION: "question",
   QUIET: "quiet",
   ADDRESSED: "done"
 }
@@ -1114,6 +1168,7 @@ const ISWITHAGENTMAP__STATUS_REQUEST: _IsWithAgentMap__Status_Request_ = {
   STAGED: false,
   WAITING: true,
   RUNNING: true,
+  QUESTION: true,
   QUIET: true,
   ADDRESSED: false
 }
@@ -1229,6 +1284,7 @@ interface _Request_Host_ {
   status: _Status_Request_
   minutes_Quiet: number
   turns: Array<_Turn_Request_>
+  isAwaited: boolean
 }
 
 interface _Task_Host_ {
@@ -1271,6 +1327,7 @@ interface _Request_Task_ {
   minutes_Quiet: number
   sources_Answering: Array<string>
   turns: Array<_Turn_Request_>
+  isAwaited: boolean
 }
 
 interface _Landed_Round_ {
@@ -3696,7 +3753,7 @@ function frameOf__Drawn({
     .flatMap((proposal_Host) => proposal_Host.requests.flatMap((request_Host) => request_Host.status !== "ADDRESSED" && request_Host.reference !== null ? [request_Host.reference] : []))
   const references_Running = proposals
     .filter((proposal_Host) => frame_Drawn.sources.includes(proposal_Host.source))
-    .flatMap((proposal_Host) => proposal_Host.requests.flatMap((request_Host) => request_Host.status === "RUNNING" && request_Host.reference !== null ? [request_Host.reference] : []))
+    .flatMap((proposal_Host) => proposal_Host.requests.flatMap((request_Host) => (request_Host.status === "RUNNING" || request_Host.status === "QUESTION") && request_Host.reference !== null ? [request_Host.reference] : []))
   const part_Proposed: _Part_Frame_ = {
     kind: "PROPOSAL_LINES",
     run: underlinedOf__Run({
@@ -3789,7 +3846,7 @@ function itemOf__Proposal({
   rounds_Landed
 }: _Api___itemOf__Proposal_): _Item_Proposals_ {
   const isOpen = proposal_Host.state === "OPEN"
-  const isRunning = proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING")
+  const isRunning = proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING" || request_Host.status === "QUESTION")
   const isWithAgent = proposal_Host.requests.some((request_Host) => ISWITHAGENTMAP__STATUS_REQUEST[request_Host.status])
   const isStaged = proposal_Host.requests.some((request_Host) => request_Host.status === "STAGED")
   const state: _State_Proposal_ = !isOpen
@@ -3821,7 +3878,10 @@ function itemOf__Proposal({
         status: request_Host.status,
         model_TextEditor
       }),
-      turn$: request_Host.turns.slice(-1),
+      ...turn$Of__Request({
+        turns: request_Host.turns
+      }),
+      isUnfolded: false,
       status: request_Host.status,
       progress: PROGRESSMAP__STATUS_REQUEST[request_Host.status],
       detail_Progress: request_Host.status === "QUIET" ? quietOf__Minutes(request_Host.minutes_Quiet) : null,
@@ -3830,7 +3890,10 @@ function itemOf__Proposal({
       isRemovable: request_Host.status === "STAGED",
       isEditing: false,
       isStoppable: false,
-      isDismissable: false
+      isDismissable: false,
+      isAwaited: request_Host.isAwaited,
+      isAnswerable: request_Host.status === "QUESTION",
+      isAnswering: false
     })),
     isRunning,
     isStartable: isOpen && !isWithAgent && isStaged,
@@ -4108,7 +4171,7 @@ function headOf__Frame({
   const counts_Requests: _Counts_Requests_ = {
     STAGED: statuses.filter((status) => status === "STAGED").length,
     WAITING: statuses.filter((status) => status === "WAITING").length,
-    RUNNING: statuses.filter((status) => status === "RUNNING").length,
+    RUNNING: statuses.filter((status) => status === "RUNNING" || status === "QUESTION").length,
     QUIET: statuses.filter((status) => status === "QUIET").length
   }
   const count_Startable = proposals_Listed

@@ -28,6 +28,13 @@ const USAGE = `doctor, the agent's side. Working through it is a loop: run \`${C
       --task, only that task's jobs
   ${COMMAND_DOCTOR} take [--task <id>]
       take a job now, if one's queued
+  ${COMMAND_DOCTOR} ask <job> "<question>" [--request <id>]
+      ask the person something you need their word on, keeping the job: on
+      its one request, or the one you say; answered at once, their answer
+      coming with whatever doctor next tells you of the job, under "answers"
+  ${COMMAND_DOCTOR} wait <job> [--for <seconds>]
+      wait for the person's answer to your question, when you can't go on
+      without it: 50 seconds, or as long as you say, up to 3600
   ${COMMAND_DOCTOR} check <job> ["<note>"]
       take a job you're offered, which gives you a working copy of the project
       to change, then check in on it between big steps: says if it's been
@@ -74,6 +81,9 @@ const {
     },
     task: {
       type: "string"
+    },
+    request: {
+      type: "string"
     }
   },
   allowPositionals: true
@@ -84,7 +94,7 @@ const [
   second,
   third
 ] = positionals
-const isJob = first !== undefined && (command === "check" || command === "changes" || (command === "verify" && second !== undefined) || (command === "preview" && second !== undefined) || command === "done")
+const isJob = first !== undefined && (command === "check" || command === "changes" || (command === "verify" && second !== undefined) || (command === "preview" && second !== undefined) || command === "done" || (command === "ask" && second !== undefined))
 
 if (command === "open") {
   const dir_Project = resolve(first ?? ".")
@@ -230,7 +240,12 @@ if (command === "open") {
     process.exit(1)
   }
   const isPosted = isJob
-  const path = isPosted ? `agent/job/${encodeURIComponent(first ?? "")}/${command}` : `agent/${command}?${query}`
+  const isWaitedOn = command === "wait" && first !== undefined
+  const path = isPosted
+    ? `agent/job/${encodeURIComponent(first ?? "")}/${command}`
+    : isWaitedOn
+      ? `agent/job/${encodeURIComponent(first ?? "")}/wait?${query}`
+      : `agent/${command}?${query}`
   try {
     const response = await fetch(
       `${endpoint.address}${path}`,
@@ -243,10 +258,15 @@ if (command === "open") {
         },
         ...isPosted
           ? {
-            body: JSON.stringify({
-              ...grouping,
-              note: command === "check" ? second ?? "" : ""
-            })
+            body: JSON.stringify(command === "ask"
+              ? {
+                question: second ?? "",
+                request: values.request ?? ""
+              }
+              : {
+                ...grouping,
+                note: command === "check" ? second ?? "" : ""
+              })
           }
           : {}
       }

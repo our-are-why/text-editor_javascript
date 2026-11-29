@@ -47,11 +47,16 @@ import {
   commandOf__Wait,
   ANSWER_CLOSED,
   answerOf__NothingYet,
+  commandOf__Wait__Job,
+  answerOf__Stopped,
+  answerOf__Answered,
+  answerOf__Unanswered,
   SECONDS_WAIT_MOST,
   type _From_Wait_,
   type _Kind_Call_,
   type _Copy_Agent_,
-  type _Answer_Agent_
+  type _Answer_Agent_,
+  type _Answer_Question_
 } from "../agent/protocol/index.ts"
 import {
   checkedOf__Project,
@@ -152,6 +157,7 @@ class _Program_ {
   count_Waits: number
   at_Called_Agent: number
   isListening_Agent: boolean
+  counts_Awaited: Map<string, number>
   shell: _Shell_
   agent: _Agent_
   path_First: string
@@ -203,6 +209,7 @@ class _Program_ {
     this.count_Waits = 0
     this.at_Called_Agent = 0
     this.isListening_Agent = false
+    this.counts_Awaited = new Map()
     this.shell = new _Shell_({
       tasks: new _Tasks_({
         model_Tasks: {
@@ -348,6 +355,14 @@ class _Program_ {
         status: 200
       })
     }
+    const job_Waited = url.pathname.match(/^\/agent\/job\/([^/]+)\/wait$/)
+    if (request.method === "GET" && job_Waited !== null) {
+      return this.waitedOn({
+        request,
+        id_Job: job_Waited[1] ?? "",
+        seconds: secondsOf__Wait(url.searchParams.get("for"))
+      })
+    }
     const call = url.pathname.match(/^\/agent\/job\/([^/]+)\/([a-z]+)$/)
     const kind_Call = CALLMAP__WORD[call?.[2] ?? ""]
     if (request.method === "POST" && call !== null && kind_Call !== undefined) {
@@ -454,6 +469,115 @@ class _Program_ {
     }
   }
 
+  async waitedOn({
+    request,
+    id_Job,
+    seconds
+  }: _Api___waitedOn__Program_): Promise<Response> {
+    this.server.timeout(
+      request,
+      0
+    )
+    const command_Wait = commandOf__Wait__Job({
+      command_Agent: this.command_Agent,
+      seconds,
+      id_Job
+    })
+    const until = Date.now() + seconds * 1000
+    const gone = new Promise<void>((resolve) => request.signal.addEventListener(
+      "abort",
+      () => resolve()
+    ))
+    this.awaited({
+      id_Job,
+      change: 1
+    })
+    try {
+      for (;;) {
+        if (this.isClosing) {
+          return responseOf__Answer({
+            answer_Agent: ANSWER_CLOSED,
+            status: 200
+          })
+        }
+        if (request.signal.aborted) {
+          return new Response(
+            null,
+            {
+              status: 499
+            }
+          )
+        }
+        const job_Shell = this.shell.jobOf(id_Job)
+        if (job_Shell === undefined || job_Shell.state.kind !== "BEING_WORKED_ON") {
+          return responseOf__Answer({
+            answer_Agent: job_Shell?.state.kind === "CANCELLED"
+              ? answerOf__Stopped({
+                id_Job,
+                command_Agent: this.command_Agent
+              })
+              : answerOf__Refused({
+                issues: [`job ${id_Job} isn't being worked on, so nothing's waited for`],
+                command_Agent: this.command_Agent
+              }),
+            status: 200
+          })
+        }
+        const answers = this.agent.answersTold(id_Job)
+        if (answers.length > 0) {
+          return responseOf__Answer({
+            answer_Agent: answerOf__Answered({
+              id_Job,
+              answers
+            }),
+            status: 200
+          })
+        }
+        const left = until - Date.now()
+        if (left <= 0) {
+          return responseOf__Answer({
+            answer_Agent: answerOf__Unanswered({
+              command_Wait
+            }),
+            status: 200
+          })
+        }
+        await Promise.race([
+          new Promise<void>((resolve) => this.wakers.push(resolve)),
+          gone,
+          Bun.sleep(left)
+        ])
+      }
+    } finally {
+      this.awaited({
+        id_Job,
+        change: -1
+      })
+      this.at_Called_Agent = Date.now()
+      this.listened()
+    }
+  }
+
+  awaited({
+    id_Job,
+    change
+  }: _Api___awaited__Program_): void {
+    const count = (this.counts_Awaited.get(id_Job) ?? 0) + change
+    if (count > 0) {
+      this.counts_Awaited.set(
+        id_Job,
+        count
+      )
+    } else this.counts_Awaited.delete(id_Job)
+    const state_Shell = this.shell.state()
+    for (const socket of this.sockets) {
+      this.sent({
+        socket,
+        state_Shell
+      })
+    }
+  }
+
   listened(): void {
     const at = Date.now()
     const at_Quiet = this.at_Called_Agent + MS_LISTENING__AGENT
@@ -507,7 +631,7 @@ class _Program_ {
         status: 409
       })
     }
-    const copy = kind_Call !== "CHECK" && job_Shell.state.kind === "BEING_WORKED_ON"
+    const copy = kind_Call !== "CHECK" && kind_Call !== "ASK" && job_Shell.state.kind === "BEING_WORKED_ON"
       ? await this.read(job_Shell)
       : this.copyOf(job_Shell)
     const answered = this.agent.called({
@@ -533,8 +657,9 @@ class _Program_ {
         })
       )
       : answered
-    return responseOf__Answer({
+    return responseOf__Job({
       answer_Agent,
+      answers: this.agent.answersTold(id_Job),
       status: answer_Agent.kind === "REFUSED" ? 409 : 200
     })
   }
@@ -782,6 +907,7 @@ class _Program_ {
       state_Shell,
       files: this.files,
       isListening_Agent: this.isListening_Agent,
+      ids_Job_Awaited: [...this.counts_Awaited.keys()],
       at: Date.now(),
       path_First: this.pathFirst(),
       count_Edit: socket.data.count_Edit
@@ -1125,6 +1251,17 @@ interface _Api___waited__Program_ {
   seconds: number
 }
 
+interface _Api___waitedOn__Program_ {
+  request: Request
+  id_Job: string
+  seconds: number
+}
+
+interface _Api___awaited__Program_ {
+  id_Job: string
+  change: number
+}
+
 interface _Api___offeredOf__Program_ {
   from: _From_Wait_
   at: number
@@ -1146,7 +1283,8 @@ const CALLMAP__WORD: _CallMap__Word_ = {
   changes: "CHANGES",
   verify: "VERIFY",
   preview: "PREVIEW",
-  done: "DONE"
+  done: "DONE",
+  ask: "ASK"
 }
 
 interface _Api___responseOf__Answer_ {
@@ -1160,6 +1298,31 @@ function responseOf__Answer({
 }: _Api___responseOf__Answer_): Response {
   return new Response(
     JSON.stringify(answer_Agent),
+    {
+      status,
+      headers: {
+        "content-type": "application/json"
+      }
+    }
+  )
+}
+
+interface _Api___responseOf__Job_ {
+  answer_Agent: _Answer_Agent_
+  answers: Array<_Answer_Question_>
+  status: number
+}
+
+function responseOf__Job({
+  answer_Agent,
+  answers,
+  status
+}: _Api___responseOf__Job_): Response {
+  return new Response(
+    JSON.stringify({
+      ...answer_Agent,
+      answers
+    }),
     {
       status,
       headers: {

@@ -102,6 +102,8 @@ export {
   type _TAKE_Command_Shell_,
   type _CHECK_IN__Command_Shell_,
   type _HAND_BACK__Command_Shell_,
+  type _ASK_Command_Shell_,
+  type _ANSWER_Command_Shell_,
   type _FRAME_Command_Shell_,
   type _HandlerMap__Shell_,
   HANDLERMAP__SHELL,
@@ -1086,7 +1088,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1202,6 +1204,18 @@ interface _CHECK_IN__Command_Shell_ extends __BASE_Command_Shell_<"CHECK_IN"> {
 interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> {
   id_Job: string
   landing: _Landing_Handed_
+}
+
+interface _ASK_Command_Shell_ extends __BASE_Command_Shell_<"ASK"> {
+  id_Job: string
+  id_Request: string
+  text: string
+}
+
+interface _ANSWER_Command_Shell_ extends __BASE_Command_Shell_<"ANSWER"> {
+  id_Task: string
+  id_Request: string
+  text: string
 }
 
 interface _MOVE_FILE__Command_Shell_ extends __BASE_Command_Shell_<"MOVE_FILE"> {
@@ -1518,6 +1532,40 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     })
     for (const observer of shell.observers) observer.landed(landing_Job)
   },
+  ASK: ({
+    shell,
+    command_Shell
+  }) => {
+    const job_Shell = shell.jobOf(command_Shell.id_Job)
+    if (job_Shell === undefined || job_Shell.state.kind !== "BEING_WORKED_ON" || !job_Shell.requests.some((request) => request.id === command_Shell.id_Request)) return
+    shell.tasks.handle({
+      kind: "ASK",
+      id_Task: job_Shell.id_Task,
+      id_Request: command_Shell.id_Request,
+      text: command_Shell.text,
+      stamp: stampOf({
+        by: "AGENT"
+      })
+    })
+    shell.jobsHandled({
+      kind: "CHECK_IN",
+      id_Job: job_Shell.id,
+      note: "",
+      at: Date.now()
+    })
+  },
+  ANSWER: ({
+    shell,
+    command_Shell
+  }) => shell.tasks.handle({
+    kind: "ANSWER",
+    id_Task: command_Shell.id_Task,
+    id_Request: command_Shell.id_Request,
+    text: command_Shell.text,
+    stamp: stampOf({
+      by: "HUMAN"
+    })
+  }),
   FRAME: ({
     shell,
     command_Shell

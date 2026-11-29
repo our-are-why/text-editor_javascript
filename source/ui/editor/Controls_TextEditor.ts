@@ -3,6 +3,7 @@ import type {
   _SEND_Command_,
   _SEND_REQUEST__Command_,
   _SAVE_EDIT__Command_,
+  _SAVE_ANSWER__Command_,
   _Scope_Work_,
   _Target_Switch_,
   _END_Command_,
@@ -418,6 +419,72 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
           isStarting: false
         })
         : null
+    }
+  },
+  {
+    event: "click",
+    commandOf__Event: (event) => {
+      const element_Answer = event.target instanceof Element ? event.target.closest(".answer_Said_htmlView[data-answer]") : null
+      const id = element_Answer?.getAttribute("data-answer")
+      return element_Answer === null || element_Answer === undefined || typeof id !== "string"
+        ? null
+        : {
+          kind: "ANSWER",
+          id_Item: idOf__Item({
+            element: element_Answer
+          }),
+          id
+        }
+    }
+  },
+  {
+    event: "click",
+    commandOf__Event: (event) => {
+      const element_Button = event.target instanceof Element ? event.target.closest(".said_htmlView [data-answer-action]") : null
+      const kind = element_Button?.getAttribute("data-answer-action")
+      if (element_Button === null || element_Button === undefined) return null
+      return kind === "ANSWER"
+        ? savedOf__Answer({
+          element: element_Button
+        })
+        : kind === "CANCEL"
+          ? {
+            kind: "CLOSE_ANSWER"
+          }
+          : null
+    }
+  },
+  {
+    event: "keydown",
+    commandOf__Event: (event) => {
+      const element_Notes = event.target instanceof Element ? event.target.closest(".notes_Answer_htmlView") : null
+      if (!(event instanceof KeyboardEvent) || element_Notes === null) return null
+      if (event.key === "Escape") {
+        return {
+          kind: "CLOSE_ANSWER"
+        }
+      }
+      return event.key === "Enter" && (event.metaKey || event.ctrlKey)
+        ? savedOf__Answer({
+          element: element_Notes
+        })
+        : null
+    }
+  },
+  {
+    event: "click",
+    commandOf__Event: (event) => {
+      const element_Fold = event.target instanceof Element ? event.target.closest(".fold_Turns_htmlView[data-turns]") : null
+      const id = element_Fold?.getAttribute("data-turns")
+      return element_Fold === null || element_Fold === undefined || typeof id !== "string"
+        ? null
+        : {
+          kind: "TOGGLE_TURNS",
+          id_Item: idOf__Item({
+            element: element_Fold
+          }),
+          id
+        }
     }
   },
   {
@@ -889,6 +956,22 @@ function savedOf__Edit({
     ? {
       kind: "SAVE_EDIT",
       notes: element_Notes.value
+    }
+    : null
+}
+
+interface _Api___savedOf__Answer_ {
+  element: Element
+}
+
+function savedOf__Answer({
+  element
+}: _Api___savedOf__Answer_): _SAVE_ANSWER__Command_ | null {
+  const element_Notes = element.closest(".said_htmlView")?.querySelector(":scope > .answering_Said_htmlView > .notes_Answer_htmlView")
+  return element_Notes instanceof HTMLTextAreaElement
+    ? {
+      kind: "SAVE_ANSWER",
+      text: element_Notes.value
     }
     : null
 }

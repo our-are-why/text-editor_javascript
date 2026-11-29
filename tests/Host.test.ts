@@ -25,7 +25,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, isListening_Agent: false, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, isListening_Agent: false, ids_Job_Awaited: [], count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -36,6 +36,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
     target_Mode: { kind: "MANUAL" },
     files,
     isListening_Agent: false,
+    ids_Job_Awaited: [],
     attributes: new Map(),
     state_Shell: shell.state(),
     suffix_Id: "",
@@ -59,7 +60,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
   const seen_Queued = seenOf()
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   const seen_Taken = seenOf()
-  host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, count_Edit: 0 })
+  host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: [], count_Edit: 0 })
   const seen_Listening = seenOf()
   const task = shell.taskOf("T-1")
   const request = task?.requests[0]
@@ -83,6 +84,53 @@ test("a request with the agent is waiting while its job's queued, no agent on it
   expect(task === undefined || request === undefined ? undefined : statusHostOf__Request({ at: Date.now(), task, request, jobs: [] })).toBe("RUNNING")
 })
 
+test("a request whose job's being worked on, its latest turn the agent's question, is a question, answerable, awaited only while its agent waits on the answer; answered through the editor, the answer the core's, yours, and the request running again", () => {
+  let host: _Host_ | undefined
+  let ids_Awaited: Array<string> = []
+  const files = ["README.md"]
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, isListening_Agent: true, ids_Job_Awaited: ids_Awaited, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+  const shown: Array<_Update_Host_> = []
+  host = new _Host_({
+    at: Date.now(),
+    name_Document: "README.md",
+    target_Mode: { kind: "MANUAL" },
+    files,
+    isListening_Agent: true,
+    ids_Job_Awaited: ids_Awaited,
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    suffix_Id: "",
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+  })
+  host.showing()
+  const seenOf = () => {
+    const update_Host = shown.at(-1)
+    const request = update_Host?.mode.kind === "TASK" ? update_Host.mode.task.requests[0] : undefined
+    return [request?.status, request?.isAwaited, request?.turns.map((turn) => [turn.kind, turn.text])]
+  }
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Request, text: "Every one, or one of each kind?" })
+  const seen_Asked = seenOf()
+  ids_Awaited = ["j-1"]
+  host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: ids_Awaited, count_Edit: 0 })
+  const seen_Awaited = seenOf()
+  ids_Awaited = []
+  host.asked({ kind: "ANSWER", source: null, id: id_Request, text: "Every one." })
+  const seen_Answered = seenOf()
+  expect(seen_Asked).toEqual(["QUESTION", false, [["QUESTION", "Every one, or one of each kind?"]]])
+  expect(seen_Awaited).toEqual(["QUESTION", true, [["QUESTION", "Every one, or one of each kind?"]]])
+  expect(seen_Answered).toEqual(["RUNNING", false, [["QUESTION", "Every one, or one of each kind?"], ["ANSWER", "Every one."]]])
+  expect(shell.taskOf("T-1")?.requests[0]?.turns.map((turn) => turn.made.by)).toEqual(["AGENT", "HUMAN"])
+})
+
 test("a job being worked on that nothing's heard of for five minutes is quiet, its requests saying how many minutes, the task Quiet; checked in on, it's running again; time's the program's, as its page is told it, whatever the page's own clock says; ticked with nothing changed, nothing's shown", () => {
   let host: _Host_ | undefined
   const files = ["README.md"]
@@ -90,11 +138,11 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ state_Shell, files, isListening_Agent: true, at: Date.now(), count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: (state_Shell) => host?.heard({ state_Shell, files, isListening_Agent: true, ids_Job_Awaited: [], at: Date.now(), count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
-  host = new _Host_({ name_Document: "README.md", target_Mode: { kind: "MANUAL" }, files, isListening_Agent: true, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), suffix_Id: "", observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }] })
+  host = new _Host_({ name_Document: "README.md", target_Mode: { kind: "MANUAL" }, files, isListening_Agent: true, ids_Job_Awaited: [], at: Date.now(), attributes: new Map(), state_Shell: shell.state(), suffix_Id: "", observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }] })
   host.showing()
   host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Say what it retries.", isStarting: true })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
@@ -104,9 +152,9 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
     return [task?.state, task?.requests.map((request) => `${request.status} ${request.minutes_Quiet}`), update_Host?.tasks.map((standing_Task) => [standing_Task.count_Running, standing_Task.count_Quiet])]
   }
   const seen_Taken = seenOf()
-  host.heard({ state_Shell: shell.state(), files, isListening_Agent: true, at: Date.now() + 4 * 60_000, count_Edit: 0 })
+  host.heard({ state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: [], at: Date.now() + 4 * 60_000, count_Edit: 0 })
   const seen_Four = seenOf()
-  host.heard({ state_Shell: shell.state(), files, isListening_Agent: true, at: Date.now() + 6 * 60_000 + 500, count_Edit: 0 })
+  host.heard({ state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: [], at: Date.now() + 6 * 60_000 + 500, count_Edit: 0 })
   const seen_Six = seenOf()
   const count_Before = shown.length
   host.ticked()
@@ -148,6 +196,7 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
           state_Shell,
           files,
           isListening_Agent: true,
+          ids_Job_Awaited: [],
           at: atOf_Program(),
           count_Edit: 0
         }),
@@ -174,6 +223,7 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
     },
     files,
     isListening_Agent: true,
+    ids_Job_Awaited: [],
     at: atOf_Program(),
     attributes: new Map(),
     state_Shell: shell.state(),
@@ -284,7 +334,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], isListening_Agent: false, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], isListening_Agent: false, ids_Job_Awaited: [], count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
@@ -295,6 +345,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     target_Mode: { kind: "MANUAL" },
     files: ["README.md", "retry.js"],
     isListening_Agent: false,
+    ids_Job_Awaited: [],
     attributes: new Map(),
     state_Shell: shell.state(),
     suffix_Id: "",
@@ -337,7 +388,7 @@ test("keystrokes typed before doctor has the ones before them, a line read in fr
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], isListening_Agent: false, count_Edit: count_Delivered }), started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], isListening_Agent: false, ids_Job_Awaited: [], count_Edit: count_Delivered }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
   host = new _Host_({
@@ -346,6 +397,7 @@ test("keystrokes typed before doctor has the ones before them, a line read in fr
     target_Mode: { kind: "MANUAL" },
     files: ["retry.js"],
     isListening_Agent: false,
+    ids_Job_Awaited: [],
     attributes: new Map(),
     state_Shell: shell.state(),
     suffix_Id: "",
@@ -373,7 +425,7 @@ test("an editor showing a file an applied task renamed follows it to its new pat
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], isListening_Agent: false, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], isListening_Agent: false, ids_Job_Awaited: [], count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
@@ -384,6 +436,7 @@ test("an editor showing a file an applied task renamed follows it to its new pat
     target_Mode: { kind: "MANUAL" },
     files: ["README.md", "retry.js"],
     isListening_Agent: false,
+    ids_Job_Awaited: [],
     attributes: new Map(),
     state_Shell: shell.state(),
     suffix_Id: "",
@@ -406,7 +459,7 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], isListening_Agent: false, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], isListening_Agent: false, ids_Job_Awaited: [], count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: { lines: parseTexts_Line("one\ntwo\nthree\nfour\nfive\nsix\n"), marks: [] }, isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
@@ -418,6 +471,7 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
     target_Mode: { kind: "MANUAL" },
     files: ["retry.js"],
     isListening_Agent: false,
+    ids_Job_Awaited: [],
     attributes: new Map(),
     state_Shell: shell.state(),
     suffix_Id: "",

@@ -63,6 +63,9 @@ export {
   type _LAPSED_Answer_Agent_,
   type _HANDED_BACK__Answer_Agent_,
   type _REFUSED_Answer_Agent_,
+  type _ASKED_Answer_Agent_,
+  type _ANSWERED_Answer_Agent_,
+  type _Answer_Question_,
   type _Kind_Call_,
   type _AnswerMaps__Call_,
   ANSWERMAPS__CALL,
@@ -73,6 +76,7 @@ export {
   CHANGESMAP__STANDING_JOB,
   VERIFYMAP__STANDING_JOB,
   DONEMAP__STANDING_JOB,
+  ASKMAP__STANDING_JOB,
   issuesOf__Checked,
   type _Api___issuesOf__Checked_,
   answeredOf__Untaken,
@@ -103,6 +107,17 @@ export {
   ANSWER_CLOSED,
   commandOf__Wait,
   type _Api___commandOf__Wait_,
+  commandOf__Wait__Job,
+  type _Api___commandOf__Wait__Job_,
+  answersOf__Job,
+  type _Api___answersOf__Job_,
+  type _Answer_Keyed_,
+  answerOf__Stopped,
+  type _Api___answerOf__Stopped_,
+  answerOf__Answered,
+  type _Api___answerOf__Answered_,
+  answerOf__Unanswered,
+  type _Api___answerOf__Unanswered_,
   SECONDS_WAIT,
   SECONDS_WAIT_MOST
 }
@@ -187,7 +202,7 @@ function answerOf__Offer({
   }
 }
 
-type _Answer_Agent_ = _JOB_Answer_Agent_ | _NOTHING_YET__Answer_Agent_ | _CLOSED_Answer_Agent_ | _TAKEN_Answer_Agent_ | _STILL_ON__Answer_Agent_ | _CHANGES_Answer_Agent_ | _VERIFIED_Answer_Agent_ | _PREVIEW_Answer_Agent_ | _STOPPED_Answer_Agent_ | _LAPSED_Answer_Agent_ | _HANDED_BACK__Answer_Agent_ | _REFUSED_Answer_Agent_
+type _Answer_Agent_ = _JOB_Answer_Agent_ | _NOTHING_YET__Answer_Agent_ | _CLOSED_Answer_Agent_ | _TAKEN_Answer_Agent_ | _STILL_ON__Answer_Agent_ | _CHANGES_Answer_Agent_ | _VERIFIED_Answer_Agent_ | _PREVIEW_Answer_Agent_ | _STOPPED_Answer_Agent_ | _LAPSED_Answer_Agent_ | _HANDED_BACK__Answer_Agent_ | _REFUSED_Answer_Agent_ | _ASKED_Answer_Agent_ | _ANSWERED_Answer_Agent_
 
 interface __BASE_Answer_Agent_<Kind extends string> {
   kind: Kind
@@ -269,7 +284,19 @@ interface _REFUSED_Answer_Agent_ extends __BASE_Answer_Agent_<"REFUSED"> {
   issues: Array<string>
 }
 
-type _Kind_Call_ = "CHECK" | "CHANGES" | "VERIFY" | "PREVIEW" | "DONE"
+interface _ASKED_Answer_Agent_ extends __BASE_Answer_Agent_<"ASKED"> {}
+
+interface _ANSWERED_Answer_Agent_ extends __BASE_Answer_Agent_<"ANSWERED"> {
+  answers: Array<_Answer_Question_>
+}
+
+interface _Answer_Question_ {
+  request: string
+  question: string
+  answer: string
+}
+
+type _Kind_Call_ = "CHECK" | "CHANGES" | "VERIFY" | "PREVIEW" | "DONE" | "ASK"
 
 type _AnswerMaps__Call_ = {
   [Kind in _Kind_Call_]: _AnswerMap__Standing_Job_
@@ -361,10 +388,10 @@ const CHECKMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
     command_Agent
   }) => ({
     commands_Shell: [],
-    answer_Agent: {
-      kind: "STOPPED",
-      next: `Job ${job_Shell.id} was stopped: stop working on it, leave its copy as it is, and run \`${command_Agent} wait\` for the next job.`
-    }
+    answer_Agent: answerOf__Stopped({
+      id_Job: job_Shell.id,
+      command_Agent
+    })
   })
 }
 
@@ -691,12 +718,67 @@ function quotedOf(
 
 const COUNT_MOST__QUOTED = 120
 
+const ASKMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
+  QUEUED: CHECKMAP__STANDING_JOB.QUEUED,
+  OFFERED: ({
+    job_Shell,
+    command_Agent
+  }) => answeredOf__Untaken({
+    job_Shell,
+    command_Agent
+  }),
+  BEING_WORKED_ON: ({
+    job_Shell,
+    said,
+    command_Agent
+  }) => {
+    const record = recordOf({
+      value: said
+    })
+    const question = typeof record["question"] === "string" ? record["question"] : ""
+    const id_Given = typeof record["request"] === "string" ? record["request"] : ""
+    const ids_Job = job_Shell.requests.map((request) => request.id)
+    const id_Request = id_Given !== "" ? id_Given : ids_Job.length === 1 ? ids_Job[0] ?? "" : ""
+    const issues = [
+      ...question.trim() === "" ? ["say what you're asking"] : [],
+      ...id_Given !== "" && !ids_Job.includes(id_Given) ? [`request ${id_Given} isn't this job's: its requests are ${ids_Job.join(", ")}`] : [],
+      ...id_Given === "" && ids_Job.length > 1 ? [`say which request it's on, with --request <id>: this job's are ${ids_Job.join(", ")}`] : []
+    ]
+    return issues.length > 0
+      ? {
+        commands_Shell: [],
+        answer_Agent: {
+          kind: "REFUSED",
+          issues,
+          next: `Nothing's asked. Ask again with \`${command_Agent} ask ${job_Shell.id} "<your question>" --request <id>\`.`
+        }
+      }
+      : {
+        commands_Shell: [
+          {
+            kind: "ASK",
+            id_Job: job_Shell.id,
+            id_Request,
+            text: question
+          }
+        ],
+        answer_Agent: {
+          kind: "ASKED",
+          next: `Asked. Go on with what doesn't need the answer: it comes with whatever doctor next tells you of job ${job_Shell.id}, under "answers". If you can't go further without it, run \`${command_Agent} wait ${job_Shell.id}\`, which waits for it.`
+        }
+      }
+  },
+  DONE: CHECKMAP__STANDING_JOB.DONE,
+  CANCELLED: CHECKMAP__STANDING_JOB.CANCELLED
+}
+
 const ANSWERMAPS__CALL: _AnswerMaps__Call_ = {
   CHECK: CHECKMAP__STANDING_JOB,
   CHANGES: CHANGESMAP__STANDING_JOB,
   VERIFY: VERIFYMAP__STANDING_JOB,
   PREVIEW: PREVIEWMAP__STANDING_JOB,
-  DONE: DONEMAP__STANDING_JOB
+  DONE: DONEMAP__STANDING_JOB,
+  ASK: ASKMAP__STANDING_JOB
 }
 
 interface _Api___issuesOf__Checked_ {
@@ -1075,6 +1157,103 @@ function commandOf__Wait({
     seconds === SECONDS_WAIT ? "" : ` --for ${seconds}`,
     from.kind === "TASK" ? ` --task ${from.id_Task}` : ""
   ].join("")
+}
+
+interface _Api___commandOf__Wait__Job_ {
+  command_Agent: string
+  seconds: number
+  id_Job: string
+}
+
+function commandOf__Wait__Job({
+  command_Agent,
+  seconds,
+  id_Job
+}: _Api___commandOf__Wait__Job_): string {
+  return [
+    `${command_Agent} wait ${id_Job}`,
+    seconds === SECONDS_WAIT ? "" : ` --for ${seconds}`
+  ].join("")
+}
+
+interface _Api___answersOf__Job_ {
+  task: _Task_Tasks_
+  job_Shell: _Job_Shell_
+}
+
+interface _Answer_Keyed_ {
+  key: string
+  answer_Question: _Answer_Question_
+}
+
+function answersOf__Job({
+  task,
+  job_Shell
+}: _Api___answersOf__Job_): Array<_Answer_Keyed_> {
+  return job_Shell.requests.flatMap((request_Job) => {
+    const request = task.requests.find((request_Each) => request_Each.id === request_Job.id)
+    return request === undefined
+      ? []
+      : request.turns.flatMap((turn, index) => {
+        const turn_Before = request.turns[index - 1]
+        return turn.kind === "ANSWER" && turn_Before?.kind === "QUESTION"
+          ? [
+            {
+              key: `${request.id} ${index}`,
+              answer_Question: {
+                request: request.id,
+                question: turn_Before.text,
+                answer: turn.text
+              }
+            }
+          ]
+          : []
+      })
+  })
+}
+
+interface _Api___answerOf__Stopped_ {
+  id_Job: string
+  command_Agent: string
+}
+
+function answerOf__Stopped({
+  id_Job,
+  command_Agent
+}: _Api___answerOf__Stopped_): _STOPPED_Answer_Agent_ {
+  return {
+    kind: "STOPPED",
+    next: `Job ${id_Job} was stopped: stop working on it, leave its copy as it is, and run \`${command_Agent} wait\` for the next job.`
+  }
+}
+
+interface _Api___answerOf__Answered_ {
+  id_Job: string
+  answers: Array<_Answer_Question_>
+}
+
+function answerOf__Answered({
+  id_Job,
+  answers
+}: _Api___answerOf__Answered_): _ANSWERED_Answer_Agent_ {
+  return {
+    kind: "ANSWERED",
+    answers,
+    next: `You're answered, under "answers": go on with job ${id_Job}.`
+  }
+}
+
+interface _Api___answerOf__Unanswered_ {
+  command_Wait: string
+}
+
+function answerOf__Unanswered({
+  command_Wait
+}: _Api___answerOf__Unanswered_): _NOTHING_YET__Answer_Agent_ {
+  return {
+    kind: "NOTHING_YET",
+    next: `No answer yet. Run \`${command_Wait}\` again to keep waiting, or go on with what doesn't need it.`
+  }
 }
 
 const SECONDS_WAIT = 50
