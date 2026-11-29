@@ -58,13 +58,13 @@ import {
   copiedOf__Job,
   readOf__Copy,
   isThere,
-  removedOf__Copy,
-  MS_STILL__FILE
+  removedOf__Copy
 } from "./Copy_Program.ts"
 
 export {
   _Program_,
   type _Api__Program_,
+  type _Wait_Disk_,
   type _Data_Socket_,
   type _Built_Page_,
   type _File_Page_,
@@ -143,8 +143,7 @@ class _Program_ {
   texts_Disk: Map<string, string>
   writing: Promise<void>
   paths_Queued: Set<string>
-  count_Noticed: number
-  at_Noticed: number
+  waits_Disk: Map<string, _Wait_Disk_>
   watcher: _Watcher_Project_
   documents: _Documents_
   wakers: Array<() => void>
@@ -182,11 +181,10 @@ class _Program_ {
     this.texts_Disk = new Map()
     this.writing = Promise.resolve()
     this.paths_Queued = new Set()
-    this.count_Noticed = 0
-    this.at_Noticed = 0
+    this.waits_Disk = new Map()
     this.watcher = new _Watcher_Project_({
       dir_Project: this.dir_Project,
-      noticed: (path) => this.noticed(path)
+      quieted: () => this.quieted()
     })
     this.documents = new _Documents_({
       model_Documents: {
@@ -563,6 +561,7 @@ class _Program_ {
         text: flatOf__Text(document.text),
         isPresent: document.isPresent
       })),
+      quietOf: (path) => this.watcher.quietOf(path),
       givens: job_Shell.state.givens,
       id_Job,
       text_Endpoint: await Bun.file(join(this.dir_Project, DIR_DOCTOR, NAME_ENDPOINT)).text()
@@ -840,12 +839,32 @@ class _Program_ {
       return
     }
     if (text_Disk === undefined && text_Base !== undefined) return
+    if (text_Disk === text_Base) this.waits_Disk.delete(path)
     if (text_Disk !== undefined && text_Disk !== text_Base) {
-      await Bun.sleep(MS_STILL__FILE)
-      if (await this.textOn(path) !== text_Disk) {
-        this.later(path)
+      const wait = this.waits_Disk.get(path)
+      if (wait?.text !== text_Disk) {
+        this.waits_Disk.set(
+          path,
+          {
+            text: text_Disk,
+            isQuiet: false
+          }
+        )
+        this.watcher.quietOf(path).then(() => {
+          if (this.isClosing || this.waits_Disk.get(path)?.text !== text_Disk) return
+          this.waits_Disk.set(
+            path,
+            {
+              text: text_Disk,
+              isQuiet: true
+            }
+          )
+          this.queued(path)
+        })
         return
       }
+      if (!wait.isQuiet) return
+      this.waits_Disk.delete(path)
       this.texts_Disk.set(
         path,
         text_Disk
@@ -910,34 +929,11 @@ class _Program_ {
     }
   }
 
-  later(
-    path: string
-  ): void {
+  quieted(): void {
     if (this.isClosing) return
-    setTimeout(
-      () => this.queued(path),
-      MS_STILL__FILE
-    )
-  }
-
-  noticed(
-    path: string
-  ): void {
-    if (path === ".git" || path.startsWith(".git/") || path.startsWith(`${DIR_DOCTOR}/`) || path.split("/").includes("node_modules")) return
-    this.count_Noticed += 1
-    if (this.at_Noticed === 0) this.at_Noticed = Date.now()
-    const count = this.count_Noticed
-    const isDue = Date.now() - this.at_Noticed >= MS_NOTICED_MOST
-    setTimeout(
-      () => {
-        if ((count !== this.count_Noticed && !isDue) || this.isClosing) return
-        this.at_Noticed = 0
-        this.writing = this.writing
-          .then(() => this.reconciled())
-          .catch((error: unknown) => console.error("doctor couldn't look over the project's files:", error))
-      },
-      isDue ? 0 : MS_QUIET__NOTICED
-    )
+    this.writing = this.writing
+      .then(() => this.reconciled())
+      .catch((error: unknown) => console.error("doctor couldn't look over the project's files:", error))
   }
 
   async reconciled(): Promise<void> {
@@ -1032,6 +1028,11 @@ interface _Api__Program_ {
   dir_Copies: string
   port: number
   lock: _Lock_Project_
+}
+
+interface _Wait_Disk_ {
+  text: string
+  isQuiet: boolean
 }
 
 interface _Data_Socket_ {
@@ -1214,10 +1215,6 @@ async function writtenIf__File({
 }
 
 const MS_LISTENING__AGENT = 60_000
-
-const MS_QUIET__NOTICED = 150
-
-const MS_NOTICED_MOST = 1000
 
 const DIR_DOCTOR = ".doctor"
 

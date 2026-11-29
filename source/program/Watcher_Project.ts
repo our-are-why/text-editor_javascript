@@ -13,23 +13,32 @@ import {
 export {
   _Watcher_Project_,
   type _Api__Watcher_Project_,
-  NAMES_UNWATCHED
+  type _Wait_Quiet_,
+  NAMES_UNWATCHED,
+  MS_QUIET__FILE,
+  MS_QUIET_MOST__FILE
 }
 
 class _Watcher_Project_ {
   dir_Project: string
-  noticed: (path: string) => void
+  quieted: () => void
   dirs_Ignored: Set<string>
   watchers: Map<string, FSWatcher>
+  waits_Quiet: Map<string, _Wait_Quiet_>
+  at_Unquiet: number
+  timer_Quiet: ReturnType<typeof setTimeout> | null
 
   constructor({
     dir_Project,
-    noticed
+    quieted
   }: _Api__Watcher_Project_) {
     this.dir_Project = dir_Project
-    this.noticed = noticed
+    this.quieted = quieted
     this.dirs_Ignored = new Set()
     this.watchers = new Map()
+    this.waits_Quiet = new Map()
+    this.at_Unquiet = 0
+    this.timer_Quiet = null
   }
 
   async started(): Promise<void> {
@@ -71,7 +80,31 @@ class _Watcher_Project_ {
   heard(
     path: string
   ): void {
-    this.noticed(path)
+    if (path === "" || path.split("/").some((name) => NAMES_UNWATCHED.includes(name))) return
+    const wait = this.waits_Quiet.get(path)
+    if (wait !== undefined) {
+      this.awaited(
+        path,
+        wait.resolves
+      )
+    }
+    const at = Date.now()
+    if (this.at_Unquiet === 0) this.at_Unquiet = at
+    if (this.timer_Quiet !== null) clearTimeout(this.timer_Quiet)
+    this.timer_Quiet = setTimeout(
+      () => {
+        this.at_Unquiet = 0
+        this.timer_Quiet = null
+        this.quieted()
+      },
+      Math.max(
+        0,
+        Math.min(
+          MS_QUIET__FILE,
+          this.at_Unquiet + MS_QUIET_MOST__FILE - at
+        )
+      )
+    )
     if (this.watchers.has(path)) return
     stat(join(this.dir_Project, path))
       .then(async (stats) => {
@@ -84,6 +117,44 @@ class _Watcher_Project_ {
         await this.watchedIn(path)
       })
       .catch(() => this.unwatched(path))
+  }
+
+  quietOf(
+    path: string
+  ): Promise<void> {
+    const {
+      promise,
+      resolve
+    } = Promise.withResolvers<void>()
+    this.awaited(
+      path,
+      [
+        ...this.waits_Quiet.get(path)?.resolves ?? [],
+        resolve
+      ]
+    )
+    return promise
+  }
+
+  awaited(
+    path: string,
+    resolves: Array<() => void>
+  ): void {
+    const wait_Before = this.waits_Quiet.get(path)
+    if (wait_Before !== undefined) clearTimeout(wait_Before.timer)
+    this.waits_Quiet.set(
+      path,
+      {
+        resolves,
+        timer: setTimeout(
+          () => {
+            this.waits_Quiet.delete(path)
+            for (const resolve of resolves) resolve()
+          },
+          MS_QUIET__FILE
+        )
+      }
+    )
   }
 
   unwatched(
@@ -102,12 +173,24 @@ class _Watcher_Project_ {
   closed(): void {
     for (const watcher of this.watchers.values()) watcher.close()
     this.watchers.clear()
+    if (this.timer_Quiet !== null) clearTimeout(this.timer_Quiet)
+    this.timer_Quiet = null
+    for (const wait of this.waits_Quiet.values()) {
+      clearTimeout(wait.timer)
+      for (const resolve of wait.resolves) resolve()
+    }
+    this.waits_Quiet.clear()
   }
 }
 
 interface _Api__Watcher_Project_ {
   dir_Project: string
-  noticed: (path: string) => void
+  quieted: () => void
+}
+
+interface _Wait_Quiet_ {
+  resolves: Array<() => void>
+  timer: ReturnType<typeof setTimeout>
 }
 
 const NAMES_UNWATCHED = [
@@ -115,3 +198,7 @@ const NAMES_UNWATCHED = [
   "node_modules",
   ".doctor"
 ]
+
+const MS_QUIET__FILE = 150
+
+const MS_QUIET_MOST__FILE = 1000

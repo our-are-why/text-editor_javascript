@@ -256,9 +256,10 @@ into proposals and into frames, which leans on what it reads, 5, and on
    project's HEAD checked out, its uncommitted and untracked files written
    over it, **revised 2026-11-29,** each file doctor keeps as its document has
    it, a version doctor's history knows, not as the disk has it, which can lag
-   or lead it a moment, and each other file once two reads 50ms apart agree,
-   as the sync reads one, so one being written isn't copied cut short, a file
-   that never holds still copied as it last stood after a second; the task's
+   or lead it a moment, and each other file once two reads agree, the watcher
+   hearing nothing of it for 150ms between, as the sync reads one, so one
+   being written isn't copied cut short, a file that never holds still
+   copied as it last stood after a second; the task's
    files as the task has them, recorded in the core with
    the version each was given at, its node_modules linked in, doctor's
    endpoint in it so the command works from inside, all committed as given,
@@ -331,7 +332,9 @@ into proposals and into frames, which leans on what it reads, 5, and on
    queue, deciding with doctor's copy as it is when it runs; the disk holding
    what doctor last saw there, the change doctor's, and written, the write
    made only if the disk still holds it, looked at again if not; the disk
-   changed since, someone else's, read once the file holds still, so one
+   changed since, someone else's, read once the file holds still, two reads
+   agreeing with the watcher hearing nothing of it for 150ms between, its
+   wait the watcher's, never polled, so one
    caught half written isn't, merged with doctor's copy by the documents
    part's three-way merge, each side's changes carried across the other's, the
    disk's winning where both changed the same words, read in, every task's
@@ -339,8 +342,10 @@ into proposals and into frames, which leans on what it reads, 5, and on
    the forward hatch, then written; a file it keeps gone, and no rename,
    absent, never written again; a deletion doctor makes left undone if the
    disk changed since. The watcher noticing changes once they're quiet for
-   150ms, never waiting more than a second, watching each directory itself,
-   skipping .git, node_modules, .doctor and what git ignores, a new one as
+   150ms, never waiting more than a second, all the disk's waiting its own,
+   the project's and each file's, by the one quiet window, watching each
+   directory itself, skipping .git, node_modules, .doctor and what git
+   ignores, a new one as
    it's made. **Edits stated against what their editor saw:** each from the
    editor naming the version it was typed on, doctor's while it's caught up,
    else an id for its own last edit, doctor keeping, for each id, the version

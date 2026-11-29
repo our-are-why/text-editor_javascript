@@ -26,6 +26,7 @@ import {
 } from "../core/documents/index.ts"
 import type { _Effect_Proposal_Tasks_ } from "../core/tasks/index.ts"
 import type { _Given_Job_ } from "../core/shell/index.ts"
+import { MS_QUIET_MOST__FILE } from "./Watcher_Project.ts"
 
 export {
   dirOf__Copies,
@@ -60,9 +61,7 @@ export {
   type _Api___isOwn__Path_Copy_,
   removedOf__Copy,
   type _Api___removedOf__Copy_,
-  NAME_DEPENDENCIES,
-  MS_STILL__FILE,
-  MS_STILL_MOST__FILE
+  NAME_DEPENDENCIES
 }
 
 interface _Api___dirOf__Copies_ {
@@ -125,6 +124,7 @@ interface _Api___copiedOf__Job_ {
   dir_Project: string
   dir_Copy: string
   documents: Array<_Document_Copy_>
+  quietOf: (path: string) => Promise<void>
   givens: Array<_Given_Job_>
   id_Job: string
   text_Endpoint: string
@@ -140,6 +140,7 @@ async function copiedOf__Job({
   dir_Project,
   dir_Copy,
   documents,
+  quietOf,
   givens,
   id_Job,
   text_Endpoint
@@ -175,7 +176,8 @@ async function copiedOf__Job({
   }))
   const bytes_Still = await bytesOf__Still({
     dir_Project,
-    paths: entries.filter((entry) => !entry.isGone).map((entry) => entry.path)
+    paths: entries.filter((entry) => !entry.isGone).map((entry) => entry.path),
+    quietOf
   })
   for (const entry of entries) {
     const path_Copy = join(dir_Copy, entry.path)
@@ -317,35 +319,34 @@ function entriesOf__Status({
 interface _Api___bytesOf__Still_ {
   dir_Project: string
   paths: Array<string>
+  quietOf: (path: string) => Promise<void>
 }
 
 async function bytesOf__Still({
   dir_Project,
-  paths
+  paths,
+  quietOf
 }: _Api___bytesOf__Still_): Promise<Map<string, Buffer | undefined>> {
   const bytesOf = async (path: string) => await readFile(join(dir_Project, path)).catch(() => undefined)
-  const bytes_Read = new Map(await Promise.all(paths.map(async (path) => [
-    path,
-    await bytesOf(path)
-  ] as const)))
-  const at_Most = Date.now() + MS_STILL_MOST__FILE
-  let paths_Moving = paths
-  while (paths_Moving.length > 0 && Date.now() < at_Most) {
-    await Bun.sleep(MS_STILL__FILE)
-    const paths_Moved: Array<string> = []
-    for (const path of paths_Moving) {
+  const waited_Most = Bun.sleep(MS_QUIET_MOST__FILE).then(() => false)
+  return new Map(await Promise.all(paths.map(async (path) => {
+    let bytes_Before = await bytesOf(path)
+    for (;;) {
+      const isQuiet = await Promise.race([
+        quietOf(path).then(() => true),
+        waited_Most
+      ])
       const bytes = await bytesOf(path)
-      const bytes_Before = bytes_Read.get(path)
-      if (bytes === undefined ? bytes_Before === undefined : bytes_Before !== undefined && bytes.equals(bytes_Before)) continue
-      bytes_Read.set(
-        path,
-        bytes
-      )
-      paths_Moved.push(path)
+      const isSame = bytes === undefined ? bytes_Before === undefined : bytes_Before !== undefined && bytes.equals(bytes_Before)
+      if (!isQuiet || isSame) {
+        return [
+          path,
+          bytes
+        ] as const
+      }
+      bytes_Before = bytes
     }
-    paths_Moving = paths_Moved
-  }
-  return bytes_Read
+  })))
 }
 
 interface _Api___isThere_ {
@@ -552,7 +553,3 @@ async function removedOf__Copy({
 }
 
 const NAME_DEPENDENCIES = "node_modules"
-
-const MS_STILL__FILE = 50
-
-const MS_STILL_MOST__FILE = 1000
