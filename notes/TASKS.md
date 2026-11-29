@@ -408,9 +408,14 @@ The least it needs, each stated against its layer:
   the task, a document, words of
   a document, or a proposal or words of it, a range in what they're in;
   whether it's waiting to be started, or with the agent, whether an agent's
-  on it being the agent part's to say; once addressed, the proposals that answer it, or the
-  agent's note that nothing needed changing; and, detached, the words it
-  was on.
+  on it being the agent part's to say; once addressed, the proposals that answer it, or that
+  nothing needed changing; in the order they were said, what the agent's
+  said on it and you've answered, its note to it as it hands back, its
+  questions, and your answers, revised 2026-11-29, as `AGENT.md` decided
+  under 12; and, detached, the words it was on.
+- **its levels' questions,** decided 2026-11-29: the task's, each
+  document's and each proposal's, each a thread, the agent's questions and
+  your answers in order, apart from any request's.
 - **for each document it's on:** the version its positions are stated
   against, by hash, always the document's current one; that's how, the app
   opened again, a task tells the document changed while it was closed.

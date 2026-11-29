@@ -847,6 +847,30 @@ kinds of it, most else answered already by what's decided above.
     of your own, as a request of its own would let it put off doing what it
     ought to; the one case it might serve, work in the task's scope but
     apart from what's asked, waits till it's needed.
+    **Revised 2026-11-29,** drawn on the canvas "The agent talking back",
+    https://claude.ai/artifact/CKcWS9kxKiBvyVp3znkLrr: **a question only
+    within a job that's live,** one thread with what it's on, the job open
+    till it's handed back, so post-job's let go: the spike found both
+    harnesses hold a wait as long as they're asked, which is what it was
+    for, and the checker already refuses a hand-back leaving a request
+    unanswered. Whether the agent's waiting on your answer is its state,
+    not a kind of question, shown while its wait for the answer's open; an
+    agent gone while it waits leaves its job quiet, its question kept, and
+    answering then says no agent's listening, and offers to stop the job
+    and start it again, the question and your answer going with the
+    request to the next. **What a question's on:** one request, or a
+    level, a proposal, the file or the task, as they're the only levels
+    there are; never several requests sharing one. **The agent's words on
+    each request** as it hands back: a note to every request in the job,
+    a proposal's and a nothing's alike, required, the checker refusing a
+    hand-back without one; `doctor done` keeping no note of its own, as
+    nothing's left to show it. **The command:** `doctor ask <job>
+    "<question>"`, on `--request <id>`, `--proposal <id>`, `--file
+    <path>` or `--task`, or on the job's one request if it has only one,
+    else told to say which, answered at once; your answer in whatever the
+    endpoint next tells it of that job, a check, its changes, a verify or
+    a preview; and `doctor wait <job>`, held open till you've answered or
+    the job's stopped, the question shimmering while it's open.
 
 13. **Where the agent's work shows.** **Decided 2026-11-26:** beside what's
     drawn already, a request staged, running, shimmering, and addressed, the
@@ -900,8 +924,15 @@ kinds of it, most else answered already by what's decided above.
     running at once; never stopped on its own. The Markdown example's Tidy
     the retry loop shows it, its agent quiet for 14 minutes, its other
     requests waiting behind it, a seed's request quiet a job being worked on
-    last heard of that long ago. Not yet: a question waiting; agents waiting
-    on you.
+    last heard of that long ago. **Questions, decided 2026-11-29:** a
+    question waiting counted as needing you, in the figures, the header's,
+    the switcher's and the footer's, and on the board, its task in Needs
+    you; agents waiting on you counted apart from agents waiting for work,
+    "Agent listening · 1 waiting on you", so no agent listening can't hide
+    one stuck on your answer; a job queued behind a question in its task
+    said so on its requests, "waiting · behind a question". How it's all
+    drawn, in `EDITOR-COMPONENT.md`, under **the agent's words, and its
+    questions**.
 
 ### identity, what's kept, and faking it
 

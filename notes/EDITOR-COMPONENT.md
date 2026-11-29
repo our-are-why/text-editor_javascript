@@ -1811,6 +1811,45 @@ drops it. Not yet: a group's own Dismiss, for all of its addressed at
 once, if they grow many. The group's actions, hovered, are underlined
 whole, as a card's links are, Add's chevron and all.
 
+**the agent's words, and its questions, decided 2026-11-29,** drawn on the
+canvas "The agent talking back",
+https://claude.ai/artifact/CKcWS9kxKiBvyVp3znkLrr, each from the editor as
+it is with only what's new added, as `AGENT.md` decided under 12 and 13:
+
+- **the agent's words on a request,** its note as it hands back, one to
+  each request, and its questions: in the agent's plum, at the status
+  line's size, right under your words and before the status line, so a
+  request reads as asked, answered, then what came of it. Tried: under the
+  status line, in plum, and in its muted ink, italic; and on the status
+  line itself, which keeps to one line and ran off the card;
+- **the request's quoted words stay with yours:** its pill and its lines
+  on the status line while nothing comes between, as before, and on a line
+  of their own under your words, above the agent's, when its words do;
+- **a question waiting:** its status "question", in the status line's grey
+  as every status is, never your indigo, which is a proposal's and Apply's;
+  shimmering as running does while the agent's waiting on your answer,
+  still while it isn't, gone on with the rest of its job, or gone; Answer
+  beside it, bold, as Start is, opening the request's own form as the
+  answer's field, Answer, faded till something's written, and Cancel.
+  Tried: the field always open, which makes a list of questions a list of
+  open forms; and, while the agent waits, the question itself shimmering,
+  or fading in and out;
+- **your answer** under the question, in your words' neutral ink, italic,
+  told from it by more than its ink; the request running again;
+- **earlier turns folded:** the latest question and your answer shown, the
+  ones before behind a line in the status line's grey, "1 earlier question
+  ›", opened in the order they were said. Tried: each earlier exchange a
+  faded line;
+- **a level's own questions,** the file's, the task's or a proposal's, in a
+  section of their own, **Level Questions,** under Scope Revisions and
+  before Level Revisions, so what's waiting on you comes before the
+  requests: each thread its own item, its question in plum at a request's
+  size, your answer under it, its follow-ups in the same item, folded as a
+  request's are; the task's card the same, and a proposal's item a
+  Questions group under its requests. A request's own questions stay on it,
+  apart. Tried: a level's question under the Requests heading, and after
+  its last request.
+
 **the task's Proposals one section, its documents and their total, and
 Cancel neutral, decided 2026-11-18:** the task card's figure, "5 of 20
 decided", and its documents, under their own label, read as two things;
