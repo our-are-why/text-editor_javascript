@@ -342,10 +342,15 @@ into proposals and into frames, which leans on what it reads, 5, and on
    it made and the outside steps that editor hasn't seen, so a keystroke typed
    before doctor had the one before it, an outside edit read in meanwhile, is
    carried across what it hadn't seen and lands where it was typed; a file's
-   last 64 edits kept for it. Not yet: a change made while doctor isn't
-   running, as tasks aren't kept on disk yet; an accepted rename in a later
-   job's copy, the file given at its old path till the task's applied; the
-   form edited, for files stored otherwise.
+   last 64 edits kept for it. **The editor's own undo history and caret
+   carried, built 2026-11-29,** across a change to its file from elsewhere,
+   worked out as the steps between its text and the new, never reset but for
+   another file; an entry that set a source changed underneath, as an agent's
+   revision of a proposal you edited, dropped, with all before it, as undo
+   can't skip one. Not yet: a change made while doctor isn't running, as tasks
+   aren't kept on disk yet; an accepted rename in a later job's copy, the file
+   given at its old path till the task's applied; the form edited, for files
+   stored otherwise.
 
 4. **How it's grouped: proposals, and frames.** Two groupings, kept apart. A
    proposal is what's decided together, one idea, what you accept, reject or

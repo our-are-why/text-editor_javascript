@@ -75,11 +75,13 @@ import type {
   _Position_Text_,
   _NonEmpty_,
   _Selected_Text_,
-  _Piece_Text_
+  _Piece_Text_,
+  _TEXT_Step_Transaction_
 } from "../../core/documents/index.ts"
-import type {
-  _Request_Edit_,
-  _Places_Caret_
+import {
+  type _Request_Edit_,
+  type _Places_Caret_,
+  carriedOf__Selection
 } from "./Editing_TextEditor.ts"
 import { CONTROLS__TEXTEDITOR } from "./Controls_TextEditor.ts"
 
@@ -369,6 +371,19 @@ class _Viewer_TextEditor_ {
     if (element_Root instanceof HTMLElement) this.editContext.updateControlBounds(element_Root.getBoundingClientRect())
     const rect_Caret = this.containerElement.querySelector(".caret_htmlView")?.getBoundingClientRect()
     if (rect_Caret !== undefined) this.editContext.updateSelectionBounds(rect_Caret)
+  }
+
+  carried(
+    steps: Array<_TEXT_Step_Transaction_>
+  ): void {
+    if (this.state.selection === null || steps.length === 0) return
+    this.state = {
+      ...this.state,
+      selection: carriedOf__Selection({
+        selection: this.state.selection,
+        steps
+      })
+    }
   }
 
   show(

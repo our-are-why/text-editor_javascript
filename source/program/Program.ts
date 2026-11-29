@@ -5,6 +5,7 @@ import {
 } from "node:path"
 import {
   mkdir,
+  readFile,
   rename,
   rm,
   writeFile
@@ -76,6 +77,20 @@ export {
   type _Endpoint_Program_,
   openedOf__Program,
   type _Api___openedOf__Program_,
+  claimedOf__Project,
+  type _Api___claimedOf__Project_,
+  type _Claim_Project_,
+  type _CLAIMED_Claim_Project_,
+  heldOf__Project,
+  type _Api___heldOf__Project_,
+  holdOf__Lock,
+  type _Api___holdOf__Lock_,
+  type _Hold_Project_,
+  type __BASE_Hold_Project_,
+  type _FREE_Hold_Project_,
+  type _HELD_Hold_Project_,
+  isAlive__Process,
+  type _Api___isAlive__Process_,
   filesOf__Project,
   type _Api___filesOf__Project_,
   pathFirstOf__Files,
@@ -91,6 +106,9 @@ export {
   type _Api___endpointOf__Folder_,
   DIR_DOCTOR,
   NAME_ENDPOINT,
+  NAME_LOCK,
+  WORDS_HELD,
+  CODE_EXIT__HELD,
   MS_LISTENING__AGENT
 }
 
@@ -919,6 +937,12 @@ class _Program_ {
         force: true
       }
     )
+    await rm(
+      join(this.dir_Project, DIR_DOCTOR, NAME_LOCK),
+      {
+        force: true
+      }
+    )
   }
 }
 
@@ -1124,6 +1148,12 @@ const DIR_DOCTOR = ".doctor"
 
 const NAME_ENDPOINT = "endpoint.json"
 
+const NAME_LOCK = "lock"
+
+const WORDS_HELD = "doctor's already open"
+
+const CODE_EXIT__HELD = 3
+
 interface _Api___openedOf__Program_ {
   dir_Project: string
   files: Array<string>
@@ -1144,6 +1174,10 @@ async function openedOf__Program({
   })
   if (checked.kind === "REFUSED") throw new Error(checked.why)
   if (!files.includes(path_First)) throw new Error(`${path_First} isn't one of the project's files`)
+  const claim = await claimedOf__Project({
+    dir_Project
+  })
+  if (claim.kind === "HELD") throw new Error(`${WORDS_HELD} on ${dir_Project}, as process ${claim.pid}`)
   const program = new _Program_({
     dir_Project,
     files,
@@ -1165,7 +1199,8 @@ async function openedOf__Program({
   )
   await program.watcher.started()
   const file_Ignore = Bun.file(join(dir_Project, DIR_DOCTOR, ".gitignore"))
-  if (!(await file_Ignore.exists())) await Bun.write(file_Ignore, `${NAME_ENDPOINT}\n*.writing\n`)
+  const text_Ignore = await file_Ignore.exists() ? await file_Ignore.text() : `${NAME_ENDPOINT}\n*.writing\n`
+  if (!text_Ignore.split("\n").includes(NAME_LOCK) || !(await file_Ignore.exists())) await Bun.write(file_Ignore, text_Ignore.split("\n").includes(NAME_LOCK) ? text_Ignore : `${text_Ignore}${NAME_LOCK}\n`)
   const endpoint_Program: _Endpoint_Program_ = {
     address: addressesOf__Program({
       program,
@@ -1180,6 +1215,124 @@ async function openedOf__Program({
     `${JSON.stringify(endpoint_Program, null, 2)}\n`
   )
   return program
+}
+
+interface _Api___claimedOf__Project_ {
+  dir_Project: string
+}
+
+type _Claim_Project_ = _CLAIMED_Claim_Project_ | _HELD_Hold_Project_
+
+interface _CLAIMED_Claim_Project_ {
+  kind: "CLAIMED"
+}
+
+async function claimedOf__Project({
+  dir_Project
+}: _Api___claimedOf__Project_): Promise<_Claim_Project_> {
+  await mkdir(
+    join(dir_Project, DIR_DOCTOR),
+    {
+      recursive: true
+    }
+  )
+  const path_Lock = join(dir_Project, DIR_DOCTOR, NAME_LOCK)
+  for (let count_Tries = 0; count_Tries < 3; count_Tries += 1) {
+    const isClaimed = await writeFile(
+      path_Lock,
+      `${process.pid}\n`,
+      {
+        flag: "wx"
+      }
+    ).then(
+      () => true,
+      (error: unknown) => {
+        if (error instanceof Error && "code" in error && error.code === "EEXIST") return false
+        throw error
+      }
+    )
+    if (isClaimed) {
+      return {
+        kind: "CLAIMED"
+      }
+    }
+    const text_Lock = await readFile(path_Lock, "utf8").catch(() => "")
+    const hold = holdOf__Lock({
+      text_Lock
+    })
+    if (hold.kind === "HELD") return hold
+    if (await readFile(path_Lock, "utf8").catch(() => "") === text_Lock) {
+      await rm(
+        path_Lock,
+        {
+          force: true
+        }
+      )
+    }
+  }
+  throw new Error(`doctor couldn't claim ${dir_Project}: its lock kept changing`)
+}
+
+interface _Api___heldOf__Project_ {
+  dir_Project: string
+}
+
+async function heldOf__Project({
+  dir_Project
+}: _Api___heldOf__Project_): Promise<_Hold_Project_> {
+  return holdOf__Lock({
+    text_Lock: await readFile(join(dir_Project, DIR_DOCTOR, NAME_LOCK), "utf8").catch(() => "")
+  })
+}
+
+interface _Api___holdOf__Lock_ {
+  text_Lock: string
+}
+
+type _Hold_Project_ = _FREE_Hold_Project_ | _HELD_Hold_Project_
+
+interface __BASE_Hold_Project_<Kind extends string> {
+  kind: Kind
+}
+
+interface _FREE_Hold_Project_ extends __BASE_Hold_Project_<"FREE"> {}
+
+interface _HELD_Hold_Project_ extends __BASE_Hold_Project_<"HELD"> {
+  pid: number
+}
+
+function holdOf__Lock({
+  text_Lock
+}: _Api___holdOf__Lock_): _Hold_Project_ {
+  const pid = Number(text_Lock.trim())
+  return text_Lock.trim() !== "" && Number.isInteger(pid) && pid > 0 && isAlive__Process({
+    pid
+  })
+    ? {
+      kind: "HELD",
+      pid
+    }
+    : {
+      kind: "FREE"
+    }
+}
+
+interface _Api___isAlive__Process_ {
+  pid: number
+}
+
+function isAlive__Process({
+  pid
+}: _Api___isAlive__Process_): boolean {
+  try {
+    process.kill(
+      pid,
+      0
+    )
+    return true
+  } catch (error) {
+    return error instanceof Error && "code" in error && error.code === "EPERM"
+  }
 }
 
 interface _Api___filesOf__Project_ {

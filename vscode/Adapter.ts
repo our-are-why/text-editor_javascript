@@ -273,8 +273,8 @@ async function startedOf__Doctor({
   let isExited = false
   subprocess.on(
     "exit",
-    () => {
-      isExited = true
+    (code) => {
+      isExited = code !== CODE_EXIT__HELD
     }
   )
   for (let count_Tries = 0; count_Tries < 100; count_Tries += 1) {
@@ -344,3 +344,5 @@ async function isDoctor__Folder({
 }
 
 const TYPE_EDITOR = "doctor.file"
+
+const CODE_EXIT__HELD = 3

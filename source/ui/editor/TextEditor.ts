@@ -1,7 +1,9 @@
 import {
   type _Model_TextEditor_,
   type _NonEmpty_,
-  type _Transaction_Model_
+  type _Transaction_Model_,
+  transactionOf__Texts,
+  stepsOf__Document
 } from "../../core/documents/index.ts"
 import {
   viewModelOf__Model,
@@ -29,7 +31,9 @@ import {
   editedOf__Request,
   type _Request_Edit_,
   type _History_TextEditor_,
-  HISTORY_EMPTY
+  HISTORY_EMPTY,
+  carriedOf__History,
+  sourcesChangedOf__Models
 } from "./Editing_TextEditor.ts"
 import type { _ComponentMap__View_TextEditor_ } from "./View_TextEditor.tsx"
 
@@ -147,6 +151,8 @@ class _TextEditor_<State> {
     update_Host: _Update_Host_
   ): void {
     const isKept_Model = update_Host.model_TextEditor === this.model_TextEditor
+    const isSame_Document = update_Host.name_Document === this.name_Document
+    const model_Before = this.model_TextEditor
     this.model_TextEditor = update_Host.model_TextEditor
     this.name_Document = update_Host.name_Document
     this.proposals = update_Host.proposals
@@ -157,7 +163,28 @@ class _TextEditor_<State> {
     this.isListening_Agent = update_Host.isListening_Agent
     this.ranges_Frame = update_Host.ranges_Frame
     this.reshapes_Frame = update_Host.reshapes_Frame
-    if (!isKept_Model) this.history = HISTORY_EMPTY
+    if (!isKept_Model && !isSame_Document) this.history = HISTORY_EMPTY
+    if (!isKept_Model && isSame_Document) {
+      const transaction = transactionOf__Texts({
+        text_Before: model_Before.document,
+        text_After: this.model_TextEditor.document
+      })
+      const steps = transaction === null
+        ? []
+        : stepsOf__Document({
+          transaction
+        })
+      this.history = carriedOf__History({
+        history: this.history,
+        steps,
+        sources_Changed: sourcesChangedOf__Models({
+          model_Before,
+          model_After: this.model_TextEditor,
+          source_Yours: this.source_Yours
+        })
+      })
+      this.viewer.carried(steps)
+    }
     this.viewer.show(this.projected())
   }
 

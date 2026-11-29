@@ -138,12 +138,18 @@ under its editor for now; the `doctor` command on the terminals' path.
 ## what's to decide
 
 1. **What runs, and where.** **Decided 2026-11-26,** as leaned, VS Code's
-   adapter asking no more of it than starting it on a folder and a free
-   port, and finding it by `.doctor/`: one Bun program, `doctor`, run in a
-   project's folder, `doctor open`, holding the three parts, serving the
-   editor's page and the agent endpoint on 127.0.0.1, and writing
-   `.doctor/`'s address and tokens as it starts; the same command, given
-   `wait`, `take`, `check`, `done`, an agent's face over the endpoint.
+   adapter asking no more of it than starting it on a folder and a free port,
+   and finding it by `.doctor/`: one Bun program, `doctor`, run in a project's
+   folder, `doctor open`, holding the three parts, serving the editor's page
+   and the agent endpoint on 127.0.0.1, and writing `.doctor/`'s address and
+   tokens as it starts; the same command, given `wait`, `take`, `check`,
+   `done`, an agent's face over the endpoint. **One to a project, built
+   2026-11-29:** `.doctor/lock`, made only if there's none, holding the
+   program's process; a second `doctor open` told it's held, by which process,
+   and where the open one's page is, exiting with 3, on which VS Code waits
+   for the open one rather than giving up; a lock whose process is gone taken
+   over, removed only while it's still the one judged dead; the lock kept out
+   of git, and removed as doctor stops.
 2. **How the page talks to it.** **Decided 2026-11-26,** as leaned, the
    socket's address relative and the page's token given it in its own, so a
    tab and a webview behind code-server's proxy are alike: a WebSocket the

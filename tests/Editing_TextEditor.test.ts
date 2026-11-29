@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
-import { parseModel_TextEditor, textWith__Sources, applied__Transaction, type _Model_TextEditor_, type _Range_Text_, type _Id_Text_ } from "../source/core/documents/Model_TextEditor.ts"
+import { parseModel_TextEditor, textWith__Sources, applied__Transaction, parseTexts_Line, flatOf__Text, type _Model_TextEditor_, type _Range_Text_, type _Id_Text_, type _TEXT_Step_Transaction_ } from "../source/core/documents/Model_TextEditor.ts"
 import type { _Proposal_Host_ } from "../source/ui/editor/Projection_TextEditor.ts"
-import { editedOf__Request, HISTORY_EMPTY, type _History_TextEditor_, type _Edited_Model_ } from "../source/ui/editor/Editing_TextEditor.ts"
+import { editedOf__Request, HISTORY_EMPTY, carriedOf__History, carriedOf__Selection, type _History_TextEditor_, type _Edited_Model_, type _Entry_History_ } from "../source/ui/editor/Editing_TextEditor.ts"
 import type { _Selection_TextEditor_, _Decision_Proposal_, _Status_Request_ } from "../source/ui/editor/ViewModel_TextEditor.ts"
 import { ACTIONS_REVIEW } from "../source/ui/host/index.ts"
 import { MODULE_WORDS_TEXT } from "../source/ui/editor/words/text.ts"
@@ -308,4 +308,27 @@ test("in a task the document's held: what's typed into its words, on a line show
   expect(held?.model_TextEditor.document.lines).toEqual(model.document.lines)
   expect(held?.model_TextEditor.proposed.find((changes_Source) => changes_Source.source === "yours")?.changes).toMatchObject([{ kind: "REPLACE", range: on(1, 0, 4), next: { lines: ["fours"] } }])
   expect<unknown>(typedIn(false)?.model_TextEditor.document.lines).toEqual(["one two three", "fours"])
+})
+
+test("your undo history and caret carried across a change from elsewhere: a line put in above, a letter typed on what was line 1 undone on line 2, its carets moving with it; an entry that set a source changed underneath dropped, with all before it", () => {
+  const textOf = (multilineText: string) => ({ lines: parseTexts_Line(multilineText), marks: [] })
+  const at = (line: number, offset: number) => ({ line, offset })
+  const caretAt = (line: number, offset: number): _Selection_TextEditor_ => ({ anchor: { id_Run: "lines-1", id_Text: { kind: "DOCUMENT" }, position: at(line, offset) }, head: { id_Run: "lines-1", id_Text: { kind: "DOCUMENT" }, position: at(line, offset) } })
+  const typed: _Entry_History_ = {
+    transaction_Undo: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: at(0, 0), to: at(0, 1) }, next: textOf("") }] },
+    transaction_Redo: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: at(0, 0), to: at(0, 0) }, next: textOf("a") }] },
+    selection_Before: caretAt(0, 0),
+    selection_After: caretAt(0, 1),
+    isTyping: true
+  }
+  const step_Above: _TEXT_Step_Transaction_ = { kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: at(0, 0), to: at(0, 0) }, next: textOf("// top\n") }
+  const entry = carriedOf__History({ history: { undos: [typed], redos: [] }, steps: [step_Above], sources_Changed: [] }).undos[0]
+  if (entry === undefined) throw new Error("no entry")
+  const text_Undone = applied__Transaction({ model_TextEditor: { document: textOf("// top\nalet n = 1"), proposed: [] }, transaction: entry.transaction_Undo }).model_TextEditor.document
+  expect(flatOf__Text(text_Undone)).toBe("// top\nlet n = 1")
+  expect([entry.selection_Before.head.position, entry.selection_After.head.position]).toEqual([at(1, 0), at(1, 1)])
+  expect(carriedOf__Selection({ selection: caretAt(0, 1), steps: [step_Above] }).head.position).toEqual(at(1, 1))
+  const set: _Entry_History_ = { ...typed, transaction_Undo: { steps: [{ kind: "SOURCE", source: "digits", changes: [] }] } }
+  expect(carriedOf__History({ history: { undos: [typed, set], redos: [] }, steps: [], sources_Changed: ["digits"] }).undos).toEqual([])
+  expect(carriedOf__History({ history: { undos: [set, typed], redos: [] }, steps: [], sources_Changed: ["digits"] }).undos).toEqual([typed])
 })

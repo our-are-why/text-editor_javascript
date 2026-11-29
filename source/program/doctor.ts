@@ -8,7 +8,10 @@ import {
   addressesOf__Program,
   endpointOf__Folder,
   dirOf__Copies,
-  checkedOf__Project
+  checkedOf__Project,
+  heldOf__Project,
+  WORDS_HELD,
+  CODE_EXIT__HELD
 } from "./index.ts"
 
 const COMMAND_DOCTOR = commandOf__Doctor()
@@ -93,6 +96,17 @@ if (command === "open") {
     console.log(`There's no text file in ${dir_Project} to open.`)
     process.exit(1)
   }
+  const heldAt = async (pid: number) => {
+    const endpoint = await endpointOf__Folder({
+      dir: dir_Project
+    })
+    console.log(`${WORDS_HELD} on ${dir_Project}, as process ${pid}${endpoint === undefined ? "." : `: ${endpoint.address}?token=${endpoint.token_Page}`}`)
+    process.exit(CODE_EXIT__HELD)
+  }
+  const held = await heldOf__Project({
+    dir_Project
+  })
+  if (held.kind === "HELD") await heldAt(held.pid)
   const program = await openedOf__Program({
     dir_Project,
     files,
@@ -101,6 +115,13 @@ if (command === "open") {
       dir_Project
     }),
     port: Number(values.port ?? "0")
+  }).catch(async (error: unknown) => {
+    if (!(error instanceof Error) || !error.message.startsWith(WORDS_HELD)) throw error
+    const held_Race = await heldOf__Project({
+      dir_Project
+    })
+    await heldAt(held_Race.kind === "HELD" ? held_Race.pid : 0)
+    throw error
   })
   const addresses = addressesOf__Program({
     program,

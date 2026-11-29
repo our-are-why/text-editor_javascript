@@ -12,6 +12,11 @@ import {
   parseTexts_Line,
   textIn__Range,
   shiftedBy__Position,
+  rebasedOf__Steps,
+  rebasedOf__Changes,
+  stepsOf__Document,
+  carried__Position,
+  type _TEXT_Step_Transaction_,
   type _Piece_Text_
 } from "../../core/documents/index.ts"
 import {
@@ -41,7 +46,18 @@ export {
   type _History_TextEditor_,
   type _Entry_History_,
   type _Edited_Model_,
-  HISTORY_EMPTY
+  HISTORY_EMPTY,
+  carriedOf__History,
+  type _Api___carriedOf__History_,
+  keptOf__Entries,
+  type _Api___keptOf__Entries_,
+  carriedOf__Transaction,
+  type _Api___carriedOf__Transaction_,
+  type _Carried_Transaction_,
+  carriedOf__Selection,
+  type _Api___carriedOf__Selection_,
+  sourcesChangedOf__Models,
+  type _Api___sourcesChangedOf__Models_
 }
 
 interface _Api___editedOf__Request_ {
@@ -1858,4 +1874,224 @@ function REDO_editedOf__Request({
 const HISTORY_EMPTY: _History_TextEditor_ = {
   undos: [],
   redos: []
+}
+
+interface _Api___carriedOf__History_ {
+  history: _History_TextEditor_
+  steps: Array<_TEXT_Step_Transaction_>
+  sources_Changed: Array<string>
+}
+
+function carriedOf__History({
+  history,
+  steps,
+  sources_Changed
+}: _Api___carriedOf__History_): _History_TextEditor_ {
+  let steps_Undone = steps
+  const undos = keptOf__Entries({
+    entries: history.undos.toReversed(),
+    sources_Changed
+  }).map((entry) => {
+    const undo = carriedOf__Transaction({
+      transaction: entry.transaction_Undo,
+      steps: steps_Undone
+    })
+    const selection_After = carriedOf__Selection({
+      selection: entry.selection_After,
+      steps: steps_Undone
+    })
+    steps_Undone = undo.steps_Over
+    return {
+      ...entry,
+      transaction_Undo: undo.transaction,
+      transaction_Redo: carriedOf__Transaction({
+        transaction: entry.transaction_Redo,
+        steps: steps_Undone
+      }).transaction,
+      selection_Before: carriedOf__Selection({
+        selection: entry.selection_Before,
+        steps: steps_Undone
+      }),
+      selection_After
+    }
+  }).toReversed()
+  let steps_Redone = steps
+  const redos = keptOf__Entries({
+    entries: history.redos.toReversed(),
+    sources_Changed
+  }).map((entry) => {
+    const redo = carriedOf__Transaction({
+      transaction: entry.transaction_Redo,
+      steps: steps_Redone
+    })
+    const selection_Before = carriedOf__Selection({
+      selection: entry.selection_Before,
+      steps: steps_Redone
+    })
+    steps_Redone = redo.steps_Over
+    return {
+      ...entry,
+      transaction_Undo: carriedOf__Transaction({
+        transaction: entry.transaction_Undo,
+        steps: steps_Redone
+      }).transaction,
+      transaction_Redo: redo.transaction,
+      selection_Before,
+      selection_After: carriedOf__Selection({
+        selection: entry.selection_After,
+        steps: steps_Redone
+      })
+    }
+  }).toReversed()
+  return {
+    undos,
+    redos
+  }
+}
+
+interface _Api___keptOf__Entries_ {
+  entries: Array<_Entry_History_>
+  sources_Changed: Array<string>
+}
+
+function keptOf__Entries({
+  entries,
+  sources_Changed
+}: _Api___keptOf__Entries_): Array<_Entry_History_> {
+  const index_Touched = entries.findIndex((entry) => [
+    entry.transaction_Undo,
+    entry.transaction_Redo
+  ].some((transaction) => transaction.steps.some((step_Transaction) => step_Transaction.kind === "TEXT"
+    ? step_Transaction.id_Text.kind === "CHANGE" && sources_Changed.includes(step_Transaction.id_Text.source)
+    : sources_Changed.includes(step_Transaction.source))))
+  return index_Touched === -1 ? entries : entries.slice(0, index_Touched)
+}
+
+interface _Api___carriedOf__Transaction_ {
+  transaction: _Transaction_Model_
+  steps: Array<_TEXT_Step_Transaction_>
+}
+
+interface _Carried_Transaction_ {
+  transaction: _Transaction_Model_
+  steps_Over: Array<_TEXT_Step_Transaction_>
+}
+
+function carriedOf__Transaction({
+  transaction,
+  steps
+}: _Api___carriedOf__Transaction_): _Carried_Transaction_ {
+  const [
+    step_First,
+    ...steps_Rest
+  ] = steps
+  if (step_First === undefined) {
+    return {
+      transaction,
+      steps_Over: steps
+    }
+  }
+  const rebased = rebasedOf__Steps({
+    steps: stepsOf__Document({
+      transaction
+    }),
+    steps_Over: steps
+  })
+  const carriedOf = (changes: Array<_Change_>) => rebasedOf__Changes({
+    changes,
+    transactions: [
+      {
+        steps: [
+          step_First,
+          ...steps_Rest
+        ]
+      }
+    ]
+  }).changes
+  let index_Document = 0
+  const stepOf = (step_Transaction: _Step_Transaction_): _Step_Transaction_ => {
+    if (step_Transaction.kind === "TEXT" && step_Transaction.id_Text.kind === "DOCUMENT") {
+      index_Document += 1
+      return rebased.steps[index_Document - 1] ?? step_Transaction
+    }
+    if (step_Transaction.kind === "SOURCE") {
+      return {
+        ...step_Transaction,
+        changes: carriedOf(step_Transaction.changes)
+      }
+    }
+    if (step_Transaction.kind === "CHANGE") {
+      const [change] = carriedOf([step_Transaction.change])
+      return change === undefined
+        ? step_Transaction
+        : {
+          ...step_Transaction,
+          change
+        }
+    }
+    return step_Transaction
+  }
+  const [
+    step_Transaction_First,
+    ...steps_Transaction_Rest
+  ] = transaction.steps
+  return {
+    transaction: {
+      steps: [
+        stepOf(step_Transaction_First),
+        ...steps_Transaction_Rest.map(stepOf)
+      ]
+    },
+    steps_Over: rebased.steps_Over
+  }
+}
+
+interface _Api___carriedOf__Selection_ {
+  selection: _Selection_TextEditor_
+  steps: Array<_TEXT_Step_Transaction_>
+}
+
+function carriedOf__Selection({
+  selection,
+  steps
+}: _Api___carriedOf__Selection_): _Selection_TextEditor_ {
+  const endOf = (end_Selection: _Selection_TextEditor_["anchor"]) => end_Selection.id_Text.kind !== "DOCUMENT"
+    ? end_Selection
+    : {
+      ...end_Selection,
+      position: steps.reduce(
+        (
+          position,
+          step_Text
+        ) => carried__Position({
+          position,
+          range: step_Text.range,
+          next: step_Text.next,
+          bias: "AFTER"
+        }),
+        end_Selection.position
+      )
+    }
+  return {
+    anchor: endOf(selection.anchor),
+    head: endOf(selection.head)
+  }
+}
+
+interface _Api___sourcesChangedOf__Models_ {
+  model_Before: _Model_TextEditor_
+  model_After: _Model_TextEditor_
+  source_Yours: string
+}
+
+function sourcesChangedOf__Models({
+  model_Before,
+  model_After,
+  source_Yours
+}: _Api___sourcesChangedOf__Models_): Array<string> {
+  const sources = [...new Set([
+    ...model_Before.proposed,
+    ...model_After.proposed
+  ].map((changes_Source) => changes_Source.source))]
+  return sources.filter((source) => source !== source_Yours && JSON.stringify(model_Before.proposed.find((changes_Source) => changes_Source.source === source)?.changes) !== JSON.stringify(model_After.proposed.find((changes_Source) => changes_Source.source === source)?.changes))
 }
