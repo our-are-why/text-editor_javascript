@@ -156,8 +156,14 @@ const shown_Picked = await shownOf()
 await page.reload()
 await page.waitForSelector(".htmlView_editor .line_htmlView")
 const shown_Reloaded = await shownOf()
-await browser.close()
 await program.stop()
+await page.waitForSelector(".status_page:not([hidden])")
+const shown_Stopped = await page.evaluate(() => ({
+  isInert_Editor: document.querySelector<HTMLElement>(".editor_page")?.inert ?? null,
+  isInert_Board: document.querySelector<HTMLElement>(".board_page")?.inert ?? null,
+  status: document.querySelector(".status_page")?.textContent ?? null
+}))
+await browser.close()
 const isEndpoint_Stopped = await Bun.file(join(dir_Demo, DIR_DOCTOR, NAME_ENDPOINT)).exists()
 const text_Ignore = await Bun.file(join(dir_Demo, DIR_DOCTOR, ".gitignore")).text()
 await rm(
@@ -220,6 +226,14 @@ test("the picker lists the project's text files, and one pressed is opened, the 
 
 test("reloaded, the page comes back as it was left, the shell holding it", () => {
   expect(shown_Reloaded).toEqual(shown_Picked)
+})
+
+test("doctor stopped with the page open, the page takes nothing more, its editor and board inert, and says why", () => {
+  expect(shown_Stopped).toEqual({
+    isInert_Editor: true,
+    isInert_Board: true,
+    status: "doctor's stopped, so nothing typed or pressed here can be kept: start it again, then reload."
+  })
 })
 
 test("stopped, doctor takes its endpoint away", () => {

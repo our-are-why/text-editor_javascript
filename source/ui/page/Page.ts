@@ -39,6 +39,7 @@ export {
 class _Page_<State> {
   socket: WebSocket
   id_Editor: string
+  containerElement_Editor: HTMLElement
   containerElement_Board: HTMLElement
   containerElement_Status: HTMLElement
   host_Page: _Host_Page_
@@ -63,6 +64,7 @@ class _Page_<State> {
   }: _Api__Page_<State>) {
     this.socket = socket
     this.id_Editor = id_Editor
+    this.containerElement_Editor = containerElement_Editor
     this.containerElement_Board = containerElement_Board
     this.containerElement_Status = containerElement_Status
     this.host_Page = host_Page
@@ -100,7 +102,7 @@ class _Page_<State> {
     const shown_Host = this.host.showing()
     if (shown_Host === undefined) throw new Error(`${name_Document} isn't open in doctor`)
     this.editor = new _TextEditor_({
-      containerElement: containerElement_Editor,
+      containerElement: this.containerElement_Editor,
       setup,
       model_TextEditor: shown_Host.update_Host.model_TextEditor,
       name_Document: shown_Host.update_Host.name_Document,
@@ -260,7 +262,9 @@ class _Page_<State> {
   }
 
   closed(): void {
-    this.containerElement_Status.textContent = "doctor's stopped: start it again, then reload."
+    this.containerElement_Editor.inert = true
+    this.containerElement_Board.inert = true
+    this.containerElement_Status.textContent = "doctor's stopped, so nothing typed or pressed here can be kept: start it again, then reload."
     this.containerElement_Status.hidden = false
     for (const resolve of this.resolves_Echo.values()) resolve()
     this.resolves_Echo.clear()
@@ -324,12 +328,10 @@ const HANDLERMAP__MESSAGE_SHELL: _HandlerMap__Message_Shell_ = {
     resolves_Echo.get(message_Shell.id)?.()
     resolves_Echo.delete(message_Shell.id)
   },
-  DECLINED: ({
+  RESULT: ({
     host,
     message_Shell
-  }) => host.declined({
-    reasons: message_Shell.reasons
-  }),
+  }) => host.resulted(message_Shell.result_Shell),
   MAILBOX: ({
     host,
     message_Shell

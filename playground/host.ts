@@ -322,12 +322,7 @@ function hostedOf__Editor<State>({
     observers: [
       {
         sent: (command_Shell) => {
-          const result_Shell = shell.handle(command_Shell)
-          if (result_Shell.kind === "DECLINED") {
-            host.declined({
-              reasons: result_Shell.reasons
-            })
-          }
+          host.resulted(shell.handle(command_Shell))
         },
         // the playground has one document an example, so a file asked for,
         // reported, opens nothing

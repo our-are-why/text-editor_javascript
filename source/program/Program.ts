@@ -1198,10 +1198,10 @@ const HANDLERMAP__MESSAGE_PAGE: _HandlerMap__Message_Page_ = {
   }) => {
     if (message_Page.command_Shell.kind === "EDIT") socket.data.count_Edit += 1
     const result_Shell = program.shell.handle(message_Page.command_Shell)
-    if (result_Shell.kind !== "DECLINED") return
+    if (result_Shell.kind === "DONE") return
     const message_Shell: _Message_Shell_ = {
-      kind: "DECLINED",
-      reasons: result_Shell.reasons
+      kind: "RESULT",
+      result_Shell
     }
     socket.send(JSON.stringify(message_Shell))
   },

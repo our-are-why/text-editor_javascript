@@ -294,6 +294,9 @@ function taskOf__Content({
     id,
     name,
     made: stamp,
+    from: {
+      kind: "ASKED"
+    },
     summary,
     summaries_Document: summary_Document === ""
       ? []
@@ -811,6 +814,9 @@ function taskOf__Resolved({
     id: task_Resolved.id,
     name: task_Resolved.name,
     made: stamp,
+    from: {
+      kind: "ASKED"
+    },
     summary: "",
     summaries_Document: [],
     requests: [],

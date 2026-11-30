@@ -410,15 +410,23 @@ needing to agree, doesn't arise. What does, and where it stands:
    command declined by the core is said to the page that sent it,**
    `DECLINED`, with why, as an agent's always is; till 2026-11-30 a
    page's was dropped, the page redrawing with no word of it, a stale
-   view or a lost race never said. The shell checks each command before
-   it's run, `DECLINEMAP__COMMAND_SHELL`, by its kind, an answer by the
-   question's state, answered or lapsed, and a request, a start, a stop, a
-   decision or an end by trying it on the tasks part's own rules, nothing
-   it would change its reason, so no rule's stated twice; `handle`
-   saying `DONE` or `DECLINED`; the page's host saying it at the
+   view or a lost race never said. The page's host says it at the
    editor's footer's start, "Not done: …", till it's dismissed or the next
-   command's sent, the editor's `notice`, `NONE` or `DECLINED`, drawn
-   by its component map. **Every command a page sends, the same day:** a
+   command's sent, the editor's `notice`, `NONE` or `SAID`, drawn by
+   its component map. **Revised the same day, each command's handler
+   saying what came of it,** `DONE`, `DECLINED` with why, or `KEPT`
+   elsewhere, its rule and its reason in one place, where a map of checks
+   run before it had stated half the handlers' rules a second time, free
+   to drift from them; a change to the tasks tried by making it, nothing
+   changed its reason. **A command's done whole or not at all:** `handle`
+   keeps what the shell holds as it was, the tasks, the documents, the
+   jobs, the renames and where each page's edits stand, each replaced as
+   it changes, never changed in place, and puts it all back on
+   `DECLINED`, so what a command did before it found it couldn't, as
+   dismissing a proposal dismissed already freshens and restates first, is
+   undone; the program said only what's done. The page told what came of
+   its command, `RESULT`, when it's not simply done. **Every command a
+   page sends, the same day:** a
    request's words edited, removed or dismissed, tried on the tasks part's
    rules, the reason by the request's state, `REASONSMAP__COMMAND_REQUEST`;
    a proposal dismissed, tried the same way; resolved tasks deleted, none
@@ -430,7 +438,28 @@ needing to agree, doesn't arise. What does, and where it stands:
    asks for what's so already isn't declined, a request's words edited to
    what they are, a file opened that's open. The disk's commands, a file
    opened, read, moved or deleted, are the program's own, nobody to tell;
-   an agent's are checked by the protocol, which answers it;
+   an agent's are checked by the protocol, which answers it.
+
+   **What you type is never dropped, the same day.** Typing in a task's
+   view makes your changes, the file held; what you type there that
+   reaches the shell after the task's ended, applied or discarded on
+   another page, or on yours a moment before, had been dropped with no
+   word, the page showing it a moment, then not. It's kept in a task of
+   its own, made from the one that ended, its `from` `KEPT` and that
+   task's id, every task's `from` saying where it came from, `ASKED` or
+   `KEPT`; what was typed after, before the page knew, goes to the same
+   task, found by its `from`; your changes as you last had them, carried
+   onto the file as it is now, a conflict where the file changed under
+   them, as where a task was applied; never applied, never dropped; the
+   page that typed it told, `KEPT`, following it there and saying so. A
+   task gone, ended and deleted too, can't tell your changes from the
+   agent's, so what's typed in it's declined, with why. And once doctor
+   stops, the page takes nothing more, its editor and board inert, saying
+   nothing typed or pressed there can be kept. **Still open:** two windows
+   typing your changes in one task at once, each page sending all of your
+   changes as it has them and the shell keeping the last, so what one
+   typed in the moment the other's was on its way is lost; your changes
+   need sending as what changed and merging, as the file's own text is;
 6. **the whole state sent each change:** every change sends each page all
    of it; an agent's call, since listening went back to the program, only
    the mailbox, small; fine on one machine at this size, sending only what

@@ -179,11 +179,11 @@ test("a command the core declines comes back declined, with why, changing nothin
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   const lapsed = shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-2", text: "Late." })
   const notice_Before = noticeOf()
-  host.declined({ reasons: ["it's been answered already"] })
+  host.resulted({ kind: "DECLINED", reasons: ["it's been answered already"] })
   const notice_Declined = noticeOf()
   host.asked({ kind: "DISMISS_NOTICE" })
   const notice_Dismissed = noticeOf()
-  host.declined({ reasons: ["nothing's staged there to start"] })
+  host.resulted({ kind: "DECLINED", reasons: ["nothing's staged there to start"] })
   host.asked({ kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Say so in the README.", isStarting: false })
   const notice_Next = noticeOf()
   expect(answered).toEqual({ kind: "DONE" })
@@ -197,10 +197,10 @@ test("a command the core declines comes back declined, with why, changing nothin
   ])
   expect(isUnchanged).toBe(true)
   expect(lapsed).toEqual({ kind: "DECLINED", reasons: ["its job ended before it was answered, so nothing's waiting on it now"] })
-  expect([notice_Before, notice_Declined, notice_Dismissed, notice_Next]).toEqual([{ kind: "NONE" }, { kind: "DECLINED", text: "Not done: it's been answered already." }, { kind: "NONE" }, { kind: "NONE" }])
+  expect([notice_Before, notice_Declined, notice_Dismissed, notice_Next]).toEqual([{ kind: "NONE" }, { kind: "SAID", text: "Not done: it's been answered already." }, { kind: "NONE" }, { kind: "NONE" }])
 })
 
-test("the rest of a page's commands declined too, each with why, changing nothing: a request's words edited, removed or dismissed in a state that can't take it, a request or proposal not there, nothing resolved to delete, nothing waiting to accept, no conflict to settle, a frame on a task or file not there, an edit to a file gone; words edited to what they are already done, not declined", () => {
+test("the rest of a page's commands declined too, each with why, changing nothing, what a declined command did before it found it couldn't undone whole, as dismissing a proposal dismissed already: a request's words edited, removed or dismissed in a state that can't take it, a request or proposal not there, nothing resolved to delete, nothing waiting to accept, no conflict to settle, a frame on a task or file not there, an edit to a file gone; words edited to what they are already done, not declined", () => {
   const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
   const shell = new _Shell_({
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
@@ -230,7 +230,9 @@ test("the rest of a page's commands declined too, each with why, changing nothin
   ]
   const isUnchanged = shell.tasks.model_Tasks === model_Before
   const dismissed = shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1" })
+  const model_Dismissed = shell.tasks.model_Tasks
   const dismissed_Again = shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1" })
+  const isUndone = shell.tasks.model_Tasks === model_Dismissed
   shell.handle({ kind: "END", id_Task: "T-1", kind_End: "CANCEL" })
   const framed_Ended = shell.handle({ kind: "FRAME", id_Task: "T-1", path: "README.md", frames: [], frames_Yours: [] })
   const deleted = shell.handle({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: ["T-1"] } })
@@ -250,6 +252,7 @@ test("the rest of a page's commands declined too, each with why, changing nothin
     { kind: "DECLINED", reasons: ["there's no file gone.md"] }
   ])
   expect(isUnchanged).toBe(true)
+  expect(isUndone).toBe(true)
   expect([dismissed, dismissed_Again, framed_Ended, deleted, deleted_Again]).toEqual([
     { kind: "DONE" },
     { kind: "DECLINED", reasons: ["it's dismissed already"] },
@@ -257,6 +260,106 @@ test("the rest of a page's commands declined too, each with why, changing nothin
     { kind: "DONE" },
     { kind: "DECLINED", reasons: ["there's no resolved task there to delete"] }
   ])
+})
+
+// a page's edits held back as a slow socket would, then delivered, so a
+// race between a page typing in a task and another page ending it runs the
+// same way every time
+const racedIn = (id_Task: string) => {
+  const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
+  let host: _Host_ | undefined
+  let count_Delivered = 0
+  const outbox: Array<_Command_Shell_> = []
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: count_Delivered, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
+  const host_Typing = new _Host_({
+    at: Date.now(),
+    name_Document: "retry.js",
+    target_Mode: { kind: "TASK", id: id_Task },
+    files: ["retry.js"],
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    idOf__Request_New: idsCounted(),
+    observers: [{ sent: (command_Shell) => outbox.push(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
+  })
+  host = host_Typing
+  host_Typing.showing()
+  const typed = (next: string) => {
+    const change = { kind: "REPLACE" as const, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf(next) }
+    const transaction = { steps: [{ kind: "SOURCE" as const, source: "yours", changes: [change] }] } satisfies _Transaction_Model_
+    host_Typing.edited({ request_Edit: { kind: "UNDO" }, transaction, transaction_Inverse: transaction, model_Before: { document: textOf("let n = 1\n"), proposed: [] }, model_After: { document: textOf("let n = 1\n"), proposed: [{ source: "yours", changes: [change] }] }, sources_Changed: ["yours"], isChanged_Document: false })
+  }
+  const delivered = () => outbox.splice(0).map((command_Shell) => {
+    count_Delivered += 1
+    const result_Shell = shell.handle(command_Shell)
+    host_Typing.resulted(result_Shell)
+    return result_Shell
+  })
+  const yoursOf = (id_Task_Each: string) => {
+    const task = shell.taskOf(id_Task_Each)
+    return task?.heads.map((head) => [head.path, head.proposed.map((changes_Source) => [changes_Source.source, changes_Source.changes.map((change) => change.kind === "REPLACE" ? flatOf__Text(change.next) : change.kind)]), head.stale.map((stale) => stale.source)])
+  }
+  return { shell, host: host_Typing, typed, delivered, yoursOf, fileOf: () => flatOf__Text(shell.documentOf("retry.js").text) }
+}
+
+test("what you type in a task that another page ends before it arrives is kept in a task of its own, made from it, never dropped: what you typed after, before your page knew, goes to the same task, the file untouched; your page follows it there and says so", () => {
+  const raced = racedIn("T-1")
+  raced.typed("5")
+  raced.typed("50")
+  const ended = raced.shell.handle({ kind: "END", id_Task: "T-1", kind_End: "DISCARD" })
+  const results = raced.delivered()
+  const update = raced.host.showing()?.update_Host
+  expect(ended).toEqual({ kind: "DONE" })
+  expect(results).toEqual([
+    { kind: "KEPT", id_Task_Ended: "T-1", id_Task: "T-2" },
+    { kind: "KEPT", id_Task_Ended: "T-1", id_Task: "T-2" }
+  ])
+  expect(raced.shell.tasks.model_Tasks.tasks.map((task) => [task.id, task.kind, task.name, task.from])).toEqual([
+    ["T-1", "RESOLVED", "Retry more.", { kind: "ASKED" }],
+    ["T-2", "OPEN", "Kept from T-1: Retry more.", { kind: "KEPT", id_Task: "T-1" }]
+  ])
+  expect(raced.yoursOf("T-2")).toEqual([["retry.js", [["yours", ["50"]]], []]])
+  expect(raced.fileOf()).toBe("let n = 1\n")
+  expect(raced.host.target_Mode).toEqual({ kind: "TASK", id: "T-2" })
+  expect(update?.notice).toEqual({ kind: "SAID", text: "T-1 ended before your last change to it arrived, so your changes are kept as T-2: apply or discard them there." })
+  expect(update?.model_TextEditor.proposed.map((changes_Source) => changes_Source.source)).toEqual(["yours"])
+})
+
+test("what you type in a task another page applies before it arrives is kept, carried onto the file as applied: a conflict where the file changed under it, settled your way and applied, the file as you typed it", () => {
+  const raced = racedIn("T-1")
+  raced.typed("5")
+  const typed_First = raced.delivered()
+  raced.typed("50")
+  const applied = raced.shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })
+  const file_Applied = raced.fileOf()
+  const results = raced.delivered()
+  const yours_Kept = raced.yoursOf("T-2")
+  const settled = raced.shell.handle({ kind: "SETTLE", id_Task: "T-2", path: "retry.js", source: "yours", way: "KEEP" })
+  const applied_Kept = raced.shell.handle({ kind: "END", id_Task: "T-2", kind_End: "APPLY" })
+  expect([typed_First, applied, results]).toEqual([[{ kind: "DONE" }], { kind: "DONE" }, [{ kind: "KEPT", id_Task_Ended: "T-1", id_Task: "T-2" }]])
+  expect(file_Applied).toBe("let n = 5\n")
+  expect(yours_Kept).toEqual([["retry.js", [["yours", ["50"]]], ["yours"]]])
+  expect([settled, applied_Kept]).toEqual([{ kind: "DONE" }, { kind: "DONE" }])
+  expect(raced.fileOf()).toBe("let n = 50\n")
+})
+
+test("what you type in a task that's gone, ended and deleted, before it arrives can't be told from the agent's, so it's declined, with why, nothing changed", () => {
+  const raced = racedIn("T-1")
+  raced.typed("5")
+  raced.shell.handle({ kind: "END", id_Task: "T-1", kind_End: "DISCARD" })
+  raced.shell.handle({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: ["T-1"] } })
+  const model_Before = raced.shell.tasks.model_Tasks
+  const results = raced.delivered()
+  expect(results).toEqual([{ kind: "DECLINED", reasons: ["there's no task T-1, so what you typed in it can't be kept"] }])
+  expect(raced.shell.tasks.model_Tasks).toBe(model_Before)
+  expect(raced.host.showing()?.update_Host.notice).toEqual({ kind: "SAID", text: "Not done: there's no task T-1, so what you typed in it can't be kept." })
 })
 
 test("an agent waiting on its job keeps it from going quiet however long it waits, the job's own open wait saying so; its wait closed, the job's heard of then, and quiet five minutes after", () => {

@@ -153,7 +153,7 @@ export {
   type _Notice_Footer_,
   type __BASE_Notice_Footer_,
   type _NONE_Notice_Footer_,
-  type _DECLINED_Notice_Footer_,
+  type _SAID_Notice_Footer_,
   type _Agent_Footer_,
   type _Pending_Confirm_,
   type _Request_Item_,
@@ -410,7 +410,7 @@ interface _Agent_Footer_ {
   label: string
 }
 
-type _Notice_Footer_ = _NONE_Notice_Footer_ | _DECLINED_Notice_Footer_
+type _Notice_Footer_ = _NONE_Notice_Footer_ | _SAID_Notice_Footer_
 
 interface __BASE_Notice_Footer_<Kind extends string> {
   kind: Kind
@@ -418,7 +418,7 @@ interface __BASE_Notice_Footer_<Kind extends string> {
 
 interface _NONE_Notice_Footer_ extends __BASE_Notice_Footer_<"NONE"> {}
 
-interface _DECLINED_Notice_Footer_ extends __BASE_Notice_Footer_<"DECLINED"> {
+interface _SAID_Notice_Footer_ extends __BASE_Notice_Footer_<"SAID"> {
   text: string
 }
 

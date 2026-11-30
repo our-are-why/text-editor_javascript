@@ -22,6 +22,8 @@ import type { _Model_TextEditor_ } from "../../core/documents/index.ts"
 import {
   type _State_Shell_,
   type _Command_Shell_,
+  type _Result_Shell_,
+  type __BASE_Result_Shell_,
   type _Mailbox_Shell_,
   atsNextOf__Mailbox,
   isListening__Mailbox
@@ -454,12 +456,12 @@ class _Host_ {
     this.shown(false)
   }
 
-  declined({
-    reasons
-  }: _Declined_Host_): void {
-    this.noticed({
-      kind: "DECLINED",
-      text: `Not done: ${reasons.join("; ")}.`
+  resulted(
+    result_Shell: _Result_Shell_
+  ): void {
+    handle__Result_Host({
+      host: this,
+      result_Shell
     })
   }
 
@@ -493,10 +495,6 @@ interface _Api__Host_ {
   state_Shell: _State_Shell_
   idOf__Request_New: () => string
   observers: Array<_Observer_Host_>
-}
-
-interface _Declined_Host_ {
-  reasons: Array<string>
 }
 
 interface _Observer_Host_ {
@@ -908,4 +906,52 @@ const HANDLERMAP__ASKED_BOARD: _HandlerMap__Asked_Board_ = {
     }
   }),
   NEW_TASK: () => {}
+}
+
+interface _Api___handle__Result_Host_<Kind extends _Result_Shell_["kind"]> {
+  host: _Host_
+  result_Shell: Extract<
+    _Result_Shell_,
+    __BASE_Result_Shell_<Kind>
+  >
+}
+
+function handle__Result_Host<Kind extends _Result_Shell_["kind"]>({
+  host,
+  result_Shell
+}: _Api___handle__Result_Host_<Kind>): void {
+  const handle = HANDLERMAP__RESULT_HOST[result_Shell.kind]
+  handle({
+    host,
+    result_Shell
+  })
+}
+
+type _HandlerMap__Result_Host_ = {
+  [Kind in _Result_Shell_["kind"]]: (api_Handler: _Api___handle__Result_Host_<Kind>) => void
+}
+
+const HANDLERMAP__RESULT_HOST: _HandlerMap__Result_Host_ = {
+  DONE: () => {},
+  DECLINED: ({
+    host,
+    result_Shell
+  }) => host.noticed({
+    kind: "SAID",
+    text: `Not done: ${result_Shell.reasons.join("; ")}.`
+  }),
+  KEPT: ({
+    host,
+    result_Shell
+  }) => {
+    host.target_Mode = {
+      kind: "TASK",
+      id: result_Shell.id_Task
+    }
+    host.notice = {
+      kind: "SAID",
+      text: `${result_Shell.id_Task_Ended} ended before your last change to it arrived, so your changes are kept as ${result_Shell.id_Task}: apply or discard them there.`
+    }
+    host.shown(false)
+  }
 }

@@ -1683,9 +1683,9 @@ function NONE_Notice_Footer__Html(): _Node_Jsx_ {
   return null
 }
 
-function DECLINED_Notice_Footer__Html({
+function SAID_Notice_Footer__Html({
   notice_Footer
-}: _Api___Notice_Footer__Html_<"DECLINED">): JSX.Element {
+}: _Api___Notice_Footer__Html_<"SAID">): JSX.Element {
   return (
     <p
       class="notice_Footer_htmlView"
@@ -6414,7 +6414,7 @@ const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
   },
   notice: {
     NONE: NONE_Notice_Footer__Html,
-    DECLINED: DECLINED_Notice_Footer__Html
+    SAID: SAID_Notice_Footer__Html
   },
   line: Line_Run__Html,
   header: Header_TextEditor__Html,

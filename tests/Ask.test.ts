@@ -161,7 +161,7 @@ const message_Declined = await Promise.race([
   new Promise<unknown>((resolve) => {
     socket.addEventListener("message", (event) => {
       const message: unknown = JSON.parse(String(event.data))
-      if (typeof message === "object" && message !== null && "kind" in message && message.kind === "DECLINED") resolve(message)
+      if (typeof message === "object" && message !== null && "kind" in message && message.kind === "RESULT") resolve(message)
     })
     socket.send(JSON.stringify({ kind: "COMMAND", command_Shell: { kind: "ANSWER", id_Task: "T-1", id_Question: "q-3", text: "Late." } }))
   }),
@@ -215,7 +215,7 @@ test("a question on one of the task's files, through the command, a question of 
 })
 
 test("an answer a page sends to a question that lapsed declined, the page that sent it told why, the question as it was", () => {
-  expect(message_Declined).toEqual({ kind: "DECLINED", reasons: ["its job ended before it was answered, so nothing's waiting on it now"] })
+  expect(message_Declined).toEqual({ kind: "RESULT", result_Shell: { kind: "DECLINED", reasons: ["its job ended before it was answered, so nothing's waiting on it now"] } })
 })
 
 test("the job stopped, a wait on it told it's stopped, its open question lapsed, yours, the rest kept as they were", () => {

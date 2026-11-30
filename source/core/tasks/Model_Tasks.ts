@@ -13,6 +13,10 @@ export {
   type _RESOLVED_Task_Tasks_,
   type _Stamp_Tasks_,
   type _Author_Tasks_,
+  type _From_Task_,
+  type __BASE_From_Task_,
+  type _ASKED_From_Task_,
+  type _KEPT_From_Task_,
   type _Summary_Document_,
   type _Request_Tasks_,
   type _Aim_Request_Tasks_,
@@ -71,6 +75,7 @@ export {
   type __BASE_Command_Tasks_,
   type _DRAFT_Command_Tasks_,
   type _Asked_Request_,
+  type _KEEP_Command_Tasks_,
   type _REQUEST_Command_Tasks_,
   type _EDIT_Command_Tasks_,
   type _REMOVE_Command_Tasks_,
@@ -151,6 +156,7 @@ interface __BASE_Task_Tasks_<Kind extends string> {
   id: string
   name: string
   made: _Stamp_Tasks_
+  from: _From_Task_
   summary: string
   summaries_Document: Array<_Summary_Document_>
   requests: Array<_Request_Tasks_>
@@ -172,6 +178,18 @@ interface _Stamp_Tasks_ {
 }
 
 type _Author_Tasks_ = "HUMAN" | "AGENT"
+
+type _From_Task_ = _ASKED_From_Task_ | _KEPT_From_Task_
+
+interface __BASE_From_Task_<Kind extends string> {
+  kind: Kind
+}
+
+interface _ASKED_From_Task_ extends __BASE_From_Task_<"ASKED"> {}
+
+interface _KEPT_From_Task_ extends __BASE_From_Task_<"KEPT"> {
+  id_Task: string
+}
 
 interface _Summary_Document_ {
   path: string
@@ -365,7 +383,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _KEEP_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -382,6 +400,13 @@ interface _Asked_Request_ {
   id: string
   notes: string
   aim: _Aim_Request_Tasks_
+}
+
+interface _KEEP_Command_Tasks_ extends __BASE_Command_Tasks_<"KEEP"> {
+  id_Task: string
+  id_Task_Ended: string
+  name: string
+  stamp: _Stamp_Tasks_
 }
 
 interface _REQUEST_Command_Tasks_ extends __BASE_Command_Tasks_<"REQUEST"> {
@@ -548,6 +573,7 @@ type _HandlerMap__Tasks_ = {
 
 const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   DRAFT: DRAFT_modelAfter__Command,
+  KEEP: KEEP_modelAfter__Command,
   REQUEST: REQUEST_modelAfter__Command,
   EDIT: EDIT_modelAfter__Command,
   REMOVE: REMOVE_modelAfter__Command,
@@ -586,6 +612,9 @@ function DRAFT_modelAfter__Command({
           id: command.id_Task,
           name: command.name,
           made: command.stamp,
+          from: {
+            kind: "ASKED"
+          },
           summary: "",
           summaries_Document: [],
           requests: [
@@ -624,6 +653,38 @@ function requestOf__Asked({
     },
     turns: []
   }
+}
+
+function KEEP_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"KEEP">): _Model_Tasks_ {
+  return model_Tasks.tasks.some((task) => task.id === command.id_Task)
+    ? model_Tasks
+    : {
+      tasks: [
+        ...model_Tasks.tasks,
+        {
+          kind: "OPEN",
+          id: command.id_Task,
+          name: command.name,
+          made: command.stamp,
+          from: {
+            kind: "KEPT",
+            id_Task: command.id_Task_Ended
+          },
+          summary: "",
+          summaries_Document: [],
+          requests: [],
+          questions: [],
+          proposals: [],
+          heads: [],
+          start: {
+            kind: "UNSTARTED"
+          }
+        }
+      ]
+    }
 }
 
 function REQUEST_modelAfter__Command({

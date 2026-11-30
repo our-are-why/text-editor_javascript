@@ -560,7 +560,7 @@ describe("beside it: what can't live in one document", () => {
         const notice = containerElement.querySelector(".footer_htmlView > .notice_Footer_htmlView")
         return notice === null ? null : [notice.getAttribute("role"), notice.querySelector(".words_Notice_htmlView")?.textContent ?? null, notice.querySelector(".dismiss_Notice_htmlView")?.textContent ?? null, notice === notice.parentElement?.firstElementChild]
       }
-      view.draw({ ...viewModel, footer: { ...viewModel.footer, notice: { kind: "DECLINED" as const, text: "Not done: it's been answered already." } } })
+      view.draw({ ...viewModel, footer: { ...viewModel.footer, notice: { kind: "SAID" as const, text: "Not done: it's been answered already." } } })
       const notice_Declined = noticeOf()
       view.draw(viewModel)
       return [notice_Declined, noticeOf()]

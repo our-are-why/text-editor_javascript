@@ -1,6 +1,7 @@
 import type {
   _Command_Shell_,
-  _State_Shell_
+  _State_Shell_,
+  _Result_Shell_
 } from "./Shell.ts"
 import type { _Mailbox_Shell_ } from "./Mailbox_Shell.ts"
 
@@ -14,7 +15,7 @@ export {
   type __BASE_Message_Shell_,
   type _STATE_Message_Shell_,
   type _ECHOED_Message_Shell_,
-  type _DECLINED_Message_Shell_,
+  type _RESULT_Message_Shell_,
   type _MAILBOX_Message_Shell_
 }
 
@@ -40,7 +41,7 @@ interface _ECHO_Message_Page_ extends __BASE_Message_Page_<"ECHO"> {
   id: string
 }
 
-type _Message_Shell_ = _STATE_Message_Shell_ | _ECHOED_Message_Shell_ | _DECLINED_Message_Shell_ | _MAILBOX_Message_Shell_
+type _Message_Shell_ = _STATE_Message_Shell_ | _ECHOED_Message_Shell_ | _RESULT_Message_Shell_ | _MAILBOX_Message_Shell_
 
 interface __BASE_Message_Shell_<Kind extends string> {
   kind: Kind
@@ -59,10 +60,11 @@ interface _ECHOED_Message_Shell_ extends __BASE_Message_Shell_<"ECHOED"> {
   id: string
 }
 
-// a command the page sent that the core declined, said to that page alone,
-// with why, as an agent's is said to it, never dropped without a word
-interface _DECLINED_Message_Shell_ extends __BASE_Message_Shell_<"DECLINED"> {
-  reasons: Array<string>
+// what came of a command a page sent, said to that page alone when it's not
+// simply done: declined, with why, or kept elsewhere, as a change made in a
+// task that ended before it arrived is kept in a task of its own
+interface _RESULT_Message_Shell_ extends __BASE_Message_Shell_<"RESULT"> {
+  result_Shell: _Result_Shell_
 }
 
 // the mailbox as it changes, an agent's every call, said to each page on
