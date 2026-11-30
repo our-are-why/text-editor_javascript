@@ -41,6 +41,7 @@ import {
   type _Effect_Shell_,
   type _Model_Shell_,
   savedOf__Model_Shell,
+  checkedOf__Saved_Shell,
   modelOf__Saved_Shell
 } from "../core/shell/index.ts"
 import {
@@ -871,12 +872,25 @@ class _Program_ {
     this.writing = this.writing
       .then(async () => {
         this.isQueued_State = false
+        const text_State = JSON.stringify(savedOf__Model_Shell({
+          model_Shell: this.shell.model_Shell
+        }))
+        const checked = checkedOf__Saved_Shell({
+          value: JSON.parse(text_State),
+          path: "saved"
+        })
+        if (checked.kind === "INVALID") {
+          console.error([
+            "doctor's own state fails the check it'd be read back by, so it keeps the state it last wrote:",
+            ...checked.issues.slice(0, 5).map((issue) => `  ${issue}`),
+            ...checked.issues.length > 5 ? [`  and ${checked.issues.length - 5} more`] : []
+          ].join("\n"))
+          return
+        }
         const path_Writing = join(this.dir_Project, DIR_DOCTOR, `${tokenOf()}.writing`)
         await writeFile(
           path_Writing,
-          JSON.stringify(savedOf__Model_Shell({
-            model_Shell: this.shell.model_Shell
-          }))
+          text_State
         )
         await rename(
           path_Writing,
@@ -1563,17 +1577,33 @@ async function modelOf__Project({
   const path_State = join(dir_Project, DIR_DOCTOR, NAME_STATE)
   const file_State = Bun.file(path_State)
   if (!(await file_State.exists())) return model_Empty
-  const saved: unknown = await file_State.json().catch(() => undefined)
-  const model_Saved = modelOf__Saved_Shell({
-    saved
-  })
-  if (model_Saved !== undefined) return model_Saved
+  const text_State = await file_State.text()
+  const issues_Parse: Array<string> = []
+  const saved: unknown = (() => {
+    try {
+      return JSON.parse(text_State)
+    } catch (error) {
+      issues_Parse.push(`it isn't JSON: ${error instanceof Error ? error.message : String(error)}`)
+      return undefined
+    }
+  })()
+  const checked = issues_Parse.length > 0
+    ? undefined
+    : modelOf__Saved_Shell({
+      saved
+    })
+  if (checked?.kind === "VALID") return checked.value
+  const issues = checked?.kind === "INVALID" ? checked.issues : issues_Parse
   const path_Aside = join(dir_Project, DIR_DOCTOR, `${NAME_STATE}.unread-${Date.now()}`)
   await rename(
     path_State,
     path_Aside
   )
-  console.error(`doctor couldn't read the state it kept of ${dir_Project}, so it starts afresh; what it couldn't read is kept at ${path_Aside}`)
+  console.error([
+    `doctor couldn't read the state it kept of ${dir_Project}, so it starts afresh; what it couldn't read is kept at ${path_Aside}:`,
+    ...issues.slice(0, 5).map((issue) => `  ${issue}`),
+    ...issues.length > 5 ? [`  and ${issues.length - 5} more`] : []
+  ].join("\n"))
   return model_Empty
 }
 

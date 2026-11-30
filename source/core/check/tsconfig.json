@@ -1,0 +1,12 @@
+{
+  // source/core/check/, checking what comes in from outside the program's
+  // own making, as what doctor kept across a restart: each check held by
+  // the compiler to the type it makes, plain data and functions, drawn by
+  // nothing, so no DOM and no Bun, to run wherever its host does
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": []
+  },
+  "include": ["./**/*"]
+}

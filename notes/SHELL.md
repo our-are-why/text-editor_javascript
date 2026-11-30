@@ -556,8 +556,29 @@ In five steps, each proven by the suite before the next:
    it's quiet, your changes and the agent's carried across the edit, and a
    file deleted is said deleted; the working copy of a task still open
    kept as doctor opens, others taken away; the state kept out of git
-   beside the lock. Its contents are trusted as doctor wrote them, only
-   their shape checked. **Done 2026-11-30.**
+   beside the lock. **Done 2026-11-30.** **Checked whole, the same day,**
+   from the user's: why not deeply? First its parts' shape alone was
+   checked, its contents trusted as doctor wrote them; but a doctor that
+   changed what it keeps would read an older file and fail mid-session
+   where a field it now has was missing. Now every record's checked, every
+   field of each, by a part of its own, `core/check/`: a check gives back
+   the typed value it made from what it checked, or every issue at its
+   place, `saved.model_Tasks.tasks[2].requests[0].status.kind isn't one of
+   STAGED, WITH_AGENT, ADDRESSED`; a record's checks typed so the compiler
+   wants one for each of its fields and none for a field it hasn't, a
+   field it doesn't know an issue; a union's an entry for each kind, as a
+   component map is; so the checks can't drift from the types, the build
+   failing first. Each part checks its own records, `Check_Documents.ts`,
+   `Check_Tasks.ts`, the shell's jobs in `Saved_Shell.ts`; and what a
+   type can't say is checked too: a line with no break in it, by the rule
+   `parseTexts_Line` makes lines by; a mark inside its text; a range
+   that doesn't end before it starts; a stamp's time one a clock could
+   tell; no two tasks, jobs or files of one id or path; each job's task
+   there; an open task's changes on a file doctor keeps, inside it where
+   stated against it as it is; a job's given changes inside the text
+   given. Its format checked first, alone, so another's is said so. And
+   doctor never writes a state that would fail the check it'd be read back
+   by, keeping the one it last wrote and saying why.
 
 ## open
 

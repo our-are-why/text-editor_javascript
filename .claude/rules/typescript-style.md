@@ -28,9 +28,12 @@ sample in a scene's template literal, is content: leave it as written.
   knowing nothing of who, nor how they reach it: `core/tasks/`, the tasks,
   their requests and proposals; `core/documents/`, each document's versions,
   the changes stated against them and the selections made in them, the
-  editor's model among them, which the editor draws; and `core/shell/`, the
+  editor's model among them, which the editor draws; `core/shell/`, the
   parts put together, taking commands in their terms, and the jobs a Start
-  sets going, where each stands, whoever does it. `ui/`, a person's adapter
+  sets going, where each stands, whoever does it; and `core/check/`,
+  checking what comes in from outside the program's own making, as what
+  doctor kept across a restart, each check held by the compiler to the type
+  it makes. `ui/`, a person's adapter
   over the core: `ui/jsx/`, the JSX runtime; `ui/editor/`, the text editor;
   `ui/board/`, every task of the project; `ui/host/`, the editor's and the
   board's host, their asks made into the core's commands and the core's state

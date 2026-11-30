@@ -35,6 +35,7 @@ import {
   type _Saved_Shell_,
   savedOf__Model_Shell,
   modelOf__Saved_Shell,
+  checkedOf__Saved_Shell,
   FORMAT_SAVED__SHELL
 } from "./Saved_Shell.ts"
 import {
@@ -125,6 +126,7 @@ export {
   type _Saved_Shell_,
   savedOf__Model_Shell,
   modelOf__Saved_Shell,
+  checkedOf__Saved_Shell,
   FORMAT_SAVED__SHELL,
   isTakeable__Job,
   isLive__Job,
