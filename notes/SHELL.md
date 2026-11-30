@@ -440,7 +440,15 @@ needing to agree, doesn't arise. What does, and where it stands:
    asks for what's so already isn't declined, a request's words edited to
    what they are, a file opened that's open. The disk's commands, a file
    opened, read, moved or deleted, are the program's own, nobody to tell;
-   an agent's are checked by the protocol, which answers it.
+   an agent's are checked by the protocol, which answers it. **Revised the
+   same day:** an agent's said what came of them too, each tried on the
+   jobs part's own rules, nothing it would change its reason, said by
+   where the job stands, `REASONMAP__STATE_JOB`, and what was asked,
+   `REASONMAP__KIND_JOB`: `job j-1 has been handed back, so it can't be
+   handed back`; a take on a job that waits, which of its task's jobs it
+   waits behind or while; where a job that changed nothing had been said
+   done. The protocol checking first still, and answering the agent with
+   the shell's reasons if it declines anyway, never with taken.
 
    **What you type is never dropped, the same day.** Typing in a task's
    view makes your changes, the file held; what you type there that

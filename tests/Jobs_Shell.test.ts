@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import fc from "fast-check"
 import { parseTexts_Line } from "../source/core/documents/index.ts"
-import { _Shell_, LANDING_NONE, type _Job_Shell_, type _Stop_Shell_, type _Landing_Job_, type _Command_Shell_ } from "../source/core/shell/index.ts"
+import { _Shell_, LANDING_NONE, type _Job_Shell_, type _Stop_Shell_, type _Landing_Job_, type _Command_Shell_, type _Result_Shell_ } from "../source/core/shell/index.ts"
 import { jobsAfter__Command, isTakeable__Job, jobOf__Request, type _Command_Jobs_ } from "../source/core/shell/Jobs_Shell.ts"
 
 // the core's jobs, what a Start sets going and where each stands, whoever
@@ -214,4 +214,54 @@ test("the shell's state one value, each command done whole or not at all: one de
   ])
   expect(one.shell.model_Shell).toEqual(two.shell.model_Shell)
   expect([one.shell.taskOf("T-1")?.made.at, one.shell.model_Shell.jobs.map((job_Shell) => job_Shell.queued)]).toEqual(["2026-11-30T09:00:00.000Z", [at]])
+})
+
+test("an agent's command on a job the jobs part's rules won't take declined, with why, by where the job stands, changing nothing: a job behind another of its task's, or waiting while one's worked on, not taken yet; one waiting not checked in on or handed back; one taken not taken or offered again; one handed back not handed back again, nor waited on; one stopped not asked in; one not there not anything", () => {
+  const { shell } = shellMade()
+  shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
+  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("b"), isStarting: true, path: "README.md" })
+  const declinedOf = (command_Shell: _Command_Shell_): [_Result_Shell_, boolean] => {
+    const model_Before = shell.model_Shell
+    const result_Shell = shell.handle(command_Shell)
+    return [result_Shell, shell.model_Shell === model_Before]
+  }
+  const queued = [
+    declinedOf({ kind: "TAKE", id_Job: "j-2", note: "" }),
+    declinedOf({ kind: "CHECK_IN", id_Job: "j-1", note: "here" }),
+    declinedOf({ kind: "HAND_BACK", id_Job: "j-1", landing: LANDING_NONE }),
+    declinedOf({ kind: "TAKE", id_Job: "j-9", note: "" })
+  ]
+  const taken = shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  const beingWorkedOn = [
+    declinedOf({ kind: "TAKE", id_Job: "j-1", note: "again" }),
+    declinedOf({ kind: "TAKE", id_Job: "j-2", note: "" }),
+    declinedOf({ kind: "OFFER", id_Job: "j-1", at: 1_000 })
+  ]
+  const handedBack = shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: LANDING_NONE })
+  const done = [
+    declinedOf({ kind: "HAND_BACK", id_Job: "j-1", landing: LANDING_NONE }),
+    declinedOf({ kind: "HEAR", id_Job: "j-1" })
+  ]
+  shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
+  const stopped = [
+    declinedOf({ kind: "ASK", id_Job: "j-2", id_Question: "q-1", on: { kind: "TASK" }, text: "Still there?" })
+  ]
+  const declined = (reason: string): [_Result_Shell_, boolean] => [{ kind: "DECLINED", reasons: [reason] }, true]
+  expect([taken, handedBack]).toEqual([{ kind: "DONE" }, { kind: "DONE" }])
+  expect(queued).toEqual([
+    declined("job j-2 waits behind j-1, of the same task, so it can't be taken yet"),
+    declined("job j-1 is waiting to be taken, so it can't be checked in on"),
+    declined("job j-1 is waiting to be taken, so it can't be handed back"),
+    declined("there's no job j-9")
+  ])
+  expect(beingWorkedOn).toEqual([
+    declined("job j-1 is being worked on already, so it can't be taken"),
+    declined("job j-2 waits while j-1, of the same task, is being worked on, so it can't be taken yet"),
+    declined("job j-1 is being worked on already, so it can't be offered")
+  ])
+  expect(done).toEqual([
+    declined("job j-1 has been handed back, so it can't be handed back"),
+    declined("job j-1 has been handed back, so no wait can be held on it")
+  ])
+  expect(stopped).toEqual([declined("job j-2 was stopped, so nothing can be asked in it")])
 })

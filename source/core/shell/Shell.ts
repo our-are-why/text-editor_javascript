@@ -55,7 +55,8 @@ import {
   isLive__Job,
   type _Job_Shell_,
   type _Given_Job_,
-  type _Command_Jobs_
+  type _Command_Jobs_,
+  type _State_Job_
 } from "./Jobs_Shell.ts"
 import {
   type _Landing_Handed_,
@@ -1839,71 +1840,74 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
   TAKE: ({
     shell,
     command_Shell
-  }) => {
-    const job_Shell = shell.jobOf(command_Shell.id_Job)
-    if (job_Shell === undefined) {
-      return resultOf__Reasons({
-        reasons: [`there's no job ${command_Shell.id_Job}`]
-      })
-    }
-    shell.jobsHandled({
+  }) => resultOf__Job({
+    shell,
+    id_Job: command_Shell.id_Job,
+    kind: "TAKE",
+    change: (job_Shell) => shell.jobsHandled({
       kind: "TAKE",
       id_Job: job_Shell.id,
       note: command_Shell.note,
       givens: shell.givensOf(job_Shell),
       at: shell.at
     })
-    return RESULT_DONE
-  },
+  }),
   CHECK_IN: ({
     shell,
     command_Shell
-  }) => {
-    shell.jobsHandled({
+  }) => resultOf__Job({
+    shell,
+    id_Job: command_Shell.id_Job,
+    kind: "CHECK_IN",
+    change: (job_Shell) => shell.jobsHandled({
       kind: "CHECK_IN",
-      id_Job: command_Shell.id_Job,
+      id_Job: job_Shell.id,
       note: command_Shell.note,
       at: shell.at
     })
-    return RESULT_DONE
-  },
+  }),
   OFFER: ({
     shell,
     command_Shell
-  }) => {
-    shell.jobsHandled({
+  }) => resultOf__Job({
+    shell,
+    id_Job: command_Shell.id_Job,
+    kind: "OFFER",
+    change: (job_Shell) => shell.jobsHandled({
       kind: "OFFER",
-      id_Job: command_Shell.id_Job,
+      id_Job: job_Shell.id,
       at: command_Shell.at
     })
-    return RESULT_DONE
-  },
+  }),
   HEAR: ({
     shell,
     command_Shell
-  }) => {
-    shell.jobsHandled({
+  }) => resultOf__Job({
+    shell,
+    id_Job: command_Shell.id_Job,
+    kind: "HEAR",
+    change: (job_Shell) => shell.jobsHandled({
       kind: "HEAR",
-      id_Job: command_Shell.id_Job,
+      id_Job: job_Shell.id,
       at: shell.at
     })
-    return RESULT_DONE
-  },
+  }),
   HAND_BACK: ({
     shell,
     command_Shell
   }) => {
     const job_Shell = shell.jobOf(command_Shell.id_Job)
-    if (job_Shell === undefined || job_Shell.state.kind !== "BEING_WORKED_ON") {
-      return resultOf__Reasons({
-        reasons: [`job ${command_Shell.id_Job} isn't being worked on`]
-      })
-    }
-    shell.jobsHandled({
+    const result_Shell = resultOf__Job({
+      shell,
+      id_Job: command_Shell.id_Job,
       kind: "HAND_BACK",
-      id_Job: job_Shell.id,
-      at: shell.at
+      change: (job_Each) => shell.jobsHandled({
+        kind: "HAND_BACK",
+        id_Job: job_Each.id,
+        at: shell.at
+      })
     })
+    if (result_Shell.kind === "DECLINED" || job_Shell === undefined) return result_Shell
     const landing_Job = shell.landed({
       job_Shell,
       landing: command_Shell.landing
@@ -1925,7 +1929,13 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     const on = command_Shell.on
     if (job_Shell === undefined || job_Shell.state.kind !== "BEING_WORKED_ON") {
       return resultOf__Reasons({
-        reasons: [`job ${command_Shell.id_Job} isn't being worked on`]
+        reasons: job_Shell === undefined
+          ? [`there's no job ${command_Shell.id_Job}`]
+          : [reasonOf__Job({
+            jobs: shell.model_Shell.jobs,
+            job_Shell,
+            kind: "ASK"
+          })]
       })
     }
     if (on.kind === "REQUEST" && !job_Shell.requests.some((request) => request.id === on.id_Request)) {
@@ -2279,6 +2289,85 @@ function changeOf__Edit({
       }
     })
   }
+}
+
+interface _Api___resultOf__Job_ {
+  shell: _Shell_
+  id_Job: string
+  kind: _Kind_Job_Agent_
+  change: (job_Shell: _Job_Shell_) => void
+}
+
+function resultOf__Job({
+  shell,
+  id_Job,
+  kind,
+  change
+}: _Api___resultOf__Job_): _Result_Shell_ {
+  const job_Shell = shell.jobOf(id_Job)
+  if (job_Shell === undefined) {
+    return resultOf__Reasons({
+      reasons: [`there's no job ${id_Job}`]
+    })
+  }
+  const jobs = shell.model_Shell.jobs
+  change(job_Shell)
+  return shell.model_Shell.jobs === jobs
+    ? resultOf__Reasons({
+      reasons: [reasonOf__Job({
+        jobs,
+        job_Shell,
+        kind
+      })]
+    })
+    : RESULT_DONE
+}
+
+type _Kind_Job_Agent_ = "TAKE" | "OFFER" | "HEAR" | "CHECK_IN" | "HAND_BACK" | "ASK"
+
+interface _Api___reasonOf__Job_ {
+  jobs: Array<_Job_Shell_>
+  job_Shell: _Job_Shell_
+  kind: _Kind_Job_Agent_
+}
+
+function reasonOf__Job({
+  jobs,
+  job_Shell,
+  kind
+}: _Api___reasonOf__Job_): string {
+  if (kind === "TAKE" && job_Shell.state.kind === "QUEUED") {
+    const job_Busy = jobs.find((job_Each) => job_Each.id_Task === job_Shell.id_Task && job_Each.state.kind === "BEING_WORKED_ON")
+    const job_First = jobs.find((job_Each) => job_Each.id_Task === job_Shell.id_Task && job_Each.state.kind === "QUEUED")
+    return job_Busy === undefined
+      ? `job ${job_Shell.id} waits behind ${job_First?.id ?? "another"}, of the same task, so it can't be taken yet`
+      : `job ${job_Shell.id} waits while ${job_Busy.id}, of the same task, is being worked on, so it can't be taken yet`
+  }
+  return `job ${job_Shell.id} ${REASONMAP__STATE_JOB[job_Shell.state.kind]}, so ${REASONMAP__KIND_JOB[kind]}`
+}
+
+type _ReasonMap__State_Job_ = {
+  [Kind in _State_Job_["kind"]]: string
+}
+
+const REASONMAP__STATE_JOB: _ReasonMap__State_Job_ = {
+  QUEUED: "is waiting to be taken",
+  BEING_WORKED_ON: "is being worked on already",
+  DONE: "has been handed back",
+  CANCELLED: "was stopped"
+}
+
+type _ReasonMap__Kind_Job_ = {
+  [Kind in _Kind_Job_Agent_]: string
+}
+
+const REASONMAP__KIND_JOB: _ReasonMap__Kind_Job_ = {
+  TAKE: "it can't be taken",
+  OFFER: "it can't be offered",
+  HEAR: "no wait can be held on it",
+  CHECK_IN: "it can't be checked in on",
+  HAND_BACK: "it can't be handed back",
+  ASK: "nothing can be asked in it"
 }
 
 interface _Api___resultOf__Changing_ {
