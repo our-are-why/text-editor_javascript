@@ -811,8 +811,7 @@ function askOf__Said({
   const paths = pathsOf__Task({
     task
   })
-  const isLevel = id_Proposal !== "" || path !== "" || id_Task !== ""
-  const id_Request = id_Given !== "" ? id_Given : !isLevel && ids_Job.length === 1 ? ids_Job[0] ?? "" : ""
+  const id_Request = id_Given
   const ons: Array<_On_Question_> = [
     ...id_Request === ""
       ? []

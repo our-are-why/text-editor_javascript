@@ -28,10 +28,10 @@ const USAGE = `doctor, the agent's side. Working through it is a loop: run \`${C
       --task, only that task's jobs
   ${COMMAND_DOCTOR} take [--task <id>]
       take a job now, if one's queued
-  ${COMMAND_DOCTOR} ask <job> "<question>" [--request <id> | --proposal <id> | --file <path> | --task <id>]
+  ${COMMAND_DOCTOR} ask <job> "<question>" (--request <id> | --proposal <id> | --file <path> | --task <id>)
       ask the person something you need their word on, keeping the job: on
-      its one request, or the one you say, or on one of the task's proposals,
-      one of its files, or the task as a whole; answered at once with the
+      one of the job's requests, one of the task's proposals, one of its
+      files, or the task as a whole, always said; answered at once with the
       question's id; whatever doctor next tells you of the job gives each of
       its questions as it stands, under "questions", its answer with it once
       there is one

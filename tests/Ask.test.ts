@@ -103,7 +103,7 @@ const questionsOf = () => program.shell.taskOf("T-1")?.questions.map((question) 
 
 await doctor("take")
 await doctor("check", "j-1", "starting")
-const ran_Asked = await doctor("ask", "j-1", "Every error, or one of each kind?")
+const ran_Asked = await doctor("ask", "j-1", "Every error, or one of each kind?", "--request", "r-1")
 const questions_Asked = questionsOf()
 const waiting = doctor("wait", "j-1", "q-1", "--for", "20")
 const message_Awaited = await messageWhen((message) => message.ids_Job_Awaited.includes("j-1"))
@@ -116,8 +116,8 @@ program.shell.handle({
 const ran_Waited = await waiting
 const message_Released = await messageWhen((message) => !message.ids_Job_Awaited.includes("j-1"))
 
-const ran_Second = await doctor("ask", "j-1", "In order, the first one first?")
-const ran_Refused = await doctor("ask", "j-1", "And the last one last?")
+const ran_Second = await doctor("ask", "j-1", "In order, the first one first?", "--request", "r-1")
+const ran_Refused = await doctor("ask", "j-1", "And the last one last?", "--request", "r-1")
 program.shell.handle({
   kind: "ANSWER",
   id_Task: "T-1",
@@ -126,7 +126,7 @@ program.shell.handle({
 })
 const ran_Checked = await doctor("check", "j-1", "keeping them")
 const ran_Checked_Again = await doctor("check", "j-1", "still keeping them")
-await doctor("ask", "j-1", "Say so in its doc comment too?")
+await doctor("ask", "j-1", "Say so in its doc comment too?", "--request", "r-1")
 const at_Waited = Date.now()
 const ran_Unanswered = await doctor("wait", "j-1", "q-3", "--for", "1")
 const state_Waited = program.shell.jobOf("j-1")?.state

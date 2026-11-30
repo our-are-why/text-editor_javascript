@@ -935,7 +935,9 @@ kinds of it, most else answered already by what's decided above.
     through, said unanswered. A job's own questions it keeps by id,
     `ids_Question`; a later job's brief gives the task's questions as
     they stand, lapsed ones said so. A level's questions are each an item
-    of their own, no follow-ups grouped.
+    of their own, no follow-ups grouped. What a question's on is always
+    said, `--request`, `--proposal`, `--file` or `--task`, never taken
+    to be the job's one request when it has one.
 
 13. **Where the agent's work shows.** **Decided 2026-11-26:** beside what's
     drawn already, a request staged, running, shimmering, and addressed, the
