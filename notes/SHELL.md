@@ -455,11 +455,11 @@ needing to agree, doesn't arise. What does, and where it stands:
    task gone, ended and deleted too, can't tell your changes from the
    agent's, so what's typed in it's declined, with why. And once doctor
    stops, the page takes nothing more, its editor and board inert, saying
-   nothing typed or pressed there can be kept. **Still open:** two windows
-   typing your changes in one task at once, each page sending all of your
-   changes as it has them and the shell keeping the last, so what one
-   typed in the moment the other's was on its way is lost; your changes
-   need sending as what changed and merging, as the file's own text is;
+   nothing typed or pressed there can be kept. Two windows typing your
+   changes in one task at once, each page sending all of your changes as
+   it had them, the shell keeping the last, lost what one typed as the
+   other's was on its way, **till the same day**, your changes merged as
+   the file's text is, under how the state's held;
 6. **the whole state sent each change:** every change sends each page all
    of it; an agent's call, since listening went back to the program, only
    the mailbox, small; fine on one machine at this size, sending only what
@@ -523,8 +523,23 @@ In five steps, each proven by the suite before the next:
    `OPEN_WAIT` and `CLOSE_WAIT` counted the waits on the job, so a job
    kept across a restart would have said waits were open that no
    connection held. **Done 2026-11-30.**
-4. **your changes merged as the file's text is,** sent as what changed,
-   so two pages' never overwrite each other.
+4. **your changes merged as the file's text is.** An edit in a task's
+   view brings your changes as the page had them before it and after,
+   `proposed_Before` and `proposed`; the shell takes only yours from
+   it, every other source, the agent's proposals, kept as it has them,
+   and merges yours by the documents part's `mergedOf__Changes`: the
+   text your changes made as the page had them, as the shell has them,
+   and as the page now has them, merged as `mergedOf__Texts` merges the
+   disk's, by the same steps rebased, and made back into changes,
+   `changesOf__Texts`; nothing else having changed them, the page's own
+   taken just as it made them. Each source carried from its own version,
+   where the page's version was given the whole head. So a change of yours
+   that lands as the agent hands back a proposal on the same file no
+   longer puts the page's whole list in place of the head's, the
+   proposal's changes with it, and two pages typing in one task at once
+   keep both. Merged, your changes come back as what the text says
+   changed, so a move made at that same moment comes back as text taken
+   out and put in. **Done 2026-11-30.**
 5. **kept across a restart:** the state written out as it changes, read
    back as doctor opens, made to agree with the disk the way a change made
    outside doctor already is.

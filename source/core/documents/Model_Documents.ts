@@ -48,6 +48,10 @@ export {
   type _Api___transactionOf__Texts_,
   mergedOf__Texts,
   type _Api___mergedOf__Texts_,
+  mergedOf__Changes,
+  type _Api___mergedOf__Changes_,
+  changesOf__Texts,
+  type _Api___changesOf__Texts_,
   stepsOf__Document,
   type _Api___stepsOf__Document_,
   stepsSince__Version,
@@ -708,6 +712,97 @@ function mergedOf__Texts({
         ]
       }
     }).model_TextEditor.document
+}
+
+interface _Api___mergedOf__Changes_ {
+  text_Model: _Text_Model_
+  changes_Base: Array<_Change_>
+  changes_Ours: Array<_Change_>
+  changes_Theirs: Array<_Change_>
+}
+
+function mergedOf__Changes({
+  text_Model,
+  changes_Base,
+  changes_Ours,
+  changes_Theirs
+}: _Api___mergedOf__Changes_): Array<_Change_> {
+  const textOf = (changes: Array<_Change_>) => textWithOf__Changes({
+    text_Model,
+    changes
+  })
+  const text_Base = textOf(changes_Base)
+  const text_Ours = textOf(changes_Ours)
+  const text_Theirs = textOf(changes_Theirs)
+  const flatOf = (text: _Text_Model_) => text.lines.join("\n")
+  if (flatOf(text_Base) === flatOf(text_Ours)) return changes_Theirs
+  if (flatOf(text_Base) === flatOf(text_Theirs)) return changes_Ours
+  return changesOf__Texts({
+    text_Before: text_Model,
+    text_After: mergedOf__Texts({
+      text_Base,
+      text_Ours,
+      text_Theirs
+    })
+  })
+}
+
+interface _Api___textWithOf__Changes_ {
+  text_Model: _Text_Model_
+  changes: Array<_Change_>
+}
+
+function textWithOf__Changes({
+  text_Model,
+  changes
+}: _Api___textWithOf__Changes_): _Text_Model_ {
+  const [
+    change_First,
+    ...changes_Rest
+  ] = changes
+  return change_First === undefined
+    ? text_Model
+    : textWith__Sources({
+      model_TextEditor: {
+        document: text_Model,
+        proposed: [
+          {
+            source: SOURCE_MERGING,
+            changes: [
+              change_First,
+              ...changes_Rest
+            ]
+          }
+        ]
+      },
+      sources: [SOURCE_MERGING]
+    })
+}
+
+const SOURCE_MERGING = "merging"
+
+interface _Api___changesOf__Texts_ {
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+function changesOf__Texts({
+  text_Before,
+  text_After
+}: _Api___changesOf__Texts_): Array<_Change_> {
+  return comparisonOf__Texts({
+    text_Before,
+    text_After
+  })
+    .filter((run_Comparison) => run_Comparison.kind === "CHANGED")
+    .map((run_Comparison): _Change_ => ({
+      kind: "REPLACE",
+      range: run_Comparison.range_Before,
+      next: textIn__Range({
+        text_Model: text_After,
+        range: run_Comparison.range_After
+      })
+    }))
 }
 
 function APPLY_modelAfter__Command({

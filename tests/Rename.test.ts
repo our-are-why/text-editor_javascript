@@ -224,6 +224,7 @@ program.shell.handle({
   mode: {
     kind: "TASK",
     id_Task: "T-2",
+    proposed_Before: [],
     proposed: [
       {
         source: "yours",

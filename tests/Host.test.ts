@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
-import { parseTexts_Line, flatOf__Text, type _Change_, type _Transaction_Model_ } from "../source/core/documents/index.ts"
+import fc from "fast-check"
+import { parseTexts_Line, flatOf__Text, textWith__Sources, type _Change_, type _Changes_Source_, type _Transaction_Model_ } from "../source/core/documents/index.ts"
 import { _Shell_, type _Command_Shell_ } from "../source/core/shell/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import {
@@ -287,10 +288,13 @@ const racedIn = (id_Task: string) => {
   })
   host = host_Typing
   host_Typing.showing()
+  let proposed_Page: Array<_Changes_Source_> = []
   const typed = (next: string) => {
     const change = { kind: "REPLACE" as const, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf(next) }
     const transaction = { steps: [{ kind: "SOURCE" as const, source: "yours", changes: [change] }] } satisfies _Transaction_Model_
-    host_Typing.edited({ request_Edit: { kind: "UNDO" }, transaction, transaction_Inverse: transaction, model_Before: { document: textOf("let n = 1\n"), proposed: [] }, model_After: { document: textOf("let n = 1\n"), proposed: [{ source: "yours", changes: [change] }] }, sources_Changed: ["yours"], isChanged_Document: false })
+    const proposed_After: Array<_Changes_Source_> = [{ source: "yours", changes: [change] }]
+    host_Typing.edited({ request_Edit: { kind: "UNDO" }, transaction, transaction_Inverse: transaction, model_Before: { document: textOf("let n = 1\n"), proposed: proposed_Page }, model_After: { document: textOf("let n = 1\n"), proposed: proposed_After }, sources_Changed: ["yours"], isChanged_Document: false })
+    proposed_Page = proposed_After
   }
   const delivered = () => outbox.splice(0).map((command_Shell) => {
     count_Delivered += 1
@@ -328,7 +332,7 @@ test("what you type in a task that another page ends before it arrives is kept i
   expect(update?.model_TextEditor.proposed.map((changes_Source) => changes_Source.source)).toEqual(["yours"])
 })
 
-test("what you type in a task another page applies before it arrives is kept, carried onto the file as applied: a conflict where the file changed under it, settled your way and applied, the file as you typed it", () => {
+test("what you type in a task another page applies before it arrives is kept, merged onto the file as applied as text is: what you'd typed onto your own change, now in the file, lands on it with no conflict, and applied, the file's as you typed it", () => {
   const raced = racedIn("T-1")
   raced.typed("5")
   const typed_First = raced.delivered()
@@ -337,12 +341,11 @@ test("what you type in a task another page applies before it arrives is kept, ca
   const file_Applied = raced.fileOf()
   const results = raced.delivered()
   const yours_Kept = raced.yoursOf("T-2")
-  const settled = raced.shell.handle({ kind: "SETTLE", id_Task: "T-2", path: "retry.js", source: "yours", way: "KEEP" })
   const applied_Kept = raced.shell.handle({ kind: "END", id_Task: "T-2", kind_End: "APPLY" })
   expect([typed_First, applied, results]).toEqual([[{ kind: "DONE" }], { kind: "DONE" }, [{ kind: "KEPT", id_Task_Ended: "T-1", id_Task: "T-2" }]])
   expect(file_Applied).toBe("let n = 5\n")
-  expect(yours_Kept).toEqual([["retry.js", [["yours", ["50"]]], ["yours"]]])
-  expect([settled, applied_Kept]).toEqual([{ kind: "DONE" }, { kind: "DONE" }])
+  expect(yours_Kept).toEqual([["retry.js", [["yours", ["50"]]], []]])
+  expect(applied_Kept).toEqual({ kind: "DONE" })
   expect(raced.fileOf()).toBe("let n = 50\n")
 })
 
@@ -853,7 +856,7 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: { lines: parseTexts_Line("one\ntwo\nthree\nfour\nfive\nsix\n"), marks: [] }, isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
   const changes_Yours: [_Change_] = [{ kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, next: { lines: parseTexts_Line("2"), marks: [] } }]
-  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed: [{ source: "yours", changes: changes_Yours }] } })
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
   host = new _Host_({
     at: Date.now(),
     name_Document: "retry.js",
@@ -873,4 +876,124 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
   expect(frames_Manual).toEqual([])
   expect(framesOf()).toEqual([{ kind: "YOURS", first: 0, last: 3 }, { kind: "PROPOSED", first: 5, last: 5 }])
   expect(host.showing()?.update_Host.ranges_Frame).toEqual([{ first: 1, last: 4 }, { first: 6, last: 6 }])
+})
+
+// pages on one task's file, each its own editor, its edits held back as a
+// slow socket would, then delivered in the order given, each page told every
+// state the shell sends, as the program tells them
+const pagesOn = (text_File: string, count_Pages: number) => {
+  const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
+  const hosts: Array<_Host_> = []
+  const counts_Delivered = Array.from({ length: count_Pages }, () => 0)
+  const outboxes: Array<Array<_Command_Shell_>> = Array.from({ length: count_Pages }, () => [])
+  const shell = new _Shell_({
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
+    observers: [{ changed: (state_Shell) => hosts.forEach((host, index) => host.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: counts_Delivered[index] ?? 0, mailbox: { waits: 0, called: 0, waits_Job: [] } })), effected: () => {} }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf(text_File), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
+  for (const index of Array.from({ length: count_Pages }, (_item, index_Each) => index_Each)) {
+    hosts.push(new _Host_({
+      at: Date.now(),
+      name_Document: "retry.js",
+      target_Mode: { kind: "TASK", id: "T-1" },
+      files: ["retry.js"],
+      attributes: new Map(),
+      state_Shell: shell.state(),
+      idOf__Request_New: idsCounted(),
+      observers: [{ sent: (command_Shell) => outboxes[index]?.push(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }],
+      mailbox: { waits: 0, called: 0, waits_Job: [] }
+    }))
+  }
+  // a line's text replaced, by one page, as its editor makes your change:
+  // what it had of yours before, and after, with the line's change put in
+  const typed = (index: number, line: number, next: string) => {
+    const host = hosts[index]
+    const update = host?.showing()?.update_Host
+    if (host === undefined || update === undefined) throw new Error(`no page ${index}`)
+    const length_Line = (update.model_TextEditor.document.lines[line] ?? "").length
+    const change: _Change_ = { kind: "REPLACE", range: { from: { line, offset: 0 }, to: { line, offset: length_Line } }, next: textOf(next) }
+    const proposed_Before = update.model_TextEditor.proposed
+    const changes_Yours = [...(proposed_Before.find((changes_Source) => changes_Source.source === "yours")?.changes ?? []).filter((change_Each) => change_Each.range.from.line !== line), change].toSorted((change_One, change_Other) => change_One.range.from.line - change_Other.range.from.line)
+    const [change_First, ...changes_Rest] = changes_Yours
+    if (change_First === undefined) throw new Error("no change")
+    const proposed_After: Array<_Changes_Source_> = [...proposed_Before.filter((changes_Source) => changes_Source.source !== "yours"), { source: "yours", changes: [change_First, ...changes_Rest] }]
+    const transaction = { steps: [{ kind: "SOURCE" as const, source: "yours", changes: [change_First, ...changes_Rest] }] } satisfies _Transaction_Model_
+    host.edited({ request_Edit: { kind: "UNDO" }, transaction, transaction_Inverse: transaction, model_Before: update.model_TextEditor, model_After: { document: update.model_TextEditor.document, proposed: proposed_After }, sources_Changed: ["yours"], isChanged_Document: false })
+  }
+  const delivered = (index: number) => (outboxes[index]?.splice(0) ?? []).map((command_Shell) => {
+    counts_Delivered[index] = (counts_Delivered[index] ?? 0) + 1
+    return shell.handle(command_Shell)
+  })
+  const textYours = () => flatOf__Text(textWith__Sources({
+    model_TextEditor: {
+      document: shell.documentOf("retry.js").text,
+      proposed: shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")?.proposed ?? []
+    },
+    sources: ["yours"]
+  }))
+  const textShown = (index: number) => {
+    const model_TextEditor = hosts[index]?.showing()?.update_Host.model_TextEditor
+    return model_TextEditor === undefined
+      ? ""
+      : flatOf__Text(textWith__Sources({
+        model_TextEditor,
+        sources: ["yours"]
+      }))
+  }
+  return { shell, hosts, typed, delivered, textYours, textShown }
+}
+
+test("your changes merged as the file's text is: two pages typing in one task at once, each on its own line, both kept, neither overwriting the other, each page shown both once told", () => {
+  const pages = pagesOn("let n = 1\nlet m = 2\n", 2)
+  pages.typed(0, 0, "let n = 5")
+  pages.typed(1, 1, "let m = 7")
+  const results = [...pages.delivered(0), ...pages.delivered(1)]
+  expect(results).toEqual([{ kind: "DONE" }, { kind: "DONE" }])
+  expect(pages.textYours()).toBe("let n = 5\nlet m = 7\n")
+  expect([pages.textShown(0), pages.textShown(1)]).toEqual(["let n = 5\nlet m = 7\n", "let n = 5\nlet m = 7\n"])
+})
+
+test("what you type while the agent's proposal lands on the same file is merged, never put in its place: the proposal's changes kept beside yours, where your page's whole list had overwritten them", () => {
+  const pages = pagesOn("let n = 1\nlet m = 2\n", 1)
+  pages.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  pages.typed(0, 0, "let n = 5")
+  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  const results = pages.delivered(0)
+  const head = pages.shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
+  expect(results).toEqual([{ kind: "DONE" }])
+  expect(head?.proposed.map((changes_Source) => [changes_Source.source, changes_Source.changes.map((change) => change.kind === "REPLACE" ? flatOf__Text(change.next) : change.kind)])).toEqual([["j-1.1", ["9"]], ["yours", ["let n = 5"]]])
+})
+
+test("any two pages' changes on lines of their own, sent at once from the same text, merge to the text with both, whichever lands first; one page's own, sent alone, kept just as it made them", () => {
+  fc.assert(
+    fc.property(
+      fc.array(fc.constantFrom(0, 1, 2), { minLength: 6, maxLength: 6 }),
+      fc.boolean(),
+      (owners, isFirst_Zero) => {
+        const lines = ["a", "b", "c", "d", "e", "f"]
+        const pages = pagesOn(`${lines.join("\n")}\n`, 2)
+        for (const [line, owner] of owners.entries()) {
+          if (owner < 2) pages.typed(owner, line, `${lines[line]}${owner}`)
+        }
+        if (isFirst_Zero) {
+          pages.delivered(0)
+          pages.delivered(1)
+        } else {
+          pages.delivered(1)
+          pages.delivered(0)
+        }
+        const expected = `${lines.map((line, index) => owners[index] === 2 ? line : `${line}${owners[index]}`).join("\n")}\n`
+        return pages.textYours() === expected
+      }
+    ),
+    { numRuns: 1000 }
+  )
+  const alone = pagesOn("let n = 1\nlet m = 2\n", 1)
+  alone.typed(0, 0, "let n = 5")
+  alone.typed(0, 1, "let m = 7")
+  alone.delivered(0)
+  const changes_Sent = alone.hosts[0]?.showing()?.update_Host.model_TextEditor.proposed
+  expect(alone.shell.taskOf("T-1")?.heads[0]?.proposed).toEqual(changes_Sent)
 })

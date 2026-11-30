@@ -420,6 +420,7 @@ class _Host_ {
         : {
           kind: "TASK",
           id_Task: task.id,
+          proposed_Before: applied_Edit.model_Before.proposed,
           proposed: applied_Edit.model_After.proposed
         }
     })

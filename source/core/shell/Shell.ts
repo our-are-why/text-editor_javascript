@@ -24,6 +24,7 @@ import {
 } from "../tasks/index.ts"
 import {
   carriedOf__Head,
+  mergedOf__Changes,
   stepsOf__Document,
   stepsSince__Version,
   rebasedOf__Steps,
@@ -1241,6 +1242,7 @@ interface _MANUAL_Mode_Edit_ extends __BASE_Mode_Edit_<"MANUAL"> {}
 
 interface _TASK_Mode_Edit_ extends __BASE_Mode_Edit_<"TASK"> {
   id_Task: string
+  proposed_Before: Array<_Changes_Source_>
   proposed: Array<_Changes_Source_>
 }
 
@@ -2149,22 +2151,25 @@ function resultOf__Edit_Task({
   mode
 }: _Api___resultOf__Edit_Task_): _Result_Shell_ {
   const task = shell.taskOf(mode.id_Task)
+  const ids_Proposal = task?.proposals.map((proposal) => proposal.id) ?? []
+  const change = changeOf__Edit({
+    shell,
+    path,
+    version,
+    ids_Proposal,
+    proposed_Before: mode.proposed_Before,
+    proposed: mode.proposed
+  })
   if (task?.kind === "OPEN") {
     shell.restated({
       id_Task: task.id,
       path,
-      change: changeOf__Edit({
-        shell,
-        path,
-        version,
-        proposed: mode.proposed
-      })
+      change
     })
     return RESULT_DONE
   }
-  const proposed_Yours = mode.proposed.filter((changes_Source) => task?.proposals.some((proposal) => proposal.id === changes_Source.source) !== true)
   const kept = shell.keptOf(mode.id_Task)
-  if (kept === undefined && proposed_Yours.length === 0) return RESULT_DONE
+  if (kept === undefined && mode.proposed.every((changes_Source) => ids_Proposal.includes(changes_Source.source))) return RESULT_DONE
   const id_Kept = kept?.id ?? idOf__Task_Next({
     tasks: shell.model_Shell.model_Tasks.tasks
   })
@@ -2183,12 +2188,7 @@ function resultOf__Edit_Task({
   shell.restated({
     id_Task: id_Kept,
     path,
-    change: changeOf__Edit({
-      shell,
-      path,
-      version,
-      proposed: proposed_Yours
-    })
+    change
   })
   return {
     kind: "KEPT",
@@ -2201,6 +2201,8 @@ interface _Api___changeOf__Edit_ {
   shell: _Shell_
   path: string
   version: string
+  ids_Proposal: Array<string>
+  proposed_Before: Array<_Changes_Source_>
   proposed: Array<_Changes_Source_>
 }
 
@@ -2208,19 +2210,75 @@ function changeOf__Edit({
   shell,
   path,
   version,
+  ids_Proposal,
+  proposed_Before,
   proposed
 }: _Api___changeOf__Edit_): (head: _Head_Document_) => _Head_Document_ {
-  return (head) => checkedOf__Head({
-    document: shell.documentOf(path),
-    head: carriedOf__Head({
-      document: shell.documentOf(path),
+  return (head) => {
+    const document = shell.documentOf(path)
+    const isYours = (source: string) => !ids_Proposal.includes(source)
+    const head_Ours = carriedOf__Head({
+      document,
+      head
+    })
+    const proposedOf = (proposed_Page: Array<_Changes_Source_>) => carriedOf__Head({
+      document,
       head: {
-        ...head,
+        path,
         version,
-        proposed
+        proposed: proposed_Page.filter((changes_Source) => isYours(changes_Source.source)),
+        stale: [],
+        frames: []
+      }
+    }).proposed
+    const proposed_Base = proposedOf(proposed_Before)
+    const proposed_Theirs = proposedOf(proposed)
+    const changesIn = (
+      proposed_Each: Array<_Changes_Source_>,
+      source: string
+    ) => proposed_Each.find((changes_Source) => changes_Source.source === source)?.changes ?? []
+    const sources_Yours = [...new Set([
+      ...head_Ours.proposed,
+      ...proposed_Base,
+      ...proposed_Theirs
+    ].map((changes_Source) => changes_Source.source).filter(isYours))]
+    const proposed_Yours = sources_Yours.flatMap((source): Array<_Changes_Source_> => {
+      const [
+        change_First,
+        ...changes_Rest
+      ] = mergedOf__Changes({
+        text_Model: document.text,
+        changes_Base: changesIn(proposed_Base, source),
+        changes_Ours: changesIn(head_Ours.proposed, source),
+        changes_Theirs: changesIn(proposed_Theirs, source)
+      })
+      return change_First === undefined
+        ? []
+        : [
+          {
+            source,
+            changes: [
+              change_First,
+              ...changes_Rest
+            ]
+          }
+        ]
+    })
+    const isMerged = (source: string) => JSON.stringify(changesIn(proposed_Yours, source)) !== JSON.stringify(changesIn(proposed_Theirs, source))
+    return checkedOf__Head({
+      document,
+      head: {
+        ...head_Ours,
+        proposed: [
+          ...head_Ours.proposed.flatMap((changes_Source) => isYours(changes_Source.source)
+            ? proposed_Yours.filter((changes_Yours) => changes_Yours.source === changes_Source.source)
+            : [changes_Source]),
+          ...proposed_Yours.filter((changes_Yours) => !head_Ours.proposed.some((changes_Source) => changes_Source.source === changes_Yours.source))
+        ],
+        stale: head_Ours.stale.filter((stale_Source) => !isYours(stale_Source.source) || !isMerged(stale_Source.source))
       }
     })
-  })
+  }
 }
 
 interface _Api___resultOf__Changing_ {
