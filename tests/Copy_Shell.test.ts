@@ -18,7 +18,7 @@ const shellMade = () => {
   const shell = new _Shell_({
     model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
     clock: () => Date.now(),
-    observers: [{ changed: () => {}, started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: () => {}, effected: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf(TEXT), isPresent: true })
   return shell

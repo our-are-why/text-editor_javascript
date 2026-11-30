@@ -18,9 +18,9 @@ const wired = () => {
   const shell = new _Shell_({
     model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
     clock: () => Date.now(),
-    observers: [{ changed: (state_Shell) => agent?.heard(state_Shell), started: () => {}, stopped: () => {}, landed: () => {} }]
+    observers: [{ changed: () => {}, effected: () => {} }]
   })
-  agent = new _Agent_({ state_Shell: shell.state(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell) }] })
+  agent = new _Agent_({ stateOf: () => shell.state(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell) }] })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   return { shell, agent }
 }
@@ -187,4 +187,33 @@ test("asked what it changed with its moves said, each change says its part in a 
   expect(listedOf(moved)).toEqual({ stamp: "1f46f273", changes: [[1, "move 2 to 1 puts its text here", "1", 0, SLEEP], [2, "move 2 to 1 takes its text from here", "12–16", 83, ""], [3, "an edit in the text move 2 to 1 moves", "15", 0, " // moved"]], issues: [] })
   expect(listedOf(wrong)).toEqual({ stamp: "1f46f273", changes: [[1, "", "1", 0, SLEEP], [2, "", "12–16", 83, ""]], issues: ["move 2 isn't {\"from\": <the change taking its text out>, \"to\": <the change putting it in>}", "change 1 isn't only text taken out, so move 1 to 1 can't take its text from there", "change 1 is in more than one move, or both sides of one"] })
   expect(plain.kind === "CHANGES" && plain.next.includes("say every move, edited or not, under \"moves\"")).toBe(true)
+})
+
+test("the agent's side reads the core's state as it acts, never a copy told it, so a job started after it was made is offered with no word to it; and it answers from what came of what it sent: an offer or a check-in the core declines is refused, with why, never said taken", () => {
+  const shell = new _Shell_({
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
+    observers: [{ changed: () => {}, effected: () => {} }]
+  })
+  const sent: Array<string> = []
+  let isDeclining = false
+  const agent = new _Agent_({
+    stateOf: () => shell.state(),
+    observers: [{ sent: (command_Shell) => {
+      sent.push(command_Shell.kind)
+      return isDeclining ? { kind: "DECLINED", reasons: ["the core said no"] } : shell.handle(command_Shell)
+    } }]
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+  shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
+  isDeclining = true
+  const offer_Declined = offered(agent, ANY, 0)
+  isDeclining = false
+  const offer = offered(agent, ANY, 10)
+  isDeclining = true
+  const answer_Declined = agent.called({ kind_Call: "CHECK", id_Job: "j-1", note: "starting", said: {}, copy: COPY_EMPTY, clashesOf: () => [], at: 20, command_Agent: COMMAND })
+  expect([offer_Declined, offer, sent]).toEqual(["none", "j-1", ["OFFER", "OFFER", "TAKE"]])
+  expect(answer_Declined.kind).toBe("REFUSED")
+  expect(JSON.stringify(answer_Declined)).toContain("the core said no")
+  expect(shell.jobOf("j-1")?.state.kind).toBe("QUEUED")
 })

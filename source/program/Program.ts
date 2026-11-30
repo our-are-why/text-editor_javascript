@@ -37,7 +37,8 @@ import {
   type _Job_Shell_,
   type _File_Copy_,
   type _Unplaceable_Copy_,
-  type _Mailbox_Shell_
+  type _Mailbox_Shell_,
+  type _Effect_Shell_
 } from "../core/shell/index.ts"
 import {
   _Agent_,
@@ -208,14 +209,12 @@ class _Program_ {
       observers: [
         {
           changed: (state_Shell) => this.told(state_Shell),
-          started: () => {},
-          stopped: () => {},
-          landed: () => {}
+          effected: (effect_Shell) => this.effected(effect_Shell)
         }
       ]
     })
     this.agent = new _Agent_({
-      state_Shell: this.shell.state(),
+      stateOf: () => this.shell.state(),
       observers: [
         {
           sent: (command_Shell) => this.shell.handle(command_Shell)
@@ -844,22 +843,23 @@ class _Program_ {
     state_Shell: _State_Shell_
   ): void {
     this.changed(state_Shell)
-    const tasks_Before = this.agent.state_Shell.model_Tasks.tasks
-    this.agent.heard(state_Shell)
     this.woken()
-    for (const task of tasks_Before) {
-      if (task.kind !== "OPEN" || state_Shell.model_Tasks.tasks.some((task_Now) => task_Now.id === task.id && task_Now.kind === "OPEN")) continue
-      removedOf__Copy({
-        dir_Project: this.dir_Project,
-        dir_Copy: join(this.dir_Copies, task.id)
-      }).catch((error: unknown) => console.error(`doctor couldn't take away ${task.id}'s copy:`, error))
-    }
     for (const socket of this.sockets) {
       this.sent({
         socket,
         state_Shell
       })
     }
+  }
+
+  effected(
+    effect_Shell: _Effect_Shell_
+  ): void {
+    if (effect_Shell.kind !== "ENDED") return
+    removedOf__Copy({
+      dir_Project: this.dir_Project,
+      dir_Copy: join(this.dir_Copies, effect_Shell.id_Task)
+    }).catch((error: unknown) => console.error(`doctor couldn't take away ${effect_Shell.id_Task}'s copy:`, error))
   }
 
   sent({

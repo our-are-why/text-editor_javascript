@@ -504,8 +504,16 @@ In five steps, each proven by the suite before the next:
    stopped or landed, its `_Effect_Shell_`, told after it's kept, its
    state first, never for one declined; the program writes the disk from
    the state it's told, not mid-command. **Done 2026-11-30.**
-2. **no copies:** the agent's side reads the shell's state, and whatever
-   reacts to a change is given the state before it and after.
+2. **no copies:** the agent's side reads the shell's state as it acts,
+   given how, `stateOf`, keeping none of its own, where a copy was pushed
+   to it on every change; and it answers from what came of what it sent,
+   an offer or a call the core declines refused with why, never said
+   taken. A change's consequences worked out by the shell from the state
+   before it and after, a task ended its own effect, `ENDED`, told once,
+   as it ends, where the program worked out which ended from the agent's
+   copy, taking away their working copies; whoever listens to the shell
+   told its state, `changed`, then each effect as it is, `effected`,
+   in place of a way of hearing each kind. **Done 2026-11-30.**
 3. **a connection's facts the program's:** the waits open on a job go
    back to the program, said to the pages beside the mailbox.
 4. **your changes merged as the file's text is,** sent as what changed,

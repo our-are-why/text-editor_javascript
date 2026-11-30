@@ -136,7 +136,7 @@ const shellMade = () => {
   const shell = new _Shell_({
     model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
     clock: () => Date.now(),
-    observers: [{ changed: () => {}, started: (job_Shell) => told.started.push(job_Shell.id), stopped: (stop_Shell) => told.stopped.push(stop_Shell), landed: (landing_Job) => told.landed.push(landing_Job) }]
+    observers: [{ changed: () => {}, effected: (effect_Shell) => { if (effect_Shell.kind === "STARTED") told.started.push(effect_Shell.job_Shell.id); if (effect_Shell.kind === "STOPPED") told.stopped.push(effect_Shell.stop_Shell); if (effect_Shell.kind === "LANDED") told.landed.push(effect_Shell.landing_Job) } }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   return { shell, told }
@@ -173,14 +173,14 @@ test("in the shell, a Start is a job, in the core's state, with the requests it 
   expect(statesIn(shell.state().jobs)).toEqual(["j-1 DONE", "j-2 CANCELLED", "j-3 CANCELLED"])
 })
 
-test("the shell's state one value, each command done whole or not at all: one declined leaves it as it was, the very same, telling no one anything; one done tells its state once, then what it set going, after; the same commands at the same time, the same state, stamped with the command's time", () => {
+test("the shell's state one value, each command done whole or not at all: one declined leaves it as it was, the very same, telling no one anything; one done tells its state once, then what it set going, after, a task ended once, as it ends, by the state before and after; the same commands at the same time, the same state, stamped with the command's time", () => {
   const at = Date.parse("2026-11-30T09:00:00.000Z")
   const madeAt = () => {
     const told: Array<string> = []
     const shell = new _Shell_({
       model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
       clock: () => at,
-      observers: [{ changed: () => told.push("changed"), started: (job_Shell) => told.push(`started ${job_Shell.id}`), stopped: (stop_Shell) => told.push(`stopped ${stop_Shell.ids_Job.join(", ")}`), landed: () => told.push("landed") }]
+      observers: [{ changed: () => told.push("changed"), effected: (effect_Shell) => told.push(effect_Shell.kind === "STARTED" ? `started ${effect_Shell.job_Shell.id}` : effect_Shell.kind === "STOPPED" ? `stopped ${effect_Shell.stop_Shell.ids_Job.join(", ")}` : effect_Shell.kind === "ENDED" ? `ended ${effect_Shell.id_Task}` : "landed") }]
     })
     return { shell, told }
   }
@@ -190,7 +190,9 @@ test("the shell's state one value, each command done whole or not at all: one de
     { kind: "START", id_Task: "T-9", scope: { kind: "TASK" }, path: "README.md" },
     { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "README.md" },
     { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } },
-    { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } }
+    { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } },
+    { kind: "END", id_Task: "T-1", kind_End: "CANCEL" },
+    { kind: "END", id_Task: "T-1", kind_End: "CANCEL" }
   ]
   const one = madeAt()
   const two = madeAt()
@@ -207,6 +209,8 @@ test("the shell's state one value, each command done whole or not at all: one de
     ["DECLINED", true, []],
     ["DONE", false, ["changed", "started j-1"]],
     ["DONE", false, ["changed", "stopped j-1"]],
+    ["DECLINED", true, []],
+    ["DONE", false, ["changed", "ended T-1"]],
     ["DECLINED", true, []]
   ])
   expect(one.shell.model_Shell).toEqual(two.shell.model_Shell)

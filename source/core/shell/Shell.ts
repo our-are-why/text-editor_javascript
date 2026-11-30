@@ -70,6 +70,7 @@ export {
   type _STARTED_Effect_Shell_,
   type _STOPPED_Effect_Shell_,
   type _LANDED_Effect_Shell_,
+  type _ENDED_Effect_Shell_,
   type _Observer_Shell_,
   type _State_Shell_,
   type _Document_Shell_,
@@ -190,17 +191,19 @@ class _Shell_ {
       })) this.tasksHandled(command_Tasks)
     }
     this.dropped()
+    this.effects = [
+      ...this.effects,
+      ...endingsOf__Tasks({
+        tasks_Before: model_Before.model_Tasks.tasks,
+        tasks: this.model_Shell.model_Tasks.tasks
+      })
+    ]
     const isChanged = this.model_Shell.model_Tasks !== model_Before.model_Tasks || this.model_Shell.model_Documents !== model_Before.model_Documents || this.model_Shell.jobs !== model_Before.jobs
     if (isChanged) this.changed()
     const effects = this.effects
     this.effects = []
     for (const effect_Shell of effects) {
-      for (const observer of this.observers) {
-        told__Effect_Shell({
-          observer,
-          effect_Shell
-        })
-      }
+      for (const observer of this.observers) observer.effected(effect_Shell)
     }
     return result_Shell
   }
@@ -1013,7 +1016,7 @@ interface _Model_Shell_ {
   bases_Edit: Map<string, _Base_Edit_>
 }
 
-type _Effect_Shell_ = _STARTED_Effect_Shell_ | _STOPPED_Effect_Shell_ | _LANDED_Effect_Shell_
+type _Effect_Shell_ = _STARTED_Effect_Shell_ | _STOPPED_Effect_Shell_ | _LANDED_Effect_Shell_ | _ENDED_Effect_Shell_
 
 interface __BASE_Effect_Shell_<Kind extends string> {
   kind: Kind
@@ -1031,49 +1034,32 @@ interface _LANDED_Effect_Shell_ extends __BASE_Effect_Shell_<"LANDED"> {
   landing_Job: _Landing_Job_
 }
 
-interface _Api___told__Effect_Shell_<Kind extends _Effect_Shell_["kind"]> {
-  observer: _Observer_Shell_
-  effect_Shell: Extract<
-    _Effect_Shell_,
-    __BASE_Effect_Shell_<Kind>
-  >
+interface _ENDED_Effect_Shell_ extends __BASE_Effect_Shell_<"ENDED"> {
+  id_Task: string
 }
 
-function told__Effect_Shell<Kind extends _Effect_Shell_["kind"]>({
-  observer,
-  effect_Shell
-}: _Api___told__Effect_Shell_<Kind>): void {
-  const told = TELLMAP__EFFECT_SHELL[effect_Shell.kind]
-  told({
-    observer,
-    effect_Shell
-  })
+interface _Api___endingsOf__Tasks_ {
+  tasks_Before: Array<_Task_Tasks_>
+  tasks: Array<_Task_Tasks_>
 }
 
-type _TellMap__Effect_Shell_ = {
-  [Kind in _Effect_Shell_["kind"]]: (api_Told: _Api___told__Effect_Shell_<Kind>) => void
-}
-
-const TELLMAP__EFFECT_SHELL: _TellMap__Effect_Shell_ = {
-  STARTED: ({
-    observer,
-    effect_Shell
-  }) => observer.started(effect_Shell.job_Shell),
-  STOPPED: ({
-    observer,
-    effect_Shell
-  }) => observer.stopped(effect_Shell.stop_Shell),
-  LANDED: ({
-    observer,
-    effect_Shell
-  }) => observer.landed(effect_Shell.landing_Job)
+function endingsOf__Tasks({
+  tasks_Before,
+  tasks
+}: _Api___endingsOf__Tasks_): Array<_ENDED_Effect_Shell_> {
+  return tasks_Before.flatMap((task_Before) => task_Before.kind === "OPEN" && tasks.find((task) => task.id === task_Before.id)?.kind !== "OPEN"
+    ? [
+      {
+        kind: "ENDED",
+        id_Task: task_Before.id
+      }
+    ]
+    : [])
 }
 
 interface _Observer_Shell_ {
   changed: (state_Shell: _State_Shell_) => void
-  started: (job_Shell: _Job_Shell_) => void
-  stopped: (stop_Shell: _Stop_Shell_) => void
-  landed: (landing_Job: _Landing_Job_) => void
+  effected: (effect_Shell: _Effect_Shell_) => void
 }
 
 interface _State_Shell_ {

@@ -22,6 +22,8 @@ import {
   stampOf,
   type _Mailbox_Shell_,
   _Shell_,
+  type _Effect_Shell_,
+  type __BASE_Effect_Shell_,
   isTakeable__Job,
   landingOf__Base,
   LANDING_NONE
@@ -269,39 +271,51 @@ function hostedOf__Editor<State>({
             }
           })
         },
-        started: (job_Shell) => {
-          const isOwn = job_Shell.id_Task === about_Task.id
-          if (isOwn) {
-            log({
-              revising: [
-                ...job_Shell.sources,
-                ...job_Shell.requests.some((request) => request.aim.kind === "DOCUMENT") ? ["document"] : [],
-                ...job_Shell.requests.some((request) => request.aim.kind === "TASK") ? ["task"] : []
-              ].join(", "),
-              requests: job_Shell.requests.length
-            })
-          }
-          ats_Done.set(
-            job_Shell.id,
-            Date.now() + delayOf(job_Shell.id_Task)
-          )
-        },
-        landed: (landing_Job) => {
-          if (landing_Job.job_Shell.id_Task !== about_Task.id || landing_Job.sources.length + landing_Job.ids_Addressed.length === 0) return
-          log({
-            revised: [
-              ...landing_Job.sources,
-              ...landing_Job.ids_Addressed.length === 0 ? [] : ["document"]
-            ].join(", ")
-          })
-        },
-        stopped: (stop_Shell) => {
-          if (stop_Shell.id_Task !== about_Task.id) return
-          log({
-            stopped: kind_Stop,
-            requests: stop_Shell.ids_Request.length
-          })
-        }
+        effected: (effect_Shell) => effected__Playground({
+          effectMap: {
+            STARTED: ({
+              job_Shell
+            }) => {
+              const isOwn = job_Shell.id_Task === about_Task.id
+              if (isOwn) {
+                log({
+                  revising: [
+                    ...job_Shell.sources,
+                    ...job_Shell.requests.some((request) => request.aim.kind === "DOCUMENT") ? ["document"] : [],
+                    ...job_Shell.requests.some((request) => request.aim.kind === "TASK") ? ["task"] : []
+                  ].join(", "),
+                  requests: job_Shell.requests.length
+                })
+              }
+              ats_Done.set(
+                job_Shell.id,
+                Date.now() + delayOf(job_Shell.id_Task)
+              )
+            },
+            LANDED: ({
+              landing_Job
+            }) => {
+              if (landing_Job.job_Shell.id_Task !== about_Task.id || landing_Job.sources.length + landing_Job.ids_Addressed.length === 0) return
+              log({
+                revised: [
+                  ...landing_Job.sources,
+                  ...landing_Job.ids_Addressed.length === 0 ? [] : ["document"]
+                ].join(", ")
+              })
+            },
+            STOPPED: ({
+              stop_Shell
+            }) => {
+              if (stop_Shell.id_Task !== about_Task.id) return
+              log({
+                stopped: kind_Stop,
+                requests: stop_Shell.ids_Request.length
+              })
+            },
+            ENDED: () => {}
+          },
+          effect_Shell
+        })
       }
     ]
   })
@@ -610,4 +624,29 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
   }) => log({
     framed: asked_Host.ranges.map((range_Lines) => `${range_Lines.first}–${range_Lines.last}`).join(", ")
   })
+}
+
+// what the shell sets going, each kind heard by its own entry, the stand-in
+// agent's way of following its jobs
+interface _Api___effected__Playground_<Kind extends _Effect_Shell_["kind"]> {
+  effectMap: _EffectMap__Playground_
+  effect_Shell: Extract<
+    _Effect_Shell_,
+    __BASE_Effect_Shell_<Kind>
+  >
+}
+
+function effected__Playground<Kind extends _Effect_Shell_["kind"]>({
+  effectMap,
+  effect_Shell
+}: _Api___effected__Playground_<Kind>): void {
+  const effected = effectMap[effect_Shell.kind]
+  effected(effect_Shell)
+}
+
+type _EffectMap__Playground_ = {
+  [Kind in _Effect_Shell_["kind"]]: (effect_Shell: Extract<
+    _Effect_Shell_,
+    __BASE_Effect_Shell_<Kind>
+  >) => void
 }
