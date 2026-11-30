@@ -117,8 +117,7 @@ export {
   type _TAKE_Command_Shell_,
   type _CHECK_IN__Command_Shell_,
   type _OFFER_Command_Shell_,
-  type _OPEN_WAIT__Command_Shell_,
-  type _CLOSE_WAIT__Command_Shell_,
+  type _HEAR_Command_Shell_,
   type _HAND_BACK__Command_Shell_,
   type _ASK_Command_Shell_,
   type _ANSWER_Command_Shell_,
@@ -1212,7 +1211,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _OFFER_Command_Shell_ | _OPEN_WAIT__Command_Shell_ | _CLOSE_WAIT__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _OFFER_Command_Shell_ | _HEAR_Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1330,11 +1329,7 @@ interface _OFFER_Command_Shell_ extends __BASE_Command_Shell_<"OFFER"> {
   at: number
 }
 
-interface _OPEN_WAIT__Command_Shell_ extends __BASE_Command_Shell_<"OPEN_WAIT"> {
-  id_Job: string
-}
-
-interface _CLOSE_WAIT__Command_Shell_ extends __BASE_Command_Shell_<"CLOSE_WAIT"> {
+interface _HEAR_Command_Shell_ extends __BASE_Command_Shell_<"HEAR"> {
   id_Job: string
 }
 
@@ -1881,23 +1876,12 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     })
     return RESULT_DONE
   },
-  OPEN_WAIT: ({
+  HEAR: ({
     shell,
     command_Shell
   }) => {
     shell.jobsHandled({
-      kind: "OPEN_WAIT",
-      id_Job: command_Shell.id_Job,
-      at: shell.at
-    })
-    return RESULT_DONE
-  },
-  CLOSE_WAIT: ({
-    shell,
-    command_Shell
-  }) => {
-    shell.jobsHandled({
-      kind: "CLOSE_WAIT",
+      kind: "HEAR",
       id_Job: command_Shell.id_Job,
       at: shell.at
     })

@@ -515,7 +515,14 @@ In five steps, each proven by the suite before the next:
    told its state, `changed`, then each effect as it is, `effected`,
    in place of a way of hearing each kind. **Done 2026-11-30.**
 3. **a connection's facts the program's:** the waits open on a job go
-   back to the program, said to the pages beside the mailbox.
+   back to the program, in the mailbox, `waits_Job`, a job's id for each
+   wait open on it, said to each page as it changes; whether a job's quiet
+   worked out from it and the job's `heard`, the host's projections given
+   it beside the jobs. The core keeps only that the agent was heard of on
+   the job as a wait opens and as it closes, one command, `HEAR`, where
+   `OPEN_WAIT` and `CLOSE_WAIT` counted the waits on the job, so a job
+   kept across a restart would have said waits were open that no
+   connection held. **Done 2026-11-30.**
 4. **your changes merged as the file's text is,** sent as what changed,
    so two pages' never overwrite each other.
 5. **kept across a restart:** the state written out as it changes, read

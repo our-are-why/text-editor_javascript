@@ -732,8 +732,7 @@ function jobsOf__Seed({
           taken: heardOf(request.id),
           heard: heardOf(request.id),
           note: "",
-          givens: [],
-          waits: task.questions.some((question) => question.on.kind === "REQUEST" && question.on.id_Request === request.id && question.state.kind === "OPEN") ? 1 : 0
+          givens: []
         }
       })),
     ...requests_Waiting.length === 0 ? [] : [jobOf__Seed({

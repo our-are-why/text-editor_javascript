@@ -20,6 +20,7 @@ import {
 } from "../source/ui/board/index.ts"
 import {
   stampOf,
+  type _State_Shell_,
   type _Mailbox_Shell_,
   _Shell_,
   type _Effect_Shell_,
@@ -170,28 +171,6 @@ function hostedOf__Editor<State>({
   // the core changes and as it hands one back
   const ids_Taken = new Set<string>()
   let resolves_HandedBack: Array<() => void> = []
-  // the stand-in waiting on your answer, as an agent that can't go on
-  // without it does: a wait opened on each job being worked on with a
-  // question of its own open, while it's listening, and closed once none is,
-  // each the job's own, as a seed's asking job starts with one open
-  const waitedOn = () => {
-    for (const job_Shell of shell.model_Shell.jobs) {
-      if (job_Shell.state.kind !== "BEING_WORKED_ON") continue
-      const isAsking = (shell.taskOf(job_Shell.id_Task)?.questions ?? []).some((question) => job_Shell.ids_Question.includes(question.id) && question.state.kind === "OPEN")
-      if (isAsking && isListening_Agent && job_Shell.state.waits === 0) {
-        shell.handle({
-          kind: "OPEN_WAIT",
-          id_Job: job_Shell.id
-        })
-      }
-      if (!isAsking && job_Shell.state.waits > 0) {
-        shell.handle({
-          kind: "CLOSE_WAIT",
-          id_Job: job_Shell.id
-        })
-      }
-    }
-  }
   const isHandedBack = () => ids_Taken.size === 0 && !(isListening_Agent && shell.model_Shell.jobs.some((job_Shell) => isTakeable__Job({
     jobs: shell.model_Shell.jobs,
     job: job_Shell
@@ -202,16 +181,24 @@ function hostedOf__Editor<State>({
     resolves_HandedBack = []
     for (const resolve of resolves) resolve()
   }
-  // the mailbox as the stand-in leaves it, a wait open for a job the whole
-  // time where it listens, none where it doesn't
-  const mailbox: _Mailbox_Shell_ = isListening_Agent
+  // the mailbox as the stand-in leaves it: a wait open for a job the whole
+  // time where it listens, none where it doesn't; and, while it listens, a
+  // wait open on each job being worked on with a question of its own open,
+  // as an agent that can't go on without your answer does, a seed's asking
+  // job among them
+  const at_Called = Date.now()
+  const mailboxOf = (state_Shell: _State_Shell_): _Mailbox_Shell_ => isListening_Agent
     ? {
       waits: 1,
-      called: Date.now()
+      called: at_Called,
+      waits_Job: state_Shell.jobs.flatMap((job_Shell) => job_Shell.state.kind === "BEING_WORKED_ON" && (state_Shell.model_Tasks.tasks.find((task) => task.id === job_Shell.id_Task)?.questions ?? []).some((question) => job_Shell.ids_Question.includes(question.id) && question.state.kind === "OPEN")
+        ? [job_Shell.id]
+        : [])
     }
     : {
       waits: 0,
-      called: 0
+      called: 0,
+      waits_Job: []
     }
   const shell: _Shell_ = new _Shell_({
     model_Shell: {
@@ -229,11 +216,10 @@ function hostedOf__Editor<State>({
           host.heard({
             state_Shell,
             files,
-            mailbox,
+            mailbox: mailboxOf(state_Shell),
             at: Date.now(),
             count_Edit: host.count_Sent
           })
-          queueMicrotask(waitedOn)
           if (!isListening_Agent) return
           queueMicrotask(() => {
             for (const job_Shell of shell.model_Shell.jobs) {
@@ -326,7 +312,7 @@ function hostedOf__Editor<State>({
       id: about_Task.id
     },
     files,
-    mailbox,
+    mailbox: mailboxOf(shell.state()),
     at: Date.now(),
     attributes: seed.attributes_Own,
     state_Shell: shell.state(),

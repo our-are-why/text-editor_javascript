@@ -219,6 +219,7 @@ class _Host_ {
     const ats_Next = [
       ...atsNextOf__Standings({
         jobs: this.state_Shell.jobs,
+        waits_Job: this.mailbox.waits_Job,
         at
       }),
       ...atsNextOf__Mailbox({
@@ -295,6 +296,7 @@ class _Host_ {
           },
           name_Document: this.name_Document,
           jobs: this.state_Shell.jobs,
+          waits_Job: this.mailbox.waits_Job,
           at: this.atNow()
         }),
       mode: task === undefined
@@ -307,6 +309,7 @@ class _Host_ {
             task,
             name_Document: this.name_Document,
             jobs: this.state_Shell.jobs,
+            waits_Job: this.mailbox.waits_Job,
             at: this.atNow()
           })
         },
@@ -316,6 +319,7 @@ class _Host_ {
             task: task_Each,
             name_Document: this.name_Document,
             jobs: this.state_Shell.jobs,
+            waits_Job: this.mailbox.waits_Job,
             at: this.atNow()
           })
         ]
@@ -365,6 +369,7 @@ class _Host_ {
       task,
       count_Editors: this.target_Mode.kind === "TASK" && this.target_Mode.id === task.id ? 1 : 0,
       jobs: this.state_Shell.jobs,
+      waits_Job: this.mailbox.waits_Job,
       at: this.atNow()
     }))
     return {

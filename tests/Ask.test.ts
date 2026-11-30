@@ -11,7 +11,8 @@ import { join } from "node:path"
 import { madeOf__Demo } from "../scripts/demo.ts"
 import type {
   _Message_Shell_,
-  _STATE_Message_Shell_
+  _STATE_Message_Shell_,
+  _Mailbox_Shell_
 } from "../source/core/shell/index.ts"
 import {
   filesOf__Project,
@@ -66,10 +67,12 @@ const url_Socket = new URL(`socket?token=${program.token_Page}`, program.server.
 url_Socket.protocol = "ws:"
 const socket = new WebSocket(url_Socket)
 const messages: Array<_STATE_Message_Shell_> = []
+const mailboxes: Array<_Mailbox_Shell_> = []
 const untils: Array<() => void> = []
 socket.addEventListener("message", (event) => {
   const message: _Message_Shell_ = JSON.parse(String(event.data))
   if (message.kind === "STATE") messages.push(message)
+  if (message.kind === "STATE" || message.kind === "MAILBOX") mailboxes.push(message.mailbox)
   for (const until of untils.splice(0)) until()
 })
 const messageWhen = async (isWanted: (message: _STATE_Message_Shell_) => boolean) => await Promise.race([
@@ -82,6 +85,18 @@ const messageWhen = async (isWanted: (message: _STATE_Message_Shell_) => boolean
   })(),
   Bun.sleep(5000).then(() => {
     throw new Error("the page was never told what it waits for")
+  })
+])
+const mailboxWhen = async (isWanted: (mailbox: _Mailbox_Shell_) => boolean) => await Promise.race([
+  (async () => {
+    for (;;) {
+      const mailbox = mailboxes.findLast(isWanted)
+      if (mailbox !== undefined && mailbox === mailboxes.at(-1)) return mailbox
+      await new Promise<void>((resolve) => untils.push(resolve))
+    }
+  })(),
+  Bun.sleep(5000).then(() => {
+    throw new Error("the page was never told the mailbox it waits for")
   })
 ])
 await new Promise((resolve) => socket.addEventListener("open", resolve, { once: true }))
@@ -110,11 +125,8 @@ await doctor("check", "j-1", "starting")
 const ran_Asked = await doctor("ask", "j-1", "Every error, or one of each kind?", "--request", "r-1")
 const questions_Asked = questionsOf()
 const waiting = doctor("wait", "j-1", "q-1", "--for", "20")
-const waitsIn = (message: _STATE_Message_Shell_) => {
-  const state = message.state_Shell.jobs.find((job_Shell) => job_Shell.id === "j-1")?.state
-  return state?.kind === "BEING_WORKED_ON" ? state.waits : -1
-}
-const message_Awaited = await messageWhen((message) => waitsIn(message) > 0)
+const waitsIn = (mailbox: _Mailbox_Shell_) => mailbox.waits_Job.filter((id_Job) => id_Job === "j-1").length
+const mailbox_Awaited = await mailboxWhen((mailbox) => waitsIn(mailbox) > 0)
 program.shell.handle({
   kind: "ANSWER",
   id_Task: "T-1",
@@ -122,7 +134,7 @@ program.shell.handle({
   text: "Every one."
 })
 const ran_Waited = await waiting
-const message_Released = await messageWhen((message) => waitsIn(message) === 0)
+const mailbox_Released = await mailboxWhen((mailbox) => waitsIn(mailbox) === 0)
 
 const ran_Second = await doctor("ask", "j-1", "In order, the first one first?", "--request", "r-1")
 const ran_Refused = await doctor("ask", "j-1", "And the last one last?", "--request", "r-1")
@@ -183,10 +195,10 @@ test("a question asked within a job, answered at once with its id, saying how to
   expect(questions_Asked).toEqual([["q-1", "Every error, or one of each kind?", "OPEN", "AGENT"]])
 })
 
-test("a wait on a question held while it's open, the job counting it open while it's held, its page told so, and closed after, your answer ending it at once, the job's questions with it", () => {
-  expect(waitsIn(message_Awaited)).toBe(1)
+test("a wait on a question held while it's open, the program counting it open on the job while it's held, its page told so in the mailbox, and closed after, your answer ending it at once, the job's questions with it", () => {
+  expect(waitsIn(mailbox_Awaited)).toBe(1)
   expect([ran_Waited["kind"], ran_Waited["questions"]]).toEqual(["ANSWERED", [{ kind: "ANSWERED", id: "q-1", on: "request r-1", question: "Every error, or one of each kind?", answer: "Every one." }]])
-  expect(waitsIn(message_Released)).toBe(0)
+  expect(waitsIn(mailbox_Released)).toBe(0)
 })
 
 test("a second question on a request refused while one's open there; the job's questions given with whatever's said of it, as they stand, the same each time it's read", () => {

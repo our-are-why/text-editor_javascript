@@ -30,8 +30,7 @@ export {
   type _CHECK_IN__Command_Jobs_,
   type _ASK_Command_Jobs_,
   type _OFFER_Command_Jobs_,
-  type _OPEN_WAIT__Command_Jobs_,
-  type _CLOSE_WAIT__Command_Jobs_,
+  type _HEAR_Command_Jobs_,
   type _HAND_BACK__Command_Jobs_,
   type _CANCEL_Command_Jobs_,
   type _HandlerMap__Jobs_,
@@ -106,7 +105,6 @@ interface _BEING_WORKED_ON__State_Job_ extends __BASE_State_Job_<"BEING_WORKED_O
   heard: number
   note: string
   givens: Array<_Given_Job_>
-  waits: number
 }
 
 interface _Given_Job_ {
@@ -128,7 +126,7 @@ interface _CANCELLED_State_Job_ extends __BASE_State_Job_<"CANCELLED"> {
   cancelled: number
 }
 
-type _Command_Jobs_ = _QUEUE_Command_Jobs_ | _TAKE_Command_Jobs_ | _CHECK_IN__Command_Jobs_ | _ASK_Command_Jobs_ | _OFFER_Command_Jobs_ | _OPEN_WAIT__Command_Jobs_ | _CLOSE_WAIT__Command_Jobs_ | _HAND_BACK__Command_Jobs_ | _CANCEL_Command_Jobs_
+type _Command_Jobs_ = _QUEUE_Command_Jobs_ | _TAKE_Command_Jobs_ | _CHECK_IN__Command_Jobs_ | _ASK_Command_Jobs_ | _OFFER_Command_Jobs_ | _HEAR_Command_Jobs_ | _HAND_BACK__Command_Jobs_ | _CANCEL_Command_Jobs_
 
 interface __BASE_Command_Jobs_<Kind extends string> {
   kind: Kind
@@ -162,12 +160,7 @@ interface _OFFER_Command_Jobs_ extends __BASE_Command_Jobs_<"OFFER"> {
   at: number
 }
 
-interface _OPEN_WAIT__Command_Jobs_ extends __BASE_Command_Jobs_<"OPEN_WAIT"> {
-  id_Job: string
-  at: number
-}
-
-interface _CLOSE_WAIT__Command_Jobs_ extends __BASE_Command_Jobs_<"CLOSE_WAIT"> {
+interface _HEAR_Command_Jobs_ extends __BASE_Command_Jobs_<"HEAR"> {
   id_Job: string
   at: number
 }
@@ -213,8 +206,7 @@ const HANDLERMAP__JOBS: _HandlerMap__Jobs_ = {
           taken: command.at,
           heard: command.at,
           note: command.note,
-          givens: command.givens,
-          waits: 0
+          givens: command.givens
         }
       }
       : job
@@ -238,7 +230,7 @@ const HANDLERMAP__JOBS: _HandlerMap__Jobs_ = {
       }
       : job
   }),
-  OPEN_WAIT: ({
+  HEAR: ({
     jobs,
     command
   }) => jobChangedIn__Jobs({
@@ -249,25 +241,7 @@ const HANDLERMAP__JOBS: _HandlerMap__Jobs_ = {
         ...job,
         state: {
           ...job.state,
-          heard: command.at,
-          waits: job.state.waits + 1
-        }
-      }
-      : job
-  }),
-  CLOSE_WAIT: ({
-    jobs,
-    command
-  }) => jobChangedIn__Jobs({
-    jobs,
-    id_Job: command.id_Job,
-    change: (job) => job.state.kind === "BEING_WORKED_ON" && job.state.waits > 0
-      ? {
-        ...job,
-        state: {
-          ...job.state,
-          heard: command.at,
-          waits: job.state.waits - 1
+          heard: command.at
         }
       }
       : job

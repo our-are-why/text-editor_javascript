@@ -763,7 +763,10 @@ together. Decided 2026-11-26. Waits on 1 and 2.
    offered, its `offer`, the offer held a minute from then, worked out as
    it's read, where the adapter kept it apart; a job being worked on keeps
    the waits open on it, `waits`, an agent waiting on your answer, each
-   opening and closing hearing of it, never quiet while one's open, where
+   opening and closing hearing of it, never quiet while one's open (**moved
+   the same day** to the program's mailbox, `waits_Job`, a connection's
+   fact, by the sixth rule, the job keeping only that it was heard of,
+   `SHELL.md` says under how the state's held), where
    the program kept them apart and heard of the job each minute to keep it
    from going quiet, its page told them as a list of its own; and a task's
    working copy is there while the task's open, taken away as it stops

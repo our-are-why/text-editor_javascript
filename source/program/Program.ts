@@ -191,7 +191,8 @@ class _Program_ {
     this.isClosing = false
     this.mailbox = {
       waits: 0,
-      called: 0
+      called: 0,
+      waits_Job: []
     }
     this.shell = new _Shell_({
       model_Shell: {
@@ -306,7 +307,8 @@ class _Program_ {
     }
     this.mailboxed({
       waits: this.mailbox.waits,
-      called: Date.now()
+      called: Date.now(),
+      waits_Job: this.mailbox.waits_Job
     })
     const id_Task = url.searchParams.get("task")
     const from: _From_Wait_ = id_Task === null
@@ -404,7 +406,8 @@ class _Program_ {
     ))
     this.mailboxed({
       waits: this.mailbox.waits + 1,
-      called: Date.now()
+      called: Date.now(),
+      waits_Job: this.mailbox.waits_Job
     })
     try {
       for (;;) {
@@ -458,7 +461,8 @@ class _Program_ {
           0,
           this.mailbox.waits - 1
         ),
-        called: Date.now()
+        called: Date.now(),
+        waits_Job: this.mailbox.waits_Job
       })
     }
   }
@@ -485,8 +489,15 @@ class _Program_ {
       () => resolve()
     ))
     this.shell.handle({
-      kind: "OPEN_WAIT",
+      kind: "HEAR",
       id_Job
+    })
+    this.mailboxed({
+      ...this.mailbox,
+      waits_Job: [
+        ...this.mailbox.waits_Job,
+        id_Job
+      ]
     })
     try {
       for (;;) {
@@ -555,8 +566,13 @@ class _Program_ {
       }
     } finally {
       this.shell.handle({
-        kind: "CLOSE_WAIT",
+        kind: "HEAR",
         id_Job
+      })
+      const index = this.mailbox.waits_Job.indexOf(id_Job)
+      this.mailboxed({
+        ...this.mailbox,
+        waits_Job: this.mailbox.waits_Job.filter((_id, index_Each) => index_Each !== index)
       })
     }
   }
