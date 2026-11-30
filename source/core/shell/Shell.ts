@@ -11,6 +11,12 @@ import {
   type _Proposal_Tasks_,
   type _Decision_Proposal_Tasks_,
   type _Command_Tasks_,
+  type _EDIT_Command_Tasks_,
+  type _REMOVE_Command_Tasks_,
+  type _DISMISS_Command_Tasks_,
+  type _COLLECT_Command_Tasks_,
+  type __BASE_Command_Tasks_,
+  type _Status_Request_Tasks_,
   type _On_Question_,
   type _Request_Round_,
   type _State_Question_,
@@ -808,10 +814,10 @@ class _Shell_ {
   }: _Api___accepted__Shell_): void {
     const task = this.taskOf(id_Task)
     if (task === undefined) return
-    const sources_Accepted = paths.flatMap((path) => waitingOf__Task({
+    const sources_Accepted = idsWaitingOf__Paths({
       task,
-      path
-    }).map((proposal) => proposal.id))
+      paths
+    })
     for (const id_Proposal of sources_Accepted) {
       this.tasks.handle({
         kind: "DECIDE",
@@ -1074,7 +1080,13 @@ type _DeclineMap__Command_Shell_ = {
 
 const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
   OPEN_DOCUMENT: () => [],
-  EDIT: () => [],
+  EDIT: ({
+    shell,
+    command_Shell
+  }) => reasonsOf__File({
+    shell,
+    path: command_Shell.path
+  }),
   REQUEST: ({
     shell,
     command_Shell
@@ -1089,7 +1101,7 @@ const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
         by: "HUMAN"
       })
     },
-    reason: `there's a request ${command_Shell.request.id} already`
+    reasons: [`there's a request ${command_Shell.request.id} already`]
   }),
   DRAFT: () => [],
   START: ({
@@ -1106,7 +1118,7 @@ const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
         by: "HUMAN"
       })
     },
-    reason: "nothing's staged there to start"
+    reasons: ["nothing's staged there to start"]
   }),
   STOP: ({
     shell,
@@ -1119,9 +1131,15 @@ const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
       id_Task: command_Shell.id_Task,
       scope: command_Shell.scope
     },
-    reason: "nothing's with the agent there to stop"
+    reasons: ["nothing's with the agent there to stop"]
   }),
-  TASKS: () => [],
+  TASKS: ({
+    shell,
+    command_Shell
+  }) => reasonsOf__Command_Tasks({
+    shell,
+    command_Tasks: command_Shell.command_Tasks
+  }),
   DECIDE: ({
     shell,
     command_Shell
@@ -1136,11 +1154,70 @@ const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
         id_Proposal: command_Shell.id_Proposal,
         decision: command_Shell.decision
       },
-      reason: `it's ${command_Shell.decision.toLowerCase()} already`
+      reasons: [`it's ${command_Shell.decision.toLowerCase()} already`]
     }),
-  DISMISS_PROPOSAL: () => [],
-  ACCEPT: () => [],
-  SETTLE: () => [],
+  DISMISS_PROPOSAL: ({
+    shell,
+    command_Shell
+  }) => shell.taskOf(command_Shell.id_Task)?.proposals.some((proposal) => proposal.id === command_Shell.id_Proposal) === false
+    ? [`there's no proposal ${command_Shell.id_Proposal}`]
+    : reasonsOf__Changing({
+      shell,
+      id_Task: command_Shell.id_Task,
+      command_Tasks: {
+        kind: "DISMISS_PROPOSAL",
+        id_Task: command_Shell.id_Task,
+        id_Proposal: command_Shell.id_Proposal
+      },
+      reasons: ["it's dismissed already"]
+    }),
+  ACCEPT: ({
+    shell,
+    command_Shell
+  }) => {
+    const task = shell.taskOf(command_Shell.id_Task)
+    if (task?.kind !== "OPEN") {
+      return reasonsOf__Task({
+        shell,
+        id_Task: command_Shell.id_Task
+      })
+    }
+    return idsWaitingOf__Paths({
+      task,
+      paths: command_Shell.paths
+    }).length === 0
+      ? ["there's nothing waiting on you there to accept"]
+      : []
+  },
+  SETTLE: ({
+    shell,
+    command_Shell
+  }) => {
+    const task = shell.taskOf(command_Shell.id_Task)
+    if (task?.kind !== "OPEN") {
+      return reasonsOf__Task({
+        shell,
+        id_Task: command_Shell.id_Task
+      })
+    }
+    if (!shell.isKept(command_Shell.path)) {
+      return reasonsOf__File({
+        shell,
+        path: command_Shell.path
+      })
+    }
+    const head = shell.headOf({
+      task,
+      path: command_Shell.path
+    })
+    const isConflicted = head !== undefined && carriedOf__Head({
+      document: shell.documentOf(command_Shell.path),
+      head
+    }).stale.some((stale) => stale.source === command_Shell.source)
+    return isConflicted
+      ? []
+      : [`${command_Shell.source} has no conflict left in ${command_Shell.path} to settle`]
+  },
   END: ({
     shell,
     command_Shell
@@ -1154,9 +1231,23 @@ const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
         by: "HUMAN"
       })
     },
-    reason: REASONMAP__KIND_END[command_Shell.kind_End]
+    reasons: [REASONMAP__KIND_END[command_Shell.kind_End]]
   }),
-  RERUN: () => [],
+  RERUN: ({
+    shell,
+    command_Shell
+  }) => {
+    const task = shell.taskOf(command_Shell.id_Task)
+    if (task?.kind !== "OPEN") {
+      return reasonsOf__Task({
+        shell,
+        id_Task: command_Shell.id_Task
+      })
+    }
+    return task.proposals.some((proposal) => proposal.id === command_Shell.id_Proposal)
+      ? []
+      : [`there's no proposal ${command_Shell.id_Proposal}`]
+  },
   TAKE: () => [],
   CHECK_IN: () => [],
   OFFER: () => [],
@@ -1175,34 +1266,184 @@ const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
         ? ["your answer's empty"]
         : REASONSMAP__STATE_QUESTION[question.state.kind]
   },
-  FRAME: () => [],
+  FRAME: ({
+    shell,
+    command_Shell
+  }) => [
+    ...reasonsOf__Task({
+      shell,
+      id_Task: command_Shell.id_Task
+    }),
+    ...reasonsOf__File({
+      shell,
+      path: command_Shell.path
+    })
+  ],
   MOVE_FILE: () => [],
   READ_FILE: () => [],
   DELETE_FILE: () => []
+}
+
+interface _Api___reasonsOf__File_ {
+  shell: _Shell_
+  path: string
+}
+
+function reasonsOf__File({
+  shell,
+  path
+}: _Api___reasonsOf__File_): Array<string> {
+  return shell.isKept(path)
+    ? []
+    : [`there's no file ${path}`]
 }
 
 interface _Api___reasonsOf__Changing_ {
   shell: _Shell_
   id_Task: string
   command_Tasks: _Command_Tasks_
-  reason: string
+  reasons: Array<string>
 }
 
 function reasonsOf__Changing({
   shell,
   id_Task,
   command_Tasks,
-  reason
+  reasons
 }: _Api___reasonsOf__Changing_): Array<string> {
+  const reasons_Task = reasonsOf__Task({
+    shell,
+    id_Task
+  })
+  if (reasons_Task.length > 0) return reasons_Task
+  return isChanging__Command({
+    shell,
+    command_Tasks
+  })
+    ? []
+    : reasons
+}
+
+interface _Api___reasonsOf__Task_ {
+  shell: _Shell_
+  id_Task: string
+}
+
+function reasonsOf__Task({
+  shell,
+  id_Task
+}: _Api___reasonsOf__Task_): Array<string> {
   const task = shell.taskOf(id_Task)
-  if (task === undefined) return [`there's no task ${id_Task}`]
-  if (task.kind !== "OPEN") return [`task ${id_Task} has ended`]
+  return task === undefined
+    ? [`there's no task ${id_Task}`]
+    : task.kind === "OPEN"
+      ? []
+      : [`task ${id_Task} has ended`]
+}
+
+interface _Api___isChanging__Command_ {
+  shell: _Shell_
+  command_Tasks: _Command_Tasks_
+}
+
+function isChanging__Command({
+  shell,
+  command_Tasks
+}: _Api___isChanging__Command_): boolean {
   return modelAfter__Command({
     model_Tasks: shell.tasks.model_Tasks,
     command: command_Tasks
-  }) === shell.tasks.model_Tasks
-    ? [reason]
-    : []
+  }) !== shell.tasks.model_Tasks
+}
+
+function reasonsOf__Command_Tasks<Kind extends _TASKS_Command_Shell_["command_Tasks"]["kind"]>({
+  shell,
+  command_Tasks
+}: _Api___reasonsOf__Command_Tasks_<Kind>): Array<string> {
+  const reasonsOf = DECLINEMAP__COMMAND_TASKS[command_Tasks.kind]
+  return reasonsOf({
+    shell,
+    command_Tasks
+  })
+}
+
+interface _Api___reasonsOf__Command_Tasks_<Kind extends _TASKS_Command_Shell_["command_Tasks"]["kind"]> {
+  shell: _Shell_
+  command_Tasks: Extract<
+    _TASKS_Command_Shell_["command_Tasks"],
+    __BASE_Command_Tasks_<Kind>
+  >
+}
+
+type _DeclineMap__Command_Tasks_ = {
+  [Kind in _TASKS_Command_Shell_["command_Tasks"]["kind"]]: (api_Decline: _Api___reasonsOf__Command_Tasks_<Kind>) => Array<string>
+}
+
+const DECLINEMAP__COMMAND_TASKS: _DeclineMap__Command_Tasks_ = {
+  EDIT: reasonsOf__Request,
+  REMOVE: reasonsOf__Request,
+  DISMISS: reasonsOf__Request,
+  COLLECT: ({
+    shell,
+    command_Tasks
+  }) => isChanging__Command({
+    shell,
+    command_Tasks
+  })
+    ? []
+    : ["there's no resolved task there to delete"]
+}
+
+interface _Api___reasonsOf__Request_ {
+  shell: _Shell_
+  command_Tasks: _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_
+}
+
+function reasonsOf__Request({
+  shell,
+  command_Tasks
+}: _Api___reasonsOf__Request_): Array<string> {
+  const task = shell.taskOf(command_Tasks.id_Task)
+  if (task?.kind !== "OPEN") {
+    return reasonsOf__Task({
+      shell,
+      id_Task: command_Tasks.id_Task
+    })
+  }
+  const request = task.requests.find((request_Each) => request_Each.id === command_Tasks.id_Request)
+  if (request === undefined) return [`there's no request ${command_Tasks.id_Request}`]
+  return isChanging__Command({
+    shell,
+    command_Tasks
+  })
+    ? []
+    : REASONSMAP__COMMAND_REQUEST[command_Tasks.kind][request.status.kind]
+}
+
+type _ReasonsMap__Command_Request_ = {
+  [Kind in _Api___reasonsOf__Request_["command_Tasks"]["kind"]]: _ReasonsMap__Status_Request_
+}
+
+type _ReasonsMap__Status_Request_ = {
+  [Kind in _Status_Request_Tasks_["kind"]]: Array<string>
+}
+
+const REASONSMAP__COMMAND_REQUEST: _ReasonsMap__Command_Request_ = {
+  EDIT: {
+    STAGED: [],
+    WITH_AGENT: ["it's with the agent, so its words stay as they were sent"],
+    ADDRESSED: ["it's been addressed, so its words stay as they were sent"]
+  },
+  REMOVE: {
+    STAGED: [],
+    WITH_AGENT: ["it's with the agent; stop it to take it back"],
+    ADDRESSED: ["it's been addressed; dismiss it once you're done with it"]
+  },
+  DISMISS: {
+    STAGED: ["it hasn't been sent yet; remove it instead"],
+    WITH_AGENT: ["it's still with the agent; stop it to take it back"],
+    ADDRESSED: []
+  }
 }
 
 type _ReasonMap__Kind_End_ = {
@@ -1300,7 +1541,7 @@ interface _STOP_Command_Shell_ extends __BASE_Command_Shell_<"STOP"> {
 }
 
 interface _TASKS_Command_Shell_ extends __BASE_Command_Shell_<"TASKS"> {
-  command_Tasks: _Command_Tasks_
+  command_Tasks: _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _COLLECT_Command_Tasks_
 }
 
 interface _DECIDE_Command_Shell_ extends __BASE_Command_Shell_<"DECIDE"> {
@@ -1989,6 +2230,21 @@ function frameOf__Lines({
     first: lines.first,
     last: lines.last
   }
+}
+
+interface _Api___idsWaitingOf__Paths_ {
+  task: _Task_Tasks_
+  paths: Array<string>
+}
+
+function idsWaitingOf__Paths({
+  task,
+  paths
+}: _Api___idsWaitingOf__Paths_): Array<string> {
+  return paths.flatMap((path) => waitingOf__Task({
+    task,
+    path
+  }).map((proposal) => proposal.id))
 }
 
 interface _Api___waitingOf__Task_ {

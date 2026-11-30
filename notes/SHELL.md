@@ -418,10 +418,23 @@ needing to agree, doesn't arise. What does, and where it stands:
    saying `DONE` or `DECLINED`; the page's host saying it at the
    editor's footer's start, "Not done: …", till it's dismissed or the next
    command's sent, the editor's `notice`, `NONE` or `DECLINED`, drawn
-   by its component map;
+   by its component map. **Every command a page sends, the same day:** a
+   request's words edited, removed or dismissed, tried on the tasks part's
+   rules, the reason by the request's state, `REASONSMAP__COMMAND_REQUEST`;
+   a proposal dismissed, tried the same way; resolved tasks deleted, none
+   resolved its reason; an accept with nothing waiting, a settle with no
+   conflict left, a Run again on a proposal not there, a frame on a task
+   ended or a file gone, an edit to a file gone. A page sends through
+   `TASKS` only what it asks of a task's requests and the board's
+   delete, never the agent's or the shell's own, as it could before. What
+   asks for what's so already isn't declined, a request's words edited to
+   what they are, a file opened that's open. The disk's commands, a file
+   opened, read, moved or deleted, are the program's own, nobody to tell;
+   an agent's are checked by the protocol, which answers it;
 6. **the whole state sent each change:** every change sends each page all
-   of it, an agent's every call too, now the mailbox's; fine on one
-   machine at this size, sending only what changed the way past it;
+   of it; an agent's call, since listening went back to the program, only
+   the mailbox, small; fine on one machine at this size, sending only what
+   changed the way past it;
 7. **nothing kept across a restart:** tasks, jobs and questions live in
    the program; with each fact on its record, keeping them is the records
    written out, no side table to rebuild. `AGENT.md` lists jobs

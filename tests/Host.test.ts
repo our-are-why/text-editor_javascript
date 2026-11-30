@@ -200,6 +200,65 @@ test("a command the core declines comes back declined, with why, changing nothin
   expect([notice_Before, notice_Declined, notice_Dismissed, notice_Next]).toEqual([{ kind: "NONE" }, { kind: "DECLINED", text: "Not done: it's been answered already." }, { kind: "NONE" }, { kind: "NONE" }])
 })
 
+test("the rest of a page's commands declined too, each with why, changing nothing: a request's words edited, removed or dismissed in a state that can't take it, a request or proposal not there, nothing resolved to delete, nothing waiting to accept, no conflict to settle, a frame on a task or file not there, an edit to a file gone; words edited to what they are already done, not declined", () => {
+  const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: []
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Keep every error.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: true, path: "README.md" })
+  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Say so in the README.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  const model_Before = shell.tasks.model_Tasks
+  const results = [
+    shell.handle({ kind: "TASKS", command_Tasks: { kind: "EDIT", id_Task: "T-1", id_Request: "r-1", notes: "Keep them all." } }),
+    shell.handle({ kind: "TASKS", command_Tasks: { kind: "EDIT", id_Task: "T-1", id_Request: "r-2", notes: "Say so in the README." } }),
+    shell.handle({ kind: "TASKS", command_Tasks: { kind: "REMOVE", id_Task: "T-1", id_Request: "r-1" } }),
+    shell.handle({ kind: "TASKS", command_Tasks: { kind: "DISMISS", id_Task: "T-1", id_Request: "r-2" } }),
+    shell.handle({ kind: "TASKS", command_Tasks: { kind: "DISMISS", id_Task: "T-1", id_Request: "r-9" } }),
+    shell.handle({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: ["T-1"] } }),
+    shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-9.1" }),
+    shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-9.1", path: "README.md" }),
+    shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["NOTES.md"] }),
+    shell.handle({ kind: "SETTLE", id_Task: "T-1", path: "README.md", source: "j-1.1", way: "KEEP" }),
+    shell.handle({ kind: "FRAME", id_Task: "T-9", path: "gone.md", frames: [], frames_Yours: [] }),
+    shell.handle({ kind: "EDIT", path: "gone.md", version: "v-1", id_After: "test:gone", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("x") }] }, mode: { kind: "MANUAL" } })
+  ]
+  const isUnchanged = shell.tasks.model_Tasks === model_Before
+  const dismissed = shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1" })
+  const dismissed_Again = shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1" })
+  shell.handle({ kind: "END", id_Task: "T-1", kind_End: "CANCEL" })
+  const framed_Ended = shell.handle({ kind: "FRAME", id_Task: "T-1", path: "README.md", frames: [], frames_Yours: [] })
+  const deleted = shell.handle({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: ["T-1"] } })
+  const deleted_Again = shell.handle({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: ["T-1"] } })
+  expect(results).toEqual([
+    { kind: "DECLINED", reasons: ["it's been addressed, so its words stay as they were sent"] },
+    { kind: "DONE" },
+    { kind: "DECLINED", reasons: ["it's been addressed; dismiss it once you're done with it"] },
+    { kind: "DECLINED", reasons: ["it hasn't been sent yet; remove it instead"] },
+    { kind: "DECLINED", reasons: ["there's no request r-9"] },
+    { kind: "DECLINED", reasons: ["there's no resolved task there to delete"] },
+    { kind: "DECLINED", reasons: ["there's no proposal j-9.1"] },
+    { kind: "DECLINED", reasons: ["there's no proposal j-9.1"] },
+    { kind: "DECLINED", reasons: ["there's nothing waiting on you there to accept"] },
+    { kind: "DECLINED", reasons: ["j-1.1 has no conflict left in README.md to settle"] },
+    { kind: "DECLINED", reasons: ["there's no task T-9", "there's no file gone.md"] },
+    { kind: "DECLINED", reasons: ["there's no file gone.md"] }
+  ])
+  expect(isUnchanged).toBe(true)
+  expect([dismissed, dismissed_Again, framed_Ended, deleted, deleted_Again]).toEqual([
+    { kind: "DONE" },
+    { kind: "DECLINED", reasons: ["it's dismissed already"] },
+    { kind: "DECLINED", reasons: ["task T-1 has ended"] },
+    { kind: "DONE" },
+    { kind: "DECLINED", reasons: ["there's no resolved task there to delete"] }
+  ])
+})
+
 test("an agent waiting on its job keeps it from going quiet however long it waits, the job's own open wait saying so; its wait closed, the job's heard of then, and quiet five minutes after", () => {
   let host: _Host_ | undefined
   const files = ["README.md"]
