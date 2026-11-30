@@ -1,14 +1,13 @@
 import { expect, test } from "bun:test"
 import fc from "fast-check"
-import { modelAfter__Command, versionOf__Text, sha256Of__Text, transactionOf__Texts, carriedOf__Head, textAt__Version, checkedOf__Head, pairOf__Stale, settledOf__Head, type _Model_Documents_, type _Command_Documents_, type _Document_Documents_, type _Head_Document_ } from "../source/core/documents/Model_Documents.ts"
-import { _Documents_ } from "../source/core/documents/Documents.ts"
+import { modelAfter__Command_Documents, versionOf__Text, sha256Of__Text, transactionOf__Texts, carriedOf__Head, textAt__Version, checkedOf__Head, pairOf__Stale, settledOf__Head, type _Model_Documents_, type _Command_Documents_, type _Document_Documents_, type _Head_Document_ } from "../source/core/documents/Model_Documents.ts"
 import { parseTexts_Line, applied__Transaction, textWith__Sources, textIn__Range, positionOf__Index, type _Text_Model_, type _Transaction_Model_, type _Range_Text_, type _Changes_Source_ } from "../source/core/documents/Model_TextEditor.ts"
 
 const textOf = (multilineText: string): _Text_Model_ => ({ lines: parseTexts_Line(multilineText), marks: [] })
 const on = (from: number, to: number): _Range_Text_ => ({ from: { line: 0, offset: from }, to: { line: 0, offset: to } })
 const editOf = (range: _Range_Text_, multilineText: string): _Transaction_Model_ => ({ steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range, next: textOf(multilineText) }] })
 const replacing = (source: string, range: _Range_Text_, multilineText: string): _Changes_Source_ => ({ source, changes: [{ kind: "REPLACE", range, next: textOf(multilineText) }] })
-const after = (model_Documents: _Model_Documents_, ...commands: Array<_Command_Documents_>) => commands.reduce((model, command) => modelAfter__Command({ model_Documents: model, command }), model_Documents)
+const after = (model_Documents: _Model_Documents_, ...commands: Array<_Command_Documents_>) => commands.reduce((model, command) => modelAfter__Command_Documents({ model_Documents: model, command }), model_Documents)
 const documentIn = (model_Documents: _Model_Documents_, path: string): _Document_Documents_ => {
   const document = model_Documents.documents.find((each) => each.path === path)
   if (document === undefined) throw new Error(`no document ${path}`)
@@ -299,11 +298,3 @@ test("Collect lets go of the copies no open task needs; all still needed, nothin
   expect(after(two, { kind: "COLLECT", paths: ["retry.js", "README.md"] })).toBe(two)
 })
 
-test("_Documents_ holds the documents, taking each command, telling its observers only what changed", () => {
-  const told: Array<_Model_Documents_> = []
-  const documents = new _Documents_({ model_Documents: opened, observers: [{ changed: (model_Documents) => told.push(model_Documents) }] })
-  documents.handle({ kind: "OPEN", path: "retry.js", text: textOf("let n = attempts"), isPresent: true })
-  expect(told).toEqual([])
-  documents.handle({ kind: "READ", path: "retry.js", text: textOf("let n = tries") })
-  expect([told.length, flatOf(documentIn(documents.model_Documents, "retry.js").text)]).toEqual([1, "let n = tries"])
-})

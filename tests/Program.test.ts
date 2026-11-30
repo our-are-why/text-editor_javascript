@@ -138,7 +138,7 @@ const requested = (notes: string) => program.shell.handle(program.shell.taskOf("
   })
 await program.kept("README.md")
 const stateOf = (id_Job: string) => program.shell.state().jobs.find((job) => job.id === id_Job)?.state.kind
-const requestOf = (notes: string) => program.shell.tasks.model_Tasks.tasks.flatMap((task) => task.requests).find((request) => request.notes === notes)
+const requestOf = (notes: string) => program.shell.model_Shell.model_Tasks.tasks.flatMap((task) => task.requests).find((request) => request.notes === notes)
 
 const boundedOf = async <Value>(promise: Promise<Value>, what: string): Promise<Value> => await Promise.race([
   promise,

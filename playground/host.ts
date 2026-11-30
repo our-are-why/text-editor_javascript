@@ -12,13 +12,12 @@ import {
   type _Stale_Source_,
   mergedOf__Frames,
   type _Frame_Head_,
-  _Documents_
+  modelAfter__Command_Documents
 } from "../source/core/documents/index.ts"
 import {
   _Board_,
   COMPONENTMAP__VIEW_BOARD
 } from "../source/ui/board/index.ts"
-import { _Tasks_ } from "../source/core/tasks/index.ts"
 import {
   stampOf,
   type _Mailbox_Shell_,
@@ -139,20 +138,20 @@ function hostedOf__Editor<State>({
     tasks_Other,
     tasks_Resolved,
     stamp: stampOf({
-      by: "AGENT"
+      by: "AGENT",
+      at: Date.now()
     })
   })
-  const documents = new _Documents_({
+  const model_Documents = modelAfter__Command_Documents({
     model_Documents: {
       documents: []
     },
-    observers: []
-  })
-  documents.handle({
-    kind: "OPEN",
-    path: name_Document,
-    text: model_TextEditor.document,
-    isPresent: true
+    command: {
+      kind: "OPEN",
+      path: name_Document,
+      text: model_TextEditor.document,
+      isPresent: true
+    }
   })
   // what a Stop was asked at, the editor's or the board's, which the core,
   // knowing nothing of either, says nothing of when it reports what it put
@@ -174,7 +173,7 @@ function hostedOf__Editor<State>({
   // question of its own open, while it's listening, and closed once none is,
   // each the job's own, as a seed's asking job starts with one open
   const waitedOn = () => {
-    for (const job_Shell of shell.jobs) {
+    for (const job_Shell of shell.model_Shell.jobs) {
       if (job_Shell.state.kind !== "BEING_WORKED_ON") continue
       const isAsking = (shell.taskOf(job_Shell.id_Task)?.questions ?? []).some((question) => job_Shell.ids_Question.includes(question.id) && question.state.kind === "OPEN")
       if (isAsking && isListening_Agent && job_Shell.state.waits === 0) {
@@ -191,8 +190,8 @@ function hostedOf__Editor<State>({
       }
     }
   }
-  const isHandedBack = () => ids_Taken.size === 0 && !(isListening_Agent && shell.jobs.some((job_Shell) => isTakeable__Job({
-    jobs: shell.jobs,
+  const isHandedBack = () => ids_Taken.size === 0 && !(isListening_Agent && shell.model_Shell.jobs.some((job_Shell) => isTakeable__Job({
+    jobs: shell.model_Shell.jobs,
     job: job_Shell
   })))
   const handedBackChecked = () => {
@@ -213,12 +212,14 @@ function hostedOf__Editor<State>({
       called: 0
     }
   const shell: _Shell_ = new _Shell_({
-    tasks: new _Tasks_({
+    model_Shell: {
       model_Tasks: seed.model_Tasks,
-      observers: []
-    }),
-    documents,
-    jobs: seed.jobs,
+      model_Documents,
+      jobs: seed.jobs,
+      renames: [],
+      bases_Edit: new Map()
+    },
+    clock: () => Date.now(),
     observers: [
       {
         changed: (state_Shell) => {
@@ -233,9 +234,9 @@ function hostedOf__Editor<State>({
           queueMicrotask(waitedOn)
           if (!isListening_Agent) return
           queueMicrotask(() => {
-            for (const job_Shell of shell.jobs) {
+            for (const job_Shell of shell.model_Shell.jobs) {
               if (!isTakeable__Job({
-                jobs: shell.jobs,
+                jobs: shell.model_Shell.jobs,
                 job: job_Shell
               })) continue
               ids_Taken.add(job_Shell.id)

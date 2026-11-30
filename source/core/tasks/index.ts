@@ -1,10 +1,5 @@
 import {
-  _Tasks_,
-  type _Api__Tasks_,
-  type _Observer_Tasks_
-} from "./Tasks.ts"
-import {
-  modelAfter__Command,
+  modelAfter__Command_Tasks,
   type _Api___modelAfter__Command_,
   type _Model_Tasks_,
   type _Task_Tasks_,
@@ -124,10 +119,7 @@ import {
 } from "./Model_Tasks.ts"
 
 export {
-  _Tasks_,
-  type _Api__Tasks_,
-  type _Observer_Tasks_,
-  modelAfter__Command,
+  modelAfter__Command_Tasks,
   type _Api___modelAfter__Command_,
   type _Model_Tasks_,
   type _Task_Tasks_,

@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
-import { _Tasks_ } from "../source/core/tasks/index.ts"
-import { _Documents_, parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sources, type _Text_Model_, type _Change_ } from "../source/core/documents/index.ts"
+import { parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sources, type _Text_Model_, type _Change_ } from "../source/core/documents/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
@@ -17,9 +16,8 @@ const textOf = (text: string): _Text_Model_ => ({ lines: parseTexts_Line(text), 
 const madeOf = (id: string, notes: string) => ({ id, notes, aim: { kind: "DOCUMENT" as const, path: "retry.js", words: { kind: "ALL" as const } } })
 const shellMade = () => {
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: () => {}, started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf(TEXT), isPresent: true })
@@ -439,7 +437,7 @@ const yoursBy = (shell: _Shell_, changes: [_Change_, ...Array<_Change_>]) => she
 const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
 const jobFor = (shell: _Shell_, id_Request: string) => {
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf(id_Request, "Tidy it."), isStarting: true, path: "retry.js" })
-  return takenOf(shell, shell.jobs.at(-1)?.id ?? "")
+  return takenOf(shell, shell.model_Shell.jobs.at(-1)?.id ?? "")
 }
 const handedOf = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, edit: (text: string) => string) => {
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
@@ -550,6 +548,6 @@ test("a proposal's round on the proposal: starting a request on it begins its ro
   expect(round_Landed).toEqual({ kind: "NONE" })
   expect(round_Asked).toEqual({ kind: "ASKED", number: 1, version: version_Asked, requests: [{ notes: "Two, not three.", aim: { kind: "PROPOSAL", id_Proposal: "j-1.1", words: { kind: "ALL" } } }] })
   expect([round_Again?.kind === "ASKED" ? round_Again.number : null, requests_Again]).toEqual([2, [["j-1.1-again-2-1", "Two, not three.", "WITH_AGENT"]]])
-  expect(shell.jobs.map((job) => job.id)).toEqual(["j-1", "j-2", "j-3"])
+  expect(shell.model_Shell.jobs.map((job) => job.id)).toEqual(["j-1", "j-2", "j-3"])
   expect([shell.taskOf("T-1")?.proposals[0]?.isDismissed, sourcesDrawnOf(shell)]).toEqual([true, []])
 })

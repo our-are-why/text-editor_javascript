@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
-import { _Tasks_ } from "../source/core/tasks/index.ts"
-import { _Documents_, parseTexts_Line, flatOf__Text, type _Change_, type _Transaction_Model_ } from "../source/core/documents/index.ts"
+import { parseTexts_Line, flatOf__Text, type _Change_, type _Transaction_Model_ } from "../source/core/documents/index.ts"
 import { _Shell_, type _Command_Shell_ } from "../source/core/shell/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import {
@@ -31,9 +30,8 @@ test("a request with the agent is waiting while its job's queued, no agent on it
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -96,9 +94,8 @@ test("a request whose job's being worked on, its latest turn the agent's questio
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -140,9 +137,8 @@ test("a command the core declines comes back declined, with why, changing nothin
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -166,7 +162,7 @@ test("a command the core declines comes back declined, with why, changing nothin
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one?" })
   const answered = shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Every one." })
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "The changelog too?" })
-  const model_Before = shell.tasks.model_Tasks
+  const model_Before = shell.model_Shell.model_Tasks
   const declined = [
     shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Again." }),
     shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-9", text: "Hm." }),
@@ -175,7 +171,7 @@ test("a command the core declines comes back declined, with why, changing nothin
     shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" }),
     shell.handle({ kind: "STOP", id_Task: "T-9", scope: { kind: "TASK" } })
   ]
-  const isUnchanged = shell.tasks.model_Tasks === model_Before
+  const isUnchanged = shell.model_Shell.model_Tasks === model_Before
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   const lapsed = shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-2", text: "Late." })
   const notice_Before = noticeOf()
@@ -203,9 +199,8 @@ test("a command the core declines comes back declined, with why, changing nothin
 test("the rest of a page's commands declined too, each with why, changing nothing, what a declined command did before it found it couldn't undone whole, as dismissing a proposal dismissed already: a request's words edited, removed or dismissed in a state that can't take it, a request or proposal not there, nothing resolved to delete, nothing waiting to accept, no conflict to settle, a frame on a task or file not there, an edit to a file gone; words edited to what they are already done, not declined", () => {
   const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: []
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
@@ -213,7 +208,7 @@ test("the rest of a page's commands declined too, each with why, changing nothin
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Say so in the README.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
-  const model_Before = shell.tasks.model_Tasks
+  const model_Before = shell.model_Shell.model_Tasks
   const results = [
     shell.handle({ kind: "TASKS", command_Tasks: { kind: "EDIT", id_Task: "T-1", id_Request: "r-1", notes: "Keep them all." } }),
     shell.handle({ kind: "TASKS", command_Tasks: { kind: "EDIT", id_Task: "T-1", id_Request: "r-2", notes: "Say so in the README." } }),
@@ -228,11 +223,11 @@ test("the rest of a page's commands declined too, each with why, changing nothin
     shell.handle({ kind: "FRAME", id_Task: "T-9", path: "gone.md", frames: [], frames_Yours: [] }),
     shell.handle({ kind: "EDIT", path: "gone.md", version: "v-1", id_After: "test:gone", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("x") }] }, mode: { kind: "MANUAL" } })
   ]
-  const isUnchanged = shell.tasks.model_Tasks === model_Before
+  const isUnchanged = shell.model_Shell.model_Tasks === model_Before
   const dismissed = shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1" })
-  const model_Dismissed = shell.tasks.model_Tasks
+  const model_Dismissed = shell.model_Shell.model_Tasks
   const dismissed_Again = shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1" })
-  const isUndone = shell.tasks.model_Tasks === model_Dismissed
+  const isUndone = shell.model_Shell.model_Tasks === model_Dismissed
   shell.handle({ kind: "END", id_Task: "T-1", kind_End: "CANCEL" })
   const framed_Ended = shell.handle({ kind: "FRAME", id_Task: "T-1", path: "README.md", frames: [], frames_Yours: [] })
   const deleted = shell.handle({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: ["T-1"] } })
@@ -271,9 +266,8 @@ const racedIn = (id_Task: string) => {
   let count_Delivered = 0
   const outbox: Array<_Command_Shell_> = []
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: count_Delivered, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
@@ -321,7 +315,7 @@ test("what you type in a task that another page ends before it arrives is kept i
     { kind: "KEPT", id_Task_Ended: "T-1", id_Task: "T-2" },
     { kind: "KEPT", id_Task_Ended: "T-1", id_Task: "T-2" }
   ])
-  expect(raced.shell.tasks.model_Tasks.tasks.map((task) => [task.id, task.kind, task.name, task.from])).toEqual([
+  expect(raced.shell.model_Shell.model_Tasks.tasks.map((task) => [task.id, task.kind, task.name, task.from])).toEqual([
     ["T-1", "RESOLVED", "Retry more.", { kind: "ASKED" }],
     ["T-2", "OPEN", "Kept from T-1: Retry more.", { kind: "KEPT", id_Task: "T-1" }]
   ])
@@ -355,10 +349,10 @@ test("what you type in a task that's gone, ended and deleted, before it arrives 
   raced.typed("5")
   raced.shell.handle({ kind: "END", id_Task: "T-1", kind_End: "DISCARD" })
   raced.shell.handle({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: ["T-1"] } })
-  const model_Before = raced.shell.tasks.model_Tasks
+  const model_Before = raced.shell.model_Shell.model_Tasks
   const results = raced.delivered()
   expect(results).toEqual([{ kind: "DECLINED", reasons: ["there's no task T-1, so what you typed in it can't be kept"] }])
-  expect(raced.shell.tasks.model_Tasks).toBe(model_Before)
+  expect(raced.shell.model_Shell.model_Tasks).toBe(model_Before)
   expect(raced.host.showing()?.update_Host.notice).toEqual({ kind: "SAID", text: "Not done: there's no task T-1, so what you typed in it can't be kept." })
 })
 
@@ -366,9 +360,8 @@ test("an agent waiting on its job keeps it from going quiet however long it wait
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -402,9 +395,8 @@ test("a question waiting counted as needing you: its task your turn while nothin
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -451,9 +443,8 @@ test("a question stays open while its agent's gone quiet, answerable and counted
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -495,9 +486,8 @@ test("a level's questions, the task's and the file's, each a question of its own
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -540,9 +530,8 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ state_Shell, files, at: Date.now(), count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -582,19 +571,18 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
     resolve: quieted
   } = Promise.withResolvers<void>()
   const shell = new _Shell_({
-    tasks: new _Tasks_({
+    model_Shell: {
       model_Tasks: {
         tasks: []
       },
-      observers: []
-    }),
-    documents: new _Documents_({
       model_Documents: {
         documents: []
       },
-      observers: []
-    }),
-    jobs: [],
+      jobs: [],
+      renames: [],
+      bases_Edit: new Map()
+    },
+    clock: () => Date.now(),
     observers: [
       {
         changed: (state_Shell) => host?.heard({
@@ -669,19 +657,18 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
 
 test("the moments a job's standing next changes: five minutes after it was heard of, then each whole minute it's quiet; none for a job queued", () => {
   const shell = new _Shell_({
-    tasks: new _Tasks_({
+    model_Shell: {
       model_Tasks: {
         tasks: []
       },
-      observers: []
-    }),
-    documents: new _Documents_({
       model_Documents: {
         documents: []
       },
-      observers: []
-    }),
-    jobs: [],
+      jobs: [],
+      renames: [],
+      bases_Edit: new Map()
+    },
+    clock: () => Date.now(),
     observers: []
   })
   shell.handle({
@@ -710,7 +697,7 @@ test("the moments a job's standing next changes: five minutes after it was heard
     path: "README.md"
   })
   const ats_Queued = atsNextOf__Standings({
-    jobs: shell.jobs,
+    jobs: shell.model_Shell.jobs,
     at: Date.now()
   })
   shell.handle({
@@ -718,10 +705,10 @@ test("the moments a job's standing next changes: five minutes after it was heard
     id_Job: "j-1",
     note: "starting"
   })
-  const state_Job = shell.jobs[0]?.state
+  const state_Job = shell.model_Shell.jobs[0]?.state
   const heard = state_Job?.kind === "BEING_WORKED_ON" ? state_Job.heard : Number.NaN
   const atsOf = (at: number) => atsNextOf__Standings({
-    jobs: shell.jobs,
+    jobs: shell.model_Shell.jobs,
     at
   }).map((at_Next) => at_Next - heard)
   expect(ats_Queued).toEqual([])
@@ -734,9 +721,8 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
   let host: _Host_ | undefined
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
@@ -787,9 +773,8 @@ test("keystrokes typed before doctor has the ones before them, a line read in fr
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const outbox: Array<_Command_Shell_> = []
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: count_Delivered, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
@@ -823,9 +808,8 @@ test("an editor showing a file an applied task renamed follows it to its new pat
   let host: _Host_ | undefined
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
@@ -856,9 +840,8 @@ test("an editor showing a file an applied task renamed follows it to its new pat
 test("the editor's frames asked of the host, in a task, set as the task's frames on its file, in its lines from 0, ones sharing a line merged into one, the one you shaped yours, still yours merged with one that isn't, the rest proposed, and given the editor again; in no task, nothing's set", () => {
   let host: _Host_ | undefined
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: { lines: parseTexts_Line("one\ntwo\nthree\nfour\nfive\nsix\n"), marks: [] }, isPresent: true })

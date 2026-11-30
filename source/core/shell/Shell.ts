@@ -1,8 +1,7 @@
 import {
   isOwn__Source,
   pathsOf__Task,
-  modelAfter__Command,
-  type _Tasks_,
+  modelAfter__Command_Tasks,
   type _Task_Tasks_,
   type _Model_Tasks_,
   type _Request_Tasks_,
@@ -37,7 +36,9 @@ import {
   refusalsAcross__Sources,
   checkedOf__Head,
   settledOf__Head,
-  type _Documents_,
+  modelAfter__Command_Documents,
+  type _Model_Documents_,
+  type _Command_Documents_,
   type _Document_Documents_,
   type _Head_Document_,
   type _Frame_Head_,
@@ -63,6 +64,12 @@ import {
 export {
   _Shell_,
   type _Api__Shell_,
+  type _Model_Shell_,
+  type _Effect_Shell_,
+  type __BASE_Effect_Shell_,
+  type _STARTED_Effect_Shell_,
+  type _STOPPED_Effect_Shell_,
+  type _LANDED_Effect_Shell_,
   type _Observer_Shell_,
   type _State_Shell_,
   type _Document_Shell_,
@@ -142,70 +149,73 @@ export {
 }
 
 class _Shell_ {
-  tasks: _Tasks_
-  documents: _Documents_
-  jobs: Array<_Job_Shell_>
-  renames: Array<_Rename_Shell_>
-  versions_Client: Map<string, _Base_Edit_>
+  model_Shell: _Model_Shell_
+  clock: () => number
+  at: number
+  effects: Array<_Effect_Shell_>
   observers: Array<_Observer_Shell_>
 
   constructor({
-    tasks,
-    documents,
-    jobs,
+    model_Shell,
+    clock,
     observers
   }: _Api__Shell_) {
-    this.tasks = tasks
-    this.documents = documents
-    this.jobs = jobs
-    this.renames = []
-    this.versions_Client = new Map()
+    this.model_Shell = model_Shell
+    this.clock = clock
+    this.at = this.clock()
+    this.effects = []
     this.observers = observers
   }
 
   handle(
     command_Shell: _Command_Shell_
   ): _Result_Shell_ {
-    const model_Tasks = this.tasks.model_Tasks
-    const model_Documents = this.documents.model_Documents
-    const jobs = this.jobs
-    const renames = this.renames
-    const versions_Client = this.versions_Client
+    const model_Before = this.model_Shell
+    this.at = this.clock()
+    this.effects = []
     const result_Shell = handle__Command_Shell({
       shell: this,
       command_Shell
     })
     if (result_Shell.kind === "DECLINED") {
-      this.tasks.model_Tasks = model_Tasks
-      this.documents.model_Documents = model_Documents
-      this.jobs = jobs
-      this.renames = renames
-      this.versions_Client = versions_Client
+      this.model_Shell = model_Before
+      this.effects = []
       return result_Shell
     }
     for (const reaction_Shell of REACTIONS__SHELL) {
       for (const command_Tasks of reaction_Shell.reacted({
-        jobs_Before: jobs,
-        jobs: this.jobs
-      })) this.tasks.handle(command_Tasks)
+        jobs_Before: model_Before.jobs,
+        jobs: this.model_Shell.jobs,
+        at: this.at
+      })) this.tasksHandled(command_Tasks)
     }
     this.dropped()
-    const isChanged = this.tasks.model_Tasks !== model_Tasks || this.documents.model_Documents !== model_Documents || this.jobs !== jobs
+    const isChanged = this.model_Shell.model_Tasks !== model_Before.model_Tasks || this.model_Shell.model_Documents !== model_Before.model_Documents || this.model_Shell.jobs !== model_Before.jobs
     if (isChanged) this.changed()
+    const effects = this.effects
+    this.effects = []
+    for (const effect_Shell of effects) {
+      for (const observer of this.observers) {
+        told__Effect_Shell({
+          observer,
+          effect_Shell
+        })
+      }
+    }
     return result_Shell
   }
 
   state(): _State_Shell_ {
     return {
-      model_Tasks: this.tasks.model_Tasks,
-      documents: this.documents.model_Documents.documents.map((document) => ({
+      model_Tasks: this.model_Shell.model_Tasks,
+      documents: this.model_Shell.model_Documents.documents.map((document) => ({
         path: document.path,
         version: document.version,
         text: document.text,
         isPresent: document.isPresent
       })),
-      jobs: this.jobs,
-      renames: this.renames
+      jobs: this.model_Shell.jobs,
+      renames: this.model_Shell.renames
     }
   }
 
@@ -215,16 +225,72 @@ class _Shell_ {
     for (const observer of this.observers) observer.changed(state_Shell)
   }
 
+  tasksHandled(
+    command_Tasks: _Command_Tasks_
+  ): void {
+    const model_Tasks = modelAfter__Command_Tasks({
+      model_Tasks: this.model_Shell.model_Tasks,
+      command: command_Tasks
+    })
+    if (model_Tasks === this.model_Shell.model_Tasks) return
+    this.model_Shell = {
+      ...this.model_Shell,
+      model_Tasks
+    }
+  }
+
+  documentsHandled(
+    command_Documents: _Command_Documents_
+  ): void {
+    const model_Documents = modelAfter__Command_Documents({
+      model_Documents: this.model_Shell.model_Documents,
+      command: command_Documents
+    })
+    if (model_Documents === this.model_Shell.model_Documents) return
+    this.model_Shell = {
+      ...this.model_Shell,
+      model_Documents
+    }
+  }
+
+  renamed(
+    rename_Shell: _Rename_Shell_
+  ): void {
+    this.model_Shell = {
+      ...this.model_Shell,
+      renames: [
+        ...this.model_Shell.renames,
+        rename_Shell
+      ]
+    }
+  }
+
+  based({
+    id_After,
+    base_Edit
+  }: _Api___based__Shell_): void {
+    this.model_Shell = {
+      ...this.model_Shell,
+      bases_Edit: new Map([
+        ...this.model_Shell.bases_Edit,
+        [
+          id_After,
+          base_Edit
+        ]
+      ])
+    }
+  }
+
   taskOf(
     id_Task: string
   ): _Task_Tasks_ | undefined {
-    return this.tasks.model_Tasks.tasks.find((task) => task.id === id_Task)
+    return this.model_Shell.model_Tasks.tasks.find((task) => task.id === id_Task)
   }
 
   keptOf(
     id_Task: string
   ): _Task_Tasks_ | undefined {
-    return this.tasks.model_Tasks.tasks.find((task) => task.kind === "OPEN" && task.from.kind === "KEPT" && task.from.id_Task === id_Task)
+    return this.model_Shell.model_Tasks.tasks.find((task) => task.kind === "OPEN" && task.from.kind === "KEPT" && task.from.id_Task === id_Task)
   }
 
   headOf({
@@ -240,7 +306,7 @@ class _Shell_ {
   }: _Api___baseOf__Shell_): _Base_Edit_ {
     const document = this.documentOf(path)
     const isKept = (version_Each: string) => version_Each === document.version || document.edits.some((edit) => edit.version_From === version_Each)
-    const base_Client = this.versions_Client.get(version)
+    const base_Client = this.model_Shell.bases_Edit.get(version)
     return isKept(version)
       ? {
         version,
@@ -257,7 +323,7 @@ class _Shell_ {
   documentOf(
     path: string
   ): _Document_Documents_ {
-    const document = this.documents.model_Documents.documents.find((document_Each) => document_Each.path === path)
+    const document = this.model_Shell.model_Documents.documents.find((document_Each) => document_Each.path === path)
     if (document === undefined) throw new Error(`${path} isn't kept`)
     return document
   }
@@ -265,13 +331,13 @@ class _Shell_ {
   isKept(
     path: string
   ): boolean {
-    return this.documents.model_Documents.documents.some((document) => document.path === path)
+    return this.model_Shell.model_Documents.documents.some((document) => document.path === path)
   }
 
   jobOf(
     id_Job: string
   ): _Job_Shell_ | undefined {
-    return this.jobs.find((job) => job.id === id_Job)
+    return this.model_Shell.jobs.find((job) => job.id === id_Job)
   }
 
   clashesOf({
@@ -409,10 +475,15 @@ class _Shell_ {
   jobsHandled(
     command_Jobs: _Command_Jobs_
   ): void {
-    this.jobs = jobsAfter__Command({
-      jobs: this.jobs,
+    const jobs = jobsAfter__Command({
+      jobs: this.model_Shell.jobs,
       command: command_Jobs
     })
+    if (jobs === this.model_Shell.jobs) return
+    this.model_Shell = {
+      ...this.model_Shell,
+      jobs
+    }
   }
 
   landed({
@@ -421,7 +492,7 @@ class _Shell_ {
   }: _Api___landed__Shell_): _Landing_Job_ {
     const id_Task = job_Shell.id_Task
     const isCurrent = (id: string) => jobOf__Request({
-      jobs: this.jobs,
+      jobs: this.model_Shell.jobs,
       id_Task,
       id_Request: id
     })?.id === job_Shell.id && idsOf__Started({
@@ -429,7 +500,7 @@ class _Shell_ {
     }).includes(id)
     const ids_Current = job_Shell.requests.flatMap((request) => isCurrent(request.id) ? [request.id] : [])
     for (const proposal of landing.proposals) {
-      this.tasks.handle({
+      this.tasksHandled({
         kind: "PROPOSE",
         id_Task,
         proposal: {
@@ -440,7 +511,8 @@ class _Shell_ {
           rationale: proposal.rationale
         },
         stamp: stampOf({
-          by: "AGENT"
+          by: "AGENT",
+          at: this.at
         })
       })
       const [
@@ -503,7 +575,7 @@ class _Shell_ {
     }
     const ids_Proposed = ids_Current.filter((id) => landing.proposals.some((proposal) => proposal.ids_Request.includes(id)))
     for (const id of ids_Proposed) {
-      this.tasks.handle({
+      this.tasksHandled({
         kind: "ADDRESS",
         id_Task,
         ids_Request: [id],
@@ -513,13 +585,14 @@ class _Shell_ {
         },
         note: landing.notes.find((note) => note.id_Request === id)?.note ?? "",
         stamp: stampOf({
-          by: "AGENT"
+          by: "AGENT",
+          at: this.at
         })
       })
     }
     const ids_Nothing = ids_Current.filter((id) => !ids_Proposed.includes(id))
     for (const id of ids_Nothing) {
-      this.tasks.handle({
+      this.tasksHandled({
         kind: "ADDRESS",
         id_Task,
         ids_Request: [id],
@@ -528,7 +601,8 @@ class _Shell_ {
         },
         note: landing.nothings.find((nothing) => nothing.id_Request === id)?.note ?? "",
         stamp: stampOf({
-          by: "AGENT"
+          by: "AGENT",
+          at: this.at
         })
       })
     }
@@ -568,7 +642,7 @@ class _Shell_ {
   }: _Api___restated__Shell_): void {
     const task = this.taskOf(id_Task)
     if (task === undefined) return
-    this.tasks.handle({
+    this.tasksHandled({
       kind: "RESTATE",
       id_Task,
       head: change(this.headOf({
@@ -589,13 +663,13 @@ class _Shell_ {
     ids_Except
   }: _Api___carried__Shell_): void {
     const document = this.documentOf(path)
-    for (const task of this.tasks.model_Tasks.tasks) {
+    for (const task of this.model_Shell.model_Tasks.tasks) {
       const head = this.headOf({
         task,
         path
       })
       if (task.kind !== "OPEN" || ids_Except.includes(task.id) || head === undefined) continue
-      this.tasks.handle({
+      this.tasksHandled({
         kind: "RESTATE",
         id_Task: task.id,
         head: carriedOf__Head({
@@ -607,24 +681,29 @@ class _Shell_ {
   }
 
   released(): void {
-    for (const document of this.documents.model_Documents.documents) {
+    for (const document of this.model_Shell.model_Documents.documents) {
       const versions = [
-        ...this.tasks.model_Tasks.tasks.flatMap((task) => task.proposals.flatMap((proposal) => {
+        ...this.model_Shell.model_Tasks.tasks.flatMap((task) => task.proposals.flatMap((proposal) => {
           const isRunning = task.requests.some((request) => request.status.kind === "WITH_AGENT" && request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id)
           return isRunning && proposal.round.kind === "ASKED" && proposal.path === document.path ? [proposal.round.version] : []
         })),
-        ...this.jobs.flatMap((job) => job.state.kind === "BEING_WORKED_ON"
+        ...this.model_Shell.jobs.flatMap((job) => job.state.kind === "BEING_WORKED_ON"
           ? job.state.givens.flatMap((given) => given.path === document.path ? [given.version] : [])
           : []),
         ...document.edits.slice(-COUNT_KEPT__EDITS).map((edit) => edit.version_From)
       ]
-      this.documents.handle({
+      this.documentsHandled({
         kind: "RELEASE",
         path: document.path,
         versions
       })
     }
-    this.versions_Client = new Map([...this.versions_Client].filter((entry_Base) => this.documents.model_Documents.documents.some((document) => document.version === entry_Base[1].version || document.edits.some((edit) => edit.version_From === entry_Base[1].version))))
+    const bases_Edit = new Map([...this.model_Shell.bases_Edit].filter((entry_Base) => this.model_Shell.model_Documents.documents.some((document) => document.version === entry_Base[1].version || document.edits.some((edit) => edit.version_From === entry_Base[1].version))))
+    if (bases_Edit.size === this.model_Shell.bases_Edit.size) return
+    this.model_Shell = {
+      ...this.model_Shell,
+      bases_Edit
+    }
   }
 
   landedOn({
@@ -696,12 +775,13 @@ class _Shell_ {
     const ids_Before = idsOf__Started({
       task
     })
-    this.tasks.handle({
+    this.tasksHandled({
       kind: "START",
       id_Task,
       scope,
       stamp: stampOf({
-        by: "HUMAN"
+        by: "HUMAN",
+        at: this.at
       })
     })
     const ids_Started = idsOf__Started({
@@ -712,7 +792,7 @@ class _Shell_ {
     if (requests_Started.length === 0) return
     const job_Shell: _Job_Shell_ = {
       id: idOf__Job_Next({
-        jobs: this.jobs
+        jobs: this.model_Shell.jobs
       }),
       id_Task,
       scope,
@@ -724,7 +804,7 @@ class _Shell_ {
         task,
         path
       })?.proposed ?? []).filter((changes_Source) => sources.includes(changes_Source.source)),
-      queued: Date.now(),
+      queued: this.at,
       state: {
         kind: "QUEUED",
         offer: {
@@ -737,7 +817,13 @@ class _Shell_ {
       kind: "QUEUE",
       job_Shell
     })
-    for (const observer of this.observers) observer.started(job_Shell)
+    this.effects = [
+      ...this.effects,
+      {
+        kind: "STARTED",
+        job_Shell
+      }
+    ]
   }
 
   stopped({
@@ -749,13 +835,13 @@ class _Shell_ {
     const ids_Before = idsOf__Started({
       task
     })
-    this.tasks.handle({
+    this.tasksHandled({
       kind: "STOP",
       id_Task,
       scope
     })
     const jobOf = (id: string) => jobOf__Request({
-      jobs: this.jobs,
+      jobs: this.model_Shell.jobs,
       id_Task,
       id_Request: id
     })
@@ -775,7 +861,7 @@ class _Shell_ {
       task: this.taskOf(id_Task)
     }).filter((id) => ids_Job.includes(jobOf(id)?.id ?? ""))
     if (ids_Rest.length > 0) {
-      this.tasks.handle({
+      this.tasksHandled({
         kind: "STOP",
         id_Task,
         scope: {
@@ -792,17 +878,21 @@ class _Shell_ {
       this.jobsHandled({
         kind: "CANCEL",
         id_Job,
-        at: Date.now()
+        at: this.at
       })
     }
-    for (const observer of this.observers) {
-      observer.stopped({
-        id_Task,
-        scope,
-        ids_Request: ids_Stopped,
-        ids_Job
-      })
-    }
+    this.effects = [
+      ...this.effects,
+      {
+        kind: "STOPPED",
+        stop_Shell: {
+          id_Task,
+          scope,
+          ids_Request: ids_Stopped,
+          ids_Job
+        }
+      }
+    ]
   }
 
   accepted({
@@ -810,7 +900,7 @@ class _Shell_ {
     ids_Proposal
   }: _Api___accepted__Shell_): void {
     for (const id_Proposal of ids_Proposal) {
-      this.tasks.handle({
+      this.tasksHandled({
         kind: "DECIDE",
         id_Task,
         id_Proposal,
@@ -827,11 +917,12 @@ class _Shell_ {
     id_Task,
     kind_End
   }: _Api___ended__Shell_): void {
-    this.tasks.handle({
+    this.tasksHandled({
       kind: kind_End,
       id_Task,
       stamp: stampOf({
-        by: "HUMAN"
+        by: "HUMAN",
+        at: this.at
       })
     })
     const task = this.taskOf(id_Task)
@@ -845,7 +936,7 @@ class _Shell_ {
       })
         ? [changes_Source.source]
         : [])
-      this.documents.handle({
+      this.documentsHandled({
         kind: "APPLY",
         path: head.path,
         version: head.version,
@@ -876,46 +967,106 @@ class _Shell_ {
         path: proposal.path,
         ids_Except: [id_Task]
       })
-      this.documents.handle({
+      this.documentsHandled({
         kind: "RENAME",
         path: proposal.path,
         path_To: effect.path_To,
         text: this.documentOf(proposal.path).text
       })
-      this.tasks.handle({
+      this.tasksHandled({
         kind: "MOVE_FILE",
         path: proposal.path,
         path_To: effect.path_To
       })
-      this.renames = [
-        ...this.renames,
-        {
-          path: proposal.path,
-          path_To: effect.path_To
-        }
-      ]
+      this.renamed({
+        path: proposal.path,
+        path_To: effect.path_To
+      })
     }
   }
 
   dropped(): void {
-    for (const job of this.jobs) {
+    for (const job of this.model_Shell.jobs) {
       if (!isLive__Job({
         job
       }) || this.taskOf(job.id_Task)?.kind === "OPEN") continue
       this.jobsHandled({
         kind: "CANCEL",
         id_Job: job.id,
-        at: Date.now()
+        at: this.at
       })
     }
   }
 }
 
 interface _Api__Shell_ {
-  tasks: _Tasks_
-  documents: _Documents_
-  jobs: Array<_Job_Shell_>
+  model_Shell: _Model_Shell_
+  clock: () => number
   observers: Array<_Observer_Shell_>
+}
+
+interface _Model_Shell_ {
+  model_Tasks: _Model_Tasks_
+  model_Documents: _Model_Documents_
+  jobs: Array<_Job_Shell_>
+  renames: Array<_Rename_Shell_>
+  bases_Edit: Map<string, _Base_Edit_>
+}
+
+type _Effect_Shell_ = _STARTED_Effect_Shell_ | _STOPPED_Effect_Shell_ | _LANDED_Effect_Shell_
+
+interface __BASE_Effect_Shell_<Kind extends string> {
+  kind: Kind
+}
+
+interface _STARTED_Effect_Shell_ extends __BASE_Effect_Shell_<"STARTED"> {
+  job_Shell: _Job_Shell_
+}
+
+interface _STOPPED_Effect_Shell_ extends __BASE_Effect_Shell_<"STOPPED"> {
+  stop_Shell: _Stop_Shell_
+}
+
+interface _LANDED_Effect_Shell_ extends __BASE_Effect_Shell_<"LANDED"> {
+  landing_Job: _Landing_Job_
+}
+
+interface _Api___told__Effect_Shell_<Kind extends _Effect_Shell_["kind"]> {
+  observer: _Observer_Shell_
+  effect_Shell: Extract<
+    _Effect_Shell_,
+    __BASE_Effect_Shell_<Kind>
+  >
+}
+
+function told__Effect_Shell<Kind extends _Effect_Shell_["kind"]>({
+  observer,
+  effect_Shell
+}: _Api___told__Effect_Shell_<Kind>): void {
+  const told = TELLMAP__EFFECT_SHELL[effect_Shell.kind]
+  told({
+    observer,
+    effect_Shell
+  })
+}
+
+type _TellMap__Effect_Shell_ = {
+  [Kind in _Effect_Shell_["kind"]]: (api_Told: _Api___told__Effect_Shell_<Kind>) => void
+}
+
+const TELLMAP__EFFECT_SHELL: _TellMap__Effect_Shell_ = {
+  STARTED: ({
+    observer,
+    effect_Shell
+  }) => observer.started(effect_Shell.job_Shell),
+  STOPPED: ({
+    observer,
+    effect_Shell
+  }) => observer.stopped(effect_Shell.stop_Shell),
+  LANDED: ({
+    observer,
+    effect_Shell
+  }) => observer.landed(effect_Shell.landing_Job)
 }
 
 interface _Observer_Shell_ {
@@ -962,6 +1113,11 @@ const COUNT_KEPT__EDITS = 64
 interface _Api___baseOf__Shell_ {
   path: string
   version: string
+}
+
+interface _Api___based__Shell_ {
+  id_After: string
+  base_Edit: _Base_Edit_
 }
 
 interface _Base_Edit_ {
@@ -1245,6 +1401,7 @@ interface _Reaction_Shell_ {
 interface _Api___reacted__Shell_ {
   jobs_Before: Array<_Job_Shell_>
   jobs: Array<_Job_Shell_>
+  at: number
 }
 
 const REACTIONS__SHELL: Array<_Reaction_Shell_> = [
@@ -1252,7 +1409,8 @@ const REACTIONS__SHELL: Array<_Reaction_Shell_> = [
     name: "a job that ends lapses the questions it left open, yours if you stopped it, the agent's if it handed it back",
     reacted: ({
       jobs_Before,
-      jobs
+      jobs,
+      at
     }) => jobs.flatMap((job_Shell): Array<_Command_Tasks_> => {
       const job_Before = jobs_Before.find((job) => job.id === job_Shell.id)
       return job_Before === undefined || job_Shell.ids_Question.length === 0 || !isLive__Job({
@@ -1267,7 +1425,8 @@ const REACTIONS__SHELL: Array<_Reaction_Shell_> = [
             id_Task: job_Shell.id_Task,
             ids_Question: job_Shell.ids_Question,
             stamp: stampOf({
-              by: job_Shell.state.kind === "DONE" ? "AGENT" : "HUMAN"
+              by: job_Shell.state.kind === "DONE" ? "AGENT" : "HUMAN",
+              at
             })
           }
         ]
@@ -1307,7 +1466,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     command_Shell
   }) => {
     if (shell.isKept(command_Shell.path)) return RESULT_DONE
-    shell.documents.handle({
+    shell.documentsHandled({
       kind: "OPEN",
       path: command_Shell.path,
       text: command_Shell.text,
@@ -1355,7 +1514,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       ...steps_Rest
     ] = rebased.steps
     if (step_First !== undefined) {
-      shell.documents.handle({
+      shell.documentsHandled({
         kind: "EDIT",
         path,
         version: shell.documentOf(path).version,
@@ -1367,19 +1526,13 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         }
       })
     }
-    shell.versions_Client = new Map<
-      string,
-      _Base_Edit_
-    >([
-      ...shell.versions_Client,
-      [
-        command_Shell.id_After,
-        {
-          version: shell.documentOf(path).version,
-          steps_Unseen: rebased.steps_Over
-        }
-      ]
-    ])
+    shell.based({
+      id_After: command_Shell.id_After,
+      base_Edit: {
+        version: shell.documentOf(path).version,
+        steps_Unseen: rebased.steps_Over
+      }
+    })
     const result_Shell = mode.kind === "TASK"
       ? resultOf__Edit_Task({
         shell,
@@ -1406,12 +1559,13 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     const result_Shell = resultOf__Changing({
       shell,
       id_Task: command_Shell.id_Task,
-      change: () => shell.tasks.handle({
+      change: () => shell.tasksHandled({
         kind: "REQUEST",
         id_Task: command_Shell.id_Task,
         request: command_Shell.request,
         stamp: stampOf({
-          by: "HUMAN"
+          by: "HUMAN",
+          at: shell.at
         })
       }),
       reasons: [`there's a request ${command_Shell.request.id} already`]
@@ -1432,15 +1586,16 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     command_Shell
   }) => {
     const id_Task = idOf__Task_Next({
-      tasks: shell.tasks.model_Tasks.tasks
+      tasks: shell.model_Shell.model_Tasks.tasks
     })
-    shell.tasks.handle({
+    shell.tasksHandled({
       kind: "DRAFT",
       id_Task,
       name: command_Shell.request.notes,
       request: command_Shell.request,
       stamp: stampOf({
-        by: "HUMAN"
+        by: "HUMAN",
+        at: shell.at
       })
     })
     if (!command_Shell.isStarting) return RESULT_DONE
@@ -1483,9 +1638,9 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell,
     command_Shell
   }) => {
-    const model_Tasks = shell.tasks.model_Tasks
-    shell.tasks.handle(command_Shell.command_Tasks)
-    return shell.tasks.model_Tasks === model_Tasks
+    const model_Tasks = shell.model_Shell.model_Tasks
+    shell.tasksHandled(command_Shell.command_Tasks)
+    return shell.model_Shell.model_Tasks === model_Tasks
       ? resultOf__Reasons({
         reasons: reasonsOf__Command_Tasks({
           shell,
@@ -1510,7 +1665,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     return resultOf__Changing({
       shell,
       id_Task: command_Shell.id_Task,
-      change: () => shell.tasks.handle({
+      change: () => shell.tasksHandled({
         kind: "DECIDE",
         id_Task: command_Shell.id_Task,
         id_Proposal: command_Shell.id_Proposal,
@@ -1553,7 +1708,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     return resultOf__Changing({
       shell,
       id_Task: command_Shell.id_Task,
-      change: () => shell.tasks.handle({
+      change: () => shell.tasksHandled({
         kind: "DISMISS_PROPOSAL",
         id_Task: command_Shell.id_Task,
         id_Proposal: command_Shell.id_Proposal
@@ -1674,7 +1829,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       id_Task: command_Shell.id_Task,
       source: command_Shell.id_Proposal
     }).entries()) {
-      shell.tasks.handle({
+      shell.tasksHandled({
         kind: "REQUEST",
         id_Task: command_Shell.id_Task,
         request: {
@@ -1683,7 +1838,8 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
           aim: request_Again.aim
         },
         stamp: stampOf({
-          by: "HUMAN"
+          by: "HUMAN",
+          at: shell.at
         })
       })
     }
@@ -1712,7 +1868,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       id_Job: job_Shell.id,
       note: command_Shell.note,
       givens: shell.givensOf(job_Shell),
-      at: Date.now()
+      at: shell.at
     })
     return RESULT_DONE
   },
@@ -1724,7 +1880,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       kind: "CHECK_IN",
       id_Job: command_Shell.id_Job,
       note: command_Shell.note,
-      at: Date.now()
+      at: shell.at
     })
     return RESULT_DONE
   },
@@ -1746,7 +1902,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell.jobsHandled({
       kind: "OPEN_WAIT",
       id_Job: command_Shell.id_Job,
-      at: Date.now()
+      at: shell.at
     })
     return RESULT_DONE
   },
@@ -1757,7 +1913,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell.jobsHandled({
       kind: "CLOSE_WAIT",
       id_Job: command_Shell.id_Job,
-      at: Date.now()
+      at: shell.at
     })
     return RESULT_DONE
   },
@@ -1774,13 +1930,19 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell.jobsHandled({
       kind: "HAND_BACK",
       id_Job: job_Shell.id,
-      at: Date.now()
+      at: shell.at
     })
     const landing_Job = shell.landed({
       job_Shell,
       landing: command_Shell.landing
     })
-    for (const observer of shell.observers) observer.landed(landing_Job)
+    shell.effects = [
+      ...shell.effects,
+      {
+        kind: "LANDED",
+        landing_Job
+      }
+    ]
     return RESULT_DONE
   },
   ASK: ({
@@ -1802,7 +1964,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     const result_Shell = resultOf__Changing({
       shell,
       id_Task: job_Shell.id_Task,
-      change: () => shell.tasks.handle({
+      change: () => shell.tasksHandled({
         kind: "ASK",
         id_Task: job_Shell.id_Task,
         question: {
@@ -1811,7 +1973,8 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
           text: command_Shell.text
         },
         stamp: stampOf({
-          by: "AGENT"
+          by: "AGENT",
+          at: shell.at
         })
       }),
       reasons: [`question ${command_Shell.id_Question} can't be asked: it's empty, asked already, or on what isn't in the task now`]
@@ -1821,7 +1984,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       kind: "ASK",
       id_Job: job_Shell.id,
       id_Question: command_Shell.id_Question,
-      at: Date.now()
+      at: shell.at
     })
     return result_Shell
   },
@@ -1843,13 +2006,14 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     return resultOf__Changing({
       shell,
       id_Task: command_Shell.id_Task,
-      change: () => shell.tasks.handle({
+      change: () => shell.tasksHandled({
         kind: "ANSWER",
         id_Task: command_Shell.id_Task,
         id_Question: command_Shell.id_Question,
         text: command_Shell.text,
         stamp: stampOf({
-          by: "HUMAN"
+          by: "HUMAN",
+          at: shell.at
         })
       }),
       reasons: REASONSMAP__STATE_QUESTION[question.state.kind]
@@ -1904,24 +2068,21 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       path: command_Shell.path,
       ids_Except: []
     })
-    shell.documents.handle({
+    shell.documentsHandled({
       kind: "RENAME",
       path: command_Shell.path,
       path_To: command_Shell.path_To,
       text: command_Shell.text
     })
-    shell.tasks.handle({
+    shell.tasksHandled({
       kind: "MOVE_FILE",
       path: command_Shell.path,
       path_To: command_Shell.path_To
     })
-    shell.renames = [
-      ...shell.renames,
-      {
-        path: command_Shell.path,
-        path_To: command_Shell.path_To
-      }
-    ]
+    shell.renamed({
+      path: command_Shell.path,
+      path_To: command_Shell.path_To
+    })
     return RESULT_DONE
   },
   READ_FILE: ({
@@ -1936,7 +2097,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         })
       })
     }
-    shell.documents.handle({
+    shell.documentsHandled({
       kind: "READ",
       path: command_Shell.path,
       text: command_Shell.text
@@ -1959,7 +2120,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         })
       })
     }
-    shell.documents.handle({
+    shell.documentsHandled({
       kind: "DELETE",
       path: command_Shell.path
     })
@@ -2035,16 +2196,17 @@ function resultOf__Edit_Task({
   const kept = shell.keptOf(mode.id_Task)
   if (kept === undefined && proposed_Yours.length === 0) return RESULT_DONE
   const id_Kept = kept?.id ?? idOf__Task_Next({
-    tasks: shell.tasks.model_Tasks.tasks
+    tasks: shell.model_Shell.model_Tasks.tasks
   })
   if (kept === undefined) {
-    shell.tasks.handle({
+    shell.tasksHandled({
       kind: "KEEP",
       id_Task: id_Kept,
       id_Task_Ended: mode.id_Task,
       name: `Kept from ${mode.id_Task}: ${task?.name ?? ""}`,
       stamp: stampOf({
-        by: "HUMAN"
+        by: "HUMAN",
+        at: shell.at
       })
     })
   }
@@ -2113,9 +2275,9 @@ function resultOf__Changing({
       reasons: reasons_Task
     })
   }
-  const model_Tasks = shell.tasks.model_Tasks
+  const model_Tasks = shell.model_Shell.model_Tasks
   change()
-  return shell.tasks.model_Tasks === model_Tasks
+  return shell.model_Shell.model_Tasks === model_Tasks
     ? resultOf__Reasons({
       reasons
     })
@@ -2381,13 +2543,15 @@ function idsOf__Started({
 
 interface _Api___stampOf_ {
   by: _Author_Tasks_
+  at: number
 }
 
 function stampOf({
-  by
+  by,
+  at
 }: _Api___stampOf_): _Stamp_Tasks_ {
   return {
-    at: new Date().toISOString(),
+    at: new Date(at).toISOString(),
     by
   }
 }

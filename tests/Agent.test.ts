@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test"
-import { _Tasks_ } from "../source/core/tasks/index.ts"
-import { _Documents_, parseTexts_Line } from "../source/core/documents/index.ts"
+import { parseTexts_Line } from "../source/core/documents/index.ts"
 import { _Shell_, stampOf__Changes } from "../source/core/shell/index.ts"
 import { _Agent_, MS_LAPSE__OFFER, type _Answer_Agent_, type _From_Wait_, type _Copy_Agent_ } from "../source/agent/protocol/index.ts"
 
@@ -17,9 +16,8 @@ const nothingFor = (id_Request: string, why: string) => ({ stamp: stampOf__Chang
 const wired = () => {
   let agent: _Agent_ | undefined
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => agent?.heard(state_Shell), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   agent = new _Agent_({ state_Shell: shell.state(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell) }] })

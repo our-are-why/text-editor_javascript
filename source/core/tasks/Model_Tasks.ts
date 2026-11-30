@@ -4,7 +4,7 @@ import type {
 } from "../documents/index.ts"
 
 export {
-  modelAfter__Command,
+  modelAfter__Command_Tasks,
   type _Api___modelAfter__Command_,
   type _Model_Tasks_,
   type _Task_Tasks_,
@@ -134,7 +134,7 @@ interface _Api___modelAfter__Command_<Kind extends _Command_Tasks_["kind"]> {
   >
 }
 
-function modelAfter__Command<Kind extends _Command_Tasks_["kind"]>({
+function modelAfter__Command_Tasks<Kind extends _Command_Tasks_["kind"]>({
   model_Tasks,
   command
 }: _Api___modelAfter__Command_<Kind>): _Model_Tasks_ {

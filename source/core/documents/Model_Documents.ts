@@ -23,7 +23,7 @@ import {
 } from "./Model_TextEditor.ts"
 
 export {
-  modelAfter__Command,
+  modelAfter__Command_Documents,
   type _Api___modelAfter__Command_,
   type _Model_Documents_,
   type _Document_Documents_,
@@ -99,7 +99,7 @@ interface _Api___modelAfter__Command_<Kind extends _Command_Documents_["kind"]> 
   >
 }
 
-function modelAfter__Command<Kind extends _Command_Documents_["kind"]>({
+function modelAfter__Command_Documents<Kind extends _Command_Documents_["kind"]>({
   model_Documents,
   command
 }: _Api___modelAfter__Command_<Kind>): _Model_Documents_ {

@@ -1,13 +1,9 @@
 import {
-  _Documents_,
-  type _Api__Documents_,
-  type _Observer_Documents_
-} from "./Documents.ts"
-import {
   type _Model_Documents_,
   type _Document_Documents_,
   type _Edit_Documents_,
   type _Command_Documents_,
+  modelAfter__Command_Documents,
   versionOf__Text,
   transactionOf__Texts,
   mergedOf__Texts,
@@ -97,13 +93,11 @@ import {
 } from "./Renames_Documents.ts"
 
 export {
-  _Documents_,
-  type _Api__Documents_,
-  type _Observer_Documents_,
   type _Model_Documents_,
   type _Document_Documents_,
   type _Edit_Documents_,
   type _Command_Documents_,
+  modelAfter__Command_Documents,
   versionOf__Text,
   transactionOf__Texts,
   mergedOf__Texts,

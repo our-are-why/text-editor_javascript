@@ -469,6 +469,51 @@ needing to agree, doesn't arise. What does, and where it stands:
    written out, no side table to rebuild. `AGENT.md` lists jobs
    surviving a restart for later.
 
+### how the state's held
+
+**Decided 2026-11-30,** looked over with the user, who asked for the
+state's whole design sound, robust and proven, whatever it took to
+change: the six rules said where facts live, not how the core holds and
+changes them, and the how had gone wrong in five ways, the state spread
+over five holders, the tasks', the documents' and three of the shell's,
+put back by hand when a command's declined, a sixth forgotten the day one's
+added; what a command sets going told mid-command, the documents' holder
+telling the program to write the disk, a job's start, stop or landing told
+before the command's known to stand; the clock read in a dozen places, so
+the same command on the same state could come out differently, and
+nothing replayed; the agent's side keeping a copy of the state pushed to
+it, the program working out what changed from that copy; and the waits on
+a job, a connection's fact, on the job. The answer, a proven one: a
+functional core in an imperative shell, the one state a value, each command
+working out the next and what came of it, kept only if it stands, what it
+sets going told after, everyone reading the one state.
+
+In five steps, each proven by the suite before the next:
+
+1. **one state, the clock read once, what's set going told after.** The
+   shell holds one value, `_Model_Shell_`, its tasks, documents, jobs,
+   renames and where each page's edits stand, each part replaced as it
+   changes, never changed in place; the tasks' and the documents' holders
+   gone, the shell taking each part's own step,
+   `modelAfter__Command_Tasks` and `modelAfter__Command_Documents`. A
+   command's done whole or not at all by keeping the value it started from
+   and putting it back on `DECLINED`, one reference, nothing to forget.
+   The clock's given the shell, read once as each command comes, its time,
+   `at`, what every stamp's made from, so the same commands at the same
+   time come out the same. What a command sets going, a job started,
+   stopped or landed, its `_Effect_Shell_`, told after it's kept, its
+   state first, never for one declined; the program writes the disk from
+   the state it's told, not mid-command. **Done 2026-11-30.**
+2. **no copies:** the agent's side reads the shell's state, and whatever
+   reacts to a change is given the state before it and after.
+3. **a connection's facts the program's:** the waits open on a job go
+   back to the program, said to the pages beside the mailbox.
+4. **your changes merged as the file's text is,** sent as what changed,
+   so two pages' never overwrite each other.
+5. **kept across a restart:** the state written out as it changes, read
+   back as doctor opens, made to agree with the disk the way a change made
+   outside doctor already is.
+
 ## open
 
 Under **what's to decide**, 1 to 3 decided 2026-11-26; 4 to 7 left as they

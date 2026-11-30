@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test"
 import fc from "fast-check"
-import { _Tasks_ } from "../source/core/tasks/index.ts"
-import { _Documents_, parseTexts_Line } from "../source/core/documents/index.ts"
-import { _Shell_, LANDING_NONE, type _Job_Shell_, type _Stop_Shell_, type _Landing_Job_ } from "../source/core/shell/index.ts"
+import { parseTexts_Line } from "../source/core/documents/index.ts"
+import { _Shell_, LANDING_NONE, type _Job_Shell_, type _Stop_Shell_, type _Landing_Job_, type _Command_Shell_ } from "../source/core/shell/index.ts"
 import { jobsAfter__Command, isTakeable__Job, jobOf__Request, type _Command_Jobs_ } from "../source/core/shell/Jobs_Shell.ts"
 
 // the core's jobs, what a Start sets going and where each stands, whoever
@@ -135,9 +134,8 @@ test("over any sequence of moves: a task never has more than one job being worke
 const shellMade = () => {
   const told = { started: [] as Array<string>, stopped: [] as Array<_Stop_Shell_>, landed: [] as Array<_Landing_Job_> }
   const shell = new _Shell_({
-    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
-    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
-    jobs: [],
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
     observers: [{ changed: () => {}, started: (job_Shell) => told.started.push(job_Shell.id), stopped: (stop_Shell) => told.stopped.push(stop_Shell), landed: (landing_Job) => told.landed.push(landing_Job) }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
@@ -173,4 +171,44 @@ test("in the shell, a Start is a job, in the core's state, with the requests it 
   expect(told.landed.map((landing_Job) => [landing_Job.job_Shell.id, landing_Job.sources, landing_Job.ids_Addressed])).toEqual([["j-1", [], ["r-one"]]])
   expect([status_Done, turns_Done]).toEqual([{ kind: "ADDRESSED", answer: { kind: "NOTHING" } }, ["Nothing needs to change."]])
   expect(statesIn(shell.state().jobs)).toEqual(["j-1 DONE", "j-2 CANCELLED", "j-3 CANCELLED"])
+})
+
+test("the shell's state one value, each command done whole or not at all: one declined leaves it as it was, the very same, telling no one anything; one done tells its state once, then what it set going, after; the same commands at the same time, the same state, stamped with the command's time", () => {
+  const at = Date.parse("2026-11-30T09:00:00.000Z")
+  const madeAt = () => {
+    const told: Array<string> = []
+    const shell = new _Shell_({
+      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+      clock: () => at,
+      observers: [{ changed: () => told.push("changed"), started: (job_Shell) => told.push(`started ${job_Shell.id}`), stopped: (stop_Shell) => told.push(`stopped ${stop_Shell.ids_Job.join(", ")}`), landed: () => told.push("landed") }]
+    })
+    return { shell, told }
+  }
+  const commands: Array<_Command_Shell_> = [
+    { kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true },
+    { kind: "DRAFT", request: { id: "r-1", notes: "Say what it retries.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" },
+    { kind: "START", id_Task: "T-9", scope: { kind: "TASK" }, path: "README.md" },
+    { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "README.md" },
+    { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } },
+    { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } }
+  ]
+  const one = madeAt()
+  const two = madeAt()
+  const steps = commands.map((command_Shell) => {
+    const model_Before = one.shell.model_Shell
+    const count_Told = one.told.length
+    const result_Shell = one.shell.handle(command_Shell)
+    two.shell.handle(command_Shell)
+    return [result_Shell.kind, one.shell.model_Shell === model_Before, one.told.slice(count_Told)]
+  })
+  expect(steps).toEqual([
+    ["DONE", false, ["changed"]],
+    ["DONE", false, ["changed"]],
+    ["DECLINED", true, []],
+    ["DONE", false, ["changed", "started j-1"]],
+    ["DONE", false, ["changed", "stopped j-1"]],
+    ["DECLINED", true, []]
+  ])
+  expect(one.shell.model_Shell).toEqual(two.shell.model_Shell)
+  expect([one.shell.taskOf("T-1")?.made.at, one.shell.model_Shell.jobs.map((job_Shell) => job_Shell.queued)]).toEqual(["2026-11-30T09:00:00.000Z", [at]])
 })

@@ -14,7 +14,8 @@ import {
   type _Model_TextEditor_,
   type _Stale_Source_,
   type _Range_Text_,
-  _Documents_,
+  modelAfter__Command_Documents,
+  type _Model_Documents_,
   type _Document_Documents_,
   parseTexts_Line,
   carriedOf__Head
@@ -85,29 +86,32 @@ function carriedOf__Model({
     marks,
     proposed
   })
-  const documents = new _Documents_({
+  const model_Opened = modelAfter__Command_Documents({
     model_Documents: {
       documents: []
     },
-    observers: []
+    command: {
+      kind: "OPEN",
+      path: path_Carried,
+      text: model_TextEditor.document,
+      isPresent: true
+    }
   })
-  documents.handle({
-    kind: "OPEN",
-    path: path_Carried,
-    text: model_TextEditor.document,
-    isPresent: true
-  })
-  const documentOf = (): _Document_Documents_ => {
-    const document = documents.model_Documents.documents[0]
+  const documentIn = (model_Documents: _Model_Documents_): _Document_Documents_ => {
+    const document = model_Documents.documents[0]
     if (document === undefined) throw new Error(`${path_Carried} isn't kept`)
     return document
   }
-  const version = documentOf().version
-  for (const edit of edits) {
-    documents.handle({
+  const version = documentIn(model_Opened).version
+  const model_Edited = edits.reduce((
+    model_Documents,
+    edit
+  ) => modelAfter__Command_Documents({
+    model_Documents,
+    command: {
       kind: "EDIT",
       path: path_Carried,
-      version: documentOf().version,
+      version: documentIn(model_Documents).version,
       transaction: {
         steps: [
           {
@@ -123,10 +127,10 @@ function carriedOf__Model({
           }
         ]
       }
-    })
-  }
+    }
+  }), model_Opened)
   const head = carriedOf__Head({
-    document: documentOf(),
+    document: documentIn(model_Edited),
     head: {
       path: path_Carried,
       version,
@@ -137,7 +141,7 @@ function carriedOf__Model({
   })
   return {
     model_TextEditor: {
-      document: documentOf().text,
+      document: documentIn(model_Edited).text,
       proposed: head.proposed
     },
     stale: head.stale

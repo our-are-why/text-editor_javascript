@@ -252,7 +252,7 @@ const byHand = {
   heads: task_Moved?.heads.map((head) => [head.path, head.proposed.map((changes_Source) => [changes_Source.source, changes_Source.changes.length])]),
   requests: task_Moved?.requests.map((request) => request.aim.kind === "DOCUMENT" ? request.aim.path : request.aim.kind),
   documents: [program.shell.documentOf("README.md").isPresent, program.shell.documentOf("docs/README.md").isPresent, flatOf__Text(program.shell.documentOf("docs/README.md").text) === text_Moved],
-  renames: program.shell.renames,
+  renames: program.shell.model_Shell.renames,
   disk: [await Bun.file(join(dir_Demo, "docs", "README.md")).text() === text_Moved, await Bun.file(join(dir_Demo, "README.md")).exists()]
 }
 await program.stop()

@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test"
 import {
-  _Tasks_,
-  modelAfter__Command,
+  modelAfter__Command_Tasks,
   stateOf__Task,
   countsOf__Task,
   pathsOf__Task,
@@ -22,7 +21,7 @@ const MODEL_EMPTY: _Model_Tasks_ = { tasks: [] }
 const AIM_TASK: _Aim_Request_Tasks_ = { kind: "TASK", words: { kind: "ALL" } }
 const aimDocument = (path: string): _Aim_Request_Tasks_ => ({ kind: "DOCUMENT", path, words: { kind: "ALL" } })
 const aimProposal = (id_Proposal: string): _Aim_Request_Tasks_ => ({ kind: "PROPOSAL", id_Proposal, words: { kind: "ALL" } })
-const after = (model_Tasks: _Model_Tasks_, ...commands: Array<_Command_Tasks_>) => commands.reduce((model, command) => modelAfter__Command({ model_Tasks: model, command }), model_Tasks)
+const after = (model_Tasks: _Model_Tasks_, ...commands: Array<_Command_Tasks_>) => commands.reduce((model, command) => modelAfter__Command_Tasks({ model_Tasks: model, command }), model_Tasks)
 const taskIn = (model_Tasks: _Model_Tasks_, id: string): _Task_Tasks_ => {
   const task = model_Tasks.tasks.find((each) => each.id === id)
   if (task === undefined) throw new Error(`no task ${id}`)
@@ -170,15 +169,6 @@ test("the files a task touches, each once, in the order it met them: its proposa
   )
   expect(pathsOf__Task({ task: taskIn(model, "T-1") })).toEqual(["retry.js", "README.md", "CHANGELOG.md"])
   expect(taskIn(model, "T-1").summary).toBe("Tidies it.")
-})
-
-test("the tasks held, each command taken, its observers told only when something's changed", () => {
-  const told: Array<number> = []
-  const tasks = new _Tasks_({ model_Tasks: drafted, observers: [{ changed: (model_Tasks) => told.push(model_Tasks.tasks.length) }] })
-  tasks.handle({ kind: "RENAME", id_Task: "T-1", name: "Tidy the retry loop" })
-  tasks.handle({ kind: "RENAME", id_Task: "T-1", name: "Tidy retry" })
-  tasks.handle({ kind: "DRAFT", id_Task: "T-2", name: "Log each retry", request: { id: "r-9", notes: "", aim: AIM_TASK }, stamp: stampAt("2") })
-  expect([told, taskIn(tasks.model_Tasks, "T-1").name]).toEqual([[1, 2], "Tidy retry"])
 })
 
 test("an addressed request dismissed, let go; one not yet addressed, kept; a proposal decided while a revision of it runs, what's running let go with what's staged, what's addressed kept", () => {

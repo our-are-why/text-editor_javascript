@@ -16,15 +16,12 @@ import type {
   ServerWebSocket
 } from "bun"
 import {
-  _Documents_,
   parseTexts_Line,
   flatOf__Text,
   versionOf__Text,
   renamesOf__Files,
-  mergedOf__Texts,
-  type _Model_Documents_
+  mergedOf__Texts
 } from "../core/documents/index.ts"
-import { _Tasks_ } from "../core/tasks/index.ts"
 import { _Watcher_Project_ } from "./Watcher_Project.ts"
 import {
   _Lock_Project_,
@@ -151,7 +148,6 @@ class _Program_ {
   paths_Queued: Set<string>
   waits_Disk: Map<string, _Wait_Disk_>
   watcher: _Watcher_Project_
-  documents: _Documents_
   wakers: Array<() => void>
   isClosing: boolean
   mailbox: _Mailbox_Shell_
@@ -190,16 +186,6 @@ class _Program_ {
       dir_Project: this.dir_Project,
       quieted: () => this.quieted()
     })
-    this.documents = new _Documents_({
-      model_Documents: {
-        documents: []
-      },
-      observers: [
-        {
-          changed: (model_Documents) => this.changed(model_Documents)
-        }
-      ]
-    })
     this.wakers = []
     this.isClosing = false
     this.mailbox = {
@@ -207,14 +193,18 @@ class _Program_ {
       called: 0
     }
     this.shell = new _Shell_({
-      tasks: new _Tasks_({
+      model_Shell: {
         model_Tasks: {
           tasks: []
         },
-        observers: []
-      }),
-      documents: this.documents,
-      jobs: [],
+        model_Documents: {
+          documents: []
+        },
+        jobs: [],
+        renames: [],
+        bases_Edit: new Map()
+      },
+      clock: () => Date.now(),
       observers: [
         {
           changed: (state_Shell) => this.told(state_Shell),
@@ -853,6 +843,7 @@ class _Program_ {
   told(
     state_Shell: _State_Shell_
   ): void {
+    this.changed(state_Shell)
     const tasks_Before = this.agent.state_Shell.model_Tasks.tasks
     this.agent.heard(state_Shell)
     this.woken()
@@ -907,9 +898,9 @@ class _Program_ {
   }
 
   changed(
-    model_Documents: _Model_Documents_
+    state_Shell: _State_Shell_
   ): void {
-    for (const document of model_Documents.documents) {
+    for (const document of state_Shell.documents) {
       const text_Disk = this.texts_Disk.get(document.path)
       if (document.isPresent ? text_Disk === flatOf__Text(document.text) : text_Disk === undefined) continue
       this.queued(document.path)
@@ -1103,7 +1094,7 @@ class _Program_ {
         path
       })
     }
-    for (const document of this.documents.model_Documents.documents) {
+    for (const document of this.shell.model_Shell.model_Documents.documents) {
       if (document.isPresent && files_Now.includes(document.path)) this.queued(document.path)
     }
     if (paths_Gone.length > 0 || paths_Made.length > 0) this.told(this.shell.state())
