@@ -15,6 +15,7 @@ import {
 } from "../check/index.ts"
 import {
   checkedOf__Head_Document,
+  checkedOf__Text_Model,
   checkedOf__Piece_Text,
   type _Side_Text_
 } from "../documents/index.ts"
@@ -74,6 +75,7 @@ import type {
   _NONE_Seen_Task_,
   _TAKEN_Seen_Task_,
   _File_Seen_,
+  _Proposal_Seen_,
   _Resolution_Task_,
   _How_Resolution_,
   _Scope_Tasks_,
@@ -427,15 +429,25 @@ function checkedOf__Proposal_Tasks({
     title: CHECK_STRING,
     rationale: CHECK_STRING,
     made: checkedOf__Stamp_Tasks,
-    decision: checkOf__Literals<_Decision_Proposal_Tasks_>([
-      "OPEN",
-      "ACCEPTED",
-      "REJECTED",
-      "WITHDRAWN"
-    ]),
+    decision: checkedOf__Decision_Proposal,
     isDismissed: CHECK_BOOLEAN,
     round: checkedOf__Round_Proposal
   })({
+    value,
+    path
+  })
+}
+
+function checkedOf__Decision_Proposal({
+  value,
+  path
+}: _Api___check_): _Checked_<_Decision_Proposal_Tasks_> {
+  return checkOf__Literals<_Decision_Proposal_Tasks_>([
+    "OPEN",
+    "ACCEPTED",
+    "REJECTED",
+    "WITHDRAWN"
+  ])({
     value,
     path
   })
@@ -528,7 +540,8 @@ function checkedOf__Seen_Task({
       kind: checkOf__Literal("TAKEN"),
       id_Job: CHECK_STRING,
       stamp: checkedOf__Stamp_Tasks,
-      files: checkOf__Array(checkedOf__File_Seen)
+      files: checkOf__Array(checkedOf__File_Seen),
+      proposals: checkOf__Array(checkedOf__Proposal_Seen)
     })
   })({
     value,
@@ -542,7 +555,22 @@ function checkedOf__File_Seen({
 }: _Api___check_): _Checked_<_File_Seen_> {
   return checkOf__Record<_File_Seen_>({
     path: CHECK_STRING,
-    version: CHECK_STRING
+    version: CHECK_STRING,
+    text: checkedOf__Text_Model
+  })({
+    value,
+    path
+  })
+}
+
+function checkedOf__Proposal_Seen({
+  value,
+  path
+}: _Api___check_): _Checked_<_Proposal_Seen_> {
+  return checkOf__Record<_Proposal_Seen_>({
+    id_Proposal: CHECK_STRING,
+    decision: checkedOf__Decision_Proposal,
+    isDismissed: CHECK_BOOLEAN
   })({
     value,
     path

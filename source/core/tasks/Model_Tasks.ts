@@ -1,6 +1,7 @@
 import type {
   _Head_Document_,
-  _Selected_Text_
+  _Selected_Text_,
+  _Text_Model_
 } from "../documents/index.ts"
 
 export {
@@ -74,6 +75,7 @@ export {
   type _NONE_Seen_Task_,
   type _TAKEN_Seen_Task_,
   type _File_Seen_,
+  type _Proposal_Seen_,
   type _Resolution_Task_,
   type _How_Resolution_,
   type _Command_Tasks_,
@@ -395,11 +397,19 @@ interface _TAKEN_Seen_Task_ extends __BASE_Seen_Task_<"TAKEN"> {
   id_Job: string
   stamp: _Stamp_Tasks_
   files: Array<_File_Seen_>
+  proposals: Array<_Proposal_Seen_>
 }
 
 interface _File_Seen_ {
   path: string
   version: string
+  text: _Text_Model_
+}
+
+interface _Proposal_Seen_ {
+  id_Proposal: string
+  decision: _Decision_Proposal_Tasks_
+  isDismissed: boolean
 }
 
 interface _Resolution_Task_ {
@@ -740,7 +750,12 @@ function SEE_modelAfter__Command({
         kind: "TAKEN",
         id_Job: command.id_Job,
         stamp: command.stamp,
-        files: command.files
+        files: command.files,
+        proposals: task.proposals.map((proposal) => ({
+          id_Proposal: proposal.id,
+          decision: proposal.decision,
+          isDismissed: proposal.isDismissed
+        }))
       }
     })
   })

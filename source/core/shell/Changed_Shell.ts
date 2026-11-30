@@ -1,11 +1,19 @@
 import {
   applied__Transaction,
+  carriedOf__Head,
+  textWith__Sources,
+  mergedOf__Texts,
   type _Model_Documents_,
+  type _Document_Documents_,
   type _Text_Model_,
   type _From_Edit_,
   type _Edit_Documents_
 } from "../documents/index.ts"
-import type { _Task_Tasks_ } from "../tasks/index.ts"
+import {
+  isOwn__Source,
+  type _Task_Tasks_,
+  type _Decision_Proposal_Tasks_
+} from "../tasks/index.ts"
 
 export {
   changedOf__Task,
@@ -14,14 +22,33 @@ export {
   type __BASE_Changed_Document_,
   type _TOLD_Changed_Document_,
   type _UNTOLD_Changed_Document_,
-  type _Run_Changed_
+  type _Run_Changed_,
+  type _By_Run_,
+  type __BASE_By_Run_,
+  type _FILE_By_Run_,
+  type _TASK_By_Run_,
+  textInOf__Task,
+  type _Api___textInOf__Task_,
+  happenedOf__Task,
+  type _Api___happenedOf__Task_,
+  type _Happened_Task_,
+  type __BASE_Happened_Task_,
+  type _REQUESTED_Happened_Task_,
+  type _ANSWERED_Happened_Task_,
+  type _LAPSED_Happened_Task_,
+  type _LANDED_Happened_Task_,
+  type _DECIDED_Happened_Task_,
+  type _DISMISSED_Happened_Task_
 }
 
 // what's changed in each of a task's files since its last job was given
-// them, as the agent of its next job is told: the edits since the version
-// it was given, in runs by where they came from, you outside any task, the
-// file changed on disk, a task applied, each run the text before it and
-// after; or, its edits since no longer kept, that it changed and no more
+// them, as the agent of its next job is told: the edits to the file since
+// the version it was given, in runs by where they came from, you outside
+// any task, the file changed on disk, a task applied; then what changed in
+// the task itself, your edits in it and its proposals decided, its text
+// then made to stand on the file as it is now and set beside its text now,
+// so what changed underneath isn't said twice; each run the text before and
+// after; or, the edits since no longer kept, that it changed and no more
 interface _Api___changedOf__Task_ {
   task: _Task_Tasks_
   model_Documents: _Model_Documents_
@@ -42,10 +69,22 @@ interface _TOLD_Changed_Document_ extends __BASE_Changed_Document_<"TOLD"> {
 interface _UNTOLD_Changed_Document_ extends __BASE_Changed_Document_<"UNTOLD"> {}
 
 interface _Run_Changed_ {
-  from: _From_Edit_
+  by: _By_Run_
   text_Before: _Text_Model_
   text_After: _Text_Model_
 }
+
+type _By_Run_ = _FILE_By_Run_ | _TASK_By_Run_
+
+interface __BASE_By_Run_<Kind extends string> {
+  kind: Kind
+}
+
+interface _FILE_By_Run_ extends __BASE_By_Run_<"FILE"> {
+  from: _From_Edit_
+}
+
+interface _TASK_By_Run_ extends __BASE_By_Run_<"TASK"> {}
 
 function changedOf__Task({
   task,
@@ -54,8 +93,8 @@ function changedOf__Task({
   if (task.seen.kind === "NONE") return []
   return task.seen.files.flatMap((file_Seen): Array<_Changed_Document_> => {
     const document = model_Documents.documents.find((document_Each) => document_Each.path === file_Seen.path)
-    if (document === undefined || document.version === file_Seen.version) return []
-    const index = document.edits.findLastIndex((edit) => edit.version_From === file_Seen.version)
+    if (document === undefined) return []
+    const index = document.version === file_Seen.version ? document.edits.length : document.edits.findLastIndex((edit) => edit.version_From === file_Seen.version)
     if (index === -1) {
       return [
         {
@@ -70,17 +109,46 @@ function changedOf__Task({
       edits,
       text_Now: document.text
     })
-    return [
-      {
-        kind: "TOLD",
-        path: document.path,
-        isPresent: document.isPresent,
-        runs: runsOf__Edits({
-          edits,
-          texts
-        })
-      }
+    const text_Then = texts[0] ?? document.text
+    const text_Task_Then = mergedOf__Texts({
+      text_Base: text_Then,
+      text_Ours: document.text,
+      text_Theirs: file_Seen.text
+    })
+    const text_Task_Now = textInOf__Task({
+      task,
+      document
+    })
+    const runs = [
+      ...runsOf__Edits({
+        edits,
+        texts
+      }),
+      ...isSame__Texts({
+        text_Model: text_Task_Then,
+        text_Other: text_Task_Now
+      })
+        ? []
+        : [
+          {
+            by: {
+              kind: "TASK" as const
+            },
+            text_Before: text_Task_Then,
+            text_After: text_Task_Now
+          }
+        ]
     ]
+    return runs.length === 0
+      ? []
+      : [
+        {
+          kind: "TOLD",
+          path: document.path,
+          isPresent: document.isPresent,
+          runs
+        }
+      ]
   })
 }
 
@@ -135,12 +203,192 @@ function runsOf__Edits({
     const text_Before = texts[index_Run]
     const text_After = texts[index + 1]
     index_Run = index + 1
-    if (text_Before === undefined || text_After === undefined || text_Before.lines.join("\n") === text_After.lines.join("\n")) continue
+    if (text_Before === undefined || text_After === undefined || isSame__Texts({
+      text_Model: text_Before,
+      text_Other: text_After
+    })) continue
     runs.push({
-      from: edit.from,
+      by: {
+        kind: "FILE",
+        from: edit.from
+      },
       text_Before,
       text_After
     })
   }
   return runs
+}
+
+interface _Api___isSame__Texts_ {
+  text_Model: _Text_Model_
+  text_Other: _Text_Model_
+}
+
+function isSame__Texts({
+  text_Model,
+  text_Other
+}: _Api___isSame__Texts_): boolean {
+  return text_Model.lines.join("\n") === text_Other.lines.join("\n")
+}
+
+interface _Api___textInOf__Task_ {
+  task: _Task_Tasks_
+  document: _Document_Documents_
+}
+
+// a file as a task has it: the file with the task's own changes written
+// in, yours in it and its proposals accepted, carried to the file as it is
+function textInOf__Task({
+  task,
+  document
+}: _Api___textInOf__Task_): _Text_Model_ {
+  const head = task.heads.find((head_Each) => head_Each.path === document.path)
+  if (head === undefined) return document.text
+  const proposed = carriedOf__Head({
+    document,
+    head
+  }).proposed
+  return textWith__Sources({
+    model_TextEditor: {
+      document: document.text,
+      proposed
+    },
+    sources: proposed.flatMap((changes_Source) => isOwn__Source({
+      task,
+      source: changes_Source.source
+    })
+      ? [changes_Source.source]
+      : [])
+  })
+}
+
+interface _Api___happenedOf__Task_ {
+  task: _Task_Tasks_
+}
+
+// what's happened in a task since its last job was given it, as the agent
+// of its next is told: requests asked, questions answered or lapsed, and
+// proposals landed, each by its stamp; and proposals decided or dismissed
+// since, set beside what the last job saw of them
+type _Happened_Task_ = _REQUESTED_Happened_Task_ | _ANSWERED_Happened_Task_ | _LAPSED_Happened_Task_ | _LANDED_Happened_Task_ | _DECIDED_Happened_Task_ | _DISMISSED_Happened_Task_
+
+interface __BASE_Happened_Task_<Kind extends string> {
+  kind: Kind
+}
+
+interface _REQUESTED_Happened_Task_ extends __BASE_Happened_Task_<"REQUESTED"> {
+  id_Request: string
+  notes: string
+  at: string
+}
+
+interface _ANSWERED_Happened_Task_ extends __BASE_Happened_Task_<"ANSWERED"> {
+  id_Question: string
+  question: string
+  answer: string
+  at: string
+}
+
+interface _LAPSED_Happened_Task_ extends __BASE_Happened_Task_<"LAPSED"> {
+  id_Question: string
+  question: string
+  at: string
+}
+
+interface _LANDED_Happened_Task_ extends __BASE_Happened_Task_<"LANDED"> {
+  id_Proposal: string
+  title: string
+  at: string
+}
+
+interface _DECIDED_Happened_Task_ extends __BASE_Happened_Task_<"DECIDED"> {
+  id_Proposal: string
+  title: string
+  decision: _Decision_Proposal_Tasks_
+}
+
+interface _DISMISSED_Happened_Task_ extends __BASE_Happened_Task_<"DISMISSED"> {
+  id_Proposal: string
+  title: string
+}
+
+function happenedOf__Task({
+  task
+}: _Api___happenedOf__Task_): Array<_Happened_Task_> {
+  const seen = task.seen
+  if (seen.kind === "NONE") return []
+  const isSince = (at: string) => Date.parse(at) > Date.parse(seen.stamp.at)
+  const timed: Array<_REQUESTED_Happened_Task_ | _ANSWERED_Happened_Task_ | _LAPSED_Happened_Task_ | _LANDED_Happened_Task_> = [
+    ...task.requests.flatMap((request): Array<_REQUESTED_Happened_Task_> => isSince(request.made.at)
+      ? [
+        {
+          kind: "REQUESTED",
+          id_Request: request.id,
+          notes: request.notes,
+          at: request.made.at
+        }
+      ]
+      : []),
+    ...task.questions.flatMap((question): Array<_ANSWERED_Happened_Task_ | _LAPSED_Happened_Task_> => question.state.kind === "ANSWERED" && isSince(question.state.stamp.at)
+      ? [
+        {
+          kind: "ANSWERED",
+          id_Question: question.id,
+          question: question.text,
+          answer: question.state.text,
+          at: question.state.stamp.at
+        }
+      ]
+      : question.state.kind === "LAPSED" && isSince(question.state.stamp.at)
+        ? [
+          {
+            kind: "LAPSED",
+            id_Question: question.id,
+            question: question.text,
+            at: question.state.stamp.at
+          }
+        ]
+        : []),
+    ...task.proposals.flatMap((proposal): Array<_LANDED_Happened_Task_> => isSince(proposal.made.at)
+      ? [
+        {
+          kind: "LANDED",
+          id_Proposal: proposal.id,
+          title: proposal.title,
+          at: proposal.made.at
+        }
+      ]
+      : [])
+  ]
+  return [
+    ...timed.toSorted((
+      happened,
+      happened_Other
+    ) => Date.parse(happened.at) - Date.parse(happened_Other.at)),
+    ...task.proposals.flatMap((proposal): Array<_DECIDED_Happened_Task_ | _DISMISSED_Happened_Task_> => {
+      const proposal_Seen = seen.proposals.find((proposal_Each) => proposal_Each.id_Proposal === proposal.id)
+      const decision_Before = proposal_Seen?.decision ?? "OPEN"
+      return [
+        ...proposal.decision === decision_Before
+          ? []
+          : [
+            {
+              kind: "DECIDED" as const,
+              id_Proposal: proposal.id,
+              title: proposal.title,
+              decision: proposal.decision
+            }
+          ],
+        ...proposal.isDismissed && proposal_Seen?.isDismissed !== true
+          ? [
+            {
+              kind: "DISMISSED" as const,
+              id_Proposal: proposal.id,
+              title: proposal.title
+            }
+          ]
+          : []
+      ]
+    })
+  ]
 }

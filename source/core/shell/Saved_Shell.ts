@@ -339,4 +339,4 @@ function issuesOf__Outside({
   }))
 }
 
-const FORMAT_SAVED__SHELL = 2
+const FORMAT_SAVED__SHELL = 3

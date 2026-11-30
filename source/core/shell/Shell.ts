@@ -62,6 +62,7 @@ import {
   type _Landing_Handed_,
   isReshaping__Frame
 } from "./Copy_Shell.ts"
+import { textInOf__Task } from "./Changed_Shell.ts"
 
 export {
   _Shell_,
@@ -1874,14 +1875,19 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       })
     })
     const job_Taken = shell.jobOf(command_Shell.id_Job)
-    if (result_Shell.kind === "DECLINED" || job_Taken?.state.kind !== "BEING_WORKED_ON") return result_Shell
+    const task_Taken = shell.taskOf(job_Taken?.id_Task ?? "")
+    if (result_Shell.kind === "DECLINED" || job_Taken?.state.kind !== "BEING_WORKED_ON" || task_Taken === undefined) return result_Shell
     shell.tasksHandled({
       kind: "SEE",
       id_Task: job_Taken.id_Task,
       id_Job: job_Taken.id,
       files: job_Taken.state.givens.map((given) => ({
         path: given.path,
-        version: given.version
+        version: given.version,
+        text: textInOf__Task({
+          task: task_Taken,
+          document: shell.documentOf(given.path)
+        })
       })),
       stamp: stampOf({
         by: "AGENT",

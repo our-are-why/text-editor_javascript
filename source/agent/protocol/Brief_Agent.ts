@@ -3,7 +3,8 @@ import {
   type _Task_Tasks_,
   type _Request_Tasks_,
   type _Question_Tasks_,
-  type _Proposal_Tasks_
+  type _Proposal_Tasks_,
+  type _Decision_Proposal_Tasks_
 } from "../../core/tasks/index.ts"
 import type {
   _Model_Documents_,
@@ -13,7 +14,12 @@ import type {
 import {
   changedOf__Task,
   type _Changed_Document_,
-  type _Run_Changed_
+  type _Run_Changed_,
+  type _By_Run_,
+  type __BASE_By_Run_,
+  happenedOf__Task,
+  type _Happened_Task_,
+  type __BASE_Happened_Task_
 } from "../../core/shell/index.ts"
 import { diffOf__Texts } from "./Diff_Agent.ts"
 
@@ -40,6 +46,7 @@ interface _Brief_Job_ {
   proposals: Array<_Proposal_Tasks_>
   files: Array<string>
   changed: Array<_Changed_Brief_>
+  happened: Array<string>
 }
 
 interface _Task_Brief_ {
@@ -81,7 +88,12 @@ function briefOf__Job({
     changed: changedBriefsOf__Task({
       task,
       model_Documents
-    })
+    }),
+    happened: happenedOf__Task({
+      task
+    }).map((happened_Task) => saidOf__Happened({
+      happened_Task
+    }))
   }
 }
 
@@ -116,8 +128,8 @@ function changedBriefOf__Document({
 }: _Api___changedBriefOf__Document_): _Changed_Brief_ {
   const runs = changed_Document.kind === "TOLD" ? changed_Document.runs : []
   const said_Edits = changed_Document.kind === "TOLD"
-    ? `changed by ${runs.map((run) => byOf__From({
-      from: run.from
+    ? `changed by ${runs.map((run) => byOf__Run({
+      by: run.by
     })).join(", then by ")}`
     : "changed, but what changed isn't kept"
   return {
@@ -125,8 +137,8 @@ function changedBriefOf__Document({
     since,
     said: changed_Document.isPresent ? said_Edits : `${said_Edits}; it's been deleted`,
     edits: runs.map((run: _Run_Changed_) => ({
-      by: byOf__From({
-        from: run.from
+      by: byOf__Run({
+        by: run.by
       }),
       diff: diffOf__Texts({
         text_Before: run.text_Before,
@@ -134,6 +146,35 @@ function changedBriefOf__Document({
       })
     }))
   }
+}
+
+interface _Api___byOf__Run_<Kind extends _By_Run_["kind"]> {
+  by: Extract<
+    _By_Run_,
+    __BASE_By_Run_<Kind>
+  >
+}
+
+function byOf__Run<Kind extends _By_Run_["kind"]>({
+  by
+}: _Api___byOf__Run_<Kind>): string {
+  const byOf = BYMAP__RUN[by.kind]
+  return byOf({
+    by
+  })
+}
+
+type _ByMap__Run_ = {
+  [Kind in _By_Run_["kind"]]: (api_By: _Api___byOf__Run_<Kind>) => string
+}
+
+const BYMAP__RUN: _ByMap__Run_ = {
+  FILE: ({
+    by
+  }) => byOf__From({
+    from: by.from
+  }),
+  TASK: () => "this task: your edits in it, and its proposals decided"
 }
 
 interface _Api___byOf__From_<Kind extends _From_Edit_["kind"]> {
@@ -162,4 +203,56 @@ const BYMAP__FROM_EDIT: _ByMap__From_Edit_ = {
   APPLIED: ({
     from
   }) => `task ${from.id_Task}, applied`
+}
+
+interface _Api___saidOf__Happened_<Kind extends _Happened_Task_["kind"]> {
+  happened_Task: Extract<
+    _Happened_Task_,
+    __BASE_Happened_Task_<Kind>
+  >
+}
+
+function saidOf__Happened<Kind extends _Happened_Task_["kind"]>({
+  happened_Task
+}: _Api___saidOf__Happened_<Kind>): string {
+  const saidOf = SAIDMAP__HAPPENED[happened_Task.kind]
+  return saidOf({
+    happened_Task
+  })
+}
+
+type _SaidMap__Happened_ = {
+  [Kind in _Happened_Task_["kind"]]: (api_Said: _Api___saidOf__Happened_<Kind>) => string
+}
+
+const SAIDMAP__HAPPENED: _SaidMap__Happened_ = {
+  REQUESTED: ({
+    happened_Task
+  }) => `${happened_Task.at}: you asked ${happened_Task.id_Request}, "${happened_Task.notes}"`,
+  ANSWERED: ({
+    happened_Task
+  }) => `${happened_Task.at}: you answered ${happened_Task.id_Question}, "${happened_Task.question}": "${happened_Task.answer}"`,
+  LAPSED: ({
+    happened_Task
+  }) => `${happened_Task.at}: ${happened_Task.id_Question}, "${happened_Task.question}", lapsed unanswered, its job over`,
+  LANDED: ({
+    happened_Task
+  }) => `${happened_Task.at}: proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", landed`,
+  DECIDED: ({
+    happened_Task
+  }) => `proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", was ${WORDMAP__DECISION[happened_Task.decision]}`,
+  DISMISSED: ({
+    happened_Task
+  }) => `proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", was dismissed`
+}
+
+type _WordMap__Decision_ = {
+  [Decision in _Decision_Proposal_Tasks_]: string
+}
+
+const WORDMAP__DECISION: _WordMap__Decision_ = {
+  OPEN: "reopened",
+  ACCEPTED: "accepted",
+  REJECTED: "rejected",
+  WITHDRAWN: "withdrawn"
 }

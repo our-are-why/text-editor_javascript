@@ -632,10 +632,17 @@ remembers being the harness's and yours, not this system's. Decided
    the next job's brief saying it, `changed`, each file, since which job,
    a line of who changed it, and each run a diff, as one reads them, two
    lines either side, its offer naming the files and pointing there. What
-   the edits since are no longer kept for, it's said changed, no more. Not
-   yet: the task's own changes since, your edits in it, the agent's
-   proposals decided, said in the brief already as they stand, not as
-   what changed. And the
+   the edits since are no longer kept for, it's said changed, no more.
+   **The task's own changes too, the same day,** from the user's: the
+   task's record of what its last job saw keeping each file as the task had
+   it and each proposal's decision; what changed in the task since, your
+   edits in it and its proposals decided, one more run, `TASK`, "this
+   task", its text then made to stand on the file as it is now, by the
+   documents part's merge, and set beside its text now, so what changed
+   underneath is never said twice; and what's happened in it since, the
+   brief's `happened`, in order: requests asked, questions answered or
+   lapsed, proposals landed, each by its stamp, then proposals decided or
+   dismissed, set beside what the last job saw. And the
    same model shown more than one way, as it digests best, redundant on
    purpose: as data, as a digest to read, and each file with its requests
    and proposals marked, every view asked for again whenever it likes.

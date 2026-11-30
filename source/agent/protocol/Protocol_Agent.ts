@@ -181,6 +181,7 @@ interface _Api___answerOf__Offer_ {
   id_Job: string
   brief: unknown
   paths_Changed: Array<string>
+  count_Happened: number
   command_Agent: string
   command_Wait: string
 }
@@ -189,6 +190,7 @@ function answerOf__Offer({
   id_Job,
   brief,
   paths_Changed,
+  count_Happened,
   command_Agent,
   command_Wait
 }: _Api___answerOf__Offer_): _JOB_Answer_Agent_ {
@@ -201,6 +203,7 @@ function answerOf__Offer({
     next: [
       `You're offered job ${id_Job}: what it asks is under "requests" in its brief; the rest of its task is there to inform you, not for you to do.`,
       ...paths_Changed.length === 0 ? [] : [`Since its task last looked, ${paths_Changed.join(", ")} changed: what changed, and who changed it, is under "changed" in its brief, as a diff for each, so build on it rather than undo it.`],
+      ...count_Happened === 0 ? [] : [`What's happened in the task since it last looked, requests asked, questions answered, proposals landed and decided, is under "happened".`],
       `First, take it: run \`${command_Agent} check ${id_Job} "starting"\` now, or it's offered to another agent in a minute.`,
       "Taking it gives you a working copy of the project, as the task has it, to change as you see fit.",
       `Between big steps, check in with \`${command_Agent} check ${id_Job} "<what you're doing>"\`: it says whether the job's been stopped.`,

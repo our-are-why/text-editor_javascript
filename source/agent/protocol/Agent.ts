@@ -86,6 +86,7 @@ class _Agent_ {
       id_Job: job_Shell.id,
       brief,
       paths_Changed: brief.changed.map((changed) => changed.path),
+      count_Happened: brief.happened.length,
       command_Agent,
       command_Wait
     })
