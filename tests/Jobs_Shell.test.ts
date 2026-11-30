@@ -21,7 +21,7 @@ const jobMade = (id: string, id_Task: string, ids_Request: Array<string>, queued
   version: "v-1",
   proposed: [],
   queued,
-  state: { kind: "QUEUED" },
+  state: { kind: "QUEUED", offer: { kind: "NONE" } },
   ids_Question: []
 })
 const after = (jobs: Array<_Job_Shell_>, ...commands: Array<_Command_Jobs_>) => commands.reduce((jobs_Before, command) => jobsAfter__Command({ jobs: jobs_Before, command }), jobs)
@@ -54,13 +54,28 @@ test("a job may be taken only queued, the first of its task's still queued, none
 test("taken, a job's being worked on, its check-ins keeping it heard of, a note kept till another's given; handed back, it's done; one never taken can't be handed back, and a job done or cancelled stays so", () => {
   const jobs = after([], queue("j-1", "T-1", ["r-1"], 100))
   const taken = after(jobs, { kind: "TAKE", id_Job: "j-1", note: "starting", givens: [], at: 210 })
-  expect(jobIn(taken, "j-1").state).toEqual({ kind: "BEING_WORKED_ON", taken: 210, heard: 210, note: "starting", givens: [] })
+  expect(jobIn(taken, "j-1").state).toEqual({ kind: "BEING_WORKED_ON", taken: 210, heard: 210, note: "starting", givens: [], waits: 0 })
   const heard = after(taken, { kind: "CHECK_IN", id_Job: "j-1", note: "reading the editor's files", at: 300 }, { kind: "CHECK_IN", id_Job: "j-1", note: "", at: 400 })
-  expect(jobIn(heard, "j-1").state).toEqual({ kind: "BEING_WORKED_ON", taken: 210, heard: 400, note: "reading the editor's files", givens: [] })
+  expect(jobIn(heard, "j-1").state).toEqual({ kind: "BEING_WORKED_ON", taken: 210, heard: 400, note: "reading the editor's files", givens: [], waits: 0 })
   const done = after(heard, { kind: "HAND_BACK", id_Job: "j-1", at: 500 })
   expect(jobIn(done, "j-1").state).toEqual({ kind: "DONE", done: 500 })
   expect(after(jobs, { kind: "HAND_BACK", id_Job: "j-1", at: 250 }, { kind: "CHECK_IN", id_Job: "j-1", note: "here", at: 260 })).toBe(jobs)
   expect(after(done, { kind: "TAKE", id_Job: "j-1", note: "again", givens: [], at: 600 }, { kind: "CHECK_IN", id_Job: "j-1", note: "again", at: 600 }, { kind: "CANCEL", id_Job: "j-1", at: 600 }, { kind: "HAND_BACK", id_Job: "j-1", at: 600 })).toBe(done)
+})
+
+test("a job queued and offered keeps when it was last offered, its own; taken, it counts the waits open on it, each opened or closed hearing of it, never closed below none; offered once it's taken, or waited on before, nothing changes", () => {
+  const jobs = after([], queue("j-1", "T-1", ["r-1"], 100))
+  const offered = after(jobs, { kind: "OFFER", id_Job: "j-1", at: 150 }, { kind: "OFFER", id_Job: "j-1", at: 170 })
+  const taken = after(offered, { kind: "TAKE", id_Job: "j-1", note: "", givens: [], at: 200 })
+  const waited = after(taken, { kind: "OPEN_WAIT", id_Job: "j-1", at: 300 }, { kind: "OPEN_WAIT", id_Job: "j-1", at: 310 })
+  const closed = after(waited, { kind: "CLOSE_WAIT", id_Job: "j-1", at: 400 }, { kind: "CLOSE_WAIT", id_Job: "j-1", at: 500 })
+  const waitsIn = (jobs_Each: Array<_Job_Shell_>) => {
+    const state = jobIn(jobs_Each, "j-1").state
+    return state.kind === "BEING_WORKED_ON" ? [state.waits, state.heard] : null
+  }
+  expect([jobIn(jobs, "j-1").state, jobIn(offered, "j-1").state]).toEqual([{ kind: "QUEUED", offer: { kind: "NONE" } }, { kind: "QUEUED", offer: { kind: "OFFERED", at: 170 } }])
+  expect([waitsIn(taken), waitsIn(waited), waitsIn(closed)]).toEqual([[0, 200], [2, 310], [0, 500]])
+  expect([after(closed, { kind: "CLOSE_WAIT", id_Job: "j-1", at: 600 }), after(taken, { kind: "OFFER", id_Job: "j-1", at: 600 }), after(jobs, { kind: "OPEN_WAIT", id_Job: "j-1", at: 600 })]).toEqual([closed, taken, jobs])
 })
 
 test("cancelled, a job queued or being worked on is so, and nothing after changes it", () => {

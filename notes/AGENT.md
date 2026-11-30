@@ -755,7 +755,22 @@ together. Decided 2026-11-26. Waits on 1 and 2.
    one not acknowledged within a minute queued again, at the front, so a
    job's never lost between the endpoint and an agent that's gone, and a
    wait whose caller's gone is never given one at all. Asking an agent how
-   it's going stays where you'd ask it now, its terminal.
+   it's going stays where you'd ask it now, its terminal. **Revised
+   2026-11-30, every fact on what it's about:** nothing implied, private or
+   fragile, each fact on the record it's about, anything else worked out
+   from those as it's read, only a part's own mechanics, its sockets,
+   queues and timers, its own. So a job queued keeps when it was last
+   offered, its `offer`, the offer held a minute from then, worked out as
+   it's read, where the adapter kept it apart; a job being worked on keeps
+   the waits open on it, `waits`, an agent waiting on your answer, each
+   opening and closing hearing of it, never quiet while one's open, where
+   the program kept them apart and heard of the job each minute to keep it
+   from going quiet, its page told them as a list of its own; and a task's
+   working copy is there while the task's open, taken away as it stops
+   being open, any left by an earlier run swept away as doctor opens, where
+   the program kept which it had made. Next, the same of a proposal, its
+   being dismissed and its round's base, and ids worked out from the
+   records, as a question's are.
 
 10. **Stop, and what comes in while a job's being worked on.** **Decided
     2026-11-26:** Stop cancels a job, queued or being worked on; its agent

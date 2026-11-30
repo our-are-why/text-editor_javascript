@@ -31,7 +31,6 @@ export {
 
 class _Agent_ {
   state_Shell: _State_Shell_
-  offers: Map<string, number>
   observers: Array<_Observer_Agent_>
 
   constructor({
@@ -39,7 +38,6 @@ class _Agent_ {
     observers
   }: _Api__Agent_) {
     this.state_Shell = state_Shell
-    this.offers = new Map()
     this.observers = observers
   }
 
@@ -47,9 +45,6 @@ class _Agent_ {
     state_Shell: _State_Shell_
   ): void {
     this.state_Shell = state_Shell
-    for (const id_Job of [...this.offers.keys()]) {
-      if (this.state_Shell.jobs.find((job) => job.id === id_Job)?.state.kind !== "QUEUED") this.offers.delete(id_Job)
-    }
   }
 
   offeredOf({
@@ -67,15 +62,17 @@ class _Agent_ {
       job
     }) && standingOf__Job({
       job_Shell: job,
-      offers: this.offers,
       at
     }) === "QUEUED")
     const task = this.state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
     if (job_Shell === undefined || task === undefined) return undefined
-    this.offers.set(
-      job_Shell.id,
-      at
-    )
+    for (const observer of this.observers) {
+      observer.sent({
+        kind: "OFFER",
+        id_Job: job_Shell.id,
+        at
+      })
+    }
     return answerOf__Offer({
       id_Job: job_Shell.id,
       brief: briefOf__Job({
@@ -90,8 +87,8 @@ class _Agent_ {
   lapsesAfter(
     at: number
   ): Array<number> {
-    return [...this.offers.values()].flatMap((at_Offered) => at - at_Offered < MS_LAPSE__OFFER
-      ? [at_Offered + MS_LAPSE__OFFER]
+    return this.state_Shell.jobs.flatMap((job_Shell) => job_Shell.state.kind === "QUEUED" && job_Shell.state.offer.kind === "OFFERED" && at - job_Shell.state.offer.at < MS_LAPSE__OFFER
+      ? [job_Shell.state.offer.at + MS_LAPSE__OFFER]
       : [])
   }
 
@@ -115,7 +112,6 @@ class _Agent_ {
     }
     const answered = ANSWERMAPS__CALL[kind_Call][standingOf__Job({
       job_Shell,
-      offers: this.offers,
       at
     })]
     const answered_Call = answered({

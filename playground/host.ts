@@ -22,7 +22,6 @@ import { _Tasks_ } from "../source/core/tasks/index.ts"
 import {
   stampOf,
   _Shell_,
-  type _State_Shell_,
   isTakeable__Job,
   landingOf__Base,
   LANDING_NONE
@@ -166,17 +165,28 @@ function hostedOf__Editor<State>({
   // the core changes and as it hands one back
   const ids_Taken = new Set<string>()
   let resolves_HandedBack: Array<() => void> = []
-  // the jobs whose stand-in waits on your answer, as an agent that can't go
-  // on without it does: each being worked on with a question of its own
-  // open, while the stand-in's listening
-  const idsAwaitedOf = (state_Shell: _State_Shell_) => isListening_Agent
-    ? state_Shell.jobs.flatMap((job_Shell) => {
-      const task = state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell.id_Task)
-      return job_Shell.state.kind === "BEING_WORKED_ON" && (task?.questions ?? []).some((question) => job_Shell.ids_Question.includes(question.id) && question.state.kind === "OPEN")
-        ? [job_Shell.id]
-        : []
-    })
-    : []
+  // the stand-in waiting on your answer, as an agent that can't go on
+  // without it does: a wait opened on each job being worked on with a
+  // question of its own open, while it's listening, and closed once none is,
+  // each the job's own, as a seed's asking job starts with one open
+  const waitedOn = () => {
+    for (const job_Shell of shell.jobs) {
+      if (job_Shell.state.kind !== "BEING_WORKED_ON") continue
+      const isAsking = (shell.taskOf(job_Shell.id_Task)?.questions ?? []).some((question) => job_Shell.ids_Question.includes(question.id) && question.state.kind === "OPEN")
+      if (isAsking && isListening_Agent && job_Shell.state.waits === 0) {
+        shell.handle({
+          kind: "OPEN_WAIT",
+          id_Job: job_Shell.id
+        })
+      }
+      if (!isAsking && job_Shell.state.waits > 0) {
+        shell.handle({
+          kind: "CLOSE_WAIT",
+          id_Job: job_Shell.id
+        })
+      }
+    }
+  }
   const isHandedBack = () => ids_Taken.size === 0 && !(isListening_Agent && shell.jobs.some((job_Shell) => isTakeable__Job({
     jobs: shell.jobs,
     job: job_Shell
@@ -202,10 +212,10 @@ function hostedOf__Editor<State>({
             state_Shell,
             files,
             isListening_Agent,
-            ids_Job_Awaited: idsAwaitedOf(state_Shell),
             at: Date.now(),
             count_Edit: host.count_Sent
           })
+          queueMicrotask(waitedOn)
           if (!isListening_Agent) return
           queueMicrotask(() => {
             for (const job_Shell of shell.jobs) {
@@ -287,7 +297,6 @@ function hostedOf__Editor<State>({
     },
     files,
     isListening_Agent,
-    ids_Job_Awaited: idsAwaitedOf(shell.state()),
     at: Date.now(),
     attributes: seed.attributes_Own,
     state_Shell: shell.state(),

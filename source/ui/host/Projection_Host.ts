@@ -102,7 +102,6 @@ interface _Api___taskHostOf__Task_ {
   task: _Task_Tasks_
   name_Document: string
   jobs: Array<_Job_Shell_>
-  ids_Job_Awaited: Array<string>
   at: number
 }
 
@@ -110,7 +109,6 @@ function taskHostOf__Task({
   task,
   name_Document,
   jobs,
-  ids_Job_Awaited,
   at
 }: _Api___taskHostOf__Task_): _Task_Host_ {
   const paths = pathsOf__Task({
@@ -190,11 +188,13 @@ function taskHostOf__Task({
             task,
             request
           }),
-          isAwaited: ids_Job_Awaited.includes(jobOf__Request({
-            jobs,
-            id_Task: task.id,
-            id_Request: request.id
-          })?.id ?? "")
+          isAwaited: isWaitedOn__Job({
+            job_Shell: jobOf__Request({
+              jobs,
+              id_Task: task.id,
+              id_Request: request.id
+            })
+          })
         }
       ]
       : []),
@@ -205,7 +205,6 @@ function taskHostOf__Task({
             task,
             question,
             jobs,
-            ids_Job_Awaited,
             at
           }),
           level: question.on.kind
@@ -311,7 +310,6 @@ interface _Api___questionHostOf__Question_ {
   task: _Task_Tasks_
   question: _Question_Tasks_
   jobs: Array<_Job_Shell_>
-  ids_Job_Awaited: Array<string>
   at: number
 }
 
@@ -319,7 +317,6 @@ function questionHostOf__Question({
   task,
   question,
   jobs,
-  ids_Job_Awaited,
   at
 }: _Api___questionHostOf__Question_): _Question_Host_ {
   const job_Shell = jobs.find((job) => job.id_Task === task.id && job.ids_Question.includes(question.id))
@@ -340,7 +337,9 @@ function questionHostOf__Question({
       : [],
     status: STATUSMAP__STATE_QUESTION[question.state.kind],
     minutes_Quiet: question.state.kind === "OPEN" && standing.status === "QUIET" ? standing.minutes_Quiet : 0,
-    isAwaited: job_Shell !== undefined && ids_Job_Awaited.includes(job_Shell.id)
+    isAwaited: isWaitedOn__Job({
+      job_Shell
+    })
   }
 }
 
@@ -534,7 +533,7 @@ function standingWithAgentOf__Job({
       isBehind_Question: false
     }
   }
-  const ms_Quiet = job_Shell?.state.kind === "BEING_WORKED_ON" ? at - job_Shell.state.heard : 0
+  const ms_Quiet = job_Shell?.state.kind === "BEING_WORKED_ON" && job_Shell.state.waits === 0 ? at - job_Shell.state.heard : 0
   return ms_Quiet < MS_QUIET__JOB
     ? {
       status: "RUNNING",
@@ -558,7 +557,7 @@ function atsNextOf__Standings({
   at
 }: _Api___atsNextOf__Standings_): Array<number> {
   return jobs.flatMap((job_Shell) => {
-    if (job_Shell.state.kind !== "BEING_WORKED_ON") return []
+    if (job_Shell.state.kind !== "BEING_WORKED_ON" || job_Shell.state.waits > 0) return []
     const ms_Quiet = at - job_Shell.state.heard
     return [
       job_Shell.state.heard + (ms_Quiet < MS_QUIET__JOB ? MS_QUIET__JOB : (Math.floor(ms_Quiet / 60_000) + 1) * 60_000)
@@ -567,6 +566,16 @@ function atsNextOf__Standings({
 }
 
 const MS_QUIET__JOB = 5 * 60_000
+
+interface _Api___isWaitedOn__Job_ {
+  job_Shell: _Job_Shell_ | undefined
+}
+
+function isWaitedOn__Job({
+  job_Shell
+}: _Api___isWaitedOn__Job_): boolean {
+  return job_Shell?.state.kind === "BEING_WORKED_ON" && job_Shell.state.waits > 0
+}
 
 interface _Api___referenceOf__Words_ {
   words: _Words_Aim_
@@ -669,7 +678,6 @@ interface _Api___proposalsHostOf__Task_ {
   content: _Content_Task_
   name_Document: string
   jobs: Array<_Job_Shell_>
-  ids_Job_Awaited: Array<string>
   at: number
 }
 
@@ -678,7 +686,6 @@ function proposalsHostOf__Task({
   content,
   name_Document,
   jobs,
-  ids_Job_Awaited,
   at
 }: _Api___proposalsHostOf__Task_): Array<_Proposal_Host_> {
   return [
@@ -710,11 +717,13 @@ function proposalsHostOf__Task({
                 task,
                 request
               }),
-              isAwaited: ids_Job_Awaited.includes(jobOf__Request({
-                jobs,
-                id_Task: task.id,
-                id_Request: request.id
-              })?.id ?? "")
+              isAwaited: isWaitedOn__Job({
+                job_Shell: jobOf__Request({
+                  jobs,
+                  id_Task: task.id,
+                  id_Request: request.id
+                })
+              })
             }
           ]
           : []),
@@ -724,7 +733,6 @@ function proposalsHostOf__Task({
               task,
               question,
               jobs,
-              ids_Job_Awaited,
               at
             })
           ]
@@ -819,7 +827,6 @@ interface _Api___standingOf__Tasks_ {
   task: _Task_Tasks_
   name_Document: string
   jobs: Array<_Job_Shell_>
-  ids_Job_Awaited: Array<string>
   at: number
 }
 
@@ -827,7 +834,6 @@ function standingOf__Tasks({
   task,
   name_Document,
   jobs,
-  ids_Job_Awaited,
   at
 }: _Api___standingOf__Tasks_): _Standing_Task_ {
   const counts = countsOf__Task({
@@ -856,7 +862,9 @@ function standingOf__Tasks({
     count_Questions: counts_Agent.count_Questions,
     count_Quiet: counts_Agent.count_Quiet,
     count_Waiting: counts_Agent.count_Waiting,
-    count_Awaited: jobs.filter((job_Shell) => job_Shell.id_Task === task.id && ids_Job_Awaited.includes(job_Shell.id)).length
+    count_Awaited: jobs.filter((job_Shell) => job_Shell.id_Task === task.id && isWaitedOn__Job({
+      job_Shell
+    })).length
   }
 }
 

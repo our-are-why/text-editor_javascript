@@ -56,6 +56,8 @@ await mkdir(dir_Sub)
 const checked_Projects = await Promise.all([dir_Loose, dir_Sub, dir_Fresh, dir_Demo].map((dir_Project) => checkedOf__Project({ dir_Project })))
 const opened_Loose = await openedOf__Program({ dir_Project: dir_Loose, files: ["notes.md"], path_First: "notes.md", dir_Copies: join(dir_Demos, "copies-loose"), port: 0 }).then(() => "opened", (error: unknown) => error instanceof Error ? error.message : String(error))
 const ran_Loose = await Bun.$`bun ${join(import.meta.dir, "doctor.ts")} open ${dir_Loose}`.quiet().nothrow()
+await mkdir(join(dir_Demos, "copies", "T-9"), { recursive: true })
+await Bun.write(join(dir_Demos, "copies", "T-9", "left.md"), "# left by an earlier run\n")
 const program = await openedOf__Program({
   dir_Project: dir_Demo,
   files: await filesOf__Project({
@@ -65,6 +67,7 @@ const program = await openedOf__Program({
   dir_Copies: join(dir_Demos, "copies"),
   port: 0
 })
+const isSwept_Copy = !(await Bun.file(join(dir_Demos, "copies", "T-9", "left.md")).exists())
 
 interface _Ran_Doctor_ {
   answer: Record<string, unknown>
@@ -504,6 +507,10 @@ test("every state a page is told carries the program's clock, so a page anywhere
 test("help says the loop, each of the agent's commands, and the person's", () => {
   const help = ran_Help.stdout.toString()
   for (const command of ["wait [--for <seconds>] [--task <id>]", "take [--task <id>]", "check <job>", "changes <job>", "verify <job> <file>", "done <job>", "open [folder]"]) expect(help).toContain(command)
+})
+
+test("a working copy left by an earlier run, its task gone with that run, swept away as doctor opens", () => {
+  expect(isSwept_Copy).toBe(true)
 })
 
 test("a job taken is given a working copy, a git worktree of the project outside it, its files as given, nothing changed in it to git, doctor found from inside it; a file deleted there, the request's and the program's first, one made and an edit, numbered, the file each made or deleted one change of its whole text, said so, its grouping verified and handed back, a proposal landed for review for each, a deletion, a new file and a change, its request answered by them, the project itself unchanged; the deletion and the new file accepted and the task applied, the one deleted and the other made, the project's files listed as they now are, and its first file one still there; the copy taken away once the task ends", () => {

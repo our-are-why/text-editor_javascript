@@ -102,6 +102,9 @@ export {
   type _RERUN_Command_Shell_,
   type _TAKE_Command_Shell_,
   type _CHECK_IN__Command_Shell_,
+  type _OFFER_Command_Shell_,
+  type _OPEN_WAIT__Command_Shell_,
+  type _CLOSE_WAIT__Command_Shell_,
   type _HAND_BACK__Command_Shell_,
   type _ASK_Command_Shell_,
   type _ANSWER_Command_Shell_,
@@ -736,7 +739,10 @@ class _Shell_ {
       })?.proposed ?? []).filter((changes_Source) => sources.includes(changes_Source.source)),
       queued: Date.now(),
       state: {
-        kind: "QUEUED"
+        kind: "QUEUED",
+        offer: {
+          kind: "NONE"
+        }
       },
       ids_Question: []
     }
@@ -1107,7 +1113,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _OFFER_Command_Shell_ | _OPEN_WAIT__Command_Shell_ | _CLOSE_WAIT__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1218,6 +1224,19 @@ interface _TAKE_Command_Shell_ extends __BASE_Command_Shell_<"TAKE"> {
 interface _CHECK_IN__Command_Shell_ extends __BASE_Command_Shell_<"CHECK_IN"> {
   id_Job: string
   note: string
+}
+
+interface _OFFER_Command_Shell_ extends __BASE_Command_Shell_<"OFFER"> {
+  id_Job: string
+  at: number
+}
+
+interface _OPEN_WAIT__Command_Shell_ extends __BASE_Command_Shell_<"OPEN_WAIT"> {
+  id_Job: string
+}
+
+interface _CLOSE_WAIT__Command_Shell_ extends __BASE_Command_Shell_<"CLOSE_WAIT"> {
+  id_Job: string
 }
 
 interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> {
@@ -1533,6 +1552,30 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     kind: "CHECK_IN",
     id_Job: command_Shell.id_Job,
     note: command_Shell.note,
+    at: Date.now()
+  }),
+  OFFER: ({
+    shell,
+    command_Shell
+  }) => shell.jobsHandled({
+    kind: "OFFER",
+    id_Job: command_Shell.id_Job,
+    at: command_Shell.at
+  }),
+  OPEN_WAIT: ({
+    shell,
+    command_Shell
+  }) => shell.jobsHandled({
+    kind: "OPEN_WAIT",
+    id_Job: command_Shell.id_Job,
+    at: Date.now()
+  }),
+  CLOSE_WAIT: ({
+    shell,
+    command_Shell
+  }) => shell.jobsHandled({
+    kind: "CLOSE_WAIT",
+    id_Job: command_Shell.id_Job,
     at: Date.now()
   }),
   HAND_BACK: ({

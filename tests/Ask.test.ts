@@ -106,7 +106,11 @@ await doctor("check", "j-1", "starting")
 const ran_Asked = await doctor("ask", "j-1", "Every error, or one of each kind?", "--request", "r-1")
 const questions_Asked = questionsOf()
 const waiting = doctor("wait", "j-1", "q-1", "--for", "20")
-const message_Awaited = await messageWhen((message) => message.ids_Job_Awaited.includes("j-1"))
+const waitsIn = (message: _STATE_Message_Shell_) => {
+  const state = message.state_Shell.jobs.find((job_Shell) => job_Shell.id === "j-1")?.state
+  return state?.kind === "BEING_WORKED_ON" ? state.waits : -1
+}
+const message_Awaited = await messageWhen((message) => waitsIn(message) > 0)
 program.shell.handle({
   kind: "ANSWER",
   id_Task: "T-1",
@@ -114,7 +118,7 @@ program.shell.handle({
   text: "Every one."
 })
 const ran_Waited = await waiting
-const message_Released = await messageWhen((message) => !message.ids_Job_Awaited.includes("j-1"))
+const message_Released = await messageWhen((message) => waitsIn(message) === 0)
 
 const ran_Second = await doctor("ask", "j-1", "In order, the first one first?", "--request", "r-1")
 const ran_Refused = await doctor("ask", "j-1", "And the last one last?", "--request", "r-1")
@@ -165,10 +169,10 @@ test("a question asked within a job, answered at once with its id, saying how to
   expect(questions_Asked).toEqual([["q-1", "Every error, or one of each kind?", "OPEN", "AGENT"]])
 })
 
-test("a wait on a question held while it's open, the page told the job's awaited while it's held and not after, your answer ending it at once, the job's questions with it", () => {
-  expect(message_Awaited.ids_Job_Awaited).toEqual(["j-1"])
+test("a wait on a question held while it's open, the job counting it open while it's held, its page told so, and closed after, your answer ending it at once, the job's questions with it", () => {
+  expect(waitsIn(message_Awaited)).toBe(1)
   expect([ran_Waited["kind"], ran_Waited["questions"]]).toEqual(["ANSWERED", [{ kind: "ANSWERED", id: "q-1", on: "request r-1", question: "Every error, or one of each kind?", answer: "Every one." }]])
-  expect(message_Released.ids_Job_Awaited).toEqual([])
+  expect(waitsIn(message_Released)).toBe(0)
 })
 
 test("a second question on a request refused while one's open there; the job's questions given with whatever's said of it, as they stand, the same each time it's read", () => {
@@ -182,7 +186,7 @@ test("a second question on a request refused while one's open there; the job's q
   expect(ran_Checked_Again["questions"]).toEqual(questions_Answered)
 })
 
-test("a wait on your answer hears of its job as it ends, as it does each minute while it's held, so an agent waiting on you never goes quiet", () => {
+test("a wait on your answer, closed, hears of its job as it closes, the job's quiet five minutes counted from then", () => {
   expect(heard_Waited).toBeGreaterThanOrEqual(at_Waited + 900)
 })
 

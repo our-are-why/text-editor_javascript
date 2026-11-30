@@ -61,7 +61,7 @@ test("a check-in on a job offered takes it in the core, later ones keeping it he
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   const answers_Stopped = [called("CHECK", "j-2", "still reading", {}, 200), called("DONE", "j-2", "", nothingFor("r-b", "Did it anyway."), 210), called("CHECK", "j-9", "", {}, 220)]
   expect(answers_Worked).toEqual(["TAKEN", "STILL_ON"])
-  expect(state_Worked).toEqual({ kind: "BEING_WORKED_ON", taken: expect.any(Number), heard: expect.any(Number), note: "reading README.md", givens: expect.any(Array) })
+  expect(state_Worked).toEqual({ kind: "BEING_WORKED_ON", taken: expect.any(Number), heard: expect.any(Number), note: "reading README.md", givens: expect.any(Array), waits: 0 })
   expect(answer_Bare).toBe("REFUSED")
   expect(answers_Done).toEqual(["HANDED_BACK", "REFUSED"])
   expect([request_Done?.status, request_Done?.turns.map((turn) => [turn.kind, turn.text, turn.made.by])]).toEqual([{ kind: "ADDRESSED", answer: { kind: "NOTHING" } }, [["NOTE", "Nothing needs to change.", "AGENT"]]])

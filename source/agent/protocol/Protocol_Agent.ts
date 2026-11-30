@@ -155,17 +155,14 @@ function isFrom__Job({
 
 interface _Api___standingOf__Job_ {
   job_Shell: _Job_Shell_
-  offers: Map<string, number>
   at: number
 }
 
 function standingOf__Job({
   job_Shell,
-  offers,
   at
 }: _Api___standingOf__Job_): _Standing_Job_ {
-  const offered = offers.get(job_Shell.id)
-  return job_Shell.state.kind === "QUEUED" && offered !== undefined && at - offered < MS_LAPSE__OFFER
+  return job_Shell.state.kind === "QUEUED" && job_Shell.state.offer.kind === "OFFERED" && at - job_Shell.state.offer.at < MS_LAPSE__OFFER
     ? "OFFERED"
     : job_Shell.state.kind
 }

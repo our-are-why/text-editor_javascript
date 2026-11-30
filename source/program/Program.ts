@@ -8,7 +8,8 @@ import {
   readFile,
   rename,
   rm,
-  writeFile
+  writeFile,
+  readdir
 } from "node:fs/promises"
 import type {
   Server,
@@ -144,7 +145,6 @@ class _Program_ {
   token_Agent: string
   command_Agent: string
   dir_Copies: string
-  ids_Copied: Set<string>
   openings: Set<Promise<void>>
   texts_Disk: Map<string, string>
   writing: Promise<void>
@@ -157,7 +157,6 @@ class _Program_ {
   count_Waits: number
   at_Called_Agent: number
   isListening_Agent: boolean
-  counts_Awaited: Map<string, number>
   shell: _Shell_
   agent: _Agent_
   path_First: string
@@ -184,7 +183,6 @@ class _Program_ {
     this.token_Agent = token_Agent
     this.command_Agent = command_Agent
     this.dir_Copies = dir_Copies
-    this.ids_Copied = new Set()
     this.openings = new Set()
     this.texts_Disk = new Map()
     this.writing = Promise.resolve()
@@ -209,7 +207,6 @@ class _Program_ {
     this.count_Waits = 0
     this.at_Called_Agent = 0
     this.isListening_Agent = false
-    this.counts_Awaited = new Map()
     this.shell = new _Shell_({
       tasks: new _Tasks_({
         model_Tasks: {
@@ -491,9 +488,9 @@ class _Program_ {
       "abort",
       () => resolve()
     ))
-    this.awaited({
-      id_Job,
-      change: 1
+    this.shell.handle({
+      kind: "OPEN_WAIT",
+      id_Job
     })
     try {
       for (;;) {
@@ -554,56 +551,19 @@ class _Program_ {
             status: 200
           })
         }
-        if (Date.now() - job_Shell.state.heard >= MS_HEARD__WAIT) {
-          this.shell.handle({
-            kind: "CHECK_IN",
-            id_Job,
-            note: ""
-          })
-        }
         await Promise.race([
           new Promise<void>((resolve) => this.wakers.push(resolve)),
           gone,
-          Bun.sleep(Math.min(
-            left,
-            MS_HEARD__WAIT
-          ))
+          Bun.sleep(left)
         ])
       }
     } finally {
-      if (this.shell.jobOf(id_Job)?.state.kind === "BEING_WORKED_ON") {
-        this.shell.handle({
-          kind: "CHECK_IN",
-          id_Job,
-          note: ""
-        })
-      }
-      this.awaited({
-        id_Job,
-        change: -1
+      this.shell.handle({
+        kind: "CLOSE_WAIT",
+        id_Job
       })
       this.at_Called_Agent = Date.now()
       this.listened()
-    }
-  }
-
-  awaited({
-    id_Job,
-    change
-  }: _Api___awaited__Program_): void {
-    const count = (this.counts_Awaited.get(id_Job) ?? 0) + change
-    if (count > 0) {
-      this.counts_Awaited.set(
-        id_Job,
-        count
-      )
-    } else this.counts_Awaited.delete(id_Job)
-    const state_Shell = this.shell.state()
-    for (const socket of this.sockets) {
-      this.sent({
-        socket,
-        state_Shell
-      })
     }
   }
 
@@ -708,7 +668,6 @@ class _Program_ {
   ): Promise<void> {
     const job_Shell = this.shell.jobOf(id_Job)
     if (job_Shell === undefined || job_Shell.state.kind !== "BEING_WORKED_ON") return
-    this.ids_Copied.add(job_Shell.id_Task)
     await copiedOf__Job({
       dir_Project: this.dir_Project,
       dir_Copy: join(this.dir_Copies, job_Shell.id_Task),
@@ -909,15 +868,15 @@ class _Program_ {
   told(
     state_Shell: _State_Shell_
   ): void {
+    const tasks_Before = this.agent.state_Shell.model_Tasks.tasks
     this.agent.heard(state_Shell)
     this.woken()
-    for (const id_Task of [...this.ids_Copied]) {
-      if (state_Shell.model_Tasks.tasks.some((task) => task.id === id_Task && task.kind === "OPEN")) continue
-      this.ids_Copied.delete(id_Task)
+    for (const task of tasks_Before) {
+      if (task.kind !== "OPEN" || state_Shell.model_Tasks.tasks.some((task_Now) => task_Now.id === task.id && task_Now.kind === "OPEN")) continue
       removedOf__Copy({
         dir_Project: this.dir_Project,
-        dir_Copy: join(this.dir_Copies, id_Task)
-      }).catch((error: unknown) => console.error(`doctor couldn't take away ${id_Task}'s copy:`, error))
+        dir_Copy: join(this.dir_Copies, task.id)
+      }).catch((error: unknown) => console.error(`doctor couldn't take away ${task.id}'s copy:`, error))
     }
     for (const socket of this.sockets) {
       this.sent({
@@ -936,7 +895,6 @@ class _Program_ {
       state_Shell,
       files: this.files,
       isListening_Agent: this.isListening_Agent,
-      ids_Job_Awaited: [...this.counts_Awaited.keys()],
       at: Date.now(),
       path_First: this.pathFirst(),
       count_Edit: socket.data.count_Edit
@@ -1287,11 +1245,6 @@ interface _Api___waitedOn__Program_ {
   seconds: number
 }
 
-interface _Api___awaited__Program_ {
-  id_Job: string
-  change: number
-}
-
 interface _Api___offeredOf__Program_ {
   from: _From_Wait_
   at: number
@@ -1435,8 +1388,6 @@ async function writtenIf__File({
 
 const MS_LISTENING__AGENT = 60_000
 
-const MS_HEARD__WAIT = 60_000
-
 const DIR_DOCTOR = ".doctor"
 
 const NAME_ENDPOINT = "endpoint.json"
@@ -1495,6 +1446,12 @@ async function openedOf__Program({
       }
     )
     await program.watcher.started()
+    for (const name of await readdir(dir_Copies).catch(() => [])) {
+      await removedOf__Copy({
+        dir_Project,
+        dir_Copy: join(dir_Copies, name)
+      })
+    }
     const file_Ignore = Bun.file(join(dir_Project, DIR_DOCTOR, ".gitignore"))
     const text_Ignore = await file_Ignore.exists() ? await file_Ignore.text() : `${NAME_ENDPOINT}\n*.writing\n`
     if (!text_Ignore.split("\n").includes(NAME_LOCK) || !(await file_Ignore.exists())) await Bun.write(file_Ignore, text_Ignore.split("\n").includes(NAME_LOCK) ? text_Ignore : `${text_Ignore}${NAME_LOCK}\n`)
