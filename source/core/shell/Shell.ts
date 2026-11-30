@@ -110,6 +110,9 @@ export {
   type _ASK_Command_Shell_,
   type _ANSWER_Command_Shell_,
   type _FRAME_Command_Shell_,
+  type _Reaction_Shell_,
+  type _Api___reacted__Shell_,
+  REACTIONS__SHELL,
   type _HandlerMap__Shell_,
   HANDLERMAP__SHELL,
   isPresentWith__Sources,
@@ -169,6 +172,12 @@ class _Shell_ {
       shell: this,
       command_Shell
     })
+    for (const reaction_Shell of REACTIONS__SHELL) {
+      for (const command_Tasks of reaction_Shell.reacted({
+        jobs_Before: jobs,
+        jobs: this.jobs
+      })) this.tasks.handle(command_Tasks)
+    }
     this.dropped()
     const isChanged = this.tasks.model_Tasks !== model_Tasks || this.documents.model_Documents !== model_Documents || this.jobs !== jobs || this.mailbox !== mailbox
     if (isChanged) this.changed()
@@ -383,27 +392,10 @@ class _Shell_ {
   jobsHandled(
     command_Jobs: _Command_Jobs_
   ): void {
-    const jobs_Before = this.jobs
     this.jobs = jobsAfter__Command({
       jobs: this.jobs,
       command: command_Jobs
     })
-    for (const job_Shell of this.jobs) {
-      const job_Before = jobs_Before.find((job) => job.id === job_Shell.id)
-      if (job_Before === undefined || job_Shell.ids_Question.length === 0 || !isLive__Job({
-        job: job_Before
-      }) || isLive__Job({
-        job: job_Shell
-      })) continue
-      this.tasks.handle({
-        kind: "LAPSE",
-        id_Task: job_Shell.id_Task,
-        ids_Question: job_Shell.ids_Question,
-        stamp: stampOf({
-          by: command_Jobs.kind === "HAND_BACK" ? "AGENT" : "HUMAN"
-        })
-      })
-    }
   }
 
   landed({
@@ -733,22 +725,6 @@ class _Shell_ {
       kind: "QUEUE",
       job_Shell
     })
-    for (const source of sources) {
-      this.tasks.handle({
-        kind: "BEGIN_ROUND",
-        id_Task,
-        id_Proposal: source,
-        version: job_Shell.version,
-        requests: requests_Started.flatMap((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === source
-          ? [
-            {
-              notes: request.notes,
-              aim: request.aim
-            }
-          ]
-          : [])
-      })
-    }
     for (const observer of this.observers) observer.started(job_Shell)
   }
 
@@ -1249,6 +1225,66 @@ interface _FRAME_Command_Shell_ extends __BASE_Command_Shell_<"FRAME"> {
   frames: Array<_Lines_Frame_>
   frames_Yours: Array<_Lines_Frame_>
 }
+
+interface _Reaction_Shell_ {
+  name: string
+  reacted: (api_Reaction: _Api___reacted__Shell_) => Array<_Command_Tasks_>
+}
+
+interface _Api___reacted__Shell_ {
+  jobs_Before: Array<_Job_Shell_>
+  jobs: Array<_Job_Shell_>
+}
+
+const REACTIONS__SHELL: Array<_Reaction_Shell_> = [
+  {
+    name: "a job that ends lapses the questions it left open, yours if you stopped it, the agent's if it handed it back",
+    reacted: ({
+      jobs_Before,
+      jobs
+    }) => jobs.flatMap((job_Shell): Array<_Command_Tasks_> => {
+      const job_Before = jobs_Before.find((job) => job.id === job_Shell.id)
+      return job_Before === undefined || job_Shell.ids_Question.length === 0 || !isLive__Job({
+        job: job_Before
+      }) || isLive__Job({
+        job: job_Shell
+      })
+        ? []
+        : [
+          {
+            kind: "LAPSE",
+            id_Task: job_Shell.id_Task,
+            ids_Question: job_Shell.ids_Question,
+            stamp: stampOf({
+              by: job_Shell.state.kind === "DONE" ? "AGENT" : "HUMAN"
+            })
+          }
+        ]
+    })
+  },
+  {
+    name: "a job queued on a proposal's requests begins the proposal's round, against the file's version it's queued on, with what it's asked",
+    reacted: ({
+      jobs_Before,
+      jobs
+    }) => jobs.flatMap((job_Shell): Array<_Command_Tasks_> => jobs_Before.some((job) => job.id === job_Shell.id)
+      ? []
+      : job_Shell.sources.map((source) => ({
+        kind: "BEGIN_ROUND",
+        id_Task: job_Shell.id_Task,
+        id_Proposal: source,
+        version: job_Shell.version,
+        requests: job_Shell.requests.flatMap((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === source
+          ? [
+            {
+              notes: request.notes,
+              aim: request.aim
+            }
+          ]
+          : [])
+      })))
+  }
+]
 
 type _HandlerMap__Shell_ = {
   [Kind in _Command_Shell_["kind"]]: (api_Handler: _Api___handle__Command_Shell_<Kind>) => void
