@@ -228,7 +228,9 @@ What's built first, each a step that works on its own:
    playground's host running it, its tests as they are. **Built
    2026-11-26:** `_Shell_`, holding the tasks and documents parts and the
    editor's session, its mode, the words each request was sent on, what's
-   only the editor's of each task's proposals, and each round's base;
+   only the editor's of each task's proposals, and each round's base,
+   **moved 2026-11-30** onto the proposal, the tasks part's, as each fact
+   now lives on what it's about, `AGENT.md` says under 9;
    taking each edit, `edited`, and what the editor and the board ask,
    `asked` and `askedBoard`, by maps of their kinds; telling its observers
    what the editor and the board should now show, each round it starts,

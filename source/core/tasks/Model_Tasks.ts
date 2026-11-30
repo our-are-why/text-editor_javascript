@@ -56,6 +56,11 @@ export {
   type _REMOVE_Effect_Proposal_Tasks_,
   type _RENAME_Effect_Proposal_Tasks_,
   type _Decision_Proposal_Tasks_,
+  type _Round_Proposal_,
+  type __BASE_Round_Proposal_,
+  type _NONE_Round_Proposal_,
+  type _ASKED_Round_Proposal_,
+  type _Request_Round_,
   type _Start_Task_,
   type __BASE_Start_Task_,
   type _UNSTARTED_Start_Task_,
@@ -86,6 +91,8 @@ export {
   type _ANSWER_Command_Tasks_,
   type _LAPSE_Command_Tasks_,
   type _DECIDE_Command_Tasks_,
+  type _DISMISS_PROPOSAL__Command_Tasks_,
+  type _BEGIN_ROUND__Command_Tasks_,
   type _RESTATE_Command_Tasks_,
   type _RENAME_Command_Tasks_,
   type _MOVE_FILE__Command_Tasks_,
@@ -298,6 +305,27 @@ interface _Proposal_Tasks_ {
   rationale: string
   made: _Stamp_Tasks_
   decision: _Decision_Proposal_Tasks_
+  isDismissed: boolean
+  round: _Round_Proposal_
+}
+
+type _Round_Proposal_ = _NONE_Round_Proposal_ | _ASKED_Round_Proposal_
+
+interface __BASE_Round_Proposal_<Kind extends string> {
+  kind: Kind
+}
+
+interface _NONE_Round_Proposal_ extends __BASE_Round_Proposal_<"NONE"> {}
+
+interface _ASKED_Round_Proposal_ extends __BASE_Round_Proposal_<"ASKED"> {
+  number: number
+  version: string
+  requests: Array<_Request_Round_>
+}
+
+interface _Request_Round_ {
+  notes: string
+  aim: _Aim_Request_Tasks_
 }
 
 type _Effect_Proposal_Tasks_ = _CHANGE_Effect_Proposal_Tasks_ | _MAKE_Effect_Proposal_Tasks_ | _REMOVE_Effect_Proposal_Tasks_ | _RENAME_Effect_Proposal_Tasks_
@@ -337,7 +365,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -462,6 +490,18 @@ interface _DECIDE_Command_Tasks_ extends __BASE_Command_Tasks_<"DECIDE"> {
   decision: _Decision_Proposal_Tasks_
 }
 
+interface _DISMISS_PROPOSAL__Command_Tasks_ extends __BASE_Command_Tasks_<"DISMISS_PROPOSAL"> {
+  id_Task: string
+  id_Proposal: string
+}
+
+interface _BEGIN_ROUND__Command_Tasks_ extends __BASE_Command_Tasks_<"BEGIN_ROUND"> {
+  id_Task: string
+  id_Proposal: string
+  version: string
+  requests: Array<_Request_Round_>
+}
+
 interface _RESTATE_Command_Tasks_ extends __BASE_Command_Tasks_<"RESTATE"> {
   id_Task: string
   head: _Head_Document_
@@ -520,6 +560,8 @@ const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   ANSWER: ANSWER_modelAfter__Command,
   LAPSE: LAPSE_modelAfter__Command,
   DECIDE: DECIDE_modelAfter__Command,
+  DISMISS_PROPOSAL: DISMISS_PROPOSAL_modelAfter__Command,
+  BEGIN_ROUND: BEGIN_ROUND_modelAfter__Command,
   RESTATE: RESTATE_modelAfter__Command,
   RENAME: RENAME_modelAfter__Command,
   MOVE_FILE: MOVE_FILE_modelAfter__Command,
@@ -869,7 +911,11 @@ function PROPOSE_modelAfter__Command({
             title: command.proposal.title,
             rationale: command.proposal.rationale,
             made: command.stamp,
-            decision: "OPEN"
+            decision: "OPEN",
+            isDismissed: false,
+            round: {
+              kind: "NONE"
+            }
           }
         ]
       }
@@ -1029,6 +1075,70 @@ function DECIDE_modelAfter__Command({
         }
     }
   })
+}
+
+function DISMISS_PROPOSAL_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"DISMISS_PROPOSAL">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => proposalChangedIn__Task({
+      task,
+      id_Proposal: command.id_Proposal,
+      change: (proposal) => proposal.isDismissed
+        ? proposal
+        : {
+          ...proposal,
+          isDismissed: true
+        }
+    })
+  })
+}
+
+function BEGIN_ROUND_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"BEGIN_ROUND">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => proposalChangedIn__Task({
+      task,
+      id_Proposal: command.id_Proposal,
+      change: (proposal) => ({
+        ...proposal,
+        round: {
+          kind: "ASKED",
+          number: (proposal.round.kind === "ASKED" ? proposal.round.number : 0) + 1,
+          version: command.version,
+          requests: command.requests
+        }
+      })
+    })
+  })
+}
+
+interface _Api___proposalChangedIn__Task_ {
+  task: _Task_Tasks_
+  id_Proposal: string
+  change: (proposal: _Proposal_Tasks_) => _Proposal_Tasks_
+}
+
+function proposalChangedIn__Task({
+  task,
+  id_Proposal,
+  change
+}: _Api___proposalChangedIn__Task_): _Task_Tasks_ {
+  const proposal = task.proposals.find((proposal_Each) => proposal_Each.id === id_Proposal)
+  const proposal_Changed = proposal === undefined ? undefined : change(proposal)
+  return proposal_Changed === undefined || proposal_Changed === proposal
+    ? task
+    : {
+      ...task,
+      proposals: task.proposals.map((proposal_Each) => proposal_Each === proposal ? proposal_Changed : proposal_Each)
+    }
 }
 
 function RESTATE_modelAfter__Command({

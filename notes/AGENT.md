@@ -768,9 +768,13 @@ together. Decided 2026-11-26. Waits on 1 and 2.
    from going quiet, its page told them as a list of its own; and a task's
    working copy is there while the task's open, taken away as it stops
    being open, any left by an earlier run swept away as doctor opens, where
-   the program kept which it had made. Next, the same of a proposal, its
-   being dismissed and its round's base, and ids worked out from the
-   records, as a question's are.
+   the program kept which it had made. The same of a proposal, built the
+   same day: its being dismissed, `isDismissed`, and its round,
+   `round`, numbered from one, the file's version it's asked against and
+   what it's asked, kept on the proposal, where the shell kept a map of
+   each; Run again asking the round's requests again by ids from its
+   round, `<proposal>-again-<round>-<n>`, and a job's id one past the
+   jobs there are, where the shell kept counters of its own.
 
 10. **Stop, and what comes in while a job's being worked on.** **Decided
     2026-11-26:** Stop cancels a job, queued or being worked on; its agent

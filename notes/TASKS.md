@@ -441,6 +441,10 @@ The least it needs, each stated against its layer:
   the last one changed, no older round kept; what was asked of it when it
   was sent back; and, stale, the text it was written against.
   Decided ones keep their last round till the task ends, to be reopened.
+  **Built 2026-11-30, on the proposal:** whether it's been dismissed from
+  the editor, `isDismissed`, and the round asked of it, `round`, its
+  number, the file's version it's asked against and the requests it's
+  asked, `BEGIN_ROUND` as a job sets it going, Run again asking them again.
 
 Stale, conflicted and detached are found as things are carried
 across, and the edits that found them are let go straight after, so each

@@ -430,7 +430,7 @@ const yoursBy = (shell: _Shell_, changes: [_Change_, ...Array<_Change_>]) => she
 const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
 const jobFor = (shell: _Shell_, id_Request: string) => {
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf(id_Request, "Tidy it."), isStarting: true, path: "retry.js" })
-  return takenOf(shell, `j-${shell.count_Job}`)
+  return takenOf(shell, shell.jobs.at(-1)?.id ?? "")
 }
 const handedOf = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, edit: (text: string) => string) => {
   const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
@@ -520,4 +520,27 @@ test("revising a proposal, its text in the copy in place, a change to it grouped
   expect(task?.proposals.map((proposal) => [proposal.id, proposal.title, proposal.rationale])).toEqual([["j-1.1", "Fewer attempts", "Two's enough."]])
   expect(flatOf__Text(textWith__Sources({ model_TextEditor: { document: shell.documentOf("retry.js").text, proposed: head?.proposed ?? [] }, sources: ["j-1.1"] }))).toBe(TEXT.replace("= 5;", "= 2;"))
   expect(task?.requests.find((request) => request.id === "r-2")?.status).toEqual({ kind: "ADDRESSED", answer: { kind: "PROPOSALS", ids_Proposal: ["j-1.1"] } })
+})
+
+test("a proposal's round on the proposal: starting a request on it begins its round, numbered, the file's version it's asked against and what it's asked, the round's version held from release while it runs; Run again asks the round's requests again, by ids from its round, and begins the next; dismissed, the proposal says so, hidden from the editor; and each job's id one past the jobs there are", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
+  const first = takenOf(shell, "j-1")
+  const checked_First = checkedOf(shell, first.job_Shell, TEXT.replace("= 5;", "= 3;"), () => ({ proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Five is too many.", numbers: [1], ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) }))
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked_First.landing })
+  const roundOf = () => shell.taskOf("T-1")?.proposals.find((proposal) => proposal.id === "j-1.1")?.round
+  const round_Landed = roundOf()
+  const version_Asked = shell.documentOf("retry.js").version
+  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Two, not three.", aim: { kind: "PROPOSAL", id_Proposal: "j-1.1", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
+  const round_Asked = roundOf()
+  shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "PROPOSALS", ids_Proposal: ["j-1.1"] } })
+  shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" })
+  const round_Again = roundOf()
+  const requests_Again = shell.taskOf("T-1")?.requests.filter((request) => request.id.startsWith("j-1.1-again-")).map((request) => [request.id, request.notes, request.status.kind])
+  shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1" })
+  expect(round_Landed).toEqual({ kind: "NONE" })
+  expect(round_Asked).toEqual({ kind: "ASKED", number: 1, version: version_Asked, requests: [{ notes: "Two, not three.", aim: { kind: "PROPOSAL", id_Proposal: "j-1.1", words: { kind: "ALL" } } }] })
+  expect([round_Again?.kind === "ASKED" ? round_Again.number : null, requests_Again]).toEqual([2, [["j-1.1-again-2-1", "Two, not three.", "WITH_AGENT"]]])
+  expect(shell.jobs.map((job) => job.id)).toEqual(["j-1", "j-2", "j-3"])
+  expect([shell.taskOf("T-1")?.proposals[0]?.isDismissed, sourcesDrawnOf(shell)]).toEqual([true, []])
 })

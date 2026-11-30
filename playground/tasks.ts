@@ -364,7 +364,11 @@ function taskOf__Content({
         title: proposal_Host.title,
         rationale: proposal_Host.rationale,
         made: stamp,
-        decision: proposal_Host.state
+        decision: proposal_Host.state,
+        isDismissed: false,
+        round: {
+          kind: "NONE"
+        }
       })),
       ...elsewhere.flatMap((counted) => counted.proposals)
     ],
@@ -607,7 +611,11 @@ function countedOn__Path({
       title: `Proposal ${index + 1} in ${path}`,
       rationale: "",
       made: stamp,
-      decision: state === "REQUESTED" || state === "REVISING" ? "OPEN" as const : state
+      decision: state === "REQUESTED" || state === "REVISING" ? "OPEN" as const : state,
+      isDismissed: false,
+      round: {
+        kind: "NONE" as const
+      }
     }
   }))
   const requests_Proposals = proposals.flatMap(({

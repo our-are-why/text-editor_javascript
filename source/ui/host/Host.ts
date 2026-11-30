@@ -276,8 +276,7 @@ class _Host_ {
         : proposalsHostOf__Task({
           task,
           content: {
-            attributes: this.attributes,
-            sources_Dismissed: new Set(this.state_Shell.dismissed.find((dismissed) => dismissed.id_Task === task.id)?.sources ?? [])
+            attributes: this.attributes
           },
           name_Document: this.name_Document,
           jobs: this.state_Shell.jobs,

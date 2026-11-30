@@ -11,6 +11,7 @@ import {
   type _Decision_Proposal_Tasks_,
   type _Command_Tasks_,
   type _On_Question_,
+  type _Request_Round_,
   type _Stamp_Tasks_,
   type _Author_Tasks_
 } from "../tasks/index.ts"
@@ -61,11 +62,8 @@ export {
   type _MOVE_FILE__Command_Shell_,
   type _READ_FILE__Command_Shell_,
   type _DELETE_FILE__Command_Shell_,
-  type _Dismissed_Task_,
   type _Stop_Shell_,
   type _Landing_Job_,
-  type _Base_Round_,
-  type _Again_Request_,
   type _Api___headOf__Shell_,
   type _Api___landed__Shell_,
   type _Api___requestsOf__Rerun__Shell_,
@@ -117,26 +115,22 @@ export {
   type _Api___waitingOf__Task_,
   isAsked__Proposal,
   type _Api___isAsked__Proposal_,
-  keyIn__Task,
-  type _Api___keyIn__Task_,
   idsOf__Started,
   type _Api___idsOf__Started_,
   stampOf,
   type _Api___stampOf_,
   idOf__Task_Next,
-  type _Api___idOf__Task_Next_
+  type _Api___idOf__Task_Next_,
+  idOf__Job_Next,
+  type _Api___idOf__Job_Next_
 }
 
 class _Shell_ {
   tasks: _Tasks_
   documents: _Documents_
-  dismissed: Map<string, Set<string>>
   jobs: Array<_Job_Shell_>
   renames: Array<_Rename_Shell_>
   versions_Client: Map<string, _Base_Edit_>
-  count_Job: number
-  bases_Round: Map<string, _Base_Round_>
-  count_Request: number
   observers: Array<_Observer_Shell_>
 
   constructor({
@@ -147,13 +141,9 @@ class _Shell_ {
   }: _Api__Shell_) {
     this.tasks = tasks
     this.documents = documents
-    this.dismissed = new Map()
     this.jobs = jobs
     this.renames = []
     this.versions_Client = new Map()
-    this.count_Job = 0
-    this.bases_Round = new Map()
-    this.count_Request = 0
     this.observers = observers
   }
 
@@ -162,14 +152,13 @@ class _Shell_ {
   ): void {
     const model_Tasks = this.tasks.model_Tasks
     const model_Documents = this.documents.model_Documents
-    const json_Dismissed = JSON.stringify(this.stateOf__Dismissed())
     const jobs = this.jobs
     handle__Command_Shell({
       shell: this,
       command_Shell
     })
     this.dropped()
-    const isChanged = this.tasks.model_Tasks !== model_Tasks || this.documents.model_Documents !== model_Documents || JSON.stringify(this.stateOf__Dismissed()) !== json_Dismissed || this.jobs !== jobs
+    const isChanged = this.tasks.model_Tasks !== model_Tasks || this.documents.model_Documents !== model_Documents || this.jobs !== jobs
     if (isChanged) this.changed()
   }
 
@@ -182,20 +171,9 @@ class _Shell_ {
         text: document.text,
         isPresent: document.isPresent
       })),
-      dismissed: this.stateOf__Dismissed(),
       jobs: this.jobs,
       renames: this.renames
     }
-  }
-
-  stateOf__Dismissed(): Array<_Dismissed_Task_> {
-    return [...this.dismissed].map(([
-      id_Task,
-      sources
-    ]) => ({
-      id_Task,
-      sources: [...sources]
-    }))
   }
 
   changed(): void {
@@ -542,11 +520,9 @@ class _Shell_ {
   requestsOf__Rerun({
     id_Task,
     source
-  }: _Api___requestsOf__Rerun__Shell_): Array<_Again_Request_> {
-    const requests = this.bases_Round.get(keyIn__Task({
-      id_Task,
-      id: source
-    }))?.requests ?? []
+  }: _Api___requestsOf__Rerun__Shell_): Array<_Request_Round_> {
+    const round = this.taskOf(id_Task)?.proposals.find((proposal) => proposal.id === source)?.round
+    const requests = round?.kind === "ASKED" ? round.requests : []
     return requests.length > 0
       ? requests
       : [
@@ -561,13 +537,6 @@ class _Shell_ {
           }
         }
       ]
-  }
-
-  idOf__Request_Next(
-    prefix: string
-  ): string {
-    this.count_Request += 1
-    return `${prefix}-again-${this.count_Request}`
   }
 
   restated({
@@ -618,10 +587,10 @@ class _Shell_ {
   released(): void {
     for (const document of this.documents.model_Documents.documents) {
       const versions = [
-        ...[...this.bases_Round.values()].flatMap((base_Round) => {
-          const isRunning = (this.taskOf(base_Round.id_Task)?.requests ?? []).some((request) => request.status.kind === "WITH_AGENT" && request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === base_Round.source)
-          return isRunning && base_Round.path === document.path ? [base_Round.version] : []
-        }),
+        ...this.tasks.model_Tasks.tasks.flatMap((task) => task.proposals.flatMap((proposal) => {
+          const isRunning = task.requests.some((request) => request.status.kind === "WITH_AGENT" && request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id)
+          return isRunning && proposal.round.kind === "ASKED" && proposal.path === document.path ? [proposal.round.version] : []
+        })),
         ...this.jobs.flatMap((job) => job.state.kind === "BEING_WORKED_ON"
           ? job.state.givens.flatMap((given) => given.path === document.path ? [given.version] : [])
           : []),
@@ -724,9 +693,10 @@ class _Shell_ {
     const requests_Started = (this.taskOf(id_Task)?.requests ?? []).filter((request) => ids_Started.includes(request.id))
     const sources = task.proposals.flatMap((proposal) => requests_Started.some((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id) ? [proposal.id] : [])
     if (requests_Started.length === 0) return
-    this.count_Job += 1
     const job_Shell: _Job_Shell_ = {
-      id: `j-${this.count_Job}`,
+      id: idOf__Job_Next({
+        jobs: this.jobs
+      }),
       id_Task,
       scope,
       requests: requests_Started,
@@ -751,26 +721,20 @@ class _Shell_ {
       job_Shell
     })
     for (const source of sources) {
-      this.bases_Round.set(
-        keyIn__Task({
-          id_Task,
-          id: source
-        }),
-        {
-          id_Task,
-          source,
-          path,
-          version: job_Shell.version,
-          requests: requests_Started.flatMap((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === source
-            ? [
-              {
-                notes: request.notes,
-                aim: request.aim
-              }
-            ]
-            : [])
-        }
-      )
+      this.tasks.handle({
+        kind: "BEGIN_ROUND",
+        id_Task,
+        id_Proposal: source,
+        version: job_Shell.version,
+        requests: requests_Started.flatMap((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === source
+          ? [
+            {
+              notes: request.notes,
+              aim: request.aim
+            }
+          ]
+          : [])
+      })
     }
     for (const observer of this.observers) observer.started(job_Shell)
   }
@@ -969,7 +933,6 @@ interface _Observer_Shell_ {
 interface _State_Shell_ {
   model_Tasks: _Model_Tasks_
   documents: Array<_Document_Shell_>
-  dismissed: Array<_Dismissed_Task_>
   jobs: Array<_Job_Shell_>
   renames: Array<_Rename_Shell_>
 }
@@ -986,11 +949,6 @@ interface _Rename_Shell_ {
   path_To: string
 }
 
-interface _Dismissed_Task_ {
-  id_Task: string
-  sources: Array<string>
-}
-
 interface _Stop_Shell_ {
   id_Task: string
   scope: _Scope_Tasks_
@@ -1002,19 +960,6 @@ interface _Landing_Job_ {
   job_Shell: _Job_Shell_
   sources: Array<string>
   ids_Addressed: Array<string>
-}
-
-interface _Base_Round_ {
-  id_Task: string
-  source: string
-  path: string
-  version: string
-  requests: Array<_Again_Request_>
-}
-
-interface _Again_Request_ {
-  notes: string
-  aim: _Aim_Request_Tasks_
 }
 
 const COUNT_KEPT__EDITS = 64
@@ -1466,13 +1411,11 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         proposed: head.proposed.filter((changes_Source) => changes_Source.source !== command_Shell.id_Proposal)
       })
     })
-    shell.dismissed.set(
-      command_Shell.id_Task,
-      new Set([
-        ...shell.dismissed.get(command_Shell.id_Task) ?? [],
-        command_Shell.id_Proposal
-      ])
-    )
+    shell.tasks.handle({
+      kind: "DISMISS_PROPOSAL",
+      id_Task: command_Shell.id_Task,
+      id_Proposal: command_Shell.id_Proposal
+    })
   },
   ACCEPT: ({
     shell,
@@ -1505,15 +1448,20 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell,
     command_Shell
   }) => {
-    for (const request_Again of shell.requestsOf__Rerun({
+    const round = shell.taskOf(command_Shell.id_Task)?.proposals.find((proposal) => proposal.id === command_Shell.id_Proposal)?.round
+    const number_Next = (round?.kind === "ASKED" ? round.number : 0) + 1
+    for (const [
+      index,
+      request_Again
+    ] of shell.requestsOf__Rerun({
       id_Task: command_Shell.id_Task,
       source: command_Shell.id_Proposal
-    })) {
+    }).entries()) {
       shell.tasks.handle({
         kind: "REQUEST",
         id_Task: command_Shell.id_Task,
         request: {
-          id: shell.idOf__Request_Next(command_Shell.id_Proposal),
+          id: `${command_Shell.id_Proposal}-again-${number_Next}-${index + 1}`,
           notes: request_Again.notes,
           aim: request_Again.aim
         },
@@ -1831,18 +1779,6 @@ function isAsked__Proposal({
   return task.requests.some((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id && request.status.kind !== "ADDRESSED")
 }
 
-interface _Api___keyIn__Task_ {
-  id_Task: string
-  id: string
-}
-
-function keyIn__Task({
-  id_Task,
-  id
-}: _Api___keyIn__Task_): string {
-  return `${id_Task}\n${id}`
-}
-
 interface _Api___idsOf__Started_ {
   task: _Task_Tasks_ | undefined
 }
@@ -1875,4 +1811,15 @@ function idOf__Task_Next({
 }: _Api___idOf__Task_Next_): string {
   const numbers = tasks.map((task) => Number(task.id.replace(/^T-/, ""))).filter((number) => Number.isInteger(number))
   return `T-${Math.max(0, ...numbers) + 1}`
+}
+
+interface _Api___idOf__Job_Next_ {
+  jobs: Array<_Job_Shell_>
+}
+
+function idOf__Job_Next({
+  jobs
+}: _Api___idOf__Job_Next_): string {
+  const numbers = jobs.map((job) => Number(job.id.replace(/^j-/, ""))).filter((number) => Number.isInteger(number))
+  return `j-${Math.max(0, ...numbers) + 1}`
 }

@@ -691,7 +691,7 @@ function proposalsHostOf__Task({
   return [
     PROPOSAL_YOURS,
     ...task.proposals
-      .filter((proposal) => proposal.path === name_Document && !content.sources_Dismissed.has(proposal.id))
+      .filter((proposal) => proposal.path === name_Document && !proposal.isDismissed)
       .map((proposal) => ({
         source: proposal.id,
         title: proposal.title,
@@ -745,7 +745,6 @@ function proposalsHostOf__Task({
 
 interface _Content_Task_ {
   attributes: Map<string, _Attributes_Element_>
-  sources_Dismissed: Set<string>
 }
 
 const PROPOSAL_YOURS: _Proposal_Host_ = {
