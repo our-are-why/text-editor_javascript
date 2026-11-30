@@ -316,7 +316,14 @@ function hostedOf__Editor<State>({
     },
     observers: [
       {
-        sent: (command_Shell) => shell.handle(command_Shell),
+        sent: (command_Shell) => {
+          const result_Shell = shell.handle(command_Shell)
+          if (result_Shell.kind === "DECLINED") {
+            host.declined({
+              reasons: result_Shell.reasons
+            })
+          }
+        },
         // the playground has one document an example, so a file asked for,
         // reported, opens nothing
         opening: () => {},
@@ -339,6 +346,7 @@ function hostedOf__Editor<State>({
     files,
     rounds_Landed: shown_Host.update_Host.rounds_Landed,
     isListening_Agent: shown_Host.update_Host.isListening_Agent,
+    notice: shown_Host.update_Host.notice,
     source_Yours: PROPOSAL_YOURS.source,
     ranges_Frame: shown_Host.update_Host.ranges_Frame,
     reshapes_Frame: shown_Host.update_Host.reshapes_Frame,
@@ -453,6 +461,11 @@ type _LogMap__Asked_Host_ = {
 }
 
 const logMap_Asked: _LogMap__Asked_Host_ = {
+  DISMISS_NOTICE: ({
+    log
+  }) => log({
+    dismissed: "notice"
+  }),
   ACTION: ({
     asked_Host,
     log

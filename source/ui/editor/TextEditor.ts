@@ -17,6 +17,7 @@ import {
 import {
   type _Task_Header_,
   type _Range_Lines_,
+  type _Notice_Footer_,
   type _ViewModel_TextEditor_,
   type _Module_Language_,
   type _Module_Words_
@@ -59,6 +60,7 @@ class _TextEditor_<State> {
   files: Array<string>
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
+  notice: _Notice_Footer_
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -78,6 +80,7 @@ class _TextEditor_<State> {
     files,
     rounds_Landed,
     isListening_Agent,
+    notice,
     source_Yours,
     ranges_Frame,
     reshapes_Frame,
@@ -93,6 +96,7 @@ class _TextEditor_<State> {
     this.files = files
     this.rounds_Landed = rounds_Landed
     this.isListening_Agent = isListening_Agent
+    this.notice = notice
     this.source_Yours = source_Yours
     this.ranges_Frame = ranges_Frame
     this.reshapes_Frame = reshapes_Frame
@@ -161,6 +165,7 @@ class _TextEditor_<State> {
     this.files = update_Host.files
     this.rounds_Landed = update_Host.rounds_Landed
     this.isListening_Agent = update_Host.isListening_Agent
+    this.notice = update_Host.notice
     this.ranges_Frame = update_Host.ranges_Frame
     this.reshapes_Frame = update_Host.reshapes_Frame
     if (!isKept_Model && !isSame_Document) this.history = HISTORY_EMPTY
@@ -226,6 +231,7 @@ class _TextEditor_<State> {
       files: this.files,
       rounds_Landed: this.rounds_Landed,
       isListening_Agent: this.isListening_Agent,
+      notice: this.notice,
       source_Yours: this.source_Yours,
       ranges_Frame: this.ranges_Frame,
       reshapes_Frame: this.reshapes_Frame,
@@ -246,6 +252,7 @@ interface _Api__TextEditor_<State> {
   files: Array<string>
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
+  notice: _Notice_Footer_
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -276,6 +283,7 @@ interface _Update_Host_ {
   files: Array<string>
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
+  notice: _Notice_Footer_
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
 }

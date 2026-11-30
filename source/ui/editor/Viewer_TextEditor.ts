@@ -136,6 +136,7 @@ export {
   type _ANSWER_Command_,
   type _SAVE_ANSWER__Command_,
   type _CLOSE_ANSWER__Command_,
+  type _DISMISS_NOTICE__Command_,
   type _TOGGLE_TURNS__Command_,
   type _DISCARD_Command_,
   type _VISIT_Command_,
@@ -191,6 +192,7 @@ export {
   type _EDIT_Asked_Host_,
   type _ANSWER_Asked_Host_,
   type _ANSWER_LEVEL__Asked_Host_,
+  type _DISMISS_NOTICE__Asked_Host_,
   type _Answer_Dispatch_,
   type _Unit_Move_,
   type _Direction_Move_,
@@ -600,7 +602,7 @@ interface _Answer_Edit_ {
   selection: _Selection_TextEditor_
 }
 
-type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _EDIT_Asked_Host_ | _ANSWER_Asked_Host_ | _ANSWER_LEVEL__Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_ | _FRAMES_Asked_Host_
+type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _EDIT_Asked_Host_ | _ANSWER_Asked_Host_ | _ANSWER_LEVEL__Asked_Host_ | _DISMISS_NOTICE__Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_ | _FRAMES_Asked_Host_
 
 interface __BASE_Asked_Host_<Kind extends string> {
   kind: Kind
@@ -726,6 +728,8 @@ interface _ANSWER_LEVEL__Asked_Host_ extends __BASE_Asked_Host_<"ANSWER_LEVEL"> 
   text: string
 }
 
+interface _DISMISS_NOTICE__Asked_Host_ extends __BASE_Asked_Host_<"DISMISS_NOTICE"> {}
+
 interface _Buffer_Edit_ {
   id_Text: _Id_Text_
   position: _Position_Text_
@@ -749,7 +753,7 @@ interface _Adapter_Event_ {
   commandOf__Event: (event: Event) => _Command_TextEditor_ | null
 }
 
-type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _ANSWER_Command_ | _SAVE_ANSWER__Command_ | _CLOSE_ANSWER__Command_ | _TOGGLE_TURNS__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _GRAB_EDGE__Command_ | _CUT_FRAME__Command_ | _NUDGE_EDGE__Command_ | _RESTORE_FRAME__Command_ | _KEEP_FRAME__Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
+type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _ANSWER_Command_ | _SAVE_ANSWER__Command_ | _CLOSE_ANSWER__Command_ | _DISMISS_NOTICE__Command_ | _TOGGLE_TURNS__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _GRAB_EDGE__Command_ | _CUT_FRAME__Command_ | _NUDGE_EDGE__Command_ | _RESTORE_FRAME__Command_ | _KEEP_FRAME__Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
 
 interface __BASE_Command_<Kind extends string> {
   kind: Kind
@@ -904,6 +908,8 @@ interface _SAVE_ANSWER__Command_ extends __BASE_Command_<"SAVE_ANSWER"> {
 }
 
 interface _CLOSE_ANSWER__Command_ extends __BASE_Command_<"CLOSE_ANSWER"> {}
+
+interface _DISMISS_NOTICE__Command_ extends __BASE_Command_<"DISMISS_NOTICE"> {}
 
 interface _TOGGLE_TURNS__Command_ extends __BASE_Command_<"TOGGLE_TURNS"> {
   id_Item: _Id_Item_ | null
@@ -2496,6 +2502,16 @@ function closedOf__Answer({
   }
 }
 
+function DISMISS_NOTICE_stateAfter__Command({
+  state,
+  ask_View
+}: _Api___stateAfter__Command_<"DISMISS_NOTICE">): _State__Viewer_TextEditor_ {
+  ask_View({
+    kind: "DISMISS_NOTICE"
+  })
+  return state
+}
+
 function CLOSE_ANSWER_stateAfter__Command({
   state
 }: _Api___stateAfter__Command_<"CLOSE_ANSWER">): _State__Viewer_TextEditor_ {
@@ -4024,6 +4040,7 @@ const HANDLERMAP__TEXTEDITOR: _HandlerMap__TextEditor_ = {
   ANSWER: ANSWER_stateAfter__Command,
   SAVE_ANSWER: SAVE_ANSWER_stateAfter__Command,
   CLOSE_ANSWER: CLOSE_ANSWER_stateAfter__Command,
+  DISMISS_NOTICE: DISMISS_NOTICE_stateAfter__Command,
   TOGGLE_TURNS: TOGGLE_TURNS_stateAfter__Command,
   DISCARD: DISCARD_stateAfter__Command,
   VISIT: VISIT_stateAfter__Command,

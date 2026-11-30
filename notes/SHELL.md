@@ -350,6 +350,69 @@ What's built first, each a step that works on its own:
    2026-11-29. Deferred: the text between two ideas, under 4 in `AGENT.md`;
 5. tests spinning up a demo, as the browser tests open the playground now.
 
+## each fact on what it's about, and its weaknesses
+
+**Decided 2026-11-30,** from the user's: no implied changes, private state
+or fragile flows. Each fact lives on the record it's about, a question's
+state on the question, a job's offer and the waits on it on the job, a
+proposal's round on the proposal, the mailbox's waits on the mailbox;
+anything else is worked out from those as it's read, never kept beside
+them; only a part's own mechanics, its sockets, queues and timers, its
+own. That isn't spreading the state out: every record is still the
+core's, in one program, changed by one writer, the shell, one command at
+a time, each run to its end before the next; pages and agents send
+commands and read what the shell sends them, holding none of their own.
+So what spread-out state suffers, stores disagreeing, failing apart,
+needing to agree, doesn't arise. What does, and where it stands:
+
+1. **rules across records:** a question lapses as its job ends, a
+   proposal's round begins as a job on it's queued. Each fact on its own
+   record, these are reactions, one record's change changing another.
+   Listed in one place, the shell's `REACTIONS__SHELL`, each named, run
+   after every command from what it changed, so nothing that ends a job,
+   or queues one, can miss them, and what reacts to what is read in one
+   list, never found in a handler;
+2. **copies beside references:** a job keeps the requests it was asked as
+   they were, a round the requests it was asked, on purpose, as history;
+   a question says what it's on by id. A copy can look current; a
+   reference can outlive what it names, a staged request removed, a
+   decided proposal's open requests let go. Every reader looks a record
+   up and takes its absence as so; which fields are history isn't marked
+   yet;
+3. **one fact worked out in several places:** a request's status, a job
+   quiet, the counts, whether an agent's listening, each worked out by
+   one function, `statusHostOf__Request`, `isListening__Mailbox`,
+   `standingOf__Job`, used wherever it's needed, never worked out again
+   inline, so no two places can disagree;
+4. **facts of the clock:** quiet, listening, an offer held, each from a
+   stamp kept on its record and the time it's read; every state the
+   program sends carries its clock, each page measuring by it, and the
+   host's timer set for the next moment one turns;
+5. **many writers:** pages, agents and the disk all write. Nothing
+   interleaves, one command at a time; edits are stated against the
+   version they were made on and carried across others; a race between a
+   person and an agent settled by the rules, the first answer to a
+   question landing, an agent's question on a job stopped refused. **A
+   command declined by the core is said to the page that sent it,**
+   `DECLINED`, with why, as an agent's always is; till 2026-11-30 a
+   page's was dropped, the page redrawing with no word of it, a stale
+   view or a lost race never said. The shell checks each command before
+   it's run, `DECLINEMAP__COMMAND_SHELL`, by its kind, an answer by the
+   question's state, answered or lapsed, and a request, a start, a stop, a
+   decision or an end by trying it on the tasks part's own rules, nothing
+   it would change its reason, so no rule's stated twice; `handle`
+   saying `DONE` or `DECLINED`; the page's host saying it at the
+   editor's footer's start, "Not done: …", till it's dismissed or the next
+   command's sent, the editor's `notice`, `NONE` or `DECLINED`, drawn
+   by its component map;
+6. **the whole state sent each change:** every change sends each page all
+   of it, an agent's every call too, now the mailbox's; fine on one
+   machine at this size, sending only what changed the way past it;
+7. **nothing kept across a restart:** tasks, jobs and questions live in
+   the program; with each fact on its record, keeping them is the records
+   written out, no side table to rebuild. `AGENT.md` lists jobs
+   surviving a restart for later.
+
 ## open
 
 Under **what's to decide**, 1 to 3 decided 2026-11-26; 4 to 7 left as they

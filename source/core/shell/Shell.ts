@@ -1,6 +1,7 @@
 import {
   isOwn__Source,
   pathsOf__Task,
+  modelAfter__Command,
   type _Tasks_,
   type _Task_Tasks_,
   type _Model_Tasks_,
@@ -12,6 +13,7 @@ import {
   type _Command_Tasks_,
   type _On_Question_,
   type _Request_Round_,
+  type _State_Question_,
   type _Stamp_Tasks_,
   type _Author_Tasks_
 } from "../tasks/index.ts"
@@ -110,6 +112,13 @@ export {
   type _ASK_Command_Shell_,
   type _ANSWER_Command_Shell_,
   type _FRAME_Command_Shell_,
+  type _Result_Shell_,
+  type __BASE_Result_Shell_,
+  type _DONE_Result_Shell_,
+  type _DECLINED_Result_Shell_,
+  reasonsOf__Command_Shell,
+  type _DeclineMap__Command_Shell_,
+  DECLINEMAP__COMMAND_SHELL,
   type _Reaction_Shell_,
   type _Api___reacted__Shell_,
   REACTIONS__SHELL,
@@ -163,7 +172,17 @@ class _Shell_ {
 
   handle(
     command_Shell: _Command_Shell_
-  ): void {
+  ): _Result_Shell_ {
+    const reasons = reasonsOf__Command_Shell({
+      shell: this,
+      command_Shell
+    })
+    if (reasons.length > 0) {
+      return {
+        kind: "DECLINED",
+        reasons
+      }
+    }
     const model_Tasks = this.tasks.model_Tasks
     const model_Documents = this.documents.model_Documents
     const jobs = this.jobs
@@ -181,6 +200,9 @@ class _Shell_ {
     this.dropped()
     const isChanged = this.tasks.model_Tasks !== model_Tasks || this.documents.model_Documents !== model_Documents || this.jobs !== jobs || this.mailbox !== mailbox
     if (isChanged) this.changed()
+    return {
+      kind: "DONE"
+    }
   }
 
   state(): _State_Shell_ {
@@ -1041,6 +1063,189 @@ interface _Api___handle__Command_Shell_<Kind extends _Command_Shell_["kind"]> {
     _Command_Shell_,
     __BASE_Command_Shell_<Kind>
   >
+}
+
+type _Result_Shell_ = _DONE_Result_Shell_ | _DECLINED_Result_Shell_
+
+interface __BASE_Result_Shell_<Kind extends string> {
+  kind: Kind
+}
+
+interface _DONE_Result_Shell_ extends __BASE_Result_Shell_<"DONE"> {}
+
+interface _DECLINED_Result_Shell_ extends __BASE_Result_Shell_<"DECLINED"> {
+  reasons: Array<string>
+}
+
+function reasonsOf__Command_Shell<Kind extends _Command_Shell_["kind"]>({
+  shell,
+  command_Shell
+}: _Api___handle__Command_Shell_<Kind>): Array<string> {
+  const reasonsOf = DECLINEMAP__COMMAND_SHELL[command_Shell.kind]
+  return reasonsOf({
+    shell,
+    command_Shell
+  })
+}
+
+type _DeclineMap__Command_Shell_ = {
+  [Kind in _Command_Shell_["kind"]]: (api_Decline: _Api___handle__Command_Shell_<Kind>) => Array<string>
+}
+
+const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
+  OPEN_DOCUMENT: () => [],
+  EDIT: () => [],
+  REQUEST: ({
+    shell,
+    command_Shell
+  }) => reasonsOf__Changing({
+    shell,
+    id_Task: command_Shell.id_Task,
+    command_Tasks: {
+      kind: "REQUEST",
+      id_Task: command_Shell.id_Task,
+      request: command_Shell.request,
+      stamp: stampOf({
+        by: "HUMAN"
+      })
+    },
+    reason: `there's a request ${command_Shell.request.id} already`
+  }),
+  DRAFT: () => [],
+  START: ({
+    shell,
+    command_Shell
+  }) => reasonsOf__Changing({
+    shell,
+    id_Task: command_Shell.id_Task,
+    command_Tasks: {
+      kind: "START",
+      id_Task: command_Shell.id_Task,
+      scope: command_Shell.scope,
+      stamp: stampOf({
+        by: "HUMAN"
+      })
+    },
+    reason: "nothing's staged there to start"
+  }),
+  STOP: ({
+    shell,
+    command_Shell
+  }) => reasonsOf__Changing({
+    shell,
+    id_Task: command_Shell.id_Task,
+    command_Tasks: {
+      kind: "STOP",
+      id_Task: command_Shell.id_Task,
+      scope: command_Shell.scope
+    },
+    reason: "nothing's with the agent there to stop"
+  }),
+  TASKS: () => [],
+  DECIDE: ({
+    shell,
+    command_Shell
+  }) => shell.taskOf(command_Shell.id_Task)?.proposals.some((proposal) => proposal.id === command_Shell.id_Proposal) === false
+    ? [`there's no proposal ${command_Shell.id_Proposal}`]
+    : reasonsOf__Changing({
+      shell,
+      id_Task: command_Shell.id_Task,
+      command_Tasks: {
+        kind: "DECIDE",
+        id_Task: command_Shell.id_Task,
+        id_Proposal: command_Shell.id_Proposal,
+        decision: command_Shell.decision
+      },
+      reason: `it's ${command_Shell.decision.toLowerCase()} already`
+    }),
+  DISMISS_PROPOSAL: () => [],
+  ACCEPT: () => [],
+  SETTLE: () => [],
+  END: ({
+    shell,
+    command_Shell
+  }) => reasonsOf__Changing({
+    shell,
+    id_Task: command_Shell.id_Task,
+    command_Tasks: {
+      kind: command_Shell.kind_End,
+      id_Task: command_Shell.id_Task,
+      stamp: stampOf({
+        by: "HUMAN"
+      })
+    },
+    reason: REASONMAP__KIND_END[command_Shell.kind_End]
+  }),
+  RERUN: () => [],
+  TAKE: () => [],
+  CHECK_IN: () => [],
+  OFFER: () => [],
+  OPEN_WAIT: () => [],
+  CLOSE_WAIT: () => [],
+  OPEN_MAILBOX: () => [],
+  CLOSE_MAILBOX: () => [],
+  HEAR_AGENT: () => [],
+  HAND_BACK: () => [],
+  ASK: () => [],
+  ANSWER: ({
+    shell,
+    command_Shell
+  }) => {
+    const question = shell.taskOf(command_Shell.id_Task)?.questions.find((question_Each) => question_Each.id === command_Shell.id_Question)
+    return question === undefined
+      ? [`there's no question ${command_Shell.id_Question}`]
+      : command_Shell.text.trim() === ""
+        ? ["your answer's empty"]
+        : REASONSMAP__STATE_QUESTION[question.state.kind]
+  },
+  FRAME: () => [],
+  MOVE_FILE: () => [],
+  READ_FILE: () => [],
+  DELETE_FILE: () => []
+}
+
+interface _Api___reasonsOf__Changing_ {
+  shell: _Shell_
+  id_Task: string
+  command_Tasks: _Command_Tasks_
+  reason: string
+}
+
+function reasonsOf__Changing({
+  shell,
+  id_Task,
+  command_Tasks,
+  reason
+}: _Api___reasonsOf__Changing_): Array<string> {
+  const task = shell.taskOf(id_Task)
+  if (task === undefined) return [`there's no task ${id_Task}`]
+  if (task.kind !== "OPEN") return [`task ${id_Task} has ended`]
+  return modelAfter__Command({
+    model_Tasks: shell.tasks.model_Tasks,
+    command: command_Tasks
+  }) === shell.tasks.model_Tasks
+    ? [reason]
+    : []
+}
+
+type _ReasonMap__Kind_End_ = {
+  [Kind in _Kind_End_]: string
+}
+
+const REASONMAP__KIND_END: _ReasonMap__Kind_End_ = {
+  APPLY: "it can't be applied while anything in it's with the agent or in conflict",
+  CANCEL: "a task never started is discarded, not cancelled",
+  DISCARD: "a task that's been started is cancelled, not discarded"
+}
+
+type _ReasonsMap__State_Question_ = {
+  [Kind in _State_Question_["kind"]]: Array<string>
+}
+
+const REASONSMAP__STATE_QUESTION: _ReasonsMap__State_Question_ = {
+  OPEN: [],
+  ANSWERED: ["it's been answered already"],
+  LAPSED: ["its job ended before it was answered, so nothing's waiting on it now"]
 }
 
 function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({

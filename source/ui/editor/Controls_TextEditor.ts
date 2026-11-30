@@ -477,6 +477,14 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
   },
   {
     event: "click",
+    commandOf__Event: (event) => event.target instanceof Element && event.target.closest(".dismiss_Notice_htmlView") !== null
+      ? {
+        kind: "DISMISS_NOTICE"
+      }
+      : null
+  },
+  {
+    event: "click",
     commandOf__Event: (event) => {
       const element_Fold = event.target instanceof Element ? event.target.closest(".fold_Turns_htmlView[data-turns]") : null
       const id = element_Fold?.getAttribute("data-turns")

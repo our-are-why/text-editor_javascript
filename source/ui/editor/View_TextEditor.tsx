@@ -64,6 +64,8 @@ import type {
   _MANUAL_Option_Switcher_,
   _Picker_Header_,
   _Footer_ViewModel_,
+  _Notice_Footer_,
+  __BASE_Notice_Footer_,
   _Proposals_Card_,
   _Revisions_Scope_,
   _Question_Item_,
@@ -719,7 +721,10 @@ function TextEditor_Html({
           />
         ))}
       </div>
-      <Component_Footer footer_ViewModel={viewModel_TextEditor.footer} />
+      <Component_Footer
+        componentMap_View={componentMap_View}
+        footer_ViewModel={viewModel_TextEditor.footer}
+      />
       {viewModel_TextEditor.menu !== null && <Component_Menu menu_ViewModel={viewModel_TextEditor.menu} />}
       {viewModel_TextEditor.request?.place.kind === "POINT" && <Component_Request form_Request={viewModel_TextEditor.request} />}
     </div>
@@ -1547,6 +1552,7 @@ function Document_Header__Html({
 }
 
 interface _Api___Footer_TextEditor__Html_ {
+  componentMap_View: _ComponentMap__View_TextEditor_
   footer_ViewModel: _Footer_ViewModel_
 }
 
@@ -1608,10 +1614,15 @@ function Picker_Header__Html({
 }
 
 function Footer_TextEditor__Html({
+  componentMap_View,
   footer_ViewModel
 }: _Api___Footer_TextEditor__Html_): JSX.Element {
   return (
     <div class="footer_htmlView">
+      <Notice_Footer__Html
+        componentMap_View={componentMap_View}
+        notice_Footer={footer_ViewModel.notice}
+      />
       {footer_ViewModel.agent.label !== "" && (
         <span
           class="agent_Footer_htmlView"
@@ -1644,6 +1655,50 @@ function Footer_TextEditor__Html({
         </button>
       )}
     </div>
+  )
+}
+
+interface _Api___Notice_Footer__Html_<Kind extends _Notice_Footer_["kind"]> {
+  componentMap_View: _ComponentMap__View_TextEditor_
+  notice_Footer: Extract<
+    _Notice_Footer_,
+    __BASE_Notice_Footer_<Kind>
+  >
+}
+
+function Notice_Footer__Html<Kind extends _Notice_Footer_["kind"]>({
+  componentMap_View,
+  notice_Footer
+}: _Api___Notice_Footer__Html_<Kind>): _Node_Jsx_ {
+  const Component_Notice = componentMap_View.notice[notice_Footer.kind]
+  return (
+    <Component_Notice
+      componentMap_View={componentMap_View}
+      notice_Footer={notice_Footer}
+    />
+  )
+}
+
+function NONE_Notice_Footer__Html(): _Node_Jsx_ {
+  return null
+}
+
+function DECLINED_Notice_Footer__Html({
+  notice_Footer
+}: _Api___Notice_Footer__Html_<"DECLINED">): JSX.Element {
+  return (
+    <p
+      class="notice_Footer_htmlView"
+      role="status"
+    >
+      <span class="words_Notice_htmlView">{notice_Footer.text}</span>
+      <button
+        type="button"
+        class="dismiss_Notice_htmlView"
+      >
+        Dismiss
+      </button>
+    </p>
   )
 }
 
@@ -6291,6 +6346,7 @@ interface _ComponentMap__View_TextEditor_ {
   condition: _ComponentMap_Condition_
   mode: _ComponentMap_Mode_
   option: _ComponentMap_Option_
+  notice: _ComponentMap_Notice_
   line: (api_Line: _Api___Line_Run__Html_) => _Node_Jsx_
   header: (api_Header: _Api___Header_TextEditor__Html_) => _Node_Jsx_
   footer: (api_Footer: _Api___Footer_TextEditor__Html_) => _Node_Jsx_
@@ -6322,6 +6378,10 @@ type _ComponentMap_Option_ = {
   [Kind in _Option_Switcher_["kind"]]: (api_Option: _Api___Option_Switcher__Html_<Kind>) => _Node_Jsx_
 }
 
+type _ComponentMap_Notice_ = {
+  [Kind in _Notice_Footer_["kind"]]: (api_Notice: _Api___Notice_Footer__Html_<Kind>) => _Node_Jsx_
+}
+
 const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
   block: {
     LINES: LINES_Block_TextEditor__Html,
@@ -6351,6 +6411,10 @@ const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
   option: {
     MANUAL: MANUAL_Option_Switcher__Html,
     TASK: TASK_Option_Switcher__Html
+  },
+  notice: {
+    NONE: NONE_Notice_Footer__Html,
+    DECLINED: DECLINED_Notice_Footer__Html
   },
   line: Line_Run__Html,
   header: Header_TextEditor__Html,

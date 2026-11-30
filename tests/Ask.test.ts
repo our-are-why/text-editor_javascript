@@ -153,6 +153,16 @@ program.shell.handle({
 })
 const ran_Stopped = await doctor("wait", "j-1", "--for", "1")
 const questions_Last = questionsOf()
+const message_Declined = await Promise.race([
+  new Promise<unknown>((resolve) => {
+    socket.addEventListener("message", (event) => {
+      const message: unknown = JSON.parse(String(event.data))
+      if (typeof message === "object" && message !== null && "kind" in message && message.kind === "DECLINED") resolve(message)
+    })
+    socket.send(JSON.stringify({ kind: "COMMAND", command_Shell: { kind: "ANSWER", id_Task: "T-1", id_Question: "q-3", text: "Late." } }))
+  }),
+  Bun.sleep(5000).then(() => "never told")
+])
 
 socket.close()
 await program.stop()
@@ -198,6 +208,10 @@ test("a wait with no answer in time answered nothing yet, saying to wait again a
 test("a question on one of the task's files, through the command, a question of the task's by its id, answered, a wait on it told by what it was on", () => {
   expect([ran_Level["kind"], ran_Level["question"]]).toEqual(["ASKED", "q-4"])
   expect([ran_Level_Waited["kind"], (ran_Level_Waited["questions"] as Array<Record<string, unknown>>).at(-1)]).toEqual(["ANSWERED", { kind: "ANSWERED", id: "q-4", on: "file README.md", question: "Should its opening say so too?", answer: "Its first line, yes." }])
+})
+
+test("an answer a page sends to a question that lapsed declined, the page that sent it told why, the question as it was", () => {
+  expect(message_Declined).toEqual({ kind: "DECLINED", reasons: ["its job ended before it was answered, so nothing's waiting on it now"] })
 })
 
 test("the job stopped, a wait on it told it's stopped, its open question lapsed, yours, the rest kept as they were", () => {

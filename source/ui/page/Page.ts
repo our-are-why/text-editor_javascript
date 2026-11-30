@@ -109,6 +109,7 @@ class _Page_<State> {
       files: shown_Host.update_Host.files,
       rounds_Landed: shown_Host.update_Host.rounds_Landed,
       isListening_Agent: shown_Host.update_Host.isListening_Agent,
+      notice: shown_Host.update_Host.notice,
       source_Yours: PROPOSAL_YOURS.source,
       ranges_Frame: shown_Host.update_Host.ranges_Frame,
       reshapes_Frame: shown_Host.update_Host.reshapes_Frame,
@@ -320,7 +321,13 @@ const HANDLERMAP__MESSAGE_SHELL: _HandlerMap__Message_Shell_ = {
   }) => {
     resolves_Echo.get(message_Shell.id)?.()
     resolves_Echo.delete(message_Shell.id)
-  }
+  },
+  DECLINED: ({
+    host,
+    message_Shell
+  }) => host.declined({
+    reasons: message_Shell.reasons
+  })
 }
 
 type _Host_Page_ = "ALONE" | "FRAMED"

@@ -136,6 +136,70 @@ test("a request whose job's being worked on, its latest turn the agent's questio
   expect(shell.taskOf("T-1")?.questions.map((question) => [question.asked.by, question.state.kind === "ANSWERED" ? question.state.stamp.by : question.state.kind])).toEqual([["AGENT", "HUMAN"]])
 })
 
+test("a command the core declines comes back declined, with why, changing nothing: an answer to a question answered, lapsed or not there, a start with nothing staged, applying with work at the agent, a stop on a task not there; the host saying it as the footer's notice till you dismiss it or send the next command", () => {
+  let host: _Host_ | undefined
+  const files = ["README.md"]
+  const shell = new _Shell_({
+    tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
+    documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
+    jobs: [],
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
+    mailbox: { waits: 0, called: 0 }
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+  const shown: Array<_Update_Host_> = []
+  host = new _Host_({
+    at: Date.now(),
+    name_Document: "README.md",
+    target_Mode: { kind: "MANUAL" },
+    files,
+    attributes: new Map(),
+    state_Shell: shell.state(),
+    idOf__Request_New: idsCounted(),
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+  })
+  host.showing()
+  const noticeOf = () => shown.at(-1)?.notice
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one?" })
+  const answered = shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Every one." })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "The changelog too?" })
+  const model_Before = shell.tasks.model_Tasks
+  const declined = [
+    shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Again." }),
+    shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-9", text: "Hm." }),
+    shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-2", text: " " }),
+    shell.handle({ kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "README.md" }),
+    shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" }),
+    shell.handle({ kind: "STOP", id_Task: "T-9", scope: { kind: "TASK" } })
+  ]
+  const isUnchanged = shell.tasks.model_Tasks === model_Before
+  shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
+  const lapsed = shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-2", text: "Late." })
+  const notice_Before = noticeOf()
+  host.declined({ reasons: ["it's been answered already"] })
+  const notice_Declined = noticeOf()
+  host.asked({ kind: "DISMISS_NOTICE" })
+  const notice_Dismissed = noticeOf()
+  host.declined({ reasons: ["nothing's staged there to start"] })
+  host.asked({ kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Say so in the README.", isStarting: false })
+  const notice_Next = noticeOf()
+  expect(answered).toEqual({ kind: "DONE" })
+  expect(declined).toEqual([
+    { kind: "DECLINED", reasons: ["it's been answered already"] },
+    { kind: "DECLINED", reasons: ["there's no question q-9"] },
+    { kind: "DECLINED", reasons: ["your answer's empty"] },
+    { kind: "DECLINED", reasons: ["nothing's staged there to start"] },
+    { kind: "DECLINED", reasons: ["it can't be applied while anything in it's with the agent or in conflict"] },
+    { kind: "DECLINED", reasons: ["there's no task T-9"] }
+  ])
+  expect(isUnchanged).toBe(true)
+  expect(lapsed).toEqual({ kind: "DECLINED", reasons: ["its job ended before it was answered, so nothing's waiting on it now"] })
+  expect([notice_Before, notice_Declined, notice_Dismissed, notice_Next]).toEqual([{ kind: "NONE" }, { kind: "DECLINED", text: "Not done: it's been answered already." }, { kind: "NONE" }, { kind: "NONE" }])
+})
+
 test("an agent waiting on its job keeps it from going quiet however long it waits, the job's own open wait saying so; its wait closed, the job's heard of then, and quiet five minutes after", () => {
   let host: _Host_ | undefined
   const files = ["README.md"]

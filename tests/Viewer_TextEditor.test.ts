@@ -37,7 +37,8 @@ const viewModel = viewModelOf__Model({
   ranges_Frame: [],
   reshapes_Frame: [],
   module_Language: MODULE_PLAINTEXT,
-  module_Reading: MODULE_READING_TEXT
+  module_Reading: MODULE_READING_TEXT,
+  notice: { kind: "NONE" }
 })
 
 // the view, faked as a grid, as the notes say lowering's tested: each line
@@ -245,7 +246,8 @@ test("a selection all in one text, but not running on in it, as across a move's 
     ranges_Frame: [],
     reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
-    module_Reading: MODULE_READING_TEXT
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
   })
   const line_Run = viewModel_Move.runs.find((run_Lines) => run_Lines.id === "frame-1-proposed")?.lines[0]
   expect(line_Run === undefined ? "" : textOf__Line(line_Run)).toBe("betaalpha ")
@@ -288,7 +290,8 @@ function viewModelWith(
     ranges_Frame: [],
     reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
-    module_Reading: MODULE_READING_TEXT
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
   })
 }
 
@@ -531,7 +534,8 @@ test("a listed request's words pointed at, by the pointer or the keyboard, lit w
     ranges_Frame: [],
     reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
-    module_Reading: MODULE_READING_TEXT
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
   })
   const state_Referring = { ...stateOf(null), viewModel_TextEditor: viewModel_Referring }
   const pointedAt = (state: _State__Viewer_TextEditor_, id_Request: { id_Item: { source: string, range_Frame: { first: number, last: number } } | null, id: string } | null) => HANDLERMAP__TEXTEDITOR.POINT_WORDS({ state, command: { kind: "POINT_WORDS", id_Request }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View: () => {} })
@@ -643,7 +647,8 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     ranges_Frame: [],
     reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
-    module_Reading: MODULE_READING_TEXT
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
   })
   const asked: Array<unknown> = []
   const ask_View = (asked_Host: unknown) => {
@@ -755,7 +760,8 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     ranges_Frame: [],
     reshapes_Frame: [],
     module_Language: MODULE_PLAINTEXT,
-    module_Reading: MODULE_READING_TEXT
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
   })
   const acted_Running = handled({ ...stateOf(null), viewModel_TextEditor: viewModel_Running }, { kind: "ACT", id_Item, command: "accept" })
   const item_Running = confirmingAt__ViewModel({ viewModel_TextEditor: viewModel_Running, confirm_Item: acted_Running.confirm_Item }).blocks.flatMap((block) => block.kind === "FRAME" ? block.parts : []).flatMap((part) => part.kind === "PROPOSAL_LIST" ? part.items : [])[0]

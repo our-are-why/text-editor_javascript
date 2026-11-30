@@ -150,6 +150,10 @@ export {
   type _Footer_ViewModel_,
   type _Count_Tasks_,
   type _Kind_Count_,
+  type _Notice_Footer_,
+  type __BASE_Notice_Footer_,
+  type _NONE_Notice_Footer_,
+  type _DECLINED_Notice_Footer_,
   type _Agent_Footer_,
   type _Pending_Confirm_,
   type _Request_Item_,
@@ -393,6 +397,7 @@ interface _Footer_ViewModel_ {
   title: string
   counts: Array<_Count_Tasks_>
   agent: _Agent_Footer_
+  notice: _Notice_Footer_
 }
 
 interface _Count_Tasks_ {
@@ -403,6 +408,18 @@ interface _Count_Tasks_ {
 interface _Agent_Footer_ {
   isListening: boolean
   label: string
+}
+
+type _Notice_Footer_ = _NONE_Notice_Footer_ | _DECLINED_Notice_Footer_
+
+interface __BASE_Notice_Footer_<Kind extends string> {
+  kind: Kind
+}
+
+interface _NONE_Notice_Footer_ extends __BASE_Notice_Footer_<"NONE"> {}
+
+interface _DECLINED_Notice_Footer_ extends __BASE_Notice_Footer_<"DECLINED"> {
+  text: string
 }
 
 type _Kind_Count_ = "YOURS" | "CONFLICTS" | "WORKING" | "QUIET" | "WAITING" | "DRAFTS"
@@ -814,6 +831,9 @@ const FOOTER_EMPTY: _Footer_ViewModel_ = {
   agent: {
     isListening: false,
     label: ""
+  },
+  notice: {
+    kind: "NONE"
   }
 }
 

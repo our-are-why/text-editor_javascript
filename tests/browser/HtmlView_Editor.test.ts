@@ -95,7 +95,8 @@ describe("beside it: what can't live in one document", () => {
               asideElement_proposals.className = "proposals_host"
               return asideElement_proposals
             }
-          }
+          },
+          notice: window.COMPONENTMAP__VIEW_TEXTEDITOR.notice
         }
       }).draw(window.viewModelOf__Blocks([
         { kind: "LINES", run: { id: "before", lines: [lineOf("one")], groups: [] } },
@@ -544,6 +545,27 @@ describe("beside it: what can't live in one document", () => {
       { fold: ["1 earlier question ›", "false"], turns: [["QUESTION", "Was half chosen?", "normal", false]], status: ["question", true, 1], answer: "Answer", field: null, isHeld: null },
       { fold: ["1 earlier question ›", "true"], turns: [["QUESTION", "Above backoff, or where it's worked out?", "normal", false], ["ANSWER", "Above backoff.", "italic", true], ["QUESTION", "Was half chosen?", "normal", false]], status: ["question", true, 1], answer: null, field: "Your answer", isHeld: true }
     ])
+  })
+
+  test("a command of yours the core declined said at the footer's start, in the page's ink, with why, read aloud as it comes, Dismiss after it; none, nothing there", async () => {
+    const drawn = await opened.page.evaluate(() => {
+      const containerElement = document.createElement("div")
+      document.body.prepend(containerElement)
+      const view = new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      })
+      const viewModel = window.viewModelOf__Blocks([{ kind: "LINES", run: { id: "lines", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } }])
+      const noticeOf = () => {
+        const notice = containerElement.querySelector(".footer_htmlView > .notice_Footer_htmlView")
+        return notice === null ? null : [notice.getAttribute("role"), notice.querySelector(".words_Notice_htmlView")?.textContent ?? null, notice.querySelector(".dismiss_Notice_htmlView")?.textContent ?? null, notice === notice.parentElement?.firstElementChild]
+      }
+      view.draw({ ...viewModel, footer: { ...viewModel.footer, notice: { kind: "DECLINED" as const, text: "Not done: it's been answered already." } } })
+      const notice_Declined = noticeOf()
+      view.draw(viewModel)
+      return [notice_Declined, noticeOf()]
+    })
+    expect(drawn).toEqual([["status", "Not done: it's been answered already.", "Dismiss", true], null])
   })
 
   test("a proposal's own questions, a Questions group under its requests, each question an item: its question leading it in the agent's plum, your answer under it, italic; one open, question and Answer under it, said to be a question's, shimmering while its agent waits, its agent's quiet minutes beside it once quiet; answering, its field under it; answered, no status line; one left unanswered, struck through in the status line's grey, as a request's unanswered question is", async () => {

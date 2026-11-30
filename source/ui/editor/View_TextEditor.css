@@ -2770,6 +2770,45 @@
    an agent having called within the minute, its dot filled, none having,
    a ring; muted, as the header's counts are, and plain words, not a
    button, as there's nothing to press */
+/* a command of yours the core declined, said at the footer's start, in the
+   page's ink, with why, till it's dismissed or you do the next thing, so a
+   stale view or a lost race is never swallowed; one line, cut short, the
+   whole of it read aloud as it comes; Dismiss after it, bold, as Answer is */
+.htmlView_editor .notice_Footer_htmlView {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0 1rem 0 0;
+  color: CanvasText;
+}
+
+.htmlView_editor .words_Notice_htmlView {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.htmlView_editor .dismiss_Notice_htmlView {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.htmlView_editor .dismiss_Notice_htmlView:hover {
+  text-decoration: underline;
+}
+
+.htmlView_editor .dismiss_Notice_htmlView:focus-visible {
+  outline: 2px solid var(--view-focus-ring, CanvasText);
+  outline-offset: 2px;
+}
+
 .htmlView_editor .agent_Footer_htmlView {
   display: inline-flex;
   align-items: center;

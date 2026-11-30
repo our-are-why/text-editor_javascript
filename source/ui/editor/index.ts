@@ -65,6 +65,7 @@ import {
   type _Kind_Turn_,
   type _Status_Request_,
   type _Status_Question_,
+  type _Notice_Footer_,
   type _Kind_End_,
   type _Part_Task_
 } from "./ViewModel_TextEditor.ts"
@@ -134,6 +135,7 @@ export {
   type _Kind_Turn_,
   type _Status_Request_,
   type _Status_Question_,
+  type _Notice_Footer_,
   type _Kind_End_,
   type _Part_Task_,
   MODULE_KEYBOARD,

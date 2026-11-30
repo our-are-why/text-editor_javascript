@@ -65,6 +65,7 @@ import {
   type _Footer_ViewModel_,
   type _Count_Tasks_,
   type _Kind_Count_,
+  type _Notice_Footer_,
   type _Action_Item_,
   type _Attributes_Element_,
   type _Line_Run_,
@@ -141,6 +142,7 @@ interface _Api___viewModelOf__Model_<State> {
   files: Array<string>
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
+  notice: _Notice_Footer_
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -190,6 +192,7 @@ function viewModelOf__Model<State>({
   files,
   rounds_Landed,
   isListening_Agent,
+  notice,
   source_Yours,
   ranges_Frame,
   reshapes_Frame,
@@ -282,7 +285,8 @@ function viewModelOf__Model<State>({
     }),
     footer: footerOf__Tasks({
       tasks,
-      isListening_Agent
+      isListening_Agent,
+      notice
     })
   }
 }
@@ -782,11 +786,13 @@ function pickerOf__Files({
 interface _Api___footerOf__Tasks_ {
   tasks: Array<_Standing_Task_>
   isListening_Agent: boolean
+  notice: _Notice_Footer_
 }
 
 function footerOf__Tasks({
   tasks,
-  isListening_Agent
+  isListening_Agent,
+  notice
 }: _Api___footerOf__Tasks_): _Footer_ViewModel_ {
   const count_Awaited = tasks.reduce(
     (
@@ -834,7 +840,8 @@ function footerOf__Tasks({
           isListening_Agent ? "Agent listening" : "No agent listening",
           ...count_Awaited === 0 ? [] : [`${count_Awaited} waiting on you`]
         ].join(" · ")
-    }
+    },
+    notice
   }
 }
 
