@@ -17,7 +17,7 @@ import {
 } from "../documents/index.ts"
 import type {
   _Task_Tasks_,
-  _Decision_Proposal_Tasks_,
+  _Kind_Decision_,
   _Effect_Proposal_Tasks_
 } from "../tasks/index.ts"
 import type {
@@ -79,7 +79,7 @@ interface _Item_Preview_ {
   changes: Array<_Change_Preview_>
 }
 
-type _Whose_Preview_ = "NEW" | "REVISED" | "YOURS" | _Decision_Proposal_Tasks_
+type _Whose_Preview_ = "NEW" | "REVISED" | "YOURS" | _Kind_Decision_
 
 type _Change_Preview_ = _REPLACE_Change_Preview_ | _MOVE_Change_Preview_ | _LANDING_Change_Preview_
 
@@ -174,7 +174,7 @@ function previewOf__Landing({
     }
     const whoseOf = (source: string): _Whose_Preview_ => ids_Landing.includes(source)
       ? given.proposed.some((changes_Source) => changes_Source.source === source) ? "REVISED" : "NEW"
-      : task.proposals.find((proposal) => proposal.id === source)?.decision ?? "YOURS"
+      : task.proposals.find((proposal) => proposal.id === source)?.decision.kind ?? "YOURS"
     const frames = framesOf__Changes({
       model_TextEditor,
       changes_Placed: proposed.flatMap((changes_Source) => changes_Source.changes.map((change) => ({

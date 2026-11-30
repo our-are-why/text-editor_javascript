@@ -78,14 +78,14 @@ test("a proposal's own: dismissed, once, said so; a round begun on it numbered f
   const round = (version: string): _Command_Tasks_ => ({ kind: "BEGIN_ROUND", id_Task: "T-1", id_Proposal: "p-1", version, requests: [{ notes: "Two, not three.", aim: aimProposal("p-1") }] })
   const begun = after(proposed, round("v-1"), round("v-2"))
   const revised = after(begun, { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep every error", rationale: "Shorter." }, stamp: stampAgentAt("3") })
-  const dismissed = after(revised, { kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "p-1" })
+  const dismissed = after(revised, { kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "p-1", stamp: stampAt("9") })
   const proposalIn = (model: _Model_Tasks_) => taskIn(model, "T-1").proposals[0]
-  expect([proposalIn(proposed)?.round, proposalIn(proposed)?.isDismissed]).toEqual([{ kind: "NONE" }, false])
+  expect([proposalIn(proposed)?.round, proposalIn(proposed)?.dismissal]).toEqual([{ kind: "NONE" }, { kind: "NONE" }])
   expect(proposalIn(begun)?.round).toEqual({ kind: "ASKED", number: 2, version: "v-2", requests: [{ notes: "Two, not three.", aim: aimProposal("p-1") }] })
-  expect([proposalIn(revised)?.round, proposalIn(dismissed)?.isDismissed]).toEqual([proposalIn(begun)?.round, true])
+  expect([proposalIn(revised)?.round, proposalIn(dismissed)?.dismissal]).toEqual([proposalIn(begun)?.round, { kind: "DISMISSED", stamp: stampAt("9") }])
   expect([
-    after(dismissed, { kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "p-1" }),
-    after(proposed, { kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "p-9" }),
+    after(dismissed, { kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "p-1", stamp: stampAt("9") }),
+    after(proposed, { kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "p-9", stamp: stampAt("9") }),
     after(proposed, { kind: "BEGIN_ROUND", id_Task: "T-1", id_Proposal: "p-9", version: "v-1", requests: [] })
   ]).toEqual([dismissed, proposed, proposed])
 })
@@ -135,12 +135,12 @@ test("a proposal made, then revised by a new round, open again; decided, what wa
     { kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Shorter.", aim: aimProposal("p-1") }, stamp: stampAt("3") }
   )
   expect(countsOf__Task({ task: taskIn(proposed, "T-1") })).toEqual({ count_Undecided: 1, count_Conflicts: 0, count_Staged: 2, count_Running: 0 })
-  const accepted = after(proposed, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED" })
-  expect([taskIn(accepted, "T-1").proposals[0]?.decision, statusesIn(accepted, "T-1"), countsOf__Task({ task: taskIn(accepted, "T-1") })]).toEqual(["ACCEPTED", ["r-1 STAGED"], { count_Undecided: 0, count_Conflicts: 0, count_Staged: 1, count_Running: 0 }])
-  expect(statusesIn(after(accepted, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "OPEN" }), "T-1")).toEqual(["r-1 STAGED"])
+  const accepted = after(proposed, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED", stamp: stampAt("9") })
+  expect([taskIn(accepted, "T-1").proposals[0]?.decision, statusesIn(accepted, "T-1"), countsOf__Task({ task: taskIn(accepted, "T-1") })]).toEqual([{ kind: "ACCEPTED", stamp: stampAt("9") }, ["r-1 STAGED"], { count_Undecided: 0, count_Conflicts: 0, count_Staged: 1, count_Running: 0 }])
+  expect(statusesIn(after(accepted, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "OPEN", stamp: stampAt("9") }), "T-1")).toEqual(["r-1 STAGED"])
   const revised = after(accepted, { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep each error", rationale: "Shorter." }, stamp: stampAt("4") })
-  expect(taskIn(revised, "T-1").proposals).toEqual([{ id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep each error", rationale: "Shorter.", made: stampAt("2"), decision: "OPEN", isDismissed: false, round: { kind: "NONE" } }])
-  expect(after(accepted, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED" })).toBe(accepted)
+  expect(taskIn(revised, "T-1").proposals).toEqual([{ id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep each error", rationale: "Shorter.", made: stampAt("2"), decision: { kind: "OPEN" }, dismissal: { kind: "NONE" }, round: { kind: "NONE" } }])
+  expect(after(accepted, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED", stamp: stampAt("9") })).toBe(accepted)
 })
 
 test("the ways a task ends: Apply, once nothing's running; Cancel, a started task's, what's running stopped; Discard, a draft's; each kept with how, when and by whom, nothing changing it after; collected, gone, only what's resolved", () => {
@@ -181,7 +181,7 @@ test("an addressed request dismissed, let go; one not yet addressed, kept; a pro
   )
   expect(statusesIn(after(model, { kind: "DISMISS", id_Task: "T-1", id_Request: "r-1" }), "T-1")).toEqual(["r-2 WITH_AGENT", "r-3 STAGED"])
   expect(after(model, { kind: "DISMISS", id_Task: "T-1", id_Request: "r-3" })).toBe(model)
-  expect(statusesIn(after(model, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "REJECTED" }), "T-1")).toEqual(["r-1 ADDRESSED"])
+  expect(statusesIn(after(model, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "REJECTED", stamp: stampAt("9") }), "T-1")).toEqual(["r-1 ADDRESSED"])
 })
 
 // a task's head on retry.js: one change of a source's, replacing the first
@@ -213,8 +213,8 @@ test("a conflict is a change of the task's own the document moved under, yours o
     { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "", rationale: "" }, stamp: stampAt("2") },
     { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-2", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "", rationale: "" }, stamp: stampAt("2") },
     { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-3", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "", rationale: "" }, stamp: stampAt("2") },
-    { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-2", decision: "ACCEPTED" },
-    { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-3", decision: "REJECTED" },
+    { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-2", decision: "ACCEPTED", stamp: stampAt("9") },
+    { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-3", decision: "REJECTED", stamp: stampAt("9") },
     { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, stamp: stampAt("3") },
     { kind: "ADDRESS", id_Task: "T-1", ids_Request: ["r-1"], answer: { kind: "NOTHING" }, note: "", stamp: stampAgentAt("4") }
   )
@@ -222,7 +222,7 @@ test("a conflict is a change of the task's own the document moved under, yours o
   expect([conflictsOf([]), conflictsOf(["yours"]), conflictsOf(["p-1"]), conflictsOf(["p-2"]), conflictsOf(["p-3"]), conflictsOf(["yours", "p-1", "p-2", "p-3"])]).toEqual([0, 1, 0, 1, 0, 2])
   const dropped = after(proposed, { kind: "RESTATE", id_Task: "T-1", head: { ...headOf(["yours"], []), stale: [{ source: "yours", changes_Stale: [], count_Dropped: 2 }] } })
   expect(countsOf__Task({ task: taskIn(dropped, "T-1") }).count_Conflicts).toBe(2)
-  const decided = after(proposed, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED" })
+  const decided = after(proposed, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED", stamp: stampAt("9") })
   const conflicted = after(decided, { kind: "RESTATE", id_Task: "T-1", head: headOf(["yours", "p-1"], ["yours"]) })
   expect(after(conflicted, { kind: "APPLY", id_Task: "T-1", stamp: stampAt("4") })).toBe(conflicted)
   const settled = after(conflicted, { kind: "RESTATE", id_Task: "T-1", head: headOf(["yours", "p-1"], []) })

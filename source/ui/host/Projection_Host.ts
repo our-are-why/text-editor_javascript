@@ -634,8 +634,8 @@ function countsOf__Proposals_Path({
 }: _Api___countsOf__Proposals_Path_): _Counts_Proposals_ {
   const states = task.proposals.filter((proposal) => proposal.path === path).map((proposal): _State_Proposal_ => {
     const statuses = task.requests.flatMap((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id ? [request.status.kind] : [])
-    return proposal.decision !== "OPEN"
-      ? proposal.decision
+    return proposal.decision.kind !== "OPEN"
+      ? proposal.decision.kind
       : statuses.includes("WITH_AGENT")
         ? "REVISING"
         : statuses.includes("STAGED")
@@ -726,13 +726,13 @@ function proposalsHostOf__Task({
   return [
     PROPOSAL_YOURS,
     ...task.proposals
-      .filter((proposal) => proposal.path === name_Document && !proposal.isDismissed)
+      .filter((proposal) => proposal.path === name_Document && proposal.dismissal.kind !== "DISMISSED")
       .map((proposal) => ({
         source: proposal.id,
         title: proposal.title,
-        state: proposal.decision,
+        state: proposal.decision.kind,
         effect: proposal.effect,
-        status: SHOWNMAP_STATE[proposal.decision].status,
+        status: SHOWNMAP_STATE[proposal.decision.kind].status,
         rationale: proposal.rationale,
         requests: task.requests.flatMap((request): Array<_Request_Host_> => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id && request.status.kind !== "ADDRESSED"
           ? [
@@ -775,7 +775,7 @@ function proposalsHostOf__Task({
             })
           ]
           : []),
-        actions: SHOWNMAP_STATE[proposal.decision].actions,
+        actions: SHOWNMAP_STATE[proposal.decision.kind].actions,
         attributes: content.attributes.get(proposal.id) ?? {}
       }))
   ]

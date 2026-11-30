@@ -554,7 +554,7 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
   }) => {
     const task = host.taskIn()
     const proposal = task?.proposals.find((proposal_Each) => proposal_Each.id === asked_Host.source)
-    const action_Item = proposal === undefined ? undefined : SHOWNMAP_STATE[proposal.decision].actions.find((action_Each) => action_Each.command === asked_Host.command)
+    const action_Item = proposal === undefined ? undefined : SHOWNMAP_STATE[proposal.decision.kind].actions.find((action_Each) => action_Each.command === asked_Host.command)
     if (task === undefined || action_Item === undefined) return
     const stateAfter = action_Item.stateAfter
     if (stateAfter === null) {

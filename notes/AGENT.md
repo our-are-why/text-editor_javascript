@@ -642,7 +642,14 @@ remembers being the harness's and yours, not this system's. Decided
    underneath is never said twice; and what's happened in it since, the
    brief's `happened`, in order: requests asked, questions answered or
    lapsed, proposals landed, each by its stamp, then proposals decided or
-   dismissed, set beside what the last job saw. And the
+   dismissed, set beside what the last job saw. **Decisions timed, the
+   same day,** from the user's: a proposal's decision a record of its own,
+   open, or accepted, rejected or withdrawn with its stamp, who and when,
+   and its dismissal likewise, none or dismissed with its stamp, where they
+   were a word and a flag; so what's happened is in the order it happened,
+   decisions among the rest, only a proposal decided before the last job
+   looked and opened again since, which has no stamp of its own, said by
+   what that job saw of it. And the
    same model shown more than one way, as it digests best, redundant on
    purpose: as data, as a digest to read, and each file with its requests
    and proposals marked, every view asked for again whenever it likes.

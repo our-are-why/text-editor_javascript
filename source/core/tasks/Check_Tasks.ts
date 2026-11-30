@@ -64,6 +64,14 @@ import type {
   _REMOVE_Effect_Proposal_Tasks_,
   _RENAME_Effect_Proposal_Tasks_,
   _Decision_Proposal_Tasks_,
+  _OPEN_Decision_Proposal_,
+  _ACCEPTED_Decision_Proposal_,
+  _REJECTED_Decision_Proposal_,
+  _WITHDRAWN_Decision_Proposal_,
+  _Kind_Decision_,
+  _Dismissal_Proposal_,
+  _NONE_Dismissal_Proposal_,
+  _DISMISSED_Dismissal_Proposal_,
   _Round_Proposal_,
   _NONE_Round_Proposal_,
   _ASKED_Round_Proposal_,
@@ -430,7 +438,7 @@ function checkedOf__Proposal_Tasks({
     rationale: CHECK_STRING,
     made: checkedOf__Stamp_Tasks,
     decision: checkedOf__Decision_Proposal,
-    isDismissed: CHECK_BOOLEAN,
+    dismissal: checkedOf__Dismissal_Proposal,
     round: checkedOf__Round_Proposal
   })({
     value,
@@ -442,12 +450,56 @@ function checkedOf__Decision_Proposal({
   value,
   path
 }: _Api___check_): _Checked_<_Decision_Proposal_Tasks_> {
-  return checkOf__Literals<_Decision_Proposal_Tasks_>([
+  return checkOf__Kinds<_Decision_Proposal_Tasks_>({
+    OPEN: checkOf__Record<_OPEN_Decision_Proposal_>({
+      kind: checkOf__Literal("OPEN")
+    }),
+    ACCEPTED: checkOf__Record<_ACCEPTED_Decision_Proposal_>({
+      kind: checkOf__Literal("ACCEPTED"),
+      stamp: checkedOf__Stamp_Tasks
+    }),
+    REJECTED: checkOf__Record<_REJECTED_Decision_Proposal_>({
+      kind: checkOf__Literal("REJECTED"),
+      stamp: checkedOf__Stamp_Tasks
+    }),
+    WITHDRAWN: checkOf__Record<_WITHDRAWN_Decision_Proposal_>({
+      kind: checkOf__Literal("WITHDRAWN"),
+      stamp: checkedOf__Stamp_Tasks
+    })
+  })({
+    value,
+    path
+  })
+}
+
+function checkedOf__Kind_Decision({
+  value,
+  path
+}: _Api___check_): _Checked_<_Kind_Decision_> {
+  return checkOf__Literals<_Kind_Decision_>([
     "OPEN",
     "ACCEPTED",
     "REJECTED",
     "WITHDRAWN"
   ])({
+    value,
+    path
+  })
+}
+
+function checkedOf__Dismissal_Proposal({
+  value,
+  path
+}: _Api___check_): _Checked_<_Dismissal_Proposal_> {
+  return checkOf__Kinds<_Dismissal_Proposal_>({
+    NONE: checkOf__Record<_NONE_Dismissal_Proposal_>({
+      kind: checkOf__Literal("NONE")
+    }),
+    DISMISSED: checkOf__Record<_DISMISSED_Dismissal_Proposal_>({
+      kind: checkOf__Literal("DISMISSED"),
+      stamp: checkedOf__Stamp_Tasks
+    })
+  })({
     value,
     path
   })
@@ -569,8 +621,7 @@ function checkedOf__Proposal_Seen({
 }: _Api___check_): _Checked_<_Proposal_Seen_> {
   return checkOf__Record<_Proposal_Seen_>({
     id_Proposal: CHECK_STRING,
-    decision: checkedOf__Decision_Proposal,
-    isDismissed: CHECK_BOOLEAN
+    decision: checkedOf__Kind_Decision
   })({
     value,
     path

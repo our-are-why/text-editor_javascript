@@ -1438,7 +1438,7 @@ function handedOf__Proposal({
     ...proposal.aim.kind === "NEW" && proposal.title.trim() === "" ? [`a proposal with changes ${proposal.numbers.join(", ")} has no title`] : [],
     ...proposal.aim.kind === "NEW" && proposal.why.trim() === "" ? [`${name} doesn't say why`] : [],
     ...aim.kind === "REVISION" && proposal_Task === undefined ? [`there's no proposal ${id_Revised} to revise`] : [],
-    ...proposal_Task !== undefined && proposal_Task.decision !== "OPEN" ? [`proposal ${proposal_Task.id} is ${proposal_Task.decision.toLowerCase()}: only an open one's revised`] : [],
+    ...proposal_Task !== undefined && proposal_Task.decision.kind !== "OPEN" ? [`proposal ${proposal_Task.id} is ${proposal_Task.decision.kind.toLowerCase()}: only an open one's revised`] : [],
     ...proposal.aim.kind === "REVISION" && proposal_Task !== undefined && !job_Shell.sources.includes(proposal_Task.id) ? [`proposal ${proposal_Task.id} isn't one this job revises, so it isn't in your copy`] : [],
     ...changes_Own.length === 0 && proposal.numbers.length === 0 ? [`${name} has no changes`] : [],
     ...paths.length > 1 ? [`${name} changes more than one file, ${paths.join(", ")}: make one proposal a file, for now`] : [],

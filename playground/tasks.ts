@@ -367,8 +367,17 @@ function taskOf__Content({
         title: proposal_Host.title,
         rationale: proposal_Host.rationale,
         made: stamp,
-        decision: proposal_Host.state,
-        isDismissed: false,
+        decision: proposal_Host.state === "OPEN"
+          ? {
+            kind: "OPEN"
+          }
+          : {
+            kind: proposal_Host.state,
+            stamp
+          },
+        dismissal: {
+          kind: "NONE"
+        },
         round: {
           kind: "NONE"
         }
@@ -617,8 +626,17 @@ function countedOn__Path({
       title: `Proposal ${index + 1} in ${path}`,
       rationale: "",
       made: stamp,
-      decision: state === "REQUESTED" || state === "REVISING" ? "OPEN" as const : state,
-      isDismissed: false,
+      decision: state === "REQUESTED" || state === "REVISING" || state === "OPEN"
+        ? {
+          kind: "OPEN" as const
+        }
+        : {
+          kind: state,
+          stamp
+        },
+      dismissal: {
+        kind: "NONE" as const
+      },
       round: {
         kind: "NONE" as const
       }

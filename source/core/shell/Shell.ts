@@ -8,7 +8,7 @@ import {
   type _Aim_Request_Tasks_,
   type _Scope_Tasks_,
   type _Proposal_Tasks_,
-  type _Decision_Proposal_Tasks_,
+  type _Kind_Decision_,
   type _Command_Tasks_,
   type _EDIT_Command_Tasks_,
   type _REMOVE_Command_Tasks_,
@@ -912,7 +912,11 @@ class _Shell_ {
         kind: "DECIDE",
         id_Task,
         id_Proposal,
-        decision: "ACCEPTED"
+        decision: "ACCEPTED",
+        stamp: stampOf({
+          by: "HUMAN",
+          at: this.at
+        })
       })
     }
     this.freshened({
@@ -974,7 +978,7 @@ class _Shell_ {
     }
     for (const proposal of task.proposals) {
       const effect = proposal.effect
-      if (effect.kind !== "RENAME" || proposal.decision !== "ACCEPTED" || !this.isKept(proposal.path) || (this.isKept(effect.path_To) && this.documentOf(effect.path_To).isPresent)) continue
+      if (effect.kind !== "RENAME" || proposal.decision.kind !== "ACCEPTED" || !this.isKept(proposal.path) || (this.isKept(effect.path_To) && this.documentOf(effect.path_To).isPresent)) continue
       this.carried({
         path: proposal.path,
         ids_Except: [id_Task]
@@ -1302,7 +1306,7 @@ interface _TASKS_Command_Shell_ extends __BASE_Command_Shell_<"TASKS"> {
 interface _DECIDE_Command_Shell_ extends __BASE_Command_Shell_<"DECIDE"> {
   id_Task: string
   id_Proposal: string
-  decision: _Decision_Proposal_Tasks_
+  decision: _Kind_Decision_
 }
 
 interface _DISMISS_PROPOSAL__Command_Shell_ extends __BASE_Command_Shell_<"DISMISS_PROPOSAL"> {
@@ -1674,7 +1678,11 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         kind: "DECIDE",
         id_Task: command_Shell.id_Task,
         id_Proposal: command_Shell.id_Proposal,
-        decision: command_Shell.decision
+        decision: command_Shell.decision,
+        stamp: stampOf({
+          by: "HUMAN",
+          at: shell.at
+        })
       }),
       reasons: [`it's ${command_Shell.decision.toLowerCase()} already`]
     })
@@ -1716,7 +1724,11 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       change: () => shell.tasksHandled({
         kind: "DISMISS_PROPOSAL",
         id_Task: command_Shell.id_Task,
-        id_Proposal: command_Shell.id_Proposal
+        id_Proposal: command_Shell.id_Proposal,
+        stamp: stampOf({
+          by: "HUMAN",
+          at: shell.at
+        })
       }),
       reasons: ["it's dismissed already"]
     })
@@ -2683,7 +2695,7 @@ function waitingOf__Task({
   task,
   path
 }: _Api___waitingOf__Task_): Array<_Proposal_Tasks_> {
-  return task.proposals.filter((proposal) => proposal.path === path && proposal.decision === "OPEN" && !isAsked__Proposal({
+  return task.proposals.filter((proposal) => proposal.path === path && proposal.decision.kind === "OPEN" && !isAsked__Proposal({
     task,
     proposal
   }))

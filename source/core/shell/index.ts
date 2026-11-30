@@ -51,7 +51,8 @@ import {
   type _LAPSED_Happened_Task_,
   type _LANDED_Happened_Task_,
   type _DECIDED_Happened_Task_,
-  type _DISMISSED_Happened_Task_
+  type _DISMISSED_Happened_Task_,
+  type _REOPENED_Happened_Task_
 } from "./Changed_Shell.ts"
 import {
   type _Saved_Shell_,
@@ -165,6 +166,7 @@ export {
   type _LANDED_Happened_Task_,
   type _DECIDED_Happened_Task_,
   type _DISMISSED_Happened_Task_,
+  type _REOPENED_Happened_Task_,
   type _Saved_Shell_,
   savedOf__Model_Shell,
   modelOf__Saved_Shell,

@@ -12,7 +12,7 @@ import {
 import {
   isOwn__Source,
   type _Task_Tasks_,
-  type _Decision_Proposal_Tasks_
+  type _Kind_Decision_
 } from "../tasks/index.ts"
 
 export {
@@ -38,7 +38,8 @@ export {
   type _LAPSED_Happened_Task_,
   type _LANDED_Happened_Task_,
   type _DECIDED_Happened_Task_,
-  type _DISMISSED_Happened_Task_
+  type _DISMISSED_Happened_Task_,
+  type _REOPENED_Happened_Task_
 }
 
 // what's changed in each of a task's files since its last job was given
@@ -267,10 +268,11 @@ interface _Api___happenedOf__Task_ {
 }
 
 // what's happened in a task since its last job was given it, as the agent
-// of its next is told: requests asked, questions answered or lapsed, and
-// proposals landed, each by its stamp; and proposals decided or dismissed
-// since, set beside what the last job saw of them
-type _Happened_Task_ = _REQUESTED_Happened_Task_ | _ANSWERED_Happened_Task_ | _LAPSED_Happened_Task_ | _LANDED_Happened_Task_ | _DECIDED_Happened_Task_ | _DISMISSED_Happened_Task_
+// of its next is told, in the order it happened: requests asked, questions
+// answered or lapsed, proposals landed, decided and dismissed, each by its
+// stamp; then a proposal decided before and open again since, which has no
+// stamp of its own, by what the last job saw of it
+type _Happened_Task_ = _REQUESTED_Happened_Task_ | _ANSWERED_Happened_Task_ | _LAPSED_Happened_Task_ | _LANDED_Happened_Task_ | _DECIDED_Happened_Task_ | _DISMISSED_Happened_Task_ | _REOPENED_Happened_Task_
 
 interface __BASE_Happened_Task_<Kind extends string> {
   kind: Kind
@@ -304,10 +306,17 @@ interface _LANDED_Happened_Task_ extends __BASE_Happened_Task_<"LANDED"> {
 interface _DECIDED_Happened_Task_ extends __BASE_Happened_Task_<"DECIDED"> {
   id_Proposal: string
   title: string
-  decision: _Decision_Proposal_Tasks_
+  decision: _Kind_Decision_
+  at: string
 }
 
 interface _DISMISSED_Happened_Task_ extends __BASE_Happened_Task_<"DISMISSED"> {
+  id_Proposal: string
+  title: string
+  at: string
+}
+
+interface _REOPENED_Happened_Task_ extends __BASE_Happened_Task_<"REOPENED"> {
   id_Proposal: string
   title: string
 }
@@ -318,7 +327,7 @@ function happenedOf__Task({
   const seen = task.seen
   if (seen.kind === "NONE") return []
   const isSince = (at: string) => Date.parse(at) > Date.parse(seen.stamp.at)
-  const timed: Array<_REQUESTED_Happened_Task_ | _ANSWERED_Happened_Task_ | _LAPSED_Happened_Task_ | _LANDED_Happened_Task_> = [
+  const timed: Array<_REQUESTED_Happened_Task_ | _ANSWERED_Happened_Task_ | _LAPSED_Happened_Task_ | _LANDED_Happened_Task_ | _DECIDED_Happened_Task_ | _DISMISSED_Happened_Task_> = [
     ...task.requests.flatMap((request): Array<_REQUESTED_Happened_Task_> => isSince(request.made.at)
       ? [
         {
@@ -358,6 +367,27 @@ function happenedOf__Task({
           at: proposal.made.at
         }
       ]
+      : []),
+    ...task.proposals.flatMap((proposal): Array<_DECIDED_Happened_Task_> => proposal.decision.kind !== "OPEN" && isSince(proposal.decision.stamp.at)
+      ? [
+        {
+          kind: "DECIDED",
+          id_Proposal: proposal.id,
+          title: proposal.title,
+          decision: proposal.decision.kind,
+          at: proposal.decision.stamp.at
+        }
+      ]
+      : []),
+    ...task.proposals.flatMap((proposal): Array<_DISMISSED_Happened_Task_> => proposal.dismissal.kind === "DISMISSED" && isSince(proposal.dismissal.stamp.at)
+      ? [
+        {
+          kind: "DISMISSED",
+          id_Proposal: proposal.id,
+          title: proposal.title,
+          at: proposal.dismissal.stamp.at
+        }
+      ]
       : [])
   ]
   return [
@@ -365,30 +395,17 @@ function happenedOf__Task({
       happened,
       happened_Other
     ) => Date.parse(happened.at) - Date.parse(happened_Other.at)),
-    ...task.proposals.flatMap((proposal): Array<_DECIDED_Happened_Task_ | _DISMISSED_Happened_Task_> => {
-      const proposal_Seen = seen.proposals.find((proposal_Each) => proposal_Each.id_Proposal === proposal.id)
-      const decision_Before = proposal_Seen?.decision ?? "OPEN"
-      return [
-        ...proposal.decision === decision_Before
-          ? []
-          : [
-            {
-              kind: "DECIDED" as const,
-              id_Proposal: proposal.id,
-              title: proposal.title,
-              decision: proposal.decision
-            }
-          ],
-        ...proposal.isDismissed && proposal_Seen?.isDismissed !== true
-          ? [
-            {
-              kind: "DISMISSED" as const,
-              id_Proposal: proposal.id,
-              title: proposal.title
-            }
-          ]
-          : []
-      ]
+    ...task.proposals.flatMap((proposal): Array<_REOPENED_Happened_Task_> => {
+      const decision_Before = seen.proposals.find((proposal_Seen) => proposal_Seen.id_Proposal === proposal.id)?.decision ?? "OPEN"
+      return proposal.decision.kind === "OPEN" && decision_Before !== "OPEN"
+        ? [
+          {
+            kind: "REOPENED",
+            id_Proposal: proposal.id,
+            title: proposal.title
+          }
+        ]
+        : []
     })
   ]
 }

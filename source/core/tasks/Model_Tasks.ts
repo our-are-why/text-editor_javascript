@@ -61,6 +61,16 @@ export {
   type _REMOVE_Effect_Proposal_Tasks_,
   type _RENAME_Effect_Proposal_Tasks_,
   type _Decision_Proposal_Tasks_,
+  type __BASE_Decision_Proposal_,
+  type _OPEN_Decision_Proposal_,
+  type _ACCEPTED_Decision_Proposal_,
+  type _REJECTED_Decision_Proposal_,
+  type _WITHDRAWN_Decision_Proposal_,
+  type _Kind_Decision_,
+  type _Dismissal_Proposal_,
+  type __BASE_Dismissal_Proposal_,
+  type _NONE_Dismissal_Proposal_,
+  type _DISMISSED_Dismissal_Proposal_,
   type _Round_Proposal_,
   type __BASE_Round_Proposal_,
   type _NONE_Round_Proposal_,
@@ -332,7 +342,7 @@ interface _Proposal_Tasks_ {
   rationale: string
   made: _Stamp_Tasks_
   decision: _Decision_Proposal_Tasks_
-  isDismissed: boolean
+  dismissal: _Dismissal_Proposal_
   round: _Round_Proposal_
 }
 
@@ -371,7 +381,39 @@ interface _RENAME_Effect_Proposal_Tasks_ extends __BASE_Effect_Proposal_Tasks_<"
   path_To: string
 }
 
-type _Decision_Proposal_Tasks_ = "OPEN" | "ACCEPTED" | "REJECTED" | "WITHDRAWN"
+type _Decision_Proposal_Tasks_ = _OPEN_Decision_Proposal_ | _ACCEPTED_Decision_Proposal_ | _REJECTED_Decision_Proposal_ | _WITHDRAWN_Decision_Proposal_
+
+interface __BASE_Decision_Proposal_<Kind extends string> {
+  kind: Kind
+}
+
+interface _OPEN_Decision_Proposal_ extends __BASE_Decision_Proposal_<"OPEN"> {}
+
+interface _ACCEPTED_Decision_Proposal_ extends __BASE_Decision_Proposal_<"ACCEPTED"> {
+  stamp: _Stamp_Tasks_
+}
+
+interface _REJECTED_Decision_Proposal_ extends __BASE_Decision_Proposal_<"REJECTED"> {
+  stamp: _Stamp_Tasks_
+}
+
+interface _WITHDRAWN_Decision_Proposal_ extends __BASE_Decision_Proposal_<"WITHDRAWN"> {
+  stamp: _Stamp_Tasks_
+}
+
+type _Kind_Decision_ = _Decision_Proposal_Tasks_["kind"]
+
+type _Dismissal_Proposal_ = _NONE_Dismissal_Proposal_ | _DISMISSED_Dismissal_Proposal_
+
+interface __BASE_Dismissal_Proposal_<Kind extends string> {
+  kind: Kind
+}
+
+interface _NONE_Dismissal_Proposal_ extends __BASE_Dismissal_Proposal_<"NONE"> {}
+
+interface _DISMISSED_Dismissal_Proposal_ extends __BASE_Dismissal_Proposal_<"DISMISSED"> {
+  stamp: _Stamp_Tasks_
+}
 
 type _Start_Task_ = _UNSTARTED_Start_Task_ | _STARTED_Start_Task_
 
@@ -408,8 +450,7 @@ interface _File_Seen_ {
 
 interface _Proposal_Seen_ {
   id_Proposal: string
-  decision: _Decision_Proposal_Tasks_
-  isDismissed: boolean
+  decision: _Kind_Decision_
 }
 
 interface _Resolution_Task_ {
@@ -555,12 +596,14 @@ interface _LAPSE_Command_Tasks_ extends __BASE_Command_Tasks_<"LAPSE"> {
 interface _DECIDE_Command_Tasks_ extends __BASE_Command_Tasks_<"DECIDE"> {
   id_Task: string
   id_Proposal: string
-  decision: _Decision_Proposal_Tasks_
+  decision: _Kind_Decision_
+  stamp: _Stamp_Tasks_
 }
 
 interface _DISMISS_PROPOSAL__Command_Tasks_ extends __BASE_Command_Tasks_<"DISMISS_PROPOSAL"> {
   id_Task: string
   id_Proposal: string
+  stamp: _Stamp_Tasks_
 }
 
 interface _BEGIN_ROUND__Command_Tasks_ extends __BASE_Command_Tasks_<"BEGIN_ROUND"> {
@@ -753,8 +796,7 @@ function SEE_modelAfter__Command({
         files: command.files,
         proposals: task.proposals.map((proposal) => ({
           id_Proposal: proposal.id,
-          decision: proposal.decision,
-          isDismissed: proposal.isDismissed
+          decision: proposal.decision.kind
         }))
       }
     })
@@ -1031,7 +1073,9 @@ function PROPOSE_modelAfter__Command({
             effect: command.proposal.effect,
             title: command.proposal.title,
             rationale: command.proposal.rationale,
-            decision: "OPEN"
+            decision: {
+              kind: "OPEN"
+            }
           }
           : proposal)
       }
@@ -1046,8 +1090,12 @@ function PROPOSE_modelAfter__Command({
             title: command.proposal.title,
             rationale: command.proposal.rationale,
             made: command.stamp,
-            decision: "OPEN",
-            isDismissed: false,
+            decision: {
+              kind: "OPEN"
+            },
+            dismissal: {
+              kind: "NONE"
+            },
             round: {
               kind: "NONE"
             }
@@ -1194,14 +1242,17 @@ function DECIDE_modelAfter__Command({
     id_Task: command.id_Task,
     change: (task) => {
       const proposal_Decided = task.proposals.find((proposal) => proposal.id === command.id_Proposal)
-      return proposal_Decided === undefined || proposal_Decided.decision === command.decision
+      return proposal_Decided === undefined || proposal_Decided.decision.kind === command.decision
         ? task
         : {
           ...task,
           proposals: task.proposals.map((proposal) => proposal === proposal_Decided
             ? {
               ...proposal,
-              decision: command.decision
+              decision: decisionOf__Kind({
+                kind: command.decision,
+                stamp: command.stamp
+              })
             }
             : proposal),
           requests: command.decision === "OPEN"
@@ -1210,6 +1261,25 @@ function DECIDE_modelAfter__Command({
         }
     }
   })
+}
+
+interface _Api___decisionOf__Kind_ {
+  kind: _Kind_Decision_
+  stamp: _Stamp_Tasks_
+}
+
+function decisionOf__Kind({
+  kind,
+  stamp
+}: _Api___decisionOf__Kind_): _Decision_Proposal_Tasks_ {
+  return kind === "OPEN"
+    ? {
+      kind
+    }
+    : {
+      kind,
+      stamp
+    }
 }
 
 function DISMISS_PROPOSAL_modelAfter__Command({
@@ -1222,11 +1292,14 @@ function DISMISS_PROPOSAL_modelAfter__Command({
     change: (task) => proposalChangedIn__Task({
       task,
       id_Proposal: command.id_Proposal,
-      change: (proposal) => proposal.isDismissed
+      change: (proposal) => proposal.dismissal.kind === "DISMISSED"
         ? proposal
         : {
           ...proposal,
-          isDismissed: true
+          dismissal: {
+            kind: "DISMISSED",
+            stamp: command.stamp
+          }
         }
     })
   })
@@ -1523,7 +1596,7 @@ function countsOf__Task({
   task
 }: _Api___countsOf__Task_): _Counts_Task_Tasks_ {
   return {
-    count_Undecided: task.proposals.filter((proposal) => proposal.decision === "OPEN").length,
+    count_Undecided: task.proposals.filter((proposal) => proposal.decision.kind === "OPEN").length,
     count_Conflicts: task.heads.flatMap((head) => head.stale).filter((stale_Source) => isOwn__Source({
       task,
       source: stale_Source.source
@@ -1546,7 +1619,7 @@ function isOwn__Source({
   source
 }: _Api___isOwn__Source_): boolean {
   const proposal = task.proposals.find((proposal_Each) => proposal_Each.id === source)
-  return proposal === undefined || proposal.decision === "ACCEPTED"
+  return proposal === undefined || proposal.decision.kind === "ACCEPTED"
 }
 
 interface _Api___pathsOf__Task_ {

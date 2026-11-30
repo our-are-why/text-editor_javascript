@@ -201,7 +201,7 @@ const kindsIn = (value: unknown, key_Parent: string): Array<string> => Array.isA
 test("a state as a session leaves one, made by the core's own commands, every kind of task, job, question, proposal, change and conflict among them, read back the very same, each record checked whole", () => {
   expect(rich.results.filter((result) => result.kind !== "DONE")).toEqual([{ kind: "KEPT", id_Task_Ended: "T-3", id_Task: "T-4" }])
   expect(new Set(kindsIn(JSON.parse(text_Rich), ""))).toEqual(new Set([
-    "tasks:OPEN", "tasks:RESOLVED", "from:ASKED", "from:KEPT", "from:YOURS", "from:OUTSIDE", "from:APPLIED", "seen:NONE", "seen:TAKEN", "aim:DOCUMENT", "aim:TASK", "aim:PROPOSAL", "words:ALL", "words:QUOTED", "id_Text:DOCUMENT",
+    "tasks:OPEN", "tasks:RESOLVED", "from:ASKED", "from:KEPT", "from:YOURS", "from:OUTSIDE", "from:APPLIED", "seen:NONE", "seen:TAKEN", "decision:OPEN", "decision:ACCEPTED", "dismissal:NONE", "aim:DOCUMENT", "aim:TASK", "aim:PROPOSAL", "words:ALL", "words:QUOTED", "id_Text:DOCUMENT",
     "status:STAGED", "status:WITH_AGENT", "status:ADDRESSED", "answer:PROPOSALS", "answer:NOTHING", "turns:NOTE", "on:REQUEST", "on:TASK", "state:OPEN", "state:ANSWERED", "state:LAPSED",
     "effect:CHANGE", "effect:RENAME", "round:NONE", "round:ASKED", "start:UNSTARTED", "start:STARTED", "changes:REPLACE", "changes:MOVE", "over:RANGE", "frames:PROPOSED",
     "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE"

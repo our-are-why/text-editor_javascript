@@ -11,7 +11,8 @@ import {
   _Shell_,
   LANDING_NONE,
   changedOf__Task,
-  textInOf__Task
+  textInOf__Task,
+  happenedOf__Task
 } from "../source/core/shell/index.ts"
 import {
   _Agent_,
@@ -77,7 +78,7 @@ test("a job taken leaves its task what it was given: the job, when, each file's 
   shell.handle({ kind: "TAKE", id_Job: "j-2", note: "" })
   const task = shell.taskOf("T-1")
   expect(seen_First?.kind === "TAKEN" ? [seen_First.id_Job, seen_First.stamp.by, seen_First.files.map((file) => [file.path, flatOf__Text(file.text)]), seen_First.proposals] : null).toEqual(["j-1", "AGENT", [["retry.js", "const ATTEMPTS = 5;\nconst DELAY_MS = 100;\n\nexport function retry() {}\n"]], []])
-  expect(task?.seen.kind === "TAKEN" ? [task.seen.id_Job, task.seen.files.map((file) => [file.version, flatOf__Text(file.text)]), task.seen.proposals] : null).toEqual(["j-2", [[shell.documentOf("retry.js").version, "// a\nconst ATTEMPTS = 5;\nconst DELAY_MS = 200;\n\nexport function retry() {}\n"]], [{ id_Proposal: "j-1.1", decision: "ACCEPTED", isDismissed: false }, { id_Proposal: "j-1.2", decision: "OPEN", isDismissed: false }]])
+  expect(task?.seen.kind === "TAKEN" ? [task.seen.id_Job, task.seen.files.map((file) => [file.version, flatOf__Text(file.text)]), task.seen.proposals] : null).toEqual(["j-2", [[shell.documentOf("retry.js").version, "// a\nconst ATTEMPTS = 5;\nconst DELAY_MS = 200;\n\nexport function retry() {}\n"]], [{ id_Proposal: "j-1.1", decision: "ACCEPTED" }, { id_Proposal: "j-1.2", decision: "OPEN" }]])
 })
 
 test("what's changed in a task's file since its last job was given it: the edits to the file since, in runs by where they came from, you outside any task, the file changed on disk, another task applied, each the text before and after; nothing, for a file as it was", () => {
@@ -132,9 +133,9 @@ test("the next job's brief says what's changed, each file, since which job, who 
   expect(brief?.happened).toEqual([
     `${at(5)}: proposal j-1.1, "Wait longer", landed`,
     `${at(5)}: proposal j-1.2, "Try more", landed`,
-    `${at(14)}: you asked r-3, "Retry longer still."`,
-    "proposal j-1.1, \"Wait longer\", was accepted",
-    "proposal j-1.2, \"Try more\", was dismissed"
+    `${at(12)}: proposal j-1.1, "Wait longer", was accepted`,
+    `${at(13)}: proposal j-1.2, "Try more", was dismissed`,
+    `${at(14)}: you asked r-3, "Retry longer still."`
   ])
   expect(answer?.next).toContain("Since its task last looked, retry.js changed: what changed, and who changed it, is under \"changed\" in its brief")
   expect(answer?.next).toContain("What's happened in the task since it last looked")
@@ -149,4 +150,20 @@ test("a diff of two texts as one reads them: each change with two lines either s
     "@@ -8,5 +8,5 @@", " line 8", " line 9", "-line 10", "+line ten", " line 11", " line 12"
   ].join("\n"))
   expect(diffOf__Texts({ text_Before: before, text_After: before })).toBe("")
+})
+
+test("a proposal decided keeps when, and by whom, as it's dismissed does; one decided before the last job looked and opened again since, said opened again", () => {
+  const shell = shellMade("PROPOSALS")
+  shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" })
+  shell.handle({ kind: "DISMISS_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.2" })
+  const proposals = shell.taskOf("T-1")?.proposals.map((proposal) => [proposal.decision, proposal.dismissal])
+  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-3", notes: "Again.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
+  shell.handle({ kind: "TAKE", id_Job: "j-2", note: "" })
+  shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "OPEN" })
+  const task = shell.taskOf("T-1")
+  expect(proposals).toEqual([
+    [{ kind: "ACCEPTED", stamp: { at: new Date(AT + 6_000).toISOString(), by: "HUMAN" } }, { kind: "NONE" }],
+    [{ kind: "OPEN" }, { kind: "DISMISSED", stamp: { at: new Date(AT + 7_000).toISOString(), by: "HUMAN" } }]
+  ])
+  expect(task === undefined ? [] : happenedOf__Task({ task })).toEqual([{ kind: "REOPENED", id_Proposal: "j-1.1", title: "Wait longer" }])
 })

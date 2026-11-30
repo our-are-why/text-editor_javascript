@@ -4,7 +4,7 @@ import {
   type _Request_Tasks_,
   type _Question_Tasks_,
   type _Proposal_Tasks_,
-  type _Decision_Proposal_Tasks_
+  type _Kind_Decision_
 } from "../../core/tasks/index.ts"
 import type {
   _Model_Documents_,
@@ -240,14 +240,17 @@ const SAIDMAP__HAPPENED: _SaidMap__Happened_ = {
   }) => `${happened_Task.at}: proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", landed`,
   DECIDED: ({
     happened_Task
-  }) => `proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", was ${WORDMAP__DECISION[happened_Task.decision]}`,
+  }) => `${happened_Task.at}: proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", was ${WORDMAP__DECISION[happened_Task.decision]}`,
   DISMISSED: ({
     happened_Task
-  }) => `proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", was dismissed`
+  }) => `${happened_Task.at}: proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", was dismissed`,
+  REOPENED: ({
+    happened_Task
+  }) => `proposal ${happened_Task.id_Proposal}, "${happened_Task.title}", was opened again`
 }
 
 type _WordMap__Decision_ = {
-  [Decision in _Decision_Proposal_Tasks_]: string
+  [Decision in _Kind_Decision_]: string
 }
 
 const WORDMAP__DECISION: _WordMap__Decision_ = {

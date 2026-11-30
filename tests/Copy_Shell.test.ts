@@ -70,7 +70,7 @@ test("handed back grouped, a new proposal lands on the task's head, its changes 
   const task = shell.taskOf("T-1")
   const head = task?.heads.find((head_Each) => head_Each.path === "retry.js")
   const model = { document: shell.documentOf("retry.js").text, proposed: head?.proposed ?? [] }
-  expect(task?.proposals.map((proposal) => [proposal.id, proposal.title, proposal.rationale, proposal.decision])).toEqual([["j-1.1", "Fewer attempts", "Five is too many.", "OPEN"]])
+  expect(task?.proposals.map((proposal) => [proposal.id, proposal.title, proposal.rationale, proposal.decision])).toEqual([["j-1.1", "Fewer attempts", "Five is too many.", { kind: "OPEN" }]])
   expect(task?.requests.map((request) => request.status)).toEqual([{ kind: "ADDRESSED", answer: { kind: "PROPOSALS", ids_Proposal: ["j-1.1"] } }])
   expect(flatOf__Text(textWith__Sources({ model_TextEditor: model, sources: ["j-1.1"] }))).toBe(TEXT.replace("= 5;", "= 3;"))
   expect(flatOf__Text(shell.documentOf("retry.js").text)).toBe(TEXT)
@@ -549,5 +549,5 @@ test("a proposal's round on the proposal: starting a request on it begins its ro
   expect(round_Asked).toEqual({ kind: "ASKED", number: 1, version: version_Asked, requests: [{ notes: "Two, not three.", aim: { kind: "PROPOSAL", id_Proposal: "j-1.1", words: { kind: "ALL" } } }] })
   expect([round_Again?.kind === "ASKED" ? round_Again.number : null, requests_Again]).toEqual([2, [["j-1.1-again-2-1", "Two, not three.", "WITH_AGENT"]]])
   expect(shell.model_Shell.jobs.map((job) => job.id)).toEqual(["j-1", "j-2", "j-3"])
-  expect([shell.taskOf("T-1")?.proposals[0]?.isDismissed, sourcesDrawnOf(shell)]).toEqual([true, []])
+  expect([shell.taskOf("T-1")?.proposals[0]?.dismissal.kind, sourcesDrawnOf(shell)]).toEqual(["DISMISSED", []])
 })
