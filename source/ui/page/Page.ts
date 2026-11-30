@@ -76,8 +76,8 @@ class _Page_<State> {
       at: message_Shell.at,
       attributes: new Map(),
       state_Shell: message_Shell.state_Shell,
-      suffix_Id: `-${Array.from(
-        crypto.getRandomValues(new Uint8Array(3)),
+      idOf__Request_New: () => `r-${Array.from(
+        crypto.getRandomValues(new Uint8Array(4)),
         (byte) => byte.toString(16).padStart(2, "0")
       ).join("")}`,
       observers: [

@@ -18,6 +18,15 @@ import type { _Update_Board_ } from "../source/ui/board/index.ts"
 // gone, deleted, nothing proposing it, the editor taken back to the file
 // it showed before
 
+// a host's request ids, counted, the same each run, where a page makes them at random
+const idsCounted = () => {
+  let count = 0
+  return () => {
+    count += 1
+    return `r-${count}`
+  }
+}
+
 test("a request with the agent is waiting while its job's queued, no agent on it, and running once one takes it: in the editor's task, the task's state, its standing and the board's; with no job at all, as a playground's seed, running, as before; and whether an agent's listening, as the host's told", () => {
   let host: _Host_ | undefined
   const files = ["README.md"]
@@ -38,7 +47,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
     files,
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: (update_Board) => boarded.push(update_Board) }]
   })
   host.showing()
@@ -102,7 +111,7 @@ test("a request whose job's being worked on, its latest turn the agent's questio
     files,
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
   })
   host.showing()
@@ -146,7 +155,7 @@ test("an agent waiting on its job keeps it from going quiet however long it wait
     files,
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
   })
   host.showing()
@@ -182,7 +191,7 @@ test("a question waiting counted as needing you: its task your turn while nothin
     files,
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
   })
   host.showing()
@@ -231,7 +240,7 @@ test("a question stays open while its agent's gone quiet, answerable and counted
     files,
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
   })
   host.showing()
@@ -275,7 +284,7 @@ test("a level's questions, the task's and the file's, each a question of its own
     files,
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
   })
   host.showing()
@@ -313,7 +322,7 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
-  host = new _Host_({ name_Document: "README.md", target_Mode: { kind: "MANUAL" }, files, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), suffix_Id: "", observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }] })
+  host = new _Host_({ name_Document: "README.md", target_Mode: { kind: "MANUAL" }, files, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), idOf__Request_New: idsCounted(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }] })
   host.showing()
   host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Say what it retries.", isStarting: true })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
@@ -395,7 +404,7 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
     at: atOf_Program(),
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [
       {
         sent: (command_Shell) => shell.handle(command_Shell),
@@ -516,7 +525,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     files: ["README.md", "retry.js"],
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: (path) => {
       gones.push(path)
       host?.left()
@@ -567,7 +576,7 @@ test("keystrokes typed before doctor has the ones before them, a line read in fr
     files: ["retry.js"],
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => outbox.push(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }]
   })
   const typed = (text_Before: string, offset: number, inserted: string) => {
@@ -605,7 +614,7 @@ test("an editor showing a file an applied task renamed follows it to its new pat
     files: ["README.md", "retry.js"],
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: (path) => gones.push(path), shown: () => {}, boarded: () => {} }]
   })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Move it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
@@ -639,7 +648,7 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
     files: ["retry.js"],
     attributes: new Map(),
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: idsCounted(),
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }]
   })
   const framesOf = () => shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")?.frames

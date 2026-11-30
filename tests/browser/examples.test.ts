@@ -985,7 +985,7 @@ test("a proposal's action pressed is asked of the host, which sends back what it
     { asked: "revise", proposal: "cap", notes: "Say why 30.", words: null }
   ])
   expect(staged_JavaScript).toEqual([
-    { removed: "hook-1", proposal: "hook" },
+    { removed: "r-1", proposal: "hook" },
     { revising: "hook", requests: 1 },
     { revising: "cap", requests: 3 },
     { revised: "hook" },

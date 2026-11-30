@@ -159,6 +159,9 @@ function hostedOf__Editor<State>({
   let kind_Stop = "TASK"
   // when each job the stand-in's given goes back, a moment after its Start
   const ats_Done = new Map<string, number>()
+  // the ids of the requests its editor makes, counted, the same each time
+  // an example opens, where a page makes them at random
+  let count_Request = 0
   const delayOf = (id_Task: string) => id_Task === about_Task.id ? 1600 : 1500
   // the jobs the stand-in's taken and not yet handed back, and who's
   // waiting on it handing back every job it's taken, or could take, told as
@@ -307,7 +310,10 @@ function hostedOf__Editor<State>({
     at: Date.now(),
     attributes: seed.attributes_Own,
     state_Shell: shell.state(),
-    suffix_Id: "",
+    idOf__Request_New: () => {
+      count_Request += 1
+      return `r-${count_Request}`
+    },
     observers: [
       {
         sent: (command_Shell) => shell.handle(command_Shell),

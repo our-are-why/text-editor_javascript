@@ -63,8 +63,7 @@ class _Host_ {
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
   ids_Drafting: Array<string>
-  count_Request: number
-  suffix_Id: string
+  idOf__Request_New: () => string
   count_Sent: number
   count_Acked: number
   id_Host: string
@@ -83,7 +82,7 @@ class _Host_ {
     at,
     attributes,
     state_Shell,
-    suffix_Id,
+    idOf__Request_New,
     observers
   }: _Api__Host_) {
     this.name_Document = name_Document
@@ -95,8 +94,7 @@ class _Host_ {
     this.attributes = attributes
     this.state_Shell = state_Shell
     this.ids_Drafting = []
-    this.count_Request = 0
-    this.suffix_Id = suffix_Id
+    this.idOf__Request_New = idOf__Request_New
     this.count_Sent = 0
     this.count_Acked = 0
     this.id_Host = crypto.randomUUID()
@@ -443,13 +441,6 @@ class _Host_ {
     }
     for (const observer of this.observers) observer.opening(path)
   }
-
-  idOf__Request(
-    prefix: string
-  ): string {
-    this.count_Request += 1
-    return `${prefix}-${this.count_Request}${this.suffix_Id}`
-  }
 }
 
 interface _Api__Host_ {
@@ -459,7 +450,7 @@ interface _Api__Host_ {
   at: number
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
-  suffix_Id: string
+  idOf__Request_New: () => string
   observers: Array<_Observer_Host_>
 }
 
@@ -528,7 +519,7 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
         kind: "REQUEST",
         id_Task: task.id,
         request: {
-          id: host.idOf__Request(asked_Host.source),
+          id: host.idOf__Request_New(),
           notes: asked_Host.notes,
           aim: aimOf__Reference({
             kind: "PROPOSAL",
@@ -554,7 +545,7 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
   }) => {
     const task = host.taskIn()
     const request = {
-      id: host.idOf__Request("document"),
+      id: host.idOf__Request_New(),
       notes: asked_Host.notes,
       aim: aimOf__Reference({
         kind: asked_Host.aim.kind,
