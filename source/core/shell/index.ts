@@ -32,6 +32,12 @@ import {
   MS_LISTENING__AGENT
 } from "./Mailbox_Shell.ts"
 import {
+  type _Saved_Shell_,
+  savedOf__Model_Shell,
+  modelOf__Saved_Shell,
+  FORMAT_SAVED__SHELL
+} from "./Saved_Shell.ts"
+import {
   isTakeable__Job,
   isLive__Job,
   jobOf__Request,
@@ -116,6 +122,10 @@ export {
   isListening__Mailbox,
   atsNextOf__Mailbox,
   MS_LISTENING__AGENT,
+  type _Saved_Shell_,
+  savedOf__Model_Shell,
+  modelOf__Saved_Shell,
+  FORMAT_SAVED__SHELL,
   isTakeable__Job,
   isLive__Job,
   jobOf__Request,

@@ -1089,7 +1089,11 @@ before them. Decided 2026-11-26.
     their batches gone. **Later, noted as wanted: jobs surviving a
     restart,** queued jobs and their batches written to the project's
     folder, so a restart loses none, and, if it can be had, one being worked
-    on picked up again.
+    on picked up again. **Done 2026-11-30,** with the rest of the core's
+    state, `SHELL.md` says under how the state's held: a job queued or
+    being worked on read back as it was, its working copy kept, its agent's
+    next call answered as if doctor had never stopped, its waits gone with
+    the connections that held them.
 
 16. **Faking it, and testing it.** The playground's host fakes the agent
     now, inside itself, a round landing a moment later as its proposal's

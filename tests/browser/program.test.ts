@@ -173,14 +173,14 @@ await rm(
   }
 )
 
-test("doctor open writes its endpoint to .doctor/, its address, the page's token and the agent's, kept out of git with its lock", () => {
+test("doctor open writes its endpoint to .doctor/, its address, the page's token and the agent's, kept out of git with its lock and the state it keeps", () => {
   expect(endpoint).toEqual({
     address: addresses.address,
     token_Page: program.token_Page,
     token_Agent: program.token_Agent,
     pid: process.pid
   })
-  expect(text_Ignore).toBe(`${NAME_ENDPOINT}\n*.writing\nlock\n`)
+  expect(text_Ignore).toBe(`${NAME_ENDPOINT}\n*.writing\nlock\nstate.json\nstate.json.unread-*\n`)
 })
 
 test("the socket's shut to a caller without the page's token, and the page's served under a proxy's prefix as at its root", () => {

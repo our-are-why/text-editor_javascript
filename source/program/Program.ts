@@ -38,7 +38,10 @@ import {
   type _File_Copy_,
   type _Unplaceable_Copy_,
   type _Mailbox_Shell_,
-  type _Effect_Shell_
+  type _Effect_Shell_,
+  type _Model_Shell_,
+  savedOf__Model_Shell,
+  modelOf__Saved_Shell
 } from "../core/shell/index.ts"
 import {
   _Agent_,
@@ -151,6 +154,7 @@ class _Program_ {
   watcher: _Watcher_Project_
   wakers: Array<() => void>
   isClosing: boolean
+  isQueued_State: boolean
   mailbox: _Mailbox_Shell_
   shell: _Shell_
   agent: _Agent_
@@ -162,6 +166,7 @@ class _Program_ {
   constructor({
     dir_Project,
     files,
+    model_Shell,
     path_First,
     page_Built,
     token_Page,
@@ -194,18 +199,9 @@ class _Program_ {
       called: 0,
       waits_Job: []
     }
+    this.isQueued_State = false
     this.shell = new _Shell_({
-      model_Shell: {
-        model_Tasks: {
-          tasks: []
-        },
-        model_Documents: {
-          documents: []
-        },
-        jobs: [],
-        renames: [],
-        bases_Edit: new Map()
-      },
+      model_Shell,
       clock: () => Date.now(),
       observers: [
         {
@@ -859,12 +855,52 @@ class _Program_ {
     state_Shell: _State_Shell_
   ): void {
     this.changed(state_Shell)
+    this.stateQueued()
     this.woken()
     for (const socket of this.sockets) {
       this.sent({
         socket,
         state_Shell
       })
+    }
+  }
+
+  stateQueued(): void {
+    if (this.isQueued_State) return
+    this.isQueued_State = true
+    this.writing = this.writing
+      .then(async () => {
+        this.isQueued_State = false
+        const path_Writing = join(this.dir_Project, DIR_DOCTOR, `${tokenOf()}.writing`)
+        await writeFile(
+          path_Writing,
+          JSON.stringify(savedOf__Model_Shell({
+            model_Shell: this.shell.model_Shell
+          }))
+        )
+        await rename(
+          path_Writing,
+          join(this.dir_Project, DIR_DOCTOR, NAME_STATE)
+        )
+      })
+      .catch((error: unknown) => console.error("doctor couldn't keep its state:", error))
+  }
+
+  restored(): void {
+    for (const document of this.shell.model_Shell.model_Documents.documents) {
+      if (!document.isPresent) continue
+      if (!this.files.includes(document.path)) {
+        this.shell.handle({
+          kind: "DELETE_FILE",
+          path: document.path
+        })
+        continue
+      }
+      this.texts_Disk.set(
+        document.path,
+        flatOf__Text(document.text)
+      )
+      this.queued(document.path)
     }
   }
 
@@ -1147,6 +1183,7 @@ class _Program_ {
 interface _Api__Program_ {
   dir_Project: string
   files: Array<string>
+  model_Shell: _Model_Shell_
   path_First: string
   page_Built: _Built_Page_
   token_Page: string
@@ -1401,6 +1438,16 @@ const NAME_ENDPOINT = "endpoint.json"
 
 const NAME_LOCK = "lock"
 
+const NAME_STATE = "state.json"
+
+const NAMES_IGNORED = [
+  NAME_ENDPOINT,
+  "*.writing",
+  NAME_LOCK,
+  NAME_STATE,
+  `${NAME_STATE}.unread-*`
+]
+
 const WORDS_HELD = "doctor's already open"
 
 const CODE_EXIT__HELD = 3
@@ -1435,6 +1482,9 @@ async function openedOf__Program({
     const program = new _Program_({
       dir_Project,
       files,
+      model_Shell: await modelOf__Project({
+        dir_Project
+      }),
       path_First,
       page_Built: await builtOf__Page({
         title: basename(dir_Project)
@@ -1453,15 +1503,19 @@ async function openedOf__Program({
       }
     )
     await program.watcher.started()
+    program.restored()
+    const ids_Open = program.shell.model_Shell.model_Tasks.tasks.flatMap((task) => task.kind === "OPEN" ? [task.id] : [])
     for (const name of await readdir(dir_Copies).catch(() => [])) {
+      if (ids_Open.includes(name)) continue
       await removedOf__Copy({
         dir_Project,
         dir_Copy: join(dir_Copies, name)
       })
     }
     const file_Ignore = Bun.file(join(dir_Project, DIR_DOCTOR, ".gitignore"))
-    const text_Ignore = await file_Ignore.exists() ? await file_Ignore.text() : `${NAME_ENDPOINT}\n*.writing\n`
-    if (!text_Ignore.split("\n").includes(NAME_LOCK) || !(await file_Ignore.exists())) await Bun.write(file_Ignore, text_Ignore.split("\n").includes(NAME_LOCK) ? text_Ignore : `${text_Ignore}${NAME_LOCK}\n`)
+    const text_Ignore = await file_Ignore.exists() ? await file_Ignore.text() : ""
+    const names_Missing = NAMES_IGNORED.filter((name) => !text_Ignore.split("\n").includes(name))
+    if (names_Missing.length > 0) await Bun.write(file_Ignore, `${text_Ignore === "" || text_Ignore.endsWith("\n") ? text_Ignore : `${text_Ignore}\n`}${names_Missing.map((name) => `${name}\n`).join("")}`)
     const endpoint_Program = endpointOf__Program({
       program
     })
@@ -1486,6 +1540,41 @@ async function openedOf__Program({
     claim.lock.closed()
     throw error
   }
+}
+
+interface _Api___modelOf__Project_ {
+  dir_Project: string
+}
+
+async function modelOf__Project({
+  dir_Project
+}: _Api___modelOf__Project_): Promise<_Model_Shell_> {
+  const model_Empty: _Model_Shell_ = {
+    model_Tasks: {
+      tasks: []
+    },
+    model_Documents: {
+      documents: []
+    },
+    jobs: [],
+    renames: [],
+    bases_Edit: new Map()
+  }
+  const path_State = join(dir_Project, DIR_DOCTOR, NAME_STATE)
+  const file_State = Bun.file(path_State)
+  if (!(await file_State.exists())) return model_Empty
+  const saved: unknown = await file_State.json().catch(() => undefined)
+  const model_Saved = modelOf__Saved_Shell({
+    saved
+  })
+  if (model_Saved !== undefined) return model_Saved
+  const path_Aside = join(dir_Project, DIR_DOCTOR, `${NAME_STATE}.unread-${Date.now()}`)
+  await rename(
+    path_State,
+    path_Aside
+  )
+  console.error(`doctor couldn't read the state it kept of ${dir_Project}, so it starts afresh; what it couldn't read is kept at ${path_Aside}`)
+  return model_Empty
 }
 
 interface _Api___claimedOf__Project_ {

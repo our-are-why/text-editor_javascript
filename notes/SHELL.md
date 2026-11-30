@@ -197,6 +197,8 @@ under its editor for now; the `doctor` command on the terminals' path.
    it starts from the folder's files and nothing else, and keeping follows
    once the core's working, so the core's never shaped round a format
    chosen early. Jobs surviving a restart are `AGENT.md`'s later want.
+   **Decided 2026-11-30,** once the core's state was one value: kept
+   whole, under how the state's held, its fifth step.
 5. **Files changed from outside.** An editor of another kind, git, a
    formatter: the documents part reads a file changed outside and makes the
    difference edits. *Leaning:* the shell watching the project's files and
@@ -464,10 +466,10 @@ needing to agree, doesn't arise. What does, and where it stands:
    of it; an agent's call, since listening went back to the program, only
    the mailbox, small; fine on one machine at this size, sending only what
    changed the way past it;
-7. **nothing kept across a restart:** tasks, jobs and questions live in
-   the program; with each fact on its record, keeping them is the records
-   written out, no side table to rebuild. `AGENT.md` lists jobs
-   surviving a restart for later.
+7. **nothing kept across a restart,** till 2026-11-30: tasks, jobs and
+   questions lived in the program; now the core's state, one value, is
+   written out as it changes and read back as doctor opens, as under how
+   the state's held, its fifth step.
 
 ### how the state's held
 
@@ -540,9 +542,22 @@ In five steps, each proven by the suite before the next:
    keep both. Merged, your changes come back as what the text says
    changed, so a move made at that same moment comes back as text taken
    out and put in. **Done 2026-11-30.**
-5. **kept across a restart:** the state written out as it changes, read
-   back as doctor opens, made to agree with the disk the way a change made
-   outside doctor already is.
+5. **kept across a restart:** the core's state written to
+   `.doctor/state.json` after every change that's kept, all of it but where
+   pages' edits stand, a connection's, `_Saved_Shell_`, in a format
+   numbered so another's is never misread, written whole, a file beside
+   it renamed over it, behind the program's other writes, one write at a
+   time for however many changes; read back as doctor opens, only whole,
+   its format and its parts there, `modelOf__Saved_Shell`, one it can't
+   read set aside, `state.json.unread-…`, doctor starting afresh and
+   saying so. Each file it kept brought back in line with the disk the
+   way one changed outside doctor always is, the text doctor last wrote
+   its base, so a file edited by hand while doctor was off is read in once
+   it's quiet, your changes and the agent's carried across the edit, and a
+   file deleted is said deleted; the working copy of a task still open
+   kept as doctor opens, others taken away; the state kept out of git
+   beside the lock. Its contents are trusted as doctor wrote them, only
+   their shape checked. **Done 2026-11-30.**
 
 ## open
 
