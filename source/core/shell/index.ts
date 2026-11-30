@@ -13,7 +13,11 @@ import {
   type _Kind_End_,
   waitingOf__Task,
   isAsked__Proposal,
-  stampOf
+  stampOf,
+  type _Mailbox_Shell_,
+  isListening__Mailbox,
+  atsNextOf__Mailbox,
+  MS_LISTENING__AGENT
 } from "./Shell.ts"
 import {
   isTakeable__Job,
@@ -86,6 +90,10 @@ export {
   waitingOf__Task,
   isAsked__Proposal,
   stampOf,
+  type _Mailbox_Shell_,
+  isListening__Mailbox,
+  atsNextOf__Mailbox,
+  MS_LISTENING__AGENT,
   isTakeable__Job,
   isLive__Job,
   jobOf__Request,

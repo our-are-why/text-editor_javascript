@@ -204,6 +204,15 @@ function hostedOf__Editor<State>({
     }),
     documents,
     jobs: seed.jobs,
+    mailbox: isListening_Agent
+      ? {
+        waits: 1,
+        called: Date.now()
+      }
+      : {
+        waits: 0,
+        called: 0
+      },
     observers: [
       {
         changed: (state_Shell) => {
@@ -211,7 +220,6 @@ function hostedOf__Editor<State>({
           host.heard({
             state_Shell,
             files,
-            isListening_Agent,
             at: Date.now(),
             count_Edit: host.count_Sent
           })
@@ -296,7 +304,6 @@ function hostedOf__Editor<State>({
       id: about_Task.id
     },
     files,
-    isListening_Agent,
     at: Date.now(),
     attributes: seed.attributes_Own,
     state_Shell: shell.state(),

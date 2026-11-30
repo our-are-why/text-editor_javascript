@@ -774,7 +774,14 @@ together. Decided 2026-11-26. Waits on 1 and 2.
    what it's asked, kept on the proposal, where the shell kept a map of
    each; Run again asking the round's requests again by ids from its
    round, `<proposal>-again-<round>-<n>`, and a job's id one past the
-   jobs there are, where the shell kept counters of its own.
+   jobs there are, where the shell kept counters of its own. Whether an
+   agent's listening, the same day: the mailbox's own, the core's,
+   `mailbox`, the waits open on it for a job and when an agent last
+   called, `OPEN_MAILBOX`, `CLOSE_MAILBOX` and `HEAR_AGENT`, listening
+   worked out from them as it's read, a wait open or a call within the
+   minute, each page measuring the minute by the program's clock as it
+   does a job's quiet, where the program kept a count and a time of its
+   own and told each page a listening that a timer of its own turned off.
 
 10. **Stop, and what comes in while a job's being worked on.** **Decided
     2026-11-26:** Stop cancels a job, queued or being worked on; its agent

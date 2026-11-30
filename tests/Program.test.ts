@@ -15,9 +15,10 @@ import {
   openedOf__Program,
   checkedOf__Project
 } from "../source/program/index.ts"
-import type {
-  _Message_Page_,
-  _STATE_Message_Shell_
+import {
+  isListening__Mailbox,
+  type _Message_Page_,
+  type _STATE_Message_Shell_
 } from "../source/core/shell/index.ts"
 
 // the agent's side of doctor, end to end: doctor open on a fresh demo of the
@@ -201,9 +202,10 @@ const waitHeld = () => {
   )
 }
 const page_Listening = await pageOpened()
-const listening_Before = page_Listening.messages.map((message) => message.isListening_Agent)
+const mailboxOf = (message: _STATE_Message_Shell_) => [message.state_Shell.mailbox.waits, isListening__Mailbox({ mailbox: message.state_Shell.mailbox, at: message.at })]
+const listening_Before = page_Listening.messages.map(mailboxOf)
 const ran_Nothing = await doctor("wait", "--for", "1")
-const listening_After = page_Listening.messages.map((message) => message.isListening_Agent)
+const listening_After = page_Listening.messages.map(mailboxOf)
 const isClocked = page_Listening.messages.every((message) => Math.abs(message.at - Date.now()) < 10_000)
 page_Listening.socket.close()
 const held_Waiting = waitHeld()
@@ -495,9 +497,9 @@ test("a call without the agent's token is refused, and the command run where no 
   expect([ran_Nowhere.answer["kind"], ran_Nowhere.code]).toEqual(["NO_DOCTOR", 1])
 })
 
-test("a page is told whether an agent's listening: no agent having called, none is; a wait open, one is, told at once; and still, the wait answered, an agent having called within the minute", () => {
-  expect(listening_Before).toEqual([false])
-  expect(listening_After).toEqual([false, true])
+test("a page is told the mailbox as it stands, the waits open on it and when an agent last called, whether one's listening worked out from them: no agent having called, none is; an agent calling, one is; its wait open, counted, told at once; the wait answered, none open, and still listening, an agent having called within the minute", () => {
+  expect(listening_Before).toEqual([[0, false]])
+  expect(listening_After).toEqual([[0, false], [0, true], [1, true], [0, true]])
 })
 
 test("every state a page is told carries the program's clock, so a page anywhere measures how long a job's been quiet by it", () => {

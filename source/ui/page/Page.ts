@@ -73,7 +73,6 @@ class _Page_<State> {
       name_Document,
       target_Mode,
       files: message_Shell.files,
-      isListening_Agent: message_Shell.isListening_Agent,
       at: message_Shell.at,
       attributes: new Map(),
       state_Shell: message_Shell.state_Shell,
@@ -312,7 +311,6 @@ const HANDLERMAP__MESSAGE_SHELL: _HandlerMap__Message_Shell_ = {
   }) => host.heard({
     state_Shell: message_Shell.state_Shell,
     files: message_Shell.files,
-    isListening_Agent: message_Shell.isListening_Agent,
     at: message_Shell.at,
     count_Edit: message_Shell.count_Edit
   }),

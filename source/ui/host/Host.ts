@@ -18,9 +18,11 @@ import {
   type _OPEN_Task_Tasks_
 } from "../../core/tasks/index.ts"
 import type { _Model_TextEditor_ } from "../../core/documents/index.ts"
-import type {
-  _State_Shell_,
-  _Command_Shell_
+import {
+  type _State_Shell_,
+  type _Command_Shell_,
+  atsNextOf__Mailbox,
+  isListening__Mailbox
 } from "../../core/shell/index.ts"
 import {
   taskHostOf__Task,
@@ -57,7 +59,6 @@ class _Host_ {
   path_Before: string
   target_Mode: _Target_Switch_
   files: Array<string>
-  isListening_Agent: boolean
   offset_Clock: number
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
@@ -79,7 +80,6 @@ class _Host_ {
     name_Document,
     target_Mode,
     files,
-    isListening_Agent,
     at,
     attributes,
     state_Shell,
@@ -91,7 +91,6 @@ class _Host_ {
     this.path_Before = name_Document
     this.target_Mode = target_Mode
     this.files = files
-    this.isListening_Agent = isListening_Agent
     this.offset_Clock = at - Date.now()
     this.attributes = attributes
     this.state_Shell = state_Shell
@@ -113,7 +112,6 @@ class _Host_ {
   heard({
     state_Shell,
     files,
-    isListening_Agent,
     at,
     count_Edit
   }: _Heard_Host_): void {
@@ -121,7 +119,6 @@ class _Host_ {
     this.count_Acked = count_Edit
     this.state_Shell = state_Shell
     this.files = files
-    this.isListening_Agent = isListening_Agent
     this.offset_Clock = at - Date.now()
     for (const id_Request of this.ids_Drafting) {
       const task = this.state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.kind === "OPEN" && task_Each.requests.some((request) => request.id === id_Request))
@@ -208,10 +205,16 @@ class _Host_ {
   timed(): void {
     if (this.timer_Standing !== null) clearTimeout(this.timer_Standing)
     const at = this.atNow()
-    const ats_Next = atsNextOf__Standings({
-      jobs: this.state_Shell.jobs,
-      at
-    })
+    const ats_Next = [
+      ...atsNextOf__Standings({
+        jobs: this.state_Shell.jobs,
+        at
+      }),
+      ...atsNextOf__Mailbox({
+        mailbox: this.state_Shell.mailbox,
+        at
+      })
+    ]
     this.timer_Standing = ats_Next.length === 0
       ? null
       : setTimeout(
@@ -309,7 +312,10 @@ class _Host_ {
       rounds_Landed: roundsOf__Stale({
         stale: head?.stale ?? []
       }),
-      isListening_Agent: this.isListening_Agent,
+      isListening_Agent: isListening__Mailbox({
+        mailbox: this.state_Shell.mailbox,
+        at: this.atNow()
+      }),
       ranges_Frame: (head?.frames ?? []).map((frame) => ({
         first: frame.first + 1,
         last: frame.last + 1
@@ -450,7 +456,6 @@ interface _Api__Host_ {
   name_Document: string
   target_Mode: _Target_Switch_
   files: Array<string>
-  isListening_Agent: boolean
   at: number
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
@@ -469,7 +474,6 @@ interface _Observer_Host_ {
 interface _Heard_Host_ {
   state_Shell: _State_Shell_
   files: Array<string>
-  isListening_Agent: boolean
   at: number
   count_Edit: number
 }

@@ -133,8 +133,7 @@ export {
   NAME_ENDPOINT,
   NAME_LOCK,
   WORDS_HELD,
-  CODE_EXIT__HELD,
-  MS_LISTENING__AGENT
+  CODE_EXIT__HELD
 }
 
 class _Program_ {
@@ -154,9 +153,6 @@ class _Program_ {
   documents: _Documents_
   wakers: Array<() => void>
   isClosing: boolean
-  count_Waits: number
-  at_Called_Agent: number
-  isListening_Agent: boolean
   shell: _Shell_
   agent: _Agent_
   path_First: string
@@ -204,9 +200,6 @@ class _Program_ {
     })
     this.wakers = []
     this.isClosing = false
-    this.count_Waits = 0
-    this.at_Called_Agent = 0
-    this.isListening_Agent = false
     this.shell = new _Shell_({
       tasks: new _Tasks_({
         model_Tasks: {
@@ -216,6 +209,10 @@ class _Program_ {
       }),
       documents: this.documents,
       jobs: [],
+      mailbox: {
+        waits: 0,
+        called: 0
+      },
       observers: [
         {
           changed: (state_Shell) => this.told(state_Shell),
@@ -316,8 +313,9 @@ class _Program_ {
         status: 401
       })
     }
-    this.at_Called_Agent = Date.now()
-    this.listened()
+    this.shell.handle({
+      kind: "HEAR_AGENT"
+    })
     const id_Task = url.searchParams.get("task")
     const from: _From_Wait_ = id_Task === null
       ? {
@@ -412,8 +410,9 @@ class _Program_ {
       "abort",
       () => resolve()
     ))
-    this.count_Waits += 1
-    this.listened()
+    this.shell.handle({
+      kind: "OPEN_MAILBOX"
+    })
     try {
       for (;;) {
         if (this.isClosing) {
@@ -461,9 +460,9 @@ class _Program_ {
         ])
       }
     } finally {
-      this.count_Waits -= 1
-      this.at_Called_Agent = Date.now()
-      this.listened()
+      this.shell.handle({
+        kind: "CLOSE_MAILBOX"
+      })
     }
   }
 
@@ -562,31 +561,9 @@ class _Program_ {
         kind: "CLOSE_WAIT",
         id_Job
       })
-      this.at_Called_Agent = Date.now()
-      this.listened()
     }
   }
 
-  listened(): void {
-    const at = Date.now()
-    const at_Quiet = this.at_Called_Agent + MS_LISTENING__AGENT
-    const isListening_Agent = this.count_Waits > 0 || at < at_Quiet
-    if (isListening_Agent && this.count_Waits === 0) {
-      setTimeout(
-        () => this.listened(),
-        at_Quiet - at
-      ).unref()
-    }
-    if (isListening_Agent === this.isListening_Agent) return
-    this.isListening_Agent = isListening_Agent
-    const state_Shell = this.shell.state()
-    for (const socket of this.sockets) {
-      this.sent({
-        socket,
-        state_Shell
-      })
-    }
-  }
 
   offeredOf({
     from,
@@ -894,7 +871,6 @@ class _Program_ {
       kind: "STATE",
       state_Shell,
       files: this.files,
-      isListening_Agent: this.isListening_Agent,
       at: Date.now(),
       path_First: this.pathFirst(),
       count_Edit: socket.data.count_Edit
@@ -1385,8 +1361,6 @@ async function writtenIf__File({
   )
   return true
 }
-
-const MS_LISTENING__AGENT = 60_000
 
 const DIR_DOCTOR = ".doctor"
 
