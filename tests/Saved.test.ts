@@ -18,6 +18,7 @@ import {
 } from "../source/core/documents/index.ts"
 import {
   _Shell_,
+  LANDING_NONE,
   savedOf__Model_Shell,
   modelOf__Saved_Shell,
   type _Model_Shell_,
@@ -268,4 +269,53 @@ test("what holds across what's saved, checked too, each at its place: two tasks 
   expect(issuesOf(["model_Tasks", "tasks", index_Open, "heads", 0, "proposed", 0, "changes", 0, "range", "to"], (parent, key) => { parent[key] = { line: 40, offset: 0 } })).toContain(`${path_Head}.proposed[0].changes[0].range isn't inside the text it's stated against`)
   expect(issuesOf(["model_Tasks", "tasks", index_Open, "heads", 0, "proposed", 0, "changes", 0, "range", "from"], (parent, key) => { parent[key] = { line: 3, offset: 0 } })).toEqual([`${path_Head}.proposed[0].changes[0].range ends before it starts`])
   expect(issuesOf(["model_Documents", "documents", 0, "text", "marks"], (parent, key) => { parent[key] = [{ range: { from: { line: 0, offset: 0 }, to: { line: 99, offset: 0 } }, data: {} }] })).toEqual([expect.stringMatching(/^saved\.model_Documents\.documents\[0\]\.text: mark at .* isn't inside its text/)])
+})
+
+test("whatever a session does, in any order, the state doctor would save after each command passes the check it'd be read back by: random runs of every kind of command, tasks made, started, stopped, answered, decided, applied, ended and deleted, jobs taken and handed back, files edited by hand and read from disk", () => {
+  const textOf_Run = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const commandsOf = (shell: _Shell_, count: { request: number }): Array<(task: number, job: number, flag: boolean) => _Command_Shell_> => [
+    (_task, _job, flag) => ({ kind: "DRAFT", request: { id: `r-${count.request += 1}`, notes: "Do it.", aim: { kind: "DOCUMENT", path: flag ? "retry.js" : "README.md", words: { kind: "ALL" } } }, isStarting: flag, path: flag ? "retry.js" : "README.md" }),
+    (task, _job, flag) => ({ kind: "REQUEST", id_Task: `T-${task}`, request: { id: `r-${count.request += 1}`, notes: "And this.", aim: { kind: "TASK", words: { kind: "ALL" } } }, isStarting: flag, path: "retry.js" }),
+    (task) => ({ kind: "START", id_Task: `T-${task}`, scope: { kind: "TASK" }, path: "retry.js" }),
+    (task) => ({ kind: "STOP", id_Task: `T-${task}`, scope: { kind: "TASK" } }),
+    (_task, job) => ({ kind: "TAKE", id_Job: `j-${job}`, note: "" }),
+    (_task, job) => ({ kind: "CHECK_IN", id_Job: `j-${job}`, note: "going" }),
+    (_task, job, flag) => ({ kind: "HAND_BACK", id_Job: `j-${job}`, landing: flag ? { proposals: [{ id: `j-${job}.1`, path: "retry.js", effect: { kind: "CHANGE" }, title: "Tidy", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } }, next: textOf_Run("let") }], ids_Request: shell.jobOf(`j-${job}`)?.requests.map((request) => request.id) ?? [] }], nothings: [], notes: [], frames: [] } : LANDING_NONE }),
+    (task, job) => ({ kind: "ASK", id_Job: `j-${job}`, id_Question: `q-${task}`, on: { kind: "TASK" }, text: "Sure?" }),
+    (task) => ({ kind: "ANSWER", id_Task: `T-${task}`, id_Question: `q-${task}`, text: "Yes." }),
+    (task, job, flag) => ({ kind: "DECIDE", id_Task: `T-${task}`, id_Proposal: `j-${job}.1`, decision: flag ? "ACCEPTED" : "REJECTED" }),
+    (task, job) => ({ kind: "DISMISS_PROPOSAL", id_Task: `T-${task}`, id_Proposal: `j-${job}.1` }),
+    (task, job) => ({ kind: "RERUN", id_Task: `T-${task}`, id_Proposal: `j-${job}.1`, path: "retry.js" }),
+    (task, job) => ({ kind: "END", id_Task: `T-${task}`, kind_End: (["APPLY", "CANCEL", "DISCARD"] as const)[job % 3] ?? "APPLY" }),
+    (task) => ({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: [`T-${task}`] } }),
+    (_task, job) => ({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:${job}`, transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, next: textOf_Run(`// ${job} `) }] }, mode: { kind: "MANUAL" } }),
+    (task) => {
+      const changes: [_Change_] = [{ kind: "REPLACE", range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 7 } }, next: textOf_Run(`N${task}`) }]
+      const head = shell.taskOf(`T-${task}`)?.heads.find((head_Each) => head_Each.path === "retry.js")
+      return { kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:yours:${task}`, transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: `T-${task}`, proposed_Before: head?.proposed ?? [], proposed: [...(head?.proposed ?? []).filter((changes_Source) => changes_Source.source !== "yours"), { source: "yours", changes }] } }
+    },
+    (_task, job) => ({ kind: "READ_FILE", path: "retry.js", text: textOf_Run(`const n = ${job};\nconst m = 2;\n// read\n`) }),
+    (task) => ({ kind: "FRAME", id_Task: `T-${task}`, path: "retry.js", frames: [{ first: 0, last: 1 }], frames_Yours: [] })
+  ]
+  fc.assert(
+    fc.property(
+      fc.array(fc.tuple(fc.nat({ max: 17 }), fc.integer({ min: 1, max: 2 }), fc.integer({ min: 1, max: 4 }), fc.boolean()), { minLength: 1, maxLength: 60 }),
+      (steps) => {
+        const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() }, clock: () => Date.parse("2026-11-30T10:00:00.000Z"), observers: [{ changed: () => {}, effected: () => {} }] })
+        shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf_Run("const n = 1;\nconst m = 2;\n"), isPresent: true })
+        shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf_Run("# retry\n"), isPresent: true })
+        const commands = commandsOf(shell, { request: 0 })
+        for (const [index, task, job, flag] of steps) {
+          shell.handle(commands[index]?.(task, job, flag) ?? { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
+          const checked = modelOf__Saved_Shell({ saved: JSON.parse(JSON.stringify(savedOf__Model_Shell({ model_Shell: shell.model_Shell }))) })
+          if (checked.kind === "INVALID") throw new Error(checked.issues.join("\n"))
+        }
+        return true
+      }
+    ),
+    {
+      numRuns: 600,
+      examples: [[[[0, 1, 1, true], [12, 1, 1, false], [13, 1, 1, false]]]]
+    }
+  )
 })

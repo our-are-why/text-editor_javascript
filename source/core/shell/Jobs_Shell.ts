@@ -33,6 +33,7 @@ export {
   type _HEAR_Command_Jobs_,
   type _HAND_BACK__Command_Jobs_,
   type _CANCEL_Command_Jobs_,
+  type _COLLECT_Command_Jobs_,
   type _HandlerMap__Jobs_,
   HANDLERMAP__JOBS,
   jobChangedIn__Jobs,
@@ -126,7 +127,7 @@ interface _CANCELLED_State_Job_ extends __BASE_State_Job_<"CANCELLED"> {
   cancelled: number
 }
 
-type _Command_Jobs_ = _QUEUE_Command_Jobs_ | _TAKE_Command_Jobs_ | _CHECK_IN__Command_Jobs_ | _ASK_Command_Jobs_ | _OFFER_Command_Jobs_ | _HEAR_Command_Jobs_ | _HAND_BACK__Command_Jobs_ | _CANCEL_Command_Jobs_
+type _Command_Jobs_ = _QUEUE_Command_Jobs_ | _TAKE_Command_Jobs_ | _CHECK_IN__Command_Jobs_ | _ASK_Command_Jobs_ | _OFFER_Command_Jobs_ | _HEAR_Command_Jobs_ | _HAND_BACK__Command_Jobs_ | _CANCEL_Command_Jobs_ | _COLLECT_Command_Jobs_
 
 interface __BASE_Command_Jobs_<Kind extends string> {
   kind: Kind
@@ -173,6 +174,10 @@ interface _HAND_BACK__Command_Jobs_ extends __BASE_Command_Jobs_<"HAND_BACK"> {
 interface _CANCEL_Command_Jobs_ extends __BASE_Command_Jobs_<"CANCEL"> {
   id_Job: string
   at: number
+}
+
+interface _COLLECT_Command_Jobs_ extends __BASE_Command_Jobs_<"COLLECT"> {
+  ids_Task: Array<string>
 }
 
 type _HandlerMap__Jobs_ = {
@@ -318,7 +323,16 @@ const HANDLERMAP__JOBS: _HandlerMap__Jobs_ = {
         }
       }
       : job
-  })
+  }),
+  COLLECT: ({
+    jobs,
+    command
+  }) => {
+    const jobs_Kept = jobs.filter((job) => !command.ids_Task.includes(job.id_Task))
+    return jobs_Kept.length === jobs.length
+      ? jobs
+      : jobs_Kept
+  }
 }
 
 interface _Api___jobChangedIn__Jobs_ {

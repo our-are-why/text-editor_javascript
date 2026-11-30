@@ -1000,6 +1000,12 @@ class _Shell_ {
         at: this.at
       })
     }
+    const ids_Gone = [...new Set(this.model_Shell.jobs.flatMap((job) => this.taskOf(job.id_Task) === undefined ? [job.id_Task] : []))]
+    if (ids_Gone.length === 0) return
+    this.jobsHandled({
+      kind: "COLLECT",
+      ids_Task: ids_Gone
+    })
   }
 }
 
