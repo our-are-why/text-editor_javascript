@@ -12,9 +12,10 @@ import type {
   _Asked_Board_,
   __BASE_Asked_Board_
 } from "../board/index.ts"
-import type {
-  _Task_Tasks_,
-  _OPEN_Task_Tasks_
+import {
+  questionOpenOf__Request,
+  type _Task_Tasks_,
+  type _OPEN_Task_Tasks_
 } from "../../core/tasks/index.ts"
 import type { _Model_TextEditor_ } from "../../core/documents/index.ts"
 import type {
@@ -610,11 +611,17 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
     asked_Host
   }) => {
     const task = host.taskIn()
-    if (task === undefined) return
+    const question = task === undefined
+      ? undefined
+      : questionOpenOf__Request({
+        task,
+        id_Request: asked_Host.id
+      })
+    if (task === undefined || question === undefined) return
     host.sent({
       kind: "ANSWER",
       id_Task: task.id,
-      id_Request: asked_Host.id,
+      id_Question: question.id,
       text: asked_Host.text
     })
   },
@@ -625,9 +632,9 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
     const task = host.taskIn()
     if (task === undefined) return
     host.sent({
-      kind: "ANSWER_LEVEL",
+      kind: "ANSWER",
       id_Task: task.id,
-      id_Thread: asked_Host.id,
+      id_Question: asked_Host.id,
       text: asked_Host.text
     })
   },

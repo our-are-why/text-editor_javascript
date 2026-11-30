@@ -49,10 +49,10 @@ const proposalsProse: _Scene_ = {
       { source: "weeks", changes: [{ kind: "REPLACE", range: quoted("a week"), multilineText: "two weeks", marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 9 } }, data: attributesOf__Marks("bold") }] }] }
     ],
     proposals: [
-      { source: "bold", title: "Make “can't slip” bold", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "It's the one thing in the note that can't move, so it should be the first thing anyone skimming it sees.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] },
-      { source: "reason", title: "Take out why it can't slip", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "The lathe and its supply are already in the list of what goes first; saying it again here only lengthens the sentence.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] },
-      { source: "most", title: "Most of the orders sent out, not half finished", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "The lathe holds up most of the orders, not half, and what's held up is getting them to customers, not finishing them.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] },
-      { source: "weeks", title: "Two weeks, in bold", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "There's two weeks of slack, not one, and it's the number people will plan around.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, threads: [] }
+      { source: "bold", title: "Make “can't slip” bold", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "It's the one thing in the note that can't move, so it should be the first thing anyone skimming it sees.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] },
+      { source: "reason", title: "Take out why it can't slip", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "The lathe and its supply are already in the list of what goes first; saying it again here only lengthens the sentence.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] },
+      { source: "most", title: "Most of the orders sent out, not half finished", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "The lathe holds up most of the orders, not half, and what's held up is getting them to customers, not finishing them.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] },
+      { source: "weeks", title: "Two weeks, in bold", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "There's two weeks of slack, not one, and it's the number people will plan around.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }
     ],
     rounds_Landed: [],
     ranges_Frame: []

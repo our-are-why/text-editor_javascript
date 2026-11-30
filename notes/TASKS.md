@@ -419,7 +419,14 @@ The least it needs, each stated against its layer:
   `threads`, each its id, its level, `TASK`, `DOCUMENT` with its path
   or `PROPOSAL` with its id, and its turns; `ASK_LEVEL` taking a question
   on a level that's the task's, `ANSWER_LEVEL` an answer while one waits;
-  a file moved, its threads with it.
+  a file moved, its threads with it. **Revised 2026-11-30, as `AGENT.md`
+  revised 12:** every question the agent asks, on a request or a level, a
+  record of the task's, `questions`, its id, what it's on, its text, who
+  asked and when, and its state, open, answered with your answer and its
+  stamp, or lapsed and when; `ASK` taking one on something of the task's,
+  a request with the agent and no question open on it, `ANSWER` an
+  answer to an open one by its id, `LAPSE` those of a job that ended;
+  a request's own turns its notes alone.
 - **for each document it's on:** the version its positions are stated
   against, by hash, always the document's current one; that's how, the app
   opened again, a task tells the document changed while it was closed.

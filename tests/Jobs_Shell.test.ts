@@ -22,7 +22,7 @@ const jobMade = (id: string, id_Task: string, ids_Request: Array<string>, queued
   proposed: [],
   queued,
   state: { kind: "QUEUED" },
-  ids_Thread: []
+  ids_Question: []
 })
 const after = (jobs: Array<_Job_Shell_>, ...commands: Array<_Command_Jobs_>) => commands.reduce((jobs_Before, command) => jobsAfter__Command({ jobs: jobs_Before, command }), jobs)
 const queue = (id: string, id_Task: string, ids_Request: Array<string>, at: number): _Command_Jobs_ => ({ kind: "QUEUE", job_Shell: jobMade(id, id_Task, ids_Request, at) })

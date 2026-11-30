@@ -913,6 +913,29 @@ kinds of it, most else answered already by what's decided above.
     was said kept with the request for the next. Heard of again, it's a
     question again. A wait held on your answer hears of its job each minute
     and as it ends, so an agent waiting on you never goes quiet.
+    **Revised 2026-11-30, questions as records, nothing implied or
+    private:** what was built above kept state no one could read, the
+    answers the agent had been told, held in the program's memory, lost
+    as it restarts or as the agent forgets; flipped a question to quiet
+    and back by the clock, telling no one; grouped follow-ups into a
+    thread by job and level, unsaid; and sent an answer to whichever
+    question was latest, so a second asked in a row hid the first. Now
+    every question is a record of the task's, `questions`, its id, `q-1`
+    on, what it's on, a request, a proposal, a file or the task, its text,
+    and its state, **open**, **answered** with your answer, or **lapsed**,
+    changed only by what happens: asked, answered, or its job ending
+    unanswered, handed back or stopped. `doctor ask` gives back its id;
+    a request has one open question at most, asking another on it refused
+    till it's answered; every call on a job gives all of its questions as
+    they stand, `"questions"`, read as often as the agent likes, nothing
+    told once; `doctor wait <job> [<question>]` holds till that question,
+    or every open one of the job, isn't open. A quiet agent is said beside
+    its open question, "question · agent quiet 14 min", the question still
+    open and answerable, as it may come back; a lapsed one is drawn struck
+    through, said unanswered. A job's own questions it keeps by id,
+    `ids_Question`; a later job's brief gives the task's questions as
+    they stand, lapsed ones said so. A level's questions are each an item
+    of their own, no follow-ups grouped.
 
 13. **Where the agent's work shows.** **Decided 2026-11-26:** beside what's
     drawn already, a request staged, running, shimmering, and addressed, the

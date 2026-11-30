@@ -78,7 +78,7 @@ test("done on a job offered and never checked in on is refused, the agent told t
   expect([answer.kind, shell.jobOf("j-1")?.state.kind]).toEqual(["REFUSED", "QUEUED"])
 })
 
-test("a question asked within a job taken: refused blank, on a request not the job's, or without saying which of several; asked, on the job's one request, the agent's, its job heard of; your answer told once, with the next thing said of the job", () => {
+test("a question asked within a job taken: refused blank, on a request not the job's, or on one with a question open; asked, given back its id, on the job's one request, the agent's, the job keeping it and heard of; the job's questions read as they stand, the same each time, your answer with it once given", () => {
   const { shell, agent } = wired()
   shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: false, path: "README.md" })
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("b"), isStarting: false, path: "README.md" })
@@ -87,23 +87,26 @@ test("a question asked within a job taken: refused blank, on a request not the j
   const called = (kind_Call: "CHECK" | "ASK", id_Job: string, said: object, at: number) => agent.called({ kind_Call, id_Job, note: "", said, copy: COPY_EMPTY, clashesOf: () => [], at, command_Agent: COMMAND })
   offered(agent, ANY, 0)
   called("CHECK", "j-1", {}, 10)
-  const answers_Taken = agent.answersTold("j-1")
+  const questions_Taken = agent.questionsOf("j-1")
   const refusals = [
     called("ASK", "j-1", { question: " " }, 20),
     called("ASK", "j-1", { question: "Which?", request: "r-b" }, 20)
   ].map((answer) => answer.kind === "REFUSED" ? answer.issues : [answer.kind])
   const asked = called("ASK", "j-1", { question: "Every error, or one of each kind?" }, 30)
-  const request_Asked = shell.taskOf("T-1")?.requests.find((request) => request.id === "r-a")
+  const again = called("ASK", "j-1", { question: "In order?" }, 31)
   const state_Asked = shell.jobOf("j-1")?.state
-  const answers_Unanswered = agent.answersTold("j-1")
-  shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Request: "r-a", text: "Every one." })
-  const answers_Answered = agent.answersTold("j-1")
-  const answers_Again = agent.answersTold("j-1")
-  expect([answers_Taken, refusals]).toEqual([[], [["say what you're asking"], ["request r-b isn't this job's: its requests are r-a"]]])
-  expect(asked.kind).toBe("ASKED")
-  expect(request_Asked?.turns.map((turn) => [turn.kind, turn.text, turn.made.by])).toEqual([["QUESTION", "Every error, or one of each kind?", "AGENT"]])
+  const questions_Asked = agent.questionsOf("j-1")
+  const questions_Again = agent.questionsOf("j-1")
+  shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Every one." })
+  const questions_Answered = agent.questionsOf("j-1")
+  expect([questions_Taken, refusals]).toEqual([[], [["say what you're asking"], ["request r-b isn't this job's: its requests are r-a"]]])
+  expect([asked.kind, asked.kind === "ASKED" ? asked.question : null]).toEqual(["ASKED", "q-1"])
+  expect(again.kind === "REFUSED" ? again.issues : again.kind).toEqual(["request r-a has a question open already, q-1: wait for its answer, or ask on something else"])
+  expect([shell.jobOf("j-1")?.ids_Question, shell.taskOf("T-1")?.questions.map((question) => question.asked.by)]).toEqual([["q-1"], ["AGENT"]])
   expect(state_Asked?.kind === "BEING_WORKED_ON" ? state_Asked.heard : null).toBeGreaterThanOrEqual(30)
-  expect([answers_Unanswered, answers_Answered, answers_Again]).toEqual([[], [{ on: "request r-a", question: "Every error, or one of each kind?", answer: "Every one." }], []])
+  expect(questions_Asked).toEqual([{ kind: "OPEN", id: "q-1", on: "request r-a", question: "Every error, or one of each kind?" }])
+  expect(questions_Again).toEqual(questions_Asked)
+  expect(questions_Answered).toEqual([{ kind: "ANSWERED", id: "q-1", on: "request r-a", question: "Every error, or one of each kind?", answer: "Every one." }])
 })
 
 test("a question asked of a job of several requests, without saying what it's on, refused, told what it can be on; saying which, asked on it", () => {
@@ -117,16 +120,15 @@ test("a question asked of a job of several requests, without saying what it's on
   const unsaid = called("ASK", { question: "Which first?" })
   const said = called("ASK", { question: "Which first?", request: "r-b" })
   expect(unsaid.kind === "REFUSED" ? unsaid.issues : unsaid.kind).toEqual(["say what it's on: --request <id>, this job's being r-a, r-b; --proposal <id>; --file <path>; or --task T-1"])
-  expect([said.kind, shell.taskOf("T-1")?.requests.map((request) => request.turns.length)]).toEqual(["ASKED", [0, 1]])
+  expect([said.kind, shell.taskOf("T-1")?.questions.map((question) => question.on)]).toEqual(["ASKED", [{ kind: "REQUEST", id_Request: "r-b" }]])
 })
 
-test("a question on a level, asked within a job taken: on one of the task's files or the task, each its own thread, the same level asked of again in the same job the same thread; refused on a proposal, a file or a task not the job's, or said on two things; your answer told once, said by what it was on", () => {
+test("a question on a level, asked within a job taken: on one of the task's files or the task, each a question of its own; refused on a proposal, a file or a task not the job's, or said on two things; read by what each's on, your answer with it; the job stopped, its open questions lapsed, yours", () => {
   const { shell, agent } = wired()
   shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
   const called = (kind_Call: "CHECK" | "ASK", said: object, at: number) => agent.called({ kind_Call, id_Job: "j-1", note: "", said, copy: COPY_EMPTY, clashesOf: () => [], at, command_Agent: COMMAND })
   offered(agent, ANY, 0)
   called("CHECK", {}, 10)
-  agent.answersTold("j-1")
   const refusals = [
     called("ASK", { question: "Which?", proposal: "p-9" }, 20),
     called("ASK", { question: "Which?", file: "NOTES.md" }, 20),
@@ -137,19 +139,18 @@ test("a question on a level, asked within a job taken: on one of the task's file
     called("ASK", { question: "Rewrite the README's opening too?", file: "README.md" }, 30),
     called("ASK", { question: "Is the changelog this task's?", task: "T-1" }, 30),
     called("ASK", { question: "And its title?", file: "README.md" }, 40)
-  ].map((answer) => answer.kind)
-  const threads = shell.taskOf("T-1")?.threads.map((thread) => [thread.id, thread.level, thread.turns.map((turn) => [turn.kind, turn.text, turn.made.by])])
-  const job_Asked = shell.jobOf("j-1")
-  shell.handle({ kind: "ANSWER_LEVEL", id_Task: "T-1", id_Thread: "q-1", text: "Only its first line." })
-  const answers_Answered = agent.answersTold("j-1")
+  ].map((answer) => answer.kind === "ASKED" ? answer.question : answer.kind)
+  shell.handle({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Only its first line." })
+  const questions_Answered = agent.questionsOf("j-1")
+  shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   expect(refusals).toEqual([["proposal p-9 isn't this task's: it has none"], ["file NOTES.md isn't this task's: its files are README.md"], ["task T-9 isn't this job's: its task is T-1"], ["say one thing it's on: a request, a proposal, a file or the task"]])
-  expect(asked).toEqual(["ASKED", "ASKED", "ASKED"])
-  expect(threads).toEqual([
-    ["q-1", { kind: "DOCUMENT", path: "README.md" }, [["QUESTION", "Rewrite the README's opening too?", "AGENT"], ["QUESTION", "And its title?", "AGENT"]]],
-    ["q-2", { kind: "TASK" }, [["QUESTION", "Is the changelog this task's?", "AGENT"]]]
+  expect(asked).toEqual(["q-1", "q-2", "q-3"])
+  expect(questions_Answered).toEqual([
+    { kind: "ANSWERED", id: "q-1", on: "file README.md", question: "Rewrite the README's opening too?", answer: "Only its first line." },
+    { kind: "OPEN", id: "q-2", on: "the task", question: "Is the changelog this task's?" },
+    { kind: "OPEN", id: "q-3", on: "file README.md", question: "And its title?" }
   ])
-  expect([job_Asked?.ids_Thread, job_Asked?.state.kind === "BEING_WORKED_ON" ? job_Asked.state.heard : null]).toEqual([["q-1", "q-2"], expect.any(Number)])
-  expect(answers_Answered).toEqual([{ on: "file README.md", question: "And its title?", answer: "Only its first line." }])
+  expect(shell.taskOf("T-1")?.questions.map((question) => [question.id, question.state.kind === "LAPSED" ? `LAPSED ${question.state.stamp.by}` : question.state.kind])).toEqual([["q-1", "ANSWERED"], ["q-2", "LAPSED HUMAN"], ["q-3", "LAPSED HUMAN"]])
 })
 
 test("a hand back's notes read from its file, \"notes\" a list of each request's note: not a list, or one naming no request, said so", () => {

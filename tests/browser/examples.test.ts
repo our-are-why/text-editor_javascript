@@ -3683,8 +3683,8 @@ const threadsOf_Level = () => opened_Level.page.evaluate(() => {
   const card = document.querySelector(".card_Document_htmlView")
   return {
     labels: [...(card?.querySelectorAll(".label_Card_htmlView") ?? [])].map((label) => label.textContent),
-    threads: [...(card?.querySelectorAll("section[aria-label=\"Level Questions\"] .said_htmlView[data-thread]") ?? [])].map((said) => [
-      said.getAttribute("data-thread"),
+    threads: [...(card?.querySelectorAll("section[aria-label=\"Level Questions\"] .said_htmlView[data-question]") ?? [])].map((said) => [
+      said.getAttribute("data-question"),
       said.querySelector(".notes_Said_htmlView")?.textContent ?? null,
       [...said.querySelectorAll(":scope > .turn_Said_htmlView")].map((turn) => turn.textContent),
       said.querySelector(".progress_Said_htmlView")?.textContent ?? null,
@@ -3693,11 +3693,11 @@ const threadsOf_Level = () => opened_Level.page.evaluate(() => {
   }
 })
 const level_Asked = await threadsOf_Level()
-await opened_Level.page.click(".card_Document_htmlView .said_htmlView[data-thread=\"q-2\"] .answer_Said_htmlView")
+await opened_Level.page.click(".card_Document_htmlView .said_htmlView[data-question=\"q-2\"] .answer_Said_htmlView")
 await opened_Level.settled()
 const isFocused_Level = await opened_Level.page.evaluate(() => document.activeElement?.classList.contains("notes_Answer_htmlView") ?? false)
 await opened_Level.page.keyboard.type("Only the lines each asks about.")
-await opened_Level.page.click(".card_Document_htmlView .said_htmlView[data-thread=\"q-2\"] [data-answer-action=\"ANSWER\"]")
+await opened_Level.page.click(".card_Document_htmlView .said_htmlView[data-question=\"q-2\"] [data-answer-action=\"ANSWER\"]")
 await opened_Level.settled()
 const level_Answered = await threadsOf_Level()
 const logged_Level = (await opened_Level.logged()).filter((entry) => "answered_Level" in entry)

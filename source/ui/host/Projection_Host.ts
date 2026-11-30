@@ -6,8 +6,9 @@ import type {
   _Counts_Requests_,
   _Proposal_Host_,
   _Request_Host_,
-  _Thread_Task_,
-  _Thread_Host_,
+  _Question_Task_,
+  _Question_Host_,
+  _Turn_Request_,
   _Attributes_Element_,
   _Decision_Proposal_,
   _Action_Item_,
@@ -17,18 +18,18 @@ import type {
   __BASE_Scope_Work_,
   _State_Task_,
   _Status_Request_,
-  _Status_Thread_
+  _Status_Question_
 } from "../editor/index.ts"
 import type { _Task_Board_ } from "../board/index.ts"
 import {
   pathsOf__Task,
   stateOf__Task,
   countsOf__Task,
-  questionOf__Request,
-  questionOf__Thread,
+  questionOpenOf__Request,
   type _Task_Tasks_,
   type _Request_Tasks_,
-  type _Thread_Tasks_,
+  type _Question_Tasks_,
+  type _State_Question_,
   type _Status_Request_Tasks_,
   type _Scope_Tasks_,
   type _Words_Aim_,
@@ -185,10 +186,10 @@ function taskHostOf__Task({
             at
           }),
           sources_Answering: request.status.kind === "ADDRESSED" && request.status.answer.kind === "PROPOSALS" ? request.status.answer.ids_Proposal : [],
-          turns: request.turns.map((turn) => ({
-            kind: turn.kind,
-            text: turn.text
-          })),
+          turns: turnsOf__Request({
+            task,
+            request
+          }),
           isAwaited: ids_Job_Awaited.includes(jobOf__Request({
             jobs,
             id_Task: task.id,
@@ -197,17 +198,17 @@ function taskHostOf__Task({
         }
       ]
       : []),
-    threads: task.threads.flatMap((thread): Array<_Thread_Task_> => thread.level.kind === "TASK" || (thread.level.kind === "DOCUMENT" && thread.level.path === name_Document)
+    questions: task.questions.flatMap((question): Array<_Question_Task_> => question.on.kind === "TASK" || (question.on.kind === "DOCUMENT" && question.on.path === name_Document)
       ? [
         {
-          ...threadHostOf__Thread({
+          ...questionHostOf__Question({
             task,
-            thread,
+            question,
             jobs,
             ids_Job_Awaited,
             at
           }),
-          level: thread.level.kind
+          level: question.on.kind
         }
       ]
       : []),
@@ -232,98 +233,125 @@ function taskHostOf__Task({
   }
 }
 
-interface _Api___threadHostOf__Thread_ {
+interface _Api___turnsOf__Request_ {
   task: _Task_Tasks_
-  thread: _Thread_Tasks_
+  request: _Request_Tasks_
+}
+
+function turnsOf__Request({
+  task,
+  request
+}: _Api___turnsOf__Request_): Array<_Turn_Request_> {
+  return [
+    ...request.turns.map((turn) => ({
+      at: turn.made.at,
+      turns: [
+        {
+          kind: turn.kind,
+          text: turn.text
+        }
+      ]
+    })),
+    ...task.questions
+      .filter((question) => question.on.kind === "REQUEST" && question.on.id_Request === request.id)
+      .map((question) => ({
+        at: question.asked.at,
+        turns: TURNSMAP__STATE_QUESTION[question.state.kind]({
+          question
+        })
+      }))
+  ]
+    .sort((
+      said,
+      said_Other
+    ) => said.at < said_Other.at ? -1 : said.at > said_Other.at ? 1 : 0)
+    .flatMap((said) => said.turns)
+}
+
+type _TurnsMap__State_Question_ = {
+  [Kind in _State_Question_["kind"]]: (api_Turns: _Api___turnsOf__Question_) => Array<_Turn_Request_>
+}
+
+interface _Api___turnsOf__Question_ {
+  question: _Question_Tasks_
+}
+
+const TURNSMAP__STATE_QUESTION: _TurnsMap__State_Question_ = {
+  OPEN: ({
+    question
+  }) => [
+    {
+      kind: "QUESTION",
+      text: question.text
+    }
+  ],
+  ANSWERED: ({
+    question
+  }) => [
+    {
+      kind: "QUESTION",
+      text: question.text
+    },
+    {
+      kind: "ANSWER",
+      text: question.state.kind === "ANSWERED" ? question.state.text : ""
+    }
+  ],
+  LAPSED: ({
+    question
+  }) => [
+    {
+      kind: "UNANSWERED",
+      text: question.text
+    }
+  ]
+}
+
+interface _Api___questionHostOf__Question_ {
+  task: _Task_Tasks_
+  question: _Question_Tasks_
   jobs: Array<_Job_Shell_>
   ids_Job_Awaited: Array<string>
   at: number
 }
 
-function threadHostOf__Thread({
+function questionHostOf__Question({
   task,
-  thread,
+  question,
   jobs,
   ids_Job_Awaited,
   at
-}: _Api___threadHostOf__Thread_): _Thread_Host_ {
-  const job_Shell = jobOf__Thread({
-    task,
-    thread,
-    jobs
+}: _Api___questionHostOf__Question_): _Question_Host_ {
+  const job_Shell = jobs.find((job) => job.id_Task === task.id && job.ids_Question.includes(question.id))
+  const standing = standingWithAgentOf__Job({
+    job_Shell,
+    at
   })
   return {
-    id: thread.id,
-    turns: thread.turns.map((turn) => ({
-      kind: turn.kind,
-      text: turn.text
-    })),
-    status: statusHostOf__Thread({
-      task,
-      thread,
-      jobs,
-      at
-    }),
+    id: question.id,
+    text: question.text,
+    turns: question.state.kind === "ANSWERED"
+      ? [
+        {
+          kind: "ANSWER",
+          text: question.state.text
+        }
+      ]
+      : [],
+    status: STATUSMAP__STATE_QUESTION[question.state.kind],
+    minutes_Quiet: question.state.kind === "OPEN" && standing.status === "QUIET" ? standing.minutes_Quiet : 0,
     isAwaited: job_Shell !== undefined && ids_Job_Awaited.includes(job_Shell.id)
   }
 }
 
-interface _Api___jobOf__Thread_ {
-  task: _Task_Tasks_
-  thread: _Thread_Tasks_
-  jobs: Array<_Job_Shell_>
+type _StatusMap__State_Question_ = {
+  [Kind in _State_Question_["kind"]]: _Status_Question_
 }
 
-function jobOf__Thread({
-  task,
-  thread,
-  jobs
-}: _Api___jobOf__Thread_): _Job_Shell_ | undefined {
-  return jobs.find((job) => job.id_Task === task.id && job.ids_Thread.includes(thread.id))
-}
-
-interface _Api___statusHostOf__Thread_ {
-  task: _Task_Tasks_
-  thread: _Thread_Tasks_
-  jobs: Array<_Job_Shell_>
-  at: number
-}
-
-function statusHostOf__Thread({
-  task,
-  thread,
-  jobs,
-  at
-}: _Api___statusHostOf__Thread_): _Status_Thread_ {
-  return questionOf__Thread({
-    thread
-  }) === undefined
-    ? "ANSWERED"
-    : isBlocking__Job({
-      job_Shell: jobOf__Thread({
-        task,
-        thread,
-        jobs
-      }),
-      at
-    })
-      ? "QUESTION"
-      : "UNANSWERED"
-}
-
-interface _Api___isBlocking__Job_ {
-  job_Shell: _Job_Shell_ | undefined
-  at: number
-}
-
-function isBlocking__Job({
-  job_Shell,
-  at
-}: _Api___isBlocking__Job_): boolean {
-  return (job_Shell === undefined || job_Shell.state.kind === "BEING_WORKED_ON") && standingWithAgentOf__Job({
-    job_Shell,
-    at
-  }).status === "RUNNING"
+const STATUSMAP__STATE_QUESTION: _StatusMap__State_Question_ = {
+  OPEN: "QUESTION",
+  ANSWERED: "ANSWERED",
+  LAPSED: "UNANSWERED"
 }
 
 interface _Api___stateHostOf__Task_ {
@@ -381,12 +409,7 @@ function countsAgentOf__Task({
   }))
   return {
     count_Running: statuses.filter((status) => status === "RUNNING").length,
-    count_Questions: statuses.filter((status) => status === "QUESTION").length + task.threads.filter((thread) => statusHostOf__Thread({
-      task,
-      thread,
-      jobs,
-      at
-    }) === "QUESTION").length,
+    count_Questions: task.questions.filter((question) => question.state.kind === "OPEN").length,
     count_Quiet: statuses.filter((status) => status === "QUIET").length,
     count_Waiting: statuses.filter((status) => status === "WAITING").length
   }
@@ -455,32 +478,26 @@ const STANDINGMAP__STATUS_REQUEST_TASKS: _StandingMap__Status_Request_Tasks_ = {
       id_Task: task.id,
       id_Request: request.id
     })
-    if (questionOf__Request({
-      request
-    }) !== undefined && isBlocking__Job({
-      job_Shell,
-      at
-    })) {
-      return {
-        status: "QUESTION",
-        minutes_Quiet: 0,
-        isBehind_Question: false
-      }
-    }
     const standing = standingWithAgentOf__Job({
       job_Shell,
       at
     })
-    return {
-      ...standing,
-      isBehind_Question: standing.status === "WAITING" && jobs.some((job_Each) => job_Each.id_Task === task.id && job_Each.state.kind === "BEING_WORKED_ON" && isBlocking__Job({
-        job_Shell: job_Each,
-        at
-      }) && isAsking__Job({
-        task,
-        job_Shell: job_Each
-      }))
-    }
+    return questionOpenOf__Request({
+      task,
+      id_Request: request.id
+    }) !== undefined
+      ? {
+        status: "QUESTION",
+        minutes_Quiet: standing.status === "QUIET" ? standing.minutes_Quiet : 0,
+        isBehind_Question: false
+      }
+      : {
+        ...standing,
+        isBehind_Question: standing.status === "WAITING" && jobs.some((job_Each) => job_Each.id_Task === task.id && job_Each.state.kind === "BEING_WORKED_ON" && isAsking__Job({
+          task,
+          job_Shell: job_Each
+        }))
+      }
   },
   ADDRESSED: () => ({
     status: "ADDRESSED",
@@ -498,11 +515,7 @@ function isAsking__Job({
   task,
   job_Shell
 }: _Api___isAsking__Job_): boolean {
-  return task.requests.some((request) => job_Shell.requests.some((request_Job) => request_Job.id === request.id) && questionOf__Request({
-    request
-  }) !== undefined) || task.threads.some((thread) => job_Shell.ids_Thread.includes(thread.id) && questionOf__Thread({
-    thread
-  }) !== undefined)
+  return task.questions.some((question) => job_Shell.ids_Question.includes(question.id) && question.state.kind === "OPEN")
 }
 
 interface _Api___standingWithAgentOf__Job_ {
@@ -693,10 +706,10 @@ function proposalsHostOf__Task({
                 jobs,
                 at
               }),
-              turns: request.turns.map((turn) => ({
-                kind: turn.kind,
-                text: turn.text
-              })),
+              turns: turnsOf__Request({
+                task,
+                request
+              }),
               isAwaited: ids_Job_Awaited.includes(jobOf__Request({
                 jobs,
                 id_Task: task.id,
@@ -705,11 +718,11 @@ function proposalsHostOf__Task({
             }
           ]
           : []),
-        threads: task.threads.flatMap((thread) => thread.level.kind === "PROPOSAL" && thread.level.id_Proposal === proposal.id
+        questions: task.questions.flatMap((question) => question.on.kind === "PROPOSAL" && question.on.id_Proposal === proposal.id
           ? [
-            threadHostOf__Thread({
+            questionHostOf__Question({
               task,
-              thread,
+              question,
               jobs,
               ids_Job_Awaited,
               at
@@ -735,7 +748,7 @@ const PROPOSAL_YOURS: _Proposal_Host_ = {
   status: "",
   rationale: "",
   requests: [],
-  threads: [],
+  questions: [],
   actions: [],
   attributes: {}
 }

@@ -66,8 +66,8 @@ export {
   type _Turn_Request_,
   type _Kind_Turn_,
   type _Status_Request_,
-  type _Thread_Item_,
-  type _Status_Thread_,
+  type _Question_Item_,
+  type _Status_Question_,
   type _Stale_Item_,
   type _Kind_Stale_,
   type _Way_Stale_,
@@ -109,8 +109,8 @@ export {
   saidChangedAt__ViewModel,
   type _Api___saidChangedAt__ViewModel_,
   type _Said_Item_,
-  threadChangedAt__ViewModel,
-  type _Api___threadChangedAt__ViewModel_,
+  questionChangedAt__ViewModel,
+  type _Api___questionChangedAt__ViewModel_,
   unfoldedAt__ViewModel,
   type _Api___unfoldedAt__ViewModel_,
   wordsAt__ViewModel,
@@ -299,7 +299,7 @@ interface _Document_Header_ {
   summary: string
   proposals: _Proposals_Card_
   revisions_Scope: _Revisions_Scope_
-  questions_Level: Array<_Thread_Item_>
+  questions_Level: Array<_Question_Item_>
   revisions_Level: _Revisions_Level_
 }
 
@@ -362,7 +362,7 @@ interface _Task_Header_ {
   reason: string
   proposals: _Proposals_Card_
   revisions_Scope: _Revisions_Scope_
-  questions_Level: Array<_Thread_Item_>
+  questions_Level: Array<_Question_Item_>
   revisions_Level: _Revisions_Level_
 }
 
@@ -588,7 +588,7 @@ interface _Item_Proposals_ {
   neighbors: _Neighbors_Item_
   rationale: string
   requests: Array<_Request_Item_>
-  threads: Array<_Thread_Item_>
+  questions: Array<_Question_Item_>
   isRunning: boolean
   isStartable: boolean
   stale: _Stale_Item_ | null
@@ -634,26 +634,23 @@ interface _Turn_Request_ {
   text: string
 }
 
-type _Kind_Turn_ = "NOTE" | "QUESTION" | "ANSWER"
+type _Kind_Turn_ = "NOTE" | "QUESTION" | "ANSWER" | "UNANSWERED"
 
 type _Status_Request_ = "STAGED" | "WAITING" | "RUNNING" | "QUESTION" | "QUIET" | "ADDRESSED"
 
-interface _Thread_Item_ {
+interface _Question_Item_ {
   id: string
   question: string
-  turn$_First: Array<_Turn_Request_>
-  turn$_Earlier: Array<_Turn_Request_>
-  label_Earlier: string
-  isUnfolded: boolean
   turn$: Array<_Turn_Request_>
-  status: _Status_Thread_
+  status: _Status_Question_
   progress: string
+  detail_Progress: string | null
   isAwaited: boolean
   isAnswerable: boolean
   isAnswering: boolean
 }
 
-type _Status_Thread_ = "QUESTION" | "ANSWERED" | "UNANSWERED"
+type _Status_Question_ = "QUESTION" | "ANSWERED" | "UNANSWERED"
 
 interface _Stale_Item_ {
   kind: _Kind_Stale_
@@ -1728,7 +1725,7 @@ interface _Id_Said_ {
   id: string
 }
 
-type _Kind_Said_ = "REQUEST" | "THREAD"
+type _Kind_Said_ = "REQUEST" | "QUESTION"
 
 function answeringAt__ViewModel({
   viewModel_TextEditor,
@@ -1755,7 +1752,6 @@ interface _Api___saidChangedAt__ViewModel_ {
 }
 
 interface _Said_Item_ {
-  isUnfolded: boolean
   isAnswerable: boolean
   isAnswering: boolean
 }
@@ -1771,28 +1767,28 @@ function saidChangedAt__ViewModel({
       id_Request: id_Said,
       change
     })
-    : threadChangedAt__ViewModel({
+    : questionChangedAt__ViewModel({
       viewModel_TextEditor,
-      id_Thread: id_Said,
+      id_Question: id_Said,
       change
     })
 }
 
-interface _Api___threadChangedAt__ViewModel_ {
+interface _Api___questionChangedAt__ViewModel_ {
   viewModel_TextEditor: _ViewModel_TextEditor_
-  id_Thread: _Id_Request_
-  change: (thread_Item: _Thread_Item_) => _Thread_Item_
+  id_Question: _Id_Request_
+  change: (question_Item: _Question_Item_) => _Question_Item_
 }
 
-function threadChangedAt__ViewModel({
+function questionChangedAt__ViewModel({
   viewModel_TextEditor,
-  id_Thread,
+  id_Question,
   change
-}: _Api___threadChangedAt__ViewModel_): _ViewModel_TextEditor_ {
-  const id_Item = id_Thread.id_Item
-  const changedOf = (thread$_Item: Array<_Thread_Item_>) => thread$_Item.map((thread_Item) => thread_Item.id === id_Thread.id
-    ? change(thread_Item)
-    : thread_Item)
+}: _Api___questionChangedAt__ViewModel_): _ViewModel_TextEditor_ {
+  const id_Item = id_Question.id_Item
+  const changedOf = (question$_Item: Array<_Question_Item_>) => question$_Item.map((question_Item) => question_Item.id === id_Question.id
+    ? change(question_Item)
+    : question_Item)
   const header = viewModel_TextEditor.header
   return id_Item === null
     ? {
@@ -1830,7 +1826,7 @@ function threadChangedAt__ViewModel({
                   map: (item_Proposals) => item_Proposals.source === id_Item.source
                     ? {
                       ...item_Proposals,
-                      threads: changedOf(item_Proposals.threads)
+                      questions: changedOf(item_Proposals.questions)
                     }
                     : item_Proposals
                 })
@@ -1843,22 +1839,22 @@ function threadChangedAt__ViewModel({
 
 interface _Api___unfoldedAt__ViewModel_ {
   viewModel_TextEditor: _ViewModel_TextEditor_
-  unfolded_Said: Array<_Id_Said_>
+  unfolded_Requests: Array<_Id_Request_>
 }
 
 function unfoldedAt__ViewModel({
   viewModel_TextEditor,
-  unfolded_Said
+  unfolded_Requests
 }: _Api___unfoldedAt__ViewModel_): _ViewModel_TextEditor_ {
-  return unfolded_Said.reduce(
+  return unfolded_Requests.reduce(
     (
       viewModel_Unfolded,
-      id_Said
-    ) => saidChangedAt__ViewModel({
+      id_Request
+    ) => requestChangedAt__ViewModel({
       viewModel_TextEditor: viewModel_Unfolded,
-      id_Said,
-      change: <Item extends _Said_Item_>(item: Item): Item => ({
-        ...item,
+      id_Request,
+      change: (request_Item) => ({
+        ...request_Item,
         isUnfolded: true
       })
     }),

@@ -56,7 +56,7 @@ import {
   type _Kind_Call_,
   type _Copy_Agent_,
   type _Answer_Agent_,
-  type _Answer_Question_
+  type _Question_Said_
 } from "../agent/protocol/index.ts"
 import {
   checkedOf__Project,
@@ -360,6 +360,7 @@ class _Program_ {
       return this.waitedOn({
         request,
         id_Job: job_Waited[1] ?? "",
+        id_Question: url.searchParams.get("question") ?? "",
         seconds: secondsOf__Wait(url.searchParams.get("for"))
       })
     }
@@ -472,6 +473,7 @@ class _Program_ {
   async waitedOn({
     request,
     id_Job,
+    id_Question,
     seconds
   }: _Api___waitedOn__Program_): Promise<Response> {
     this.server.timeout(
@@ -481,7 +483,8 @@ class _Program_ {
     const command_Wait = commandOf__Wait__Job({
       command_Agent: this.command_Agent,
       seconds,
-      id_Job
+      id_Job,
+      id_Question
     })
     const until = Date.now() + seconds * 1000
     const gone = new Promise<void>((resolve) => request.signal.addEventListener(
@@ -523,12 +526,21 @@ class _Program_ {
             status: 200
           })
         }
-        const answers = this.agent.answersTold(id_Job)
-        if (answers.length > 0) {
+        const questions = this.agent.questionsOf(id_Job)
+        if (id_Question !== "" && !questions.some((question) => question.id === id_Question)) {
+          return responseOf__Answer({
+            answer_Agent: answerOf__Refused({
+              issues: [questions.length === 0 ? `job ${id_Job} has asked nothing, so nothing's waited for` : `question ${id_Question} isn't job ${id_Job}'s: its questions are ${questions.map((question) => question.id).join(", ")}`],
+              command_Agent: this.command_Agent
+            }),
+            status: 200
+          })
+        }
+        if (!questions.some((question) => question.kind === "OPEN" && (id_Question === "" || question.id === id_Question))) {
           return responseOf__Answer({
             answer_Agent: answerOf__Answered({
               id_Job,
-              answers
+              questions
             }),
             status: 200
           })
@@ -676,7 +688,7 @@ class _Program_ {
       : answered
     return responseOf__Job({
       answer_Agent,
-      answers: this.agent.answersTold(id_Job),
+      questions: this.agent.questionsOf(id_Job),
       status: answer_Agent.kind === "REFUSED" ? 409 : 200
     })
   }
@@ -1271,6 +1283,7 @@ interface _Api___waited__Program_ {
 interface _Api___waitedOn__Program_ {
   request: Request
   id_Job: string
+  id_Question: string
   seconds: number
 }
 
@@ -1326,19 +1339,19 @@ function responseOf__Answer({
 
 interface _Api___responseOf__Job_ {
   answer_Agent: _Answer_Agent_
-  answers: Array<_Answer_Question_>
+  questions: Array<_Question_Said_>
   status: number
 }
 
 function responseOf__Job({
   answer_Agent,
-  answers,
+  questions,
   status
 }: _Api___responseOf__Job_): Response {
   return new Response(
     JSON.stringify({
       ...answer_Agent,
-      answers
+      questions
     }),
     {
       status,

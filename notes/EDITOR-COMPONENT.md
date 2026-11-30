@@ -1871,7 +1871,17 @@ it is with only what's new added, as `AGENT.md` decided under 12 and 13:
   unfolding tell a thread from a request, the viewer's `answering_Said`
   and `unfolded_Said`, `kind_Said`. The JavaScript example's module
   has two, one answered, one waiting, and its Keep every error a question
-  of its own.
+  of its own. **Revised 2026-11-30, as `AGENT.md` revised 12, each
+  question a record:** a level's questions each an item of their own,
+  `_Question_Item_`, drawn by `Question$__Html`, `data-question`, its
+  question and your answer, no follow-ups grouped or folded; one open
+  "question · Answer", its agent's quiet minutes beside it once it's
+  quiet, "question · agent quiet 14 min", the question still answerable;
+  one lapsed, its job ended without your answer, struck through in the
+  status line's grey, "unanswered", as a request's lapsed question is, its
+  turn `UNANSWERED`. Answering tells a question from a request,
+  `kind_Said`, a question answered by its id; folding is a request's
+  alone again, `unfolded_Requests`.
 
 **the task's Proposals one section, its documents and their total, and
 Cancel neutral, decided 2026-11-18:** the task card's figure, "5 of 20

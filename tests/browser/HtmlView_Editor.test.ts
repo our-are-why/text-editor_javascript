@@ -106,7 +106,7 @@ describe("beside it: what can't live in one document", () => {
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: [lineOf("two")], groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [lineOf("two, proposed")], groups: [] } },
-            { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Most of the orders", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+            { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Most of the orders", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
           ]
         },
         { kind: "LINES", run: { id: "after", lines: [lineOf("three")], groups: [] } }
@@ -209,8 +209,8 @@ describe("beside it: what can't live in one document", () => {
             {
               kind: "PROPOSAL_LIST",
               items: [
-                { source: "most", title: "Most of the orders", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] },
-                { source: "all", title: "All of them", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }
+                { source: "most", title: "Most of the orders", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] },
+                { source: "all", title: "All of them", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }
               ]
             }
           ]
@@ -338,7 +338,7 @@ describe("beside it: what can't live in one document", () => {
       containerElement.dataset["look"] = "changes"
       containerElement.style.setProperty("--view-state-rejected", "rgb(1, 2, 3)")
       document.body.append(containerElement)
-      const itemOf = (state: "OPEN" | "REQUESTED" | "REVISING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN") => ({ source: state, title: state, state, status: state === "OPEN" ? "" : state, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] })
+      const itemOf = (state: "OPEN" | "REQUESTED" | "REVISING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN") => ({ source: state, title: state, state, status: state === "OPEN" ? "" : state, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
       new window._View_TextEditor_({
         containerElement,
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
@@ -483,7 +483,7 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [{ source: "said", title: "Say so", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("noted", [{ kind: "NOTE", text: "It says so now." }]), requestOf("plain", [])], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+          { kind: "PROPOSAL_LIST", items: [{ source: "said", title: "Say so", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("noted", [{ kind: "NOTE", text: "It says so now." }]), requestOf("plain", [])], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
         ]
       }]))
       const saidOf = (id: string) => {
@@ -521,7 +521,7 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [{ source: "asked", title: "Say why", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("folded", false, false), requestOf("unfolded", true, true)], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+          { kind: "PROPOSAL_LIST", items: [{ source: "asked", title: "Say why", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("folded", false, false), requestOf("unfolded", true, true)], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
         ]
       }]))
       const saidOf = (id: string) => {
@@ -546,14 +546,13 @@ describe("beside it: what can't live in one document", () => {
     ])
   })
 
-  test("a proposal's own questions, a Questions group under its requests, each thread an item: its first question leading it in the agent's plum at a request's size, your answer under it, italic, the follow-ups before the latest folded behind a count of them, the latest at the status line's size; one waiting, question shimmering, Answer beside it, said to be a thread's; answering, its field under it; answered, no status line; unanswered, said so", async () => {
+  test("a proposal's own questions, a Questions group under its requests, each question an item: its question leading it in the agent's plum, your answer under it, italic; one open, question and Answer under it, said to be a question's, shimmering while its agent waits, its agent's quiet minutes beside it once quiet; answering, its field under it; answered, no status line; one left unanswered, struck through in the status line's grey, as a request's unanswered question is", async () => {
     const drawn = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
-      containerElement.id = "threads"
+      containerElement.id = "questions-item"
       document.body.prepend(containerElement)
-      const Q = (text: string) => ({ kind: "QUESTION" as const, text })
-      const A = (text: string) => ({ kind: "ANSWER" as const, text })
-      const threadOf = (id: string, status: "QUESTION" | "ANSWERED" | "UNANSWERED", isUnfolded: boolean, isAnswering: boolean) => ({ id, question: "Keep the old name as an alias?", turn$_First: [A("For a release.")], turn$_Earlier: [Q("Warn when it's used?"), A("Yes.")], label_Earlier: "1 earlier question", isUnfolded, turn$: status === "ANSWERED" ? [Q("Which release drops it?"), A("The next.")] : [Q("Which release drops it?")], status, progress: { QUESTION: "question", ANSWERED: "", UNANSWERED: "unanswered" }[status], isAwaited: status === "QUESTION", isAnswerable: status === "QUESTION", isAnswering })
+      const questionOf = (id: string, status: "QUESTION" | "ANSWERED" | "UNANSWERED", detail_Progress: string | null, isAwaited: boolean, isAnswering: boolean) => ({ id, question: "Keep the old name as an alias?", turn$: status === "ANSWERED" ? [{ kind: "ANSWER" as const, text: "For a release." }] : [], status, progress: { QUESTION: "question", ANSWERED: "", UNANSWERED: "unanswered" }[status], detail_Progress, isAwaited, isAnswerable: status === "QUESTION", isAnswering })
+      const request_Lapsed = { id: "lapsed", notes: "Say why.", reference: null, turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [{ kind: "UNANSWERED" as const, text: "Every one?" }], status: "STAGED" as const, progress: "staged", detail_Progress: null, isRunning: false, isStartable: false, isRemovable: false, isEditing: false, isStoppable: false, isDismissable: false, isAwaited: false, isAnswerable: false, isAnswering: false }
       new window._View_TextEditor_({
         containerElement,
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
@@ -563,39 +562,44 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [{ source: "asked", title: "Rename attempts", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], threads: [threadOf("waiting", "QUESTION", false, false), threadOf("answering", "QUESTION", true, true), threadOf("answered", "ANSWERED", false, false), threadOf("unanswered", "UNANSWERED", false, false)], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
+          { kind: "PROPOSAL_LIST", items: [{ source: "asked", title: "Rename attempts", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [request_Lapsed], questions: [questionOf("q-1", "QUESTION", null, true, false), questionOf("q-2", "QUESTION", "agent quiet 14 min", false, false), questionOf("q-3", "QUESTION", null, false, true), questionOf("q-4", "ANSWERED", null, false, false), questionOf("q-5", "UNANSWERED", null, false, false)], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {} }] }
         ]
       }]))
-      const group = containerElement.querySelector(".item_htmlView .request_htmlView")
-      const threadOf_Drawn = (id: string) => {
-        const said = containerElement.querySelector(`.said_htmlView[data-thread="${id}"]`)
+      const probe = document.createElement("span")
+      probe.style.color = "var(--accent_revision_htmlView)"
+      containerElement.querySelector(".htmlView_editor")?.append(probe)
+      const ink_Plum = getComputedStyle(probe).color
+      const questionOf_Drawn = (id: string) => {
+        const said = containerElement.querySelector(`.said_htmlView[data-question="${id}"]`)
         const question = said?.querySelector(":scope > .row_Said_htmlView .notes_Said_htmlView")
-        if (said === null || said === undefined || question === null || question === undefined) throw new Error(`no thread ${id}`)
+        if (said === null || said === undefined || question === null || question === undefined) throw new Error(`no question ${id}`)
         const progress = said.querySelector(".progress_Said_htmlView")
-        const turn_First = said.querySelector(":scope > .turn_Said_htmlView")
-        const ink_Plum = getComputedStyle(said.querySelector(":scope > .turn_Said_htmlView[data-kind=QUESTION]")!).color
+        const style = getComputedStyle(question)
         return {
-          question: [question.textContent, getComputedStyle(question).color === ink_Plum, turn_First === null ? null : parseFloat(getComputedStyle(question).fontSize) > parseFloat(getComputedStyle(turn_First).fontSize)],
+          question: [question.textContent, style.color === ink_Plum, style.textDecorationLine],
           turns: [...said.querySelectorAll(":scope > .turn_Said_htmlView")].map((turn) => `${turn.getAttribute("data-kind")} ${turn.textContent} ${getComputedStyle(turn).fontStyle}`),
-          fold: [said.querySelector(":scope > .fold_Turns_htmlView")?.textContent ?? null, said.querySelector(":scope > .fold_Turns_htmlView")?.getAttribute("data-said") ?? null],
-          status: progress === null ? null : [progress.textContent, progress.hasAttribute("data-awaited"), progress.getAnimations().length],
+          status: progress === null ? null : [progress.textContent, progress.getAnimations().length],
           answer: said.querySelector(":scope > .meta_Said_htmlView > .answer_Said_htmlView")?.getAttribute("data-said") ?? null,
           field: said.querySelector(":scope > .answering_Said_htmlView > .notes_Answer_htmlView")?.getAttribute("aria-label") ?? null
         }
       }
+      const turn_Lapsed = containerElement.querySelector(".said_htmlView[data-request=\"lapsed\"] > .turn_Said_htmlView")
       return {
-        label: group?.querySelector(".label_Request_htmlView")?.textContent ?? null,
-        threads: ["waiting", "answering", "answered", "unanswered"].map(threadOf_Drawn)
+        label: containerElement.querySelector(".item_htmlView .request_htmlView[data-questions] .label_Request_htmlView")?.textContent ?? null,
+        questions: ["q-1", "q-2", "q-3", "q-4", "q-5"].map(questionOf_Drawn),
+        turn_Lapsed: turn_Lapsed === null ? null : [turn_Lapsed.getAttribute("data-kind"), turn_Lapsed.textContent, getComputedStyle(turn_Lapsed).textDecorationLine, getComputedStyle(turn_Lapsed).color === ink_Plum]
       }
     })
     expect(drawn).toEqual({
       label: "Questions",
-      threads: [
-        { question: ["Keep the old name as an alias?", true, true], turns: ["ANSWER For a release. italic", "QUESTION Which release drops it? normal"], fold: ["1 earlier question ›", "THREAD"], status: ["question", true, 1], answer: "THREAD", field: null },
-        { question: ["Keep the old name as an alias?", true, true], turns: ["ANSWER For a release. italic", "QUESTION Warn when it's used? normal", "ANSWER Yes. italic", "QUESTION Which release drops it? normal"], fold: ["1 earlier question ›", "THREAD"], status: ["question", true, 1], answer: null, field: "Your answer to the agent's question “Keep the old name as an alias?”" },
-        { question: ["Keep the old name as an alias?", true, true], turns: ["ANSWER For a release. italic", "QUESTION Which release drops it? normal", "ANSWER The next. italic"], fold: ["1 earlier question ›", "THREAD"], status: null, answer: null, field: null },
-        { question: ["Keep the old name as an alias?", true, true], turns: ["ANSWER For a release. italic", "QUESTION Which release drops it? normal"], fold: ["1 earlier question ›", "THREAD"], status: ["unanswered", false, 0], answer: null, field: null }
-      ]
+      questions: [
+        { question: ["Keep the old name as an alias?", true, "none"], turns: [], status: ["question", 1], answer: "QUESTION", field: null },
+        { question: ["Keep the old name as an alias?", true, "none"], turns: [], status: ["question · agent quiet 14 min", 0], answer: "QUESTION", field: null },
+        { question: ["Keep the old name as an alias?", true, "none"], turns: [], status: ["question", 0], answer: null, field: "Your answer to the agent's question “Keep the old name as an alias?”" },
+        { question: ["Keep the old name as an alias?", true, "none"], turns: ["ANSWER For a release. italic"], status: null, answer: null, field: null },
+        { question: ["Keep the old name as an alias?", false, "line-through"], turns: [], status: ["unanswered", 0], answer: null, field: null }
+      ],
+      turn_Lapsed: ["UNANSWERED", "Every one?", "line-through", false]
     })
   })
 
@@ -615,7 +619,7 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [{ source: "timeout", title: "Retry a timeout", state: "REVISING" as const, status: "Revising", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("running", true), requestOf("staged", false)], actions: [], isRunning: true, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+          { kind: "PROPOSAL_LIST", items: [{ source: "timeout", title: "Retry a timeout", state: "REVISING" as const, status: "Revising", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [requestOf("running", true), requestOf("staged", false)], actions: [], isRunning: true, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
         ]
       }]))
     })
@@ -697,8 +701,8 @@ describe("beside it: what can't live in one document", () => {
             { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: window.parseLines_ViewModel({ multilineText: "ONE", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LIST", items: [
-              { source: "open", title: "Open", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] },
-              { source: "taken", title: "Taken", state: "ACCEPTED" as const, status: "Accepted", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }
+              { source: "open", title: "Open", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] },
+              { source: "taken", title: "Taken", state: "ACCEPTED" as const, status: "Accepted", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }
             ] }
           ]
         }])
@@ -809,7 +813,7 @@ describe("beside it: what can't live in one document", () => {
         { command: "reject", label: "Reject", stateAfter: "REJECTED" as const },
         { command: "revise", label: "Revise", stateAfter: "REQUESTED" as const }
       ]
-      const itemOf = (source: string) => ({ source, title: source, state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] })
+      const itemOf = (source: string) => ({ source, title: source, state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
       const lines = window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT })
       new window._Viewer_TextEditor_({
         containerElement,
@@ -994,7 +998,7 @@ describe("beside it: what can't live in one document", () => {
           parts: [
             { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: window.parseLines_ViewModel({ multilineText: "ONE", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-            { kind: "PROPOSAL_LIST", items: [{ source: "open", title: "Open", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: [{ command: "revise", label: "Revise", stateAfter: "REQUESTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+            { kind: "PROPOSAL_LIST", items: [{ source: "open", title: "Open", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why.", requests: [], actions: [{ command: "revise", label: "Revise", stateAfter: "REQUESTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
           ]
         }])
       })
@@ -1044,7 +1048,7 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [{ source: "round", title: "Rename", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 6, count_All: 9, conditions: [{ kind: "WITHIN" as const, count: 1, source: "hook", title: "Drop the hook" }, { kind: "CARRIED" as const, count: 1, source: "order", title: "Ask first" }] }, rationale: "Why.", requests: [{ id: "option", notes: "make it an option.", reference: null, turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false, isAwaited: false, isAnswerable: false, isAnswering: false }], actions: [], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+          { kind: "PROPOSAL_LIST", items: [{ source: "round", title: "Rename", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 6, count_All: 9, conditions: [{ kind: "WITHIN" as const, count: 1, source: "hook", title: "Drop the hook" }, { kind: "CARRIED" as const, count: 1, source: "order", title: "Ask first" }] }, rationale: "Why.", requests: [{ id: "option", notes: "make it an option.", reference: null, turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false, isAwaited: false, isAnswerable: false, isAnswering: false }], actions: [], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
         ]
       }]))
       const lines = [...containerElement.querySelectorAll(".places_htmlView > *")].map((line) => line.getBoundingClientRect())
@@ -1077,7 +1081,7 @@ describe("beside it: what can't live in one document", () => {
       containerElement.dataset["look"] = "changes"
       document.body.prepend(containerElement)
       const lineOf = (text: string) => window.parseLines_ViewModel({ multilineText: text, module_Language: window.MODULE_PLAINTEXT })
-      const itemOf = (source: string, count_Here: number) => ({ source, title: source, state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "COUNT" as const, count_Here, count_All: 4, conditions: [] }, rationale: "Why.", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] })
+      const itemOf = (source: string, count_Here: number) => ({ source, title: source, state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "COUNT" as const, count_Here, count_All: 4, conditions: [] }, rationale: "Why.", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
       // lines enough between the frames that going from one to the next scrolls
       const between = (id: string) => ({ kind: "LINES" as const, run: { id, lines: lineOf(Array.from({ length: 40 }, (_, index) => `line ${index}`).join("\n")), groups: [] } })
       new window._Viewer_TextEditor_({
@@ -1179,7 +1183,7 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [{ source: "open", title: "Open", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why it's proposed, at some length, so it wraps where it's narrow.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+          { kind: "PROPOSAL_LIST", items: [{ source: "open", title: "Open", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why it's proposed, at some length, so it wraps where it's narrow.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
         ]
       }]))
       const rectOf = (selector: string) => containerElement.querySelector(selector)?.getBoundingClientRect()
@@ -1215,10 +1219,10 @@ describe("beside it: what can't live in one document", () => {
           {
             kind: "PROPOSAL_LIST",
             items: [
-              { source: "taken", title: "Taken already", state: "ACCEPTED" as const, status: "Accepted", label_Effect: "", places: { kind: "NONE" as const }, rationale: "It was right.", requests: [], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] },
-              { source: "most", title: "Most of the orders", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 2, count_All: 5, conditions: [{ kind: "WITHIN" as const, count: 1, source: "lathe", title: "Cut the lathe" }, { kind: "CARRIED" as const, count: 1, source: "shift", title: "Shift it down" }] }, rationale: "Most of them need the lathe.", requests: [], actions: [{ command: "accept", label: "Accept", stateAfter: "ACCEPTED" as const }, { command: "reject", label: "Reject", stateAfter: "REJECTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] },
-              { source: "all", title: "All of them", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [{ command: "accept", label: "Take it", stateAfter: "ACCEPTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] },
-              { source: "capped", title: "Cap it", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [{ id: "option", notes: "make it an option.", reference: null, turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false, isAwaited: false, isAnswerable: false, isAnswering: false }], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }
+              { source: "taken", title: "Taken already", state: "ACCEPTED" as const, status: "Accepted", label_Effect: "", places: { kind: "NONE" as const }, rationale: "It was right.", requests: [], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] },
+              { source: "most", title: "Most of the orders", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "COUNT" as const, count_Here: 2, count_All: 5, conditions: [{ kind: "WITHIN" as const, count: 1, source: "lathe", title: "Cut the lathe" }, { kind: "CARRIED" as const, count: 1, source: "shift", title: "Shift it down" }] }, rationale: "Most of them need the lathe.", requests: [], actions: [{ command: "accept", label: "Accept", stateAfter: "ACCEPTED" as const }, { command: "reject", label: "Reject", stateAfter: "REJECTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] },
+              { source: "all", title: "All of them", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [{ command: "accept", label: "Take it", stateAfter: "ACCEPTED" as const }], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] },
+              { source: "capped", title: "Cap it", state: "REQUESTED" as const, status: "Revision requested", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [{ id: "option", notes: "make it an option.", reference: null, turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "STAGED" as const, progress: "staged", isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, detail_Progress: null, isDismissable: false, isAwaited: false, isAnswerable: false, isAnswering: false }], actions: [{ command: "reopen", label: "Reopen", stateAfter: "OPEN" as const }], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }
             ]
           }
         ]
@@ -1388,8 +1392,8 @@ describe("beside it: what can't live in one document", () => {
             { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: window.parseLines_ViewModel({ multilineText: "ONE", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
             { kind: "PROPOSAL_LIST", items: [
-              { source: "one", title: "One", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why one.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] },
-              { source: "two", title: "Two", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why two.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }
+              { source: "one", title: "One", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why one.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] },
+              { source: "two", title: "Two", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "Why two.", requests: [], actions: review, isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }
             ] }
           ]
         }])
@@ -2213,7 +2217,7 @@ describe("beside it: what can't live in one document", () => {
       document.body.append(containerElement)
       const [one, two, three, four] = window.parseLines_ViewModel({ multilineText: "one\ntwo\nthree\nfour", module_Language: window.MODULE_PLAINTEXT })
       if (one === undefined || two === undefined || three === undefined || four === undefined) throw new Error("the lines weren't parsed")
-      const item = { source: "s", title: "Title", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }
+      const item = { source: "s", title: "Title", state: "OPEN" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }
       new window._View_TextEditor_({
         containerElement,
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
@@ -2252,7 +2256,7 @@ describe("beside it: what can't live in one document", () => {
         new window._View_TextEditor_({
           containerElement,
           componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
-        }).draw(window.viewModelOf__Blocks([{ kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "current", lines: [line], groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [line], groups: [] } }, { kind: "PROPOSAL_LIST", items: [{ source: "one", title: "One", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }] }]))
+        }).draw(window.viewModelOf__Blocks([{ kind: "FRAME", range: { first: 1, last: 1 }, edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] }, parts: [{ kind: "CURRENT_LINES", run: { id: "current", lines: [line], groups: [] } }, { kind: "PROPOSAL_LINES", run: { id: "proposed", lines: [line], groups: [] } }, { kind: "PROPOSAL_LIST", items: [{ source: "one", title: "One", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }] }]))
         const currentElement = containerElement.querySelector(".current_htmlView")
         const proposedElement = containerElement.querySelector(".proposed_htmlView")
         const proposalsElement = containerElement.querySelector(".proposals_htmlView")
@@ -2448,7 +2452,7 @@ describe("beside it: what can't live in one document", () => {
           { kind: "FRAME", range: { first: 1, last: 2 }, edges: { first_Least: 1, first_Most: 1, last_Least: 2, last_Most: 2, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: runOf("before", "current", ["one", "two", "three"]) },
             { kind: "PROPOSAL_LINES", run: runOf("after", "proposed", ["ONE", "TWO", "THREE"]) },
-            { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Shout", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }, { source: "more", title: "Shout more", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+            { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Shout", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }, { source: "more", title: "Shout more", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
           ] },
           { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: { id: "gone-current", lines: [two], groups: [] } },
@@ -2545,7 +2549,7 @@ describe("beside it: what can't live in one document", () => {
           { kind: "FRAME", range: { first: 1, last: 2 }, edges: { first_Least: 1, first_Most: 1, last_Least: 2, last_Most: 2, cuts: [] }, parts: [
             { kind: "CURRENT_LINES", run: runOf("before", "current", ["one", "two", "three"]) },
             { kind: "PROPOSAL_LINES", run: runOf("after", "proposed", ["ONE", "TWO", "THREE"]) },
-            { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Shout", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }, { source: "more", title: "Shout more", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+            { kind: "PROPOSAL_LIST", items: [{ source: "most", title: "Shout", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }, { source: "more", title: "Shout more", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
           ] },
           // another frame, unfolded, the second proposal in it too
           { kind: "FRAME", range: { first: 3, last: 3 }, edges: { first_Least: 3, first_Most: 3, last_Least: 3, last_Most: 3, cuts: [] }, parts: [
@@ -2649,7 +2653,7 @@ describe("beside it: what can't live in one document", () => {
               { kind: "POINT" as const, at: { line: 0, offset: 13 }, attributes: out("after", "1") },
               { kind: "BOUNDARY" as const, line: 1, attributes: out("after", "2") }
             ] }] } },
-            { kind: "PROPOSAL_LIST", items: [{ source: "out", title: "Take it out", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] }] }
+            { kind: "PROPOSAL_LIST", items: [{ source: "out", title: "Take it out", state: "OPEN", status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
           ]
         }])
       })
@@ -2752,7 +2756,7 @@ describe("beside it: what can't live in one document", () => {
         { attributes: { "data-source": "timeout" }, underlays: [{ kind: "STRETCH" as const, from: { line: 0, offset: 15 }, to: { line: 0, offset: 18 }, attributes: change(side, "timeout") }] },
         { attributes: { "data-source": "rename" }, underlays: [{ kind: "STRETCH" as const, from: { line: 0, offset: 23 }, to: { line: 0, offset: side === "before" ? 28 : 27 }, attributes: change(side, "rename") }] }
       ]
-      const item = (source: string, state: "OPEN" | "REVISING" | "ACCEPTED", status: string) => ({ source, title: source, state, status, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, threads: [] })
+      const item = (source: string, state: "OPEN" | "REVISING" | "ACCEPTED", status: string) => ({ source, title: source, state, status, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
       new window._Viewer_TextEditor_({
         containerElement,
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR,

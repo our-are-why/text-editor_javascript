@@ -10,8 +10,7 @@ import {
   type _Proposal_Tasks_,
   type _Decision_Proposal_Tasks_,
   type _Command_Tasks_,
-  type _Level_Thread_,
-  isSame__Level,
+  type _On_Question_,
   type _Stamp_Tasks_,
   type _Author_Tasks_
 } from "../tasks/index.ts"
@@ -106,8 +105,6 @@ export {
   type _HAND_BACK__Command_Shell_,
   type _ASK_Command_Shell_,
   type _ANSWER_Command_Shell_,
-  type _ASK_LEVEL__Command_Shell_,
-  type _ANSWER_LEVEL__Command_Shell_,
   type _FRAME_Command_Shell_,
   type _HandlerMap__Shell_,
   HANDLERMAP__SHELL,
@@ -124,9 +121,7 @@ export {
   stampOf,
   type _Api___stampOf_,
   idOf__Task_Next,
-  type _Api___idOf__Task_Next_,
-  idOf__Thread_Next,
-  type _Api___idOf__Thread_Next_
+  type _Api___idOf__Task_Next_
 }
 
 class _Shell_ {
@@ -394,10 +389,27 @@ class _Shell_ {
   jobsHandled(
     command_Jobs: _Command_Jobs_
   ): void {
+    const jobs_Before = this.jobs
     this.jobs = jobsAfter__Command({
       jobs: this.jobs,
       command: command_Jobs
     })
+    for (const job_Shell of this.jobs) {
+      const job_Before = jobs_Before.find((job) => job.id === job_Shell.id)
+      if (job_Before === undefined || job_Shell.ids_Question.length === 0 || !isLive__Job({
+        job: job_Before
+      }) || isLive__Job({
+        job: job_Shell
+      })) continue
+      this.tasks.handle({
+        kind: "LAPSE",
+        id_Task: job_Shell.id_Task,
+        ids_Question: job_Shell.ids_Question,
+        stamp: stampOf({
+          by: command_Jobs.kind === "HAND_BACK" ? "AGENT" : "HUMAN"
+        })
+      })
+    }
   }
 
   landed({
@@ -726,7 +738,7 @@ class _Shell_ {
       state: {
         kind: "QUEUED"
       },
-      ids_Thread: []
+      ids_Question: []
     }
     this.jobsHandled({
       kind: "QUEUE",
@@ -1095,7 +1107,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _ASK_LEVEL__Command_Shell_ | _ANSWER_LEVEL__Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1215,25 +1227,14 @@ interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> 
 
 interface _ASK_Command_Shell_ extends __BASE_Command_Shell_<"ASK"> {
   id_Job: string
-  id_Request: string
+  id_Question: string
+  on: _On_Question_
   text: string
 }
 
 interface _ANSWER_Command_Shell_ extends __BASE_Command_Shell_<"ANSWER"> {
   id_Task: string
-  id_Request: string
-  text: string
-}
-
-interface _ASK_LEVEL__Command_Shell_ extends __BASE_Command_Shell_<"ASK_LEVEL"> {
-  id_Job: string
-  level: _Level_Thread_
-  text: string
-}
-
-interface _ANSWER_LEVEL__Command_Shell_ extends __BASE_Command_Shell_<"ANSWER_LEVEL"> {
-  id_Task: string
-  id_Thread: string
+  id_Question: string
   text: string
 }
 
@@ -1556,20 +1557,28 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     command_Shell
   }) => {
     const job_Shell = shell.jobOf(command_Shell.id_Job)
-    if (job_Shell === undefined || job_Shell.state.kind !== "BEING_WORKED_ON" || !job_Shell.requests.some((request) => request.id === command_Shell.id_Request)) return
+    const on = command_Shell.on
+    if (job_Shell === undefined || job_Shell.state.kind !== "BEING_WORKED_ON") return
+    if (on.kind === "REQUEST" && !job_Shell.requests.some((request) => request.id === on.id_Request)) return
+    const isAsked = () => shell.taskOf(job_Shell.id_Task)?.questions.some((question) => question.id === command_Shell.id_Question) ?? false
+    if (isAsked()) return
     shell.tasks.handle({
       kind: "ASK",
       id_Task: job_Shell.id_Task,
-      id_Request: command_Shell.id_Request,
-      text: command_Shell.text,
+      question: {
+        id: command_Shell.id_Question,
+        on,
+        text: command_Shell.text
+      },
       stamp: stampOf({
         by: "AGENT"
       })
     })
+    if (!isAsked()) return
     shell.jobsHandled({
-      kind: "CHECK_IN",
+      kind: "ASK",
       id_Job: job_Shell.id,
-      note: "",
+      id_Question: command_Shell.id_Question,
       at: Date.now()
     })
   },
@@ -1579,50 +1588,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
   }) => shell.tasks.handle({
     kind: "ANSWER",
     id_Task: command_Shell.id_Task,
-    id_Request: command_Shell.id_Request,
-    text: command_Shell.text,
-    stamp: stampOf({
-      by: "HUMAN"
-    })
-  }),
-  ASK_LEVEL: ({
-    shell,
-    command_Shell
-  }) => {
-    const job_Shell = shell.jobOf(command_Shell.id_Job)
-    const task = job_Shell === undefined ? undefined : shell.taskOf(job_Shell.id_Task)
-    if (job_Shell === undefined || task === undefined || job_Shell.state.kind !== "BEING_WORKED_ON") return
-    const id_Thread = task.threads.find((thread) => job_Shell.ids_Thread.includes(thread.id) && isSame__Level({
-      level: thread.level,
-      level_Other: command_Shell.level
-    }))?.id ?? idOf__Thread_Next({
-      task
-    })
-    shell.tasks.handle({
-      kind: "ASK_LEVEL",
-      id_Task: task.id,
-      id_Thread,
-      level: command_Shell.level,
-      text: command_Shell.text,
-      stamp: stampOf({
-        by: "AGENT"
-      })
-    })
-    if (!(shell.taskOf(task.id)?.threads.some((thread) => thread.id === id_Thread) ?? false)) return
-    shell.jobsHandled({
-      kind: "ASK_LEVEL",
-      id_Job: job_Shell.id,
-      id_Thread,
-      at: Date.now()
-    })
-  },
-  ANSWER_LEVEL: ({
-    shell,
-    command_Shell
-  }) => shell.tasks.handle({
-    kind: "ANSWER_LEVEL",
-    id_Task: command_Shell.id_Task,
-    id_Thread: command_Shell.id_Thread,
+    id_Question: command_Shell.id_Question,
     text: command_Shell.text,
     stamp: stampOf({
       by: "HUMAN"
@@ -1866,14 +1832,4 @@ function idOf__Task_Next({
 }: _Api___idOf__Task_Next_): string {
   const numbers = tasks.map((task) => Number(task.id.replace(/^T-/, ""))).filter((number) => Number.isInteger(number))
   return `T-${Math.max(0, ...numbers) + 1}`
-}
-
-interface _Api___idOf__Thread_Next_ {
-  task: _Task_Tasks_
-}
-
-function idOf__Thread_Next({
-  task
-}: _Api___idOf__Thread_Next_): string {
-  return `q-${task.threads.length + 1}`
 }

@@ -6,7 +6,7 @@ import {
   MODULE_KEYBOARD,
   type _Proposal_Host_,
   type _Request_Task_,
-  type _Thread_Task_,
+  type _Question_Task_,
   type _Range_Lines_,
   type _Reshape_Frame_,
   MODULE_WORDS_TEXT,
@@ -231,7 +231,7 @@ const proposal_Header: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 const proposal_Hook: _Proposal_Host_ = {
@@ -244,7 +244,7 @@ const proposal_Hook: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 const proposal_Errors: _Proposal_Host_ = {
@@ -257,16 +257,13 @@ const proposal_Errors: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [
+  questions: [
     {
       id: "q-3",
-      turns: [
-        {
-          kind: "QUESTION",
-          text: "Should the AggregateError's message say how many attempts failed, or keep the last error's?"
-        }
-      ],
+      text: "Should the AggregateError's message say how many attempts failed, or keep the last error's?",
+      turns: [],
       status: "QUESTION",
+      minutes_Quiet: 0,
       isAwaited: false
     }
   ],
@@ -282,7 +279,7 @@ const proposal_Round: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 const proposal_Aborted: _Proposal_Host_ = {
@@ -295,7 +292,7 @@ const proposal_Aborted: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 // open, a revision asked for, staged, what you asked listed under its
@@ -333,7 +330,7 @@ const proposal_Cap: _Proposal_Host_ = {
   ],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 // open, the agent at its revision, what you asked under its words, in
@@ -371,7 +368,7 @@ const proposal_Timeout: _Proposal_Host_ = {
   ],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 // accepted, its words the document's, nothing left to ring, where it named
@@ -386,7 +383,7 @@ const proposal_Base: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REOPEN,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 // rejected, its change gone from the lines proposed, only to be reopened
@@ -400,7 +397,7 @@ const proposal_Retry501: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REOPEN,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 // withdrawn by the agent, superseded by dropping the onRetry hook, its change
@@ -415,7 +412,7 @@ const proposal_Log: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_DISMISS,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 const proposal_Sleep: _Proposal_Host_ = {
@@ -428,7 +425,7 @@ const proposal_Sleep: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 const proposal_Delay: _Proposal_Host_ = {
@@ -441,7 +438,7 @@ const proposal_Delay: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 const proposal_Order: _Proposal_Host_ = {
@@ -454,7 +451,7 @@ const proposal_Order: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REVIEW,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 // accepted, not yet applied: the host applies what's accepted once the
@@ -469,7 +466,7 @@ const proposal_Status: _Proposal_Host_ = {
   requests: [],
   actions: ACTIONS_REOPEN,
   attributes: {},
-  threads: [],
+  questions: [],
 }
 
 // the proposals, in the order a frame lists them
@@ -616,35 +613,30 @@ const requests_retry: Array<_Request_Task_> = [
 ]
 
 // what the agent's asked of this module as a whole, as notes/AGENT.md
-// decided under 12, each its own thread: one you've answered, and one
+// decided under 12, each its own question: one you've answered, and one
 // waiting on you, no agent at work on the task to wait for it
-const threads_retry: Array<_Thread_Task_> = [
+const questions_retry: Array<_Question_Task_> = [
   {
     id: "q-1",
     level: "DOCUMENT",
+    text: "The module's opening comment says it retries until it succeeds; should I fix that here, or is it another task's?",
     turns: [
-      {
-        kind: "QUESTION",
-        text: "The module's opening comment says it retries until it succeeds; should I fix that here, or is it another task's?"
-      },
       {
         kind: "ANSWER",
         text: "Fix it here."
       }
     ],
     status: "ANSWERED",
+    minutes_Quiet: 0,
     isAwaited: false
   },
   {
     id: "q-2",
     level: "DOCUMENT",
-    turns: [
-      {
-        kind: "QUESTION",
-        text: "Several of these touch the comment above backoff: should I rewrite it whole, or change only the lines each asks about?"
-      }
-    ],
+    text: "Several of these touch the comment above backoff: should I rewrite it whole, or change only the lines each asks about?",
+    turns: [],
     status: "QUESTION",
+    minutes_Quiet: 0,
     isAwaited: false
   }
 ]
@@ -788,7 +780,7 @@ const javascript: _Example_ = {
         summary: "Keeps every error, names the attempt counter round, caps the delay, and stops once the caller aborts; drops the onRetry hook and the opening comment.",
         summary_Document: "In retry.js: the loop's errors, its counter's name, its delays and its abort, and two things it no longer needs.",
         requests: requests_retry,
-        threads: threads_retry,
+        questions: questions_retry,
         documents_Elsewhere: [
           {
             name: "README.md",

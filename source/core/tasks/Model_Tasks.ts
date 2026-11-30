@@ -36,15 +36,18 @@ export {
   type _Turn_Request_Tasks_,
   type __BASE_Turn_Request_Tasks_,
   type _NOTE_Turn_Request_Tasks_,
-  type _QUESTION_Turn_Request_Tasks_,
-  type _ANSWER_Turn_Request_Tasks_,
-  type _Thread_Tasks_,
-  type _Level_Thread_,
-  type __BASE_Level_Thread_,
-  type _TASK_Level_Thread_,
-  type _DOCUMENT_Level_Thread_,
-  type _PROPOSAL_Level_Thread_,
-  type _Turn_Thread_Tasks_,
+  type _Question_Tasks_,
+  type _On_Question_,
+  type __BASE_On_Question_,
+  type _REQUEST_On_Question_,
+  type _TASK_On_Question_,
+  type _DOCUMENT_On_Question_,
+  type _PROPOSAL_On_Question_,
+  type _State_Question_,
+  type __BASE_State_Question_,
+  type _OPEN_State_Question_,
+  type _ANSWERED_State_Question_,
+  type _LAPSED_State_Question_,
   type _Proposal_Tasks_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
@@ -79,9 +82,9 @@ export {
   type _Asked_Proposal_,
   type _ADDRESS_Command_Tasks_,
   type _ASK_Command_Tasks_,
+  type _Asked_Question_,
   type _ANSWER_Command_Tasks_,
-  type _ASK_LEVEL__Command_Tasks_,
-  type _ANSWER_LEVEL__Command_Tasks_,
+  type _LAPSE_Command_Tasks_,
   type _DECIDE_Command_Tasks_,
   type _RESTATE_Command_Tasks_,
   type _RENAME_Command_Tasks_,
@@ -103,14 +106,12 @@ export {
   type _Api___isOwn__Source_,
   pathsOf__Task,
   type _Api___pathsOf__Task_,
-  questionOf__Request,
-  type _Api___questionOf__Request_,
-  questionOf__Thread,
-  type _Api___questionOf__Thread_,
-  isOn__Level,
-  type _Api___isOn__Level_,
-  isSame__Level,
-  type _Api___isSame__Level_
+  questionOpenOf__Request,
+  type _Api___questionOpenOf__Request_,
+  isAskable__On,
+  type _Api___isAskable__On_,
+  idOf__Question_Next,
+  type _Api___idOf__Question_Next_
 }
 
 interface _Api___modelAfter__Command_<Kind extends _Command_Tasks_["kind"]> {
@@ -146,7 +147,7 @@ interface __BASE_Task_Tasks_<Kind extends string> {
   summary: string
   summaries_Document: Array<_Summary_Document_>
   requests: Array<_Request_Tasks_>
-  threads: Array<_Thread_Tasks_>
+  questions: Array<_Question_Tasks_>
   proposals: Array<_Proposal_Tasks_>
   heads: Array<_Head_Document_>
   start: _Start_Task_
@@ -234,7 +235,7 @@ interface _PROPOSALS_Answer_Request_ extends __BASE_Answer_Request_<"PROPOSALS">
 
 interface _NOTHING_Answer_Request_ extends __BASE_Answer_Request_<"NOTHING"> {}
 
-type _Turn_Request_Tasks_ = _NOTE_Turn_Request_Tasks_ | _QUESTION_Turn_Request_Tasks_ | _ANSWER_Turn_Request_Tasks_
+type _Turn_Request_Tasks_ = _NOTE_Turn_Request_Tasks_
 
 interface __BASE_Turn_Request_Tasks_<Kind extends string> {
   kind: Kind
@@ -244,33 +245,50 @@ interface __BASE_Turn_Request_Tasks_<Kind extends string> {
 
 interface _NOTE_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"NOTE"> {}
 
-interface _QUESTION_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"QUESTION"> {}
-
-interface _ANSWER_Turn_Request_Tasks_ extends __BASE_Turn_Request_Tasks_<"ANSWER"> {}
-
-interface _Thread_Tasks_ {
+interface _Question_Tasks_ {
   id: string
-  level: _Level_Thread_
-  turns: Array<_Turn_Thread_Tasks_>
+  on: _On_Question_
+  text: string
+  asked: _Stamp_Tasks_
+  state: _State_Question_
 }
 
-type _Level_Thread_ = _TASK_Level_Thread_ | _DOCUMENT_Level_Thread_ | _PROPOSAL_Level_Thread_
+type _On_Question_ = _REQUEST_On_Question_ | _TASK_On_Question_ | _DOCUMENT_On_Question_ | _PROPOSAL_On_Question_
 
-interface __BASE_Level_Thread_<Kind extends string> {
+interface __BASE_On_Question_<Kind extends string> {
   kind: Kind
 }
 
-interface _TASK_Level_Thread_ extends __BASE_Level_Thread_<"TASK"> {}
+interface _REQUEST_On_Question_ extends __BASE_On_Question_<"REQUEST"> {
+  id_Request: string
+}
 
-interface _DOCUMENT_Level_Thread_ extends __BASE_Level_Thread_<"DOCUMENT"> {
+interface _TASK_On_Question_ extends __BASE_On_Question_<"TASK"> {}
+
+interface _DOCUMENT_On_Question_ extends __BASE_On_Question_<"DOCUMENT"> {
   path: string
 }
 
-interface _PROPOSAL_Level_Thread_ extends __BASE_Level_Thread_<"PROPOSAL"> {
+interface _PROPOSAL_On_Question_ extends __BASE_On_Question_<"PROPOSAL"> {
   id_Proposal: string
 }
 
-type _Turn_Thread_Tasks_ = _QUESTION_Turn_Request_Tasks_ | _ANSWER_Turn_Request_Tasks_
+type _State_Question_ = _OPEN_State_Question_ | _ANSWERED_State_Question_ | _LAPSED_State_Question_
+
+interface __BASE_State_Question_<Kind extends string> {
+  kind: Kind
+}
+
+interface _OPEN_State_Question_ extends __BASE_State_Question_<"OPEN"> {}
+
+interface _ANSWERED_State_Question_ extends __BASE_State_Question_<"ANSWERED"> {
+  text: string
+  stamp: _Stamp_Tasks_
+}
+
+interface _LAPSED_State_Question_ extends __BASE_State_Question_<"LAPSED"> {
+  stamp: _Stamp_Tasks_
+}
 
 interface _Proposal_Tasks_ {
   id: string
@@ -319,7 +337,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _ASK_LEVEL__Command_Tasks_ | _ANSWER_LEVEL__Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -415,30 +433,26 @@ interface _ADDRESS_Command_Tasks_ extends __BASE_Command_Tasks_<"ADDRESS"> {
 
 interface _ASK_Command_Tasks_ extends __BASE_Command_Tasks_<"ASK"> {
   id_Task: string
-  id_Request: string
-  text: string
+  question: _Asked_Question_
   stamp: _Stamp_Tasks_
+}
+
+interface _Asked_Question_ {
+  id: string
+  on: _On_Question_
+  text: string
 }
 
 interface _ANSWER_Command_Tasks_ extends __BASE_Command_Tasks_<"ANSWER"> {
   id_Task: string
-  id_Request: string
+  id_Question: string
   text: string
   stamp: _Stamp_Tasks_
 }
 
-interface _ASK_LEVEL__Command_Tasks_ extends __BASE_Command_Tasks_<"ASK_LEVEL"> {
+interface _LAPSE_Command_Tasks_ extends __BASE_Command_Tasks_<"LAPSE"> {
   id_Task: string
-  id_Thread: string
-  level: _Level_Thread_
-  text: string
-  stamp: _Stamp_Tasks_
-}
-
-interface _ANSWER_LEVEL__Command_Tasks_ extends __BASE_Command_Tasks_<"ANSWER_LEVEL"> {
-  id_Task: string
-  id_Thread: string
-  text: string
+  ids_Question: Array<string>
   stamp: _Stamp_Tasks_
 }
 
@@ -504,8 +518,7 @@ const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   ADDRESS: ADDRESS_modelAfter__Command,
   ASK: ASK_modelAfter__Command,
   ANSWER: ANSWER_modelAfter__Command,
-  ASK_LEVEL: ASK_LEVEL_modelAfter__Command,
-  ANSWER_LEVEL: ANSWER_LEVEL_modelAfter__Command,
+  LAPSE: LAPSE_modelAfter__Command,
   DECIDE: DECIDE_modelAfter__Command,
   RESTATE: RESTATE_modelAfter__Command,
   RENAME: RENAME_modelAfter__Command,
@@ -539,7 +552,7 @@ function DRAFT_modelAfter__Command({
               stamp: command.stamp
             })
           ],
-          threads: [],
+          questions: [],
           proposals: [],
           heads: [],
           start: {
@@ -902,22 +915,26 @@ function ASK_modelAfter__Command({
   return openChangedIn__Model({
     model_Tasks,
     id_Task: command.id_Task,
-    change: (task) => requestsChangedIn__Task({
+    change: (task) => command.question.text.trim() === "" || task.questions.some((question) => question.id === command.question.id) || !isAskable__On({
       task,
-      change: (request) => request.id === command.id_Request && request.status.kind === "WITH_AGENT" && command.text.trim() !== ""
-        ? {
-          ...request,
-          turns: [
-            ...request.turns,
-            {
-              kind: "QUESTION",
-              text: command.text,
-              made: command.stamp
-            }
-          ]
-        }
-        : request
+      on: command.question.on
     })
+      ? task
+      : {
+        ...task,
+        questions: [
+          ...task.questions,
+          {
+            id: command.question.id,
+            on: command.question.on,
+            text: command.question.text,
+            asked: command.stamp,
+            state: {
+              kind: "OPEN"
+            }
+          }
+        ]
+      }
   })
 }
 
@@ -928,120 +945,62 @@ function ANSWER_modelAfter__Command({
   return openChangedIn__Model({
     model_Tasks,
     id_Task: command.id_Task,
-    change: (task) => requestsChangedIn__Task({
+    change: (task) => questionsChangedIn__Task({
       task,
-      change: (request) => request.id === command.id_Request && questionOf__Request({
-        request
-      }) !== undefined && command.text.trim() !== ""
+      change: (question) => question.id === command.id_Question && question.state.kind === "OPEN" && command.text.trim() !== ""
         ? {
-          ...request,
-          turns: [
-            ...request.turns,
-            {
-              kind: "ANSWER",
-              text: command.text,
-              made: command.stamp
-            }
-          ]
+          ...question,
+          state: {
+            kind: "ANSWERED",
+            text: command.text,
+            stamp: command.stamp
+          }
         }
-        : request
+        : question
     })
   })
 }
 
-function ASK_LEVEL_modelAfter__Command({
+interface _Api___questionsChangedIn__Task_ {
+  task: _Task_Tasks_
+  change: (question: _Question_Tasks_) => _Question_Tasks_
+}
+
+function questionsChangedIn__Task({
+  task,
+  change
+}: _Api___questionsChangedIn__Task_): _Task_Tasks_ {
+  const questions = task.questions.map(change)
+  return questions.every((
+    question,
+    index
+  ) => question === task.questions[index])
+    ? task
+    : {
+      ...task,
+      questions
+    }
+}
+
+function LAPSE_modelAfter__Command({
   model_Tasks,
   command
-}: _Api___modelAfter__Command_<"ASK_LEVEL">): _Model_Tasks_ {
+}: _Api___modelAfter__Command_<"LAPSE">): _Model_Tasks_ {
   return openChangedIn__Model({
     model_Tasks,
     id_Task: command.id_Task,
-    change: (task) => {
-      if (command.text.trim() === "" || !isOn__Level({
-        task,
-        level: command.level
-      })) return task
-      const question: _Turn_Thread_Tasks_ = {
-        kind: "QUESTION",
-        text: command.text,
-        made: command.stamp
-      }
-      const thread = task.threads.find((thread_Each) => thread_Each.id === command.id_Thread)
-      return thread === undefined
+    change: (task) => questionsChangedIn__Task({
+      task,
+      change: (question) => command.ids_Question.includes(question.id) && question.state.kind === "OPEN"
         ? {
-          ...task,
-          threads: [
-            ...task.threads,
-            {
-              id: command.id_Thread,
-              level: command.level,
-              turns: [question]
-            }
-          ]
-        }
-        : !isSame__Level({
-          level: thread.level,
-          level_Other: command.level
-        })
-          ? task
-          : {
-            ...task,
-            threads: task.threads.map((thread_Each) => thread_Each === thread
-              ? {
-                ...thread,
-                turns: [
-                  ...thread.turns,
-                  question
-                ]
-              }
-              : thread_Each)
+          ...question,
+          state: {
+            kind: "LAPSED",
+            stamp: command.stamp
           }
-    }
-  })
-}
-
-interface _Api___isSame__Level_ {
-  level: _Level_Thread_
-  level_Other: _Level_Thread_
-}
-
-function isSame__Level({
-  level,
-  level_Other
-}: _Api___isSame__Level_): boolean {
-  return JSON.stringify(level) === JSON.stringify(level_Other)
-}
-
-function ANSWER_LEVEL_modelAfter__Command({
-  model_Tasks,
-  command
-}: _Api___modelAfter__Command_<"ANSWER_LEVEL">): _Model_Tasks_ {
-  return openChangedIn__Model({
-    model_Tasks,
-    id_Task: command.id_Task,
-    change: (task) => {
-      const thread = task.threads.find((thread_Each) => thread_Each.id === command.id_Thread)
-      return thread === undefined || questionOf__Thread({
-        thread
-      }) === undefined || command.text.trim() === ""
-        ? task
-        : {
-          ...task,
-          threads: task.threads.map((thread_Each) => thread_Each === thread
-            ? {
-              ...thread,
-              turns: [
-                ...thread.turns,
-                {
-                  kind: "ANSWER",
-                  text: command.text,
-                  made: command.stamp
-                }
-              ]
-            }
-            : thread_Each)
         }
-    }
+        : question
+    })
   })
 }
 
@@ -1121,7 +1080,7 @@ function MOVE_FILE_modelAfter__Command({
 }: _Api___modelAfter__Command_<"MOVE_FILE">): _Model_Tasks_ {
   const pathOf = (path: string) => path === command.path ? command.path_To : path
   const tasks = model_Tasks.tasks.map((task): _Task_Tasks_ => {
-    const isOn = task.heads.some((head) => head.path === command.path) || task.proposals.some((proposal) => proposal.path === command.path) || task.summaries_Document.some((summary) => summary.path === command.path) || task.requests.some((request) => request.aim.kind === "DOCUMENT" && request.aim.path === command.path) || task.threads.some((thread) => thread.level.kind === "DOCUMENT" && thread.level.path === command.path)
+    const isOn = task.heads.some((head) => head.path === command.path) || task.proposals.some((proposal) => proposal.path === command.path) || task.summaries_Document.some((summary) => summary.path === command.path) || task.requests.some((request) => request.aim.kind === "DOCUMENT" && request.aim.path === command.path) || task.questions.some((question) => question.on.kind === "DOCUMENT" && question.on.path === command.path)
     return !isOn
       ? task
       : {
@@ -1139,15 +1098,15 @@ function MOVE_FILE_modelAfter__Command({
             }
           }
           : request),
-        threads: task.threads.map((thread) => thread.level.kind === "DOCUMENT"
+        questions: task.questions.map((question) => question.on.kind === "DOCUMENT"
           ? {
-            ...thread,
-            level: {
-              ...thread.level,
-              path: pathOf(thread.level.path)
+            ...question,
+            on: {
+              ...question.on,
+              path: pathOf(question.on.path)
             }
           }
-          : thread),
+          : question),
         proposals: task.proposals.map((proposal) => ({
           ...proposal,
           path: pathOf(proposal.path)
@@ -1353,40 +1312,46 @@ function pathsOf__Task({
   ]
 }
 
-interface _Api___questionOf__Request_ {
-  request: _Request_Tasks_
-}
-
-function questionOf__Request({
-  request
-}: _Api___questionOf__Request_): _QUESTION_Turn_Request_Tasks_ | undefined {
-  const turn = request.turns.at(-1)
-  return turn?.kind === "QUESTION" ? turn : undefined
-}
-
-interface _Api___questionOf__Thread_ {
-  thread: _Thread_Tasks_
-}
-
-function questionOf__Thread({
-  thread
-}: _Api___questionOf__Thread_): _QUESTION_Turn_Request_Tasks_ | undefined {
-  const turn = thread.turns.at(-1)
-  return turn?.kind === "QUESTION" ? turn : undefined
-}
-
-interface _Api___isOn__Level_ {
+interface _Api___questionOpenOf__Request_ {
   task: _Task_Tasks_
-  level: _Level_Thread_
+  id_Request: string
 }
 
-function isOn__Level({
+function questionOpenOf__Request({
   task,
-  level
-}: _Api___isOn__Level_): boolean {
-  return level.kind === "TASK"
-    || (level.kind === "DOCUMENT" && pathsOf__Task({
+  id_Request
+}: _Api___questionOpenOf__Request_): _Question_Tasks_ | undefined {
+  return task.questions.find((question) => question.on.kind === "REQUEST" && question.on.id_Request === id_Request && question.state.kind === "OPEN")
+}
+
+interface _Api___isAskable__On_ {
+  task: _Task_Tasks_
+  on: _On_Question_
+}
+
+function isAskable__On({
+  task,
+  on
+}: _Api___isAskable__On_): boolean {
+  if (on.kind === "TASK") return true
+  if (on.kind === "DOCUMENT") {
+    return pathsOf__Task({
       task
-    }).includes(level.path))
-    || (level.kind === "PROPOSAL" && task.proposals.some((proposal) => proposal.id === level.id_Proposal))
+    }).includes(on.path)
+  }
+  if (on.kind === "PROPOSAL") return task.proposals.some((proposal) => proposal.id === on.id_Proposal)
+  return task.requests.some((request) => request.id === on.id_Request && request.status.kind === "WITH_AGENT") && questionOpenOf__Request({
+    task,
+    id_Request: on.id_Request
+  }) === undefined
+}
+
+interface _Api___idOf__Question_Next_ {
+  task: _Task_Tasks_
+}
+
+function idOf__Question_Next({
+  task
+}: _Api___idOf__Question_Next_): string {
+  return `q-${task.questions.length + 1}`
 }

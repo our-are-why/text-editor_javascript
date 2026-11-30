@@ -12,12 +12,12 @@ import {
   MS_LAPSE__OFFER,
   answerOf__Refused,
   ANSWERMAPS__CALL,
-  answersOf__Job,
+  questionsOf__Job,
   type _From_Wait_,
   type _Copy_Agent_,
   type _Answer_Agent_,
   type _Kind_Call_,
-  type _Answer_Question_
+  type _Question_Said_
 } from "./Protocol_Agent.ts"
 import { briefOf__Job } from "./Brief_Agent.ts"
 
@@ -32,7 +32,6 @@ export {
 class _Agent_ {
   state_Shell: _State_Shell_
   offers: Map<string, number>
-  keys_Told: Map<string, Set<string>>
   observers: Array<_Observer_Agent_>
 
   constructor({
@@ -41,7 +40,6 @@ class _Agent_ {
   }: _Api__Agent_) {
     this.state_Shell = state_Shell
     this.offers = new Map()
-    this.keys_Told = new Map()
     this.observers = observers
   }
 
@@ -51,9 +49,6 @@ class _Agent_ {
     this.state_Shell = state_Shell
     for (const id_Job of [...this.offers.keys()]) {
       if (this.state_Shell.jobs.find((job) => job.id === id_Job)?.state.kind !== "QUEUED") this.offers.delete(id_Job)
-    }
-    for (const id_Job of [...this.keys_Told.keys()]) {
-      if (this.state_Shell.jobs.find((job) => job.id === id_Job)?.state.kind !== "BEING_WORKED_ON") this.keys_Told.delete(id_Job)
     }
   }
 
@@ -138,27 +133,17 @@ class _Agent_ {
     return answered_Call.answer_Agent
   }
 
-  answersTold(
+  questionsOf(
     id_Job: string
-  ): Array<_Answer_Question_> {
+  ): Array<_Question_Said_> {
     const job_Shell = this.state_Shell.jobs.find((job) => job.id === id_Job)
     const task = this.state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
-    if (job_Shell === undefined || task === undefined || job_Shell.state.kind !== "BEING_WORKED_ON") return []
-    const answers = answersOf__Job({
-      task,
-      job_Shell
-    })
-    const keys = this.keys_Told.get(id_Job)
-    if (keys === undefined) {
-      this.keys_Told.set(
-        id_Job,
-        new Set(answers.map((answer) => answer.key))
-      )
-      return []
-    }
-    const answers_New = answers.filter((answer) => !keys.has(answer.key))
-    for (const answer of answers_New) keys.add(answer.key)
-    return answers_New.map((answer) => answer.answer_Question)
+    return job_Shell === undefined || task === undefined
+      ? []
+      : questionsOf__Job({
+        task,
+        job_Shell
+      })
   }
 }
 

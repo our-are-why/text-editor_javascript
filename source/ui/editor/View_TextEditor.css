@@ -1229,14 +1229,22 @@
    agent's: their group, its rule, heading and bullets, in its plum
    whatever the state of the item they're under, never the proposals'
    indigo; each question the item it leads in that plum, at a request's
-   size, as what a request says leads its own; what's said after it as a
+   size, as what a request says leads its own; your answer under it, as a
    request's turns are */
 .htmlView_editor .request_htmlView[data-questions] {
   --ink_state_htmlView: var(--accent_revision_htmlView);
 }
 
-.htmlView_editor .said_htmlView[data-thread] > .row_Said_htmlView .notes_Said_htmlView {
+.htmlView_editor .said_htmlView[data-question] > .row_Said_htmlView .notes_Said_htmlView {
   color: var(--accent_revision_htmlView);
+}
+
+/* a question left unanswered, its job ended, handed back or stopped, with
+   no answer, a level's or a request's: struck through, in the status
+   line's grey, as nothing's waiting on it any more */
+.htmlView_editor :is(.said_htmlView[data-question][data-status="UNANSWERED"] > .row_Said_htmlView .notes_Said_htmlView, .turn_Said_htmlView[data-kind="UNANSWERED"]) {
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  text-decoration: line-through;
 }
 
 /* your answer to its question, under it, in your words' neutral ink,

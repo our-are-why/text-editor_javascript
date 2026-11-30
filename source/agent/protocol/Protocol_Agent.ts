@@ -33,7 +33,9 @@ import {
   type _Task_Tasks_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
-  type _Level_Thread_
+  type _On_Question_,
+  questionOpenOf__Request,
+  idOf__Question_Next
 } from "../../core/tasks/index.ts"
 
 export {
@@ -67,7 +69,11 @@ export {
   type _REFUSED_Answer_Agent_,
   type _ASKED_Answer_Agent_,
   type _ANSWERED_Answer_Agent_,
-  type _Answer_Question_,
+  type _Question_Said_,
+  type __BASE_Question_Said_,
+  type _OPEN_Question_Said_,
+  type _ANSWERED_Question_Said_,
+  type _LAPSED_Question_Said_,
   type _Kind_Call_,
   type _AnswerMaps__Call_,
   ANSWERMAPS__CALL,
@@ -111,9 +117,8 @@ export {
   type _Api___commandOf__Wait_,
   commandOf__Wait__Job,
   type _Api___commandOf__Wait__Job_,
-  answersOf__Job,
-  type _Api___answersOf__Job_,
-  type _Answer_Keyed_,
+  questionsOf__Job,
+  type _Api___questionsOf__Job_,
   answerOf__Stopped,
   type _Api___answerOf__Stopped_,
   answerOf__Answered,
@@ -286,17 +291,30 @@ interface _REFUSED_Answer_Agent_ extends __BASE_Answer_Agent_<"REFUSED"> {
   issues: Array<string>
 }
 
-interface _ASKED_Answer_Agent_ extends __BASE_Answer_Agent_<"ASKED"> {}
+interface _ASKED_Answer_Agent_ extends __BASE_Answer_Agent_<"ASKED"> {
+  question: string
+}
 
 interface _ANSWERED_Answer_Agent_ extends __BASE_Answer_Agent_<"ANSWERED"> {
-  answers: Array<_Answer_Question_>
+  questions: Array<_Question_Said_>
 }
 
-interface _Answer_Question_ {
+type _Question_Said_ = _OPEN_Question_Said_ | _ANSWERED_Question_Said_ | _LAPSED_Question_Said_
+
+interface __BASE_Question_Said_<Kind extends string> {
+  kind: Kind
+  id: string
   on: string
   question: string
+}
+
+interface _OPEN_Question_Said_ extends __BASE_Question_Said_<"OPEN"> {}
+
+interface _ANSWERED_Question_Said_ extends __BASE_Question_Said_<"ANSWERED"> {
   answer: string
 }
+
+interface _LAPSED_Question_Said_ extends __BASE_Question_Said_<"LAPSED"> {}
 
 type _Kind_Call_ = "CHECK" | "CHANGES" | "VERIFY" | "PREVIEW" | "DONE" | "ASK"
 
@@ -753,7 +771,8 @@ const ASKMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
         commands_Shell: ask_Said.commands_Shell,
         answer_Agent: {
           kind: "ASKED",
-          next: `Asked. Go on with what doesn't need the answer: it comes with whatever doctor next tells you of job ${job_Shell.id}, under "answers". If you can't go further without it, run \`${command_Agent} wait ${job_Shell.id}\`, which waits for it.`
+          question: ask_Said.id_Question,
+          next: `Asked, as ${ask_Said.id_Question}. Go on with what doesn't need the answer: whatever doctor tells you of job ${job_Shell.id} gives each of its questions as it stands, under "questions", its answer with it once there is one. If you can't go further without it, run \`${command_Agent} wait ${job_Shell.id} ${ask_Said.id_Question}\`, which waits for it.`
         }
       }
   },
@@ -768,6 +787,7 @@ interface _Api___askOf__Said_ {
 }
 
 interface _Ask_Said_ {
+  id_Question: string
   commands_Shell: Array<_Command_Shell_>
   issues: Array<string>
 }
@@ -793,58 +813,69 @@ function askOf__Said({
   })
   const isLevel = id_Proposal !== "" || path !== "" || id_Task !== ""
   const id_Request = id_Given !== "" ? id_Given : !isLevel && ids_Job.length === 1 ? ids_Job[0] ?? "" : ""
-  const levelOf = (level: _Level_Thread_): _Command_Shell_ => ({
-    kind: "ASK_LEVEL",
-    id_Job: job_Shell.id,
-    level,
-    text: question
-  })
-  const commands_Shell: Array<_Command_Shell_> = [
+  const ons: Array<_On_Question_> = [
     ...id_Request === ""
       ? []
       : [
         {
-          kind: "ASK",
-          id_Job: job_Shell.id,
-          id_Request,
-          text: question
-        } satisfies _Command_Shell_
+          kind: "REQUEST",
+          id_Request
+        } satisfies _On_Question_
       ],
     ...id_Proposal === ""
       ? []
       : [
-        levelOf({
+        {
           kind: "PROPOSAL",
           id_Proposal
-        })
+        } satisfies _On_Question_
       ],
     ...path === ""
       ? []
       : [
-        levelOf({
+        {
           kind: "DOCUMENT",
           path
-        })
+        } satisfies _On_Question_
       ],
     ...id_Task === ""
       ? []
       : [
-        levelOf({
+        {
           kind: "TASK"
-        })
+        } satisfies _On_Question_
       ]
   ]
+  const question_Open = id_Request === ""
+    ? undefined
+    : questionOpenOf__Request({
+      task,
+      id_Request
+    })
   const issues = [
     ...question.trim() === "" ? ["say what you're asking"] : [],
-    ...commands_Shell.length > 1 ? ["say one thing it's on: a request, a proposal, a file or the task"] : [],
-    ...commands_Shell.length === 0 ? [`say what it's on: --request <id>, this job's being ${ids_Job.join(", ")}; --proposal <id>; --file <path>; or --task ${task.id}`] : [],
+    ...ons.length > 1 ? ["say one thing it's on: a request, a proposal, a file or the task"] : [],
+    ...ons.length === 0 ? [`say what it's on: --request <id>, this job's being ${ids_Job.join(", ")}; --proposal <id>; --file <path>; or --task ${task.id}`] : [],
     ...id_Given !== "" && !ids_Job.includes(id_Given) ? [`request ${id_Given} isn't this job's: its requests are ${ids_Job.join(", ")}`] : [],
+    ...question_Open === undefined ? [] : [`request ${id_Request} has a question open already, ${question_Open.id}: wait for its answer, or ask on something else`],
     ...id_Proposal !== "" && !ids_Proposal.includes(id_Proposal) ? [ids_Proposal.length === 0 ? `proposal ${id_Proposal} isn't this task's: it has none` : `proposal ${id_Proposal} isn't this task's: its proposals are ${ids_Proposal.join(", ")}`] : [],
     ...path !== "" && !paths.includes(path) ? [`file ${path} isn't this task's: its files are ${paths.join(", ")}`] : [],
     ...id_Task !== "" && id_Task !== task.id ? [`task ${id_Task} isn't this job's: its task is ${task.id}`] : []
   ]
+  const id_Question = idOf__Question_Next({
+    task
+  })
   return {
-    commands_Shell: issues.length > 0 ? [] : commands_Shell,
+    id_Question,
+    commands_Shell: issues.length > 0
+      ? []
+      : ons.map((on) => ({
+        kind: "ASK",
+        id_Job: job_Shell.id,
+        id_Question,
+        on,
+        text: question
+      })),
     issues
   }
 }
@@ -1240,104 +1271,68 @@ interface _Api___commandOf__Wait__Job_ {
   command_Agent: string
   seconds: number
   id_Job: string
+  id_Question: string
 }
 
 function commandOf__Wait__Job({
   command_Agent,
   seconds,
-  id_Job
+  id_Job,
+  id_Question
 }: _Api___commandOf__Wait__Job_): string {
   return [
     `${command_Agent} wait ${id_Job}`,
+    id_Question === "" ? "" : ` ${id_Question}`,
     seconds === SECONDS_WAIT ? "" : ` --for ${seconds}`
   ].join("")
 }
 
-interface _Api___answersOf__Job_ {
+interface _Api___questionsOf__Job_ {
   task: _Task_Tasks_
   job_Shell: _Job_Shell_
 }
 
-interface _Answer_Keyed_ {
-  key: string
-  answer_Question: _Answer_Question_
-}
-
-function answersOf__Job({
+function questionsOf__Job({
   task,
   job_Shell
-}: _Api___answersOf__Job_): Array<_Answer_Keyed_> {
-  return [
-    ...job_Shell.requests.flatMap((request_Job) => {
-      const request = task.requests.find((request_Each) => request_Each.id === request_Job.id)
-      return request === undefined
-        ? []
-        : answersOf__Turns({
-          id: request.id,
-          on: `request ${request.id}`,
-          turns: request.turns
-        })
-    }),
-    ...task.threads
-      .filter((thread) => job_Shell.ids_Thread.includes(thread.id))
-      .flatMap((thread) => answersOf__Turns({
-        id: thread.id,
-        on: onOf__Level({
-          level: thread.level
+}: _Api___questionsOf__Job_): Array<_Question_Said_> {
+  return task.questions
+    .filter((question) => job_Shell.ids_Question.includes(question.id))
+    .map((question): _Question_Said_ => {
+      const said = {
+        id: question.id,
+        on: onOf__Question({
+          on: question.on
         }),
-        turns: thread.turns
-      }))
-  ]
-}
-
-interface _Api___answersOf__Turns_ {
-  id: string
-  on: string
-  turns: Array<_Turn_Said_>
-}
-
-interface _Turn_Said_ {
-  kind: string
-  text: string
-}
-
-function answersOf__Turns({
-  id,
-  on,
-  turns
-}: _Api___answersOf__Turns_): Array<_Answer_Keyed_> {
-  return turns.flatMap((
-    turn,
-    index
-  ) => {
-    const turn_Before = turns[index - 1]
-    return turn.kind === "ANSWER" && turn_Before?.kind === "QUESTION"
-      ? [
-        {
-          key: `${id} ${index}`,
-          answer_Question: {
-            on,
-            question: turn_Before.text,
-            answer: turn.text
-          }
+        question: question.text
+      }
+      return question.state.kind === "ANSWERED"
+        ? {
+          kind: "ANSWERED",
+          ...said,
+          answer: question.state.text
         }
-      ]
-      : []
-  })
+        : {
+          kind: question.state.kind,
+          ...said
+        }
+    })
 }
 
-interface _Api___onOf__Level_ {
-  level: _Level_Thread_
+interface _Api___onOf__Question_ {
+  on: _On_Question_
 }
 
-function onOf__Level({
-  level
-}: _Api___onOf__Level_): string {
-  return level.kind === "TASK"
-    ? "the task"
-    : level.kind === "DOCUMENT"
-      ? `file ${level.path}`
-      : `proposal ${level.id_Proposal}`
+function onOf__Question({
+  on
+}: _Api___onOf__Question_): string {
+  return on.kind === "REQUEST"
+    ? `request ${on.id_Request}`
+    : on.kind === "TASK"
+      ? "the task"
+      : on.kind === "DOCUMENT"
+        ? `file ${on.path}`
+        : `proposal ${on.id_Proposal}`
 }
 
 interface _Api___answerOf__Stopped_ {
@@ -1357,17 +1352,17 @@ function answerOf__Stopped({
 
 interface _Api___answerOf__Answered_ {
   id_Job: string
-  answers: Array<_Answer_Question_>
+  questions: Array<_Question_Said_>
 }
 
 function answerOf__Answered({
   id_Job,
-  answers
+  questions
 }: _Api___answerOf__Answered_): _ANSWERED_Answer_Agent_ {
   return {
     kind: "ANSWERED",
-    answers,
-    next: `You're answered, under "answers": go on with job ${id_Job}.`
+    questions,
+    next: `Nothing you waited on is open now: each of job ${id_Job}'s questions is under "questions", as it stands, its answer with it. Go on with job ${id_Job}.`
   }
 }
 

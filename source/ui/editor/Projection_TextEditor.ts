@@ -41,8 +41,8 @@ import {
   type __BASE_Effect_Proposal_,
   type _Turn_Request_,
   type _Status_Request_,
-  type _Thread_Item_,
-  type _Status_Thread_,
+  type _Question_Item_,
+  type _Status_Question_,
   type _Stale_Item_,
   type _Task_Header_,
   type _Figure_Card_,
@@ -109,10 +109,10 @@ export {
   type _Reshape_Frame_,
   type _Proposal_Host_,
   type _Request_Host_,
-  type _Thread_Host_,
+  type _Question_Host_,
   type _Task_Host_,
   type _Request_Task_,
-  type _Thread_Task_,
+  type _Question_Task_,
   type _Kind_Level_,
   type _Document_Task_,
   type _Counts_Proposals_,
@@ -307,7 +307,7 @@ function headerOf__Proposals({
   files
 }: _Api___headerOf__Proposals_): _Header_ViewModel_ {
   const requests_Task = mode.kind === "TASK" ? mode.task.requests : []
-  const threads_Task = mode.kind === "TASK" ? mode.task.threads : []
+  const questions_Task = mode.kind === "TASK" ? mode.task.questions : []
   const requests_Here = requests_Task.filter((request_Task) => request_Task.aim.kind !== "TASK")
   const proposals_Here = proposals.filter((proposal_Host) => proposal_Host.source !== source_Yours && model_TextEditor.proposed.some((changes_Source) => changes_Source.source === proposal_Host.source && changes_Source.changes.length > 0))
   const count_Decided = proposals_Here.filter((proposal_Host) => proposal_Host.state !== "OPEN").length
@@ -318,7 +318,7 @@ function headerOf__Proposals({
   const count_Staged = requests_Counted.filter((request_Host) => request_Host.status === "STAGED").length
   const count_Waiting = requests_Counted.filter((request_Host) => request_Host.status === "WAITING").length
   const count_Running = requests_Counted.filter((request_Host) => request_Host.status === "RUNNING").length
-  const count_Questions = requests_Counted.filter((request_Host) => request_Host.status === "QUESTION").length + proposals_Here.flatMap((proposal_Host) => proposal_Host.threads).filter((thread_Host) => thread_Host.status === "QUESTION").length
+  const count_Questions = requests_Counted.filter((request_Host) => request_Host.status === "QUESTION").length + proposals_Here.flatMap((proposal_Host) => proposal_Host.questions).filter((question_Host) => question_Host.status === "QUESTION").length
   const count_Quiet = requests_Counted.filter((request_Host) => request_Host.status === "QUIET").length
   const parts: Array<_Part_Header_> = mode.kind === "TASK" ? [] : [
     ...proposals_Here.length === 0
@@ -476,10 +476,10 @@ function headerOf__Proposals({
               },
             actions: mode.task.actions.filter((action_Task) => action_Task.section === "REVISIONS")
           },
-          questions_Level: threads_Task
-            .filter((thread_Task) => thread_Task.level === "TASK")
-            .map((thread_Task) => itemOf__Thread({
-              thread_Host: thread_Task
+          questions_Level: questions_Task
+            .filter((question_Task) => question_Task.level === "TASK")
+            .map((question_Task) => itemOf__Question({
+              question_Host: question_Task
             })),
           revisions_Level: {
             requests: requests_Whole.map((request_Task) => itemOf__Request_Task({
@@ -537,10 +537,10 @@ function headerOf__Proposals({
           },
         actions: (mode.kind === "TASK" ? mode.task.actions_Document : []).filter((action_Task) => action_Task.section === "REVISIONS")
       },
-      questions_Level: threads_Task
-        .filter((thread_Task) => thread_Task.level === "DOCUMENT")
-        .map((thread_Task) => itemOf__Thread({
-          thread_Host: thread_Task
+      questions_Level: questions_Task
+        .filter((question_Task) => question_Task.level === "DOCUMENT")
+        .map((question_Task) => itemOf__Question({
+          question_Host: question_Task
         })),
       revisions_Level: {
         requests: requests_Here.map((request_Task) => itemOf__Request_Task({
@@ -945,7 +945,9 @@ function itemOf__Request_Task({
       ? detailOf__Request(request_Task)
       : request_Task.status === "QUIET"
         ? quietOf__Minutes(request_Task.minutes_Quiet)
-        : request_Task.isBehind_Question
+        : request_Task.status === "QUESTION" && request_Task.minutes_Quiet > 0
+          ? agentQuietOf__Minutes(request_Task.minutes_Quiet)
+          : request_Task.isBehind_Question
           ? DETAIL_BEHIND__QUESTION
           : null,
     isRunning: request_Task.status === "RUNNING",
@@ -960,55 +962,42 @@ function itemOf__Request_Task({
   }
 }
 
-interface _Api___itemOf__Thread_ {
-  thread_Host: _Thread_Host_
+interface _Api___itemOf__Question_ {
+  question_Host: _Question_Host_
 }
 
-function itemOf__Thread({
-  thread_Host
-}: _Api___itemOf__Thread_): _Thread_Item_ {
-  const turn$_After = thread_Host.turns.slice(1)
-  const turn$_First = turn$_After[0]?.kind === "ANSWER"
-    ? turn$_After.slice(
-      0,
-      1
-    )
-    : []
-  const turn$_Rest = turn$_After.slice(turn$_First.length)
-  const at_Latest = Math.max(
-    turn$_Rest.findLastIndex((turn) => turn.kind === "QUESTION"),
-    0
-  )
-  const turn$_Earlier = turn$_Rest.slice(
-    0,
-    at_Latest
-  )
+function itemOf__Question({
+  question_Host
+}: _Api___itemOf__Question_): _Question_Item_ {
   return {
-    id: thread_Host.id,
-    question: thread_Host.turns[0]?.text ?? "",
-    turn$_First,
-    turn$_Earlier,
-    label_Earlier: labelOf__Turn$_Earlier({
-      turn$_Earlier
-    }),
-    isUnfolded: false,
-    turn$: turn$_Rest.slice(at_Latest),
-    status: thread_Host.status,
-    progress: PROGRESSMAP__STATUS_THREAD[thread_Host.status],
-    isAwaited: thread_Host.isAwaited && thread_Host.status === "QUESTION",
-    isAnswerable: thread_Host.status === "QUESTION",
+    id: question_Host.id,
+    question: question_Host.text,
+    turn$: question_Host.turns,
+    status: question_Host.status,
+    progress: PROGRESSMAP__STATUS_QUESTION[question_Host.status],
+    detail_Progress: question_Host.status === "QUESTION" && question_Host.minutes_Quiet > 0
+      ? agentQuietOf__Minutes(question_Host.minutes_Quiet)
+      : null,
+    isAwaited: question_Host.isAwaited && question_Host.status === "QUESTION",
+    isAnswerable: question_Host.status === "QUESTION",
     isAnswering: false
   }
 }
 
-type _ProgressMap__Status_Thread_ = {
-  [Status in _Status_Thread_]: string
+type _ProgressMap__Status_Question_ = {
+  [Status in _Status_Question_]: string
 }
 
-const PROGRESSMAP__STATUS_THREAD: _ProgressMap__Status_Thread_ = {
+const PROGRESSMAP__STATUS_QUESTION: _ProgressMap__Status_Question_ = {
   QUESTION: "question",
   ANSWERED: "",
   UNANSWERED: "unanswered"
+}
+
+function agentQuietOf__Minutes(
+  minutes_Quiet: number
+): string {
+  return `agent quiet ${minutes_Quiet} min`
 }
 
 interface _Api___referenceOf__Request_ {
@@ -1084,7 +1073,7 @@ interface _Api___labelOf__Turn$_Earlier_ {
 function labelOf__Turn$_Earlier({
   turn$_Earlier
 }: _Api___labelOf__Turn$_Earlier_): string {
-  const count_Questions = turn$_Earlier.filter((turn) => turn.kind === "QUESTION").length
+  const count_Questions = turn$_Earlier.filter((turn) => turn.kind === "QUESTION" || turn.kind === "UNANSWERED").length
   const count_Notes = turn$_Earlier.filter((turn) => turn.kind === "NOTE").length
   const questions = `${count_Questions} earlier ${count_Questions === 1 ? "question" : "questions"}`
   const notes = `${count_Notes} ${count_Notes === 1 ? "note" : "notes"}`
@@ -1386,7 +1375,7 @@ interface _Proposal_Host_ {
   status: string
   rationale: string
   requests: Array<_Request_Host_>
-  threads: Array<_Thread_Host_>
+  questions: Array<_Question_Host_>
   actions: Array<_Action_Item_>
   attributes: _Attributes_Element_
 }
@@ -1402,10 +1391,12 @@ interface _Request_Host_ {
   isAwaited: boolean
 }
 
-interface _Thread_Host_ {
+interface _Question_Host_ {
   id: string
+  text: string
   turns: Array<_Turn_Request_>
-  status: _Status_Thread_
+  status: _Status_Question_
+  minutes_Quiet: number
   isAwaited: boolean
 }
 
@@ -1418,7 +1409,7 @@ interface _Task_Host_ {
   documents: Array<_Document_Task_>
   summary_Document: string
   requests: Array<_Request_Task_>
-  threads: Array<_Thread_Task_>
+  questions: Array<_Question_Task_>
   actions: Array<_Action_Task_>
   actions_Document: Array<_Action_Task_>
 }
@@ -1455,7 +1446,7 @@ interface _Request_Task_ {
   isAwaited: boolean
 }
 
-interface _Thread_Task_ extends _Thread_Host_ {
+interface _Question_Task_ extends _Question_Host_ {
   level: _Kind_Level_
 }
 
@@ -4017,7 +4008,9 @@ function itemOf__Proposal({
       progress: PROGRESSMAP__STATUS_REQUEST[request_Host.status],
       detail_Progress: request_Host.status === "QUIET"
         ? quietOf__Minutes(request_Host.minutes_Quiet)
-        : request_Host.isBehind_Question
+        : request_Host.status === "QUESTION" && request_Host.minutes_Quiet > 0
+          ? agentQuietOf__Minutes(request_Host.minutes_Quiet)
+          : request_Host.isBehind_Question
           ? DETAIL_BEHIND__QUESTION
           : null,
       isRunning: request_Host.status === "RUNNING",
@@ -4030,8 +4023,8 @@ function itemOf__Proposal({
       isAnswerable: request_Host.status === "QUESTION",
       isAnswering: false
     })),
-    threads: proposal_Host.threads.map((thread_Host) => itemOf__Thread({
-      thread_Host
+    questions: proposal_Host.questions.map((question_Host) => itemOf__Question({
+      question_Host
     })),
     isRunning,
     isStartable: isOpen && !isWithAgent && isStaged,

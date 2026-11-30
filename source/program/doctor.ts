@@ -31,12 +31,14 @@ const USAGE = `doctor, the agent's side. Working through it is a loop: run \`${C
   ${COMMAND_DOCTOR} ask <job> "<question>" [--request <id> | --proposal <id> | --file <path> | --task <id>]
       ask the person something you need their word on, keeping the job: on
       its one request, or the one you say, or on one of the task's proposals,
-      one of its files, or the task as a whole; answered at once, their
-      answer coming with whatever doctor next tells you of the job, under
-      "answers"
-  ${COMMAND_DOCTOR} wait <job> [--for <seconds>]
-      wait for the person's answer to your question, when you can't go on
-      without it: 50 seconds, or as long as you say, up to 3600
+      one of its files, or the task as a whole; answered at once with the
+      question's id; whatever doctor next tells you of the job gives each of
+      its questions as it stands, under "questions", its answer with it once
+      there is one
+  ${COMMAND_DOCTOR} wait <job> [<question>] [--for <seconds>]
+      wait for the person's answer to that question, or to every open one of
+      the job's, when you can't go on without it: 50 seconds, or as long as
+      you say, up to 3600
   ${COMMAND_DOCTOR} check <job> ["<note>"]
       take a job you're offered, which gives you a working copy of the project
       to change, then check in on it between big steps: says if it's been
@@ -246,6 +248,12 @@ if (command === "open") {
   }
   const isPosted = isJob
   const isWaitedOn = command === "wait" && first !== undefined
+  if (isWaitedOn && second !== undefined) {
+    query.set(
+      "question",
+      second
+    )
+  }
   const path = isPosted
     ? `agent/job/${encodeURIComponent(first ?? "")}/${command}`
     : isWaitedOn

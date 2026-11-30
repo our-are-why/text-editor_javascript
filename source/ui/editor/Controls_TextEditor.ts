@@ -484,9 +484,6 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
         ? null
         : {
           kind: "TOGGLE_TURNS",
-          kind_Said: kindSaidOf__Element({
-            element: element_Fold
-          }),
           id_Item: idOf__Item({
             element: element_Fold
           }),
@@ -974,7 +971,7 @@ interface _Api___kindSaidOf__Element_ {
 function kindSaidOf__Element({
   element
 }: _Api___kindSaidOf__Element_): _Kind_Said_ {
-  return element.getAttribute("data-said") === "THREAD" ? "THREAD" : "REQUEST"
+  return element.getAttribute("data-said") === "QUESTION" ? "QUESTION" : "REQUEST"
 }
 
 interface _Api___savedOf__Answer_ {

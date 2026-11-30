@@ -259,7 +259,7 @@ class _Viewer_TextEditor_ {
       editing_Request: null,
       focus_Edited: null,
       answering_Said: null,
-      unfolded_Said: [],
+      unfolded_Requests: [],
       words_Pointed: null,
       words_Shown: null,
       isRevealing_Words: false,
@@ -906,7 +906,6 @@ interface _SAVE_ANSWER__Command_ extends __BASE_Command_<"SAVE_ANSWER"> {
 interface _CLOSE_ANSWER__Command_ extends __BASE_Command_<"CLOSE_ANSWER"> {}
 
 interface _TOGGLE_TURNS__Command_ extends __BASE_Command_<"TOGGLE_TURNS"> {
-  kind_Said: _Kind_Said_
   id_Item: _Id_Item_ | null
   id: string
 }
@@ -1022,7 +1021,7 @@ interface _State__Viewer_TextEditor_ {
   editing_Request: _Id_Request_ | null
   focus_Edited: _Id_Request_ | null
   answering_Said: _Id_Said_ | null
-  unfolded_Said: Array<_Id_Said_>
+  unfolded_Requests: Array<_Id_Request_>
   words_Pointed: _Id_Request_ | null
   words_Shown: _Id_Request_ | null
   isRevealing_Words: boolean
@@ -1067,7 +1066,7 @@ function viewModelOf__State(
       }),
       answering_Said: state.answering_Said
     }),
-    unfolded_Said: state.unfolded_Said
+    unfolded_Requests: state.unfolded_Requests
   })
   return wordsAt__ViewModel({
     viewModel_TextEditor: wordsAt__ViewModel({
@@ -2512,15 +2511,14 @@ function TOGGLE_TURNS_stateAfter__Command({
   state,
   command
 }: _Api___stateAfter__Command_<"TOGGLE_TURNS">): _State__Viewer_TextEditor_ {
-  const isOf = (id_Said: _Id_Said_) => id_Said.kind_Said === command.kind_Said && id_Said.id === command.id
+  const isOf = (id_Request: _Id_Request_) => id_Request.id === command.id
   return {
     ...state,
-    unfolded_Said: state.unfolded_Said.some(isOf)
-      ? state.unfolded_Said.filter((id_Said) => !isOf(id_Said))
+    unfolded_Requests: state.unfolded_Requests.some(isOf)
+      ? state.unfolded_Requests.filter((id_Request) => !isOf(id_Request))
       : [
-        ...state.unfolded_Said,
+        ...state.unfolded_Requests,
         {
-          kind_Said: command.kind_Said,
           id_Item: command.id_Item,
           id: command.id
         }

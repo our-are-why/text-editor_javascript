@@ -23,7 +23,7 @@ import {
   type _JOB_Answer_Agent_,
   type _Offered_Job_,
   type _Kind_Call_,
-  type _Answer_Question_
+  type _Question_Said_
 } from "./Protocol_Agent.ts"
 import {
   briefOf__Job,
@@ -53,7 +53,7 @@ export {
   type _JOB_Answer_Agent_,
   type _Offered_Job_,
   type _Kind_Call_,
-  type _Answer_Question_,
+  type _Question_Said_,
   briefOf__Job,
   type _Brief_Job_
 }

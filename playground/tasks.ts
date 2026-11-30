@@ -6,16 +6,16 @@ import {
   type _Stamp_Tasks_,
   type _Status_Request_Tasks_,
   type _Turn_Request_Tasks_,
-  type _Thread_Tasks_,
-  type _Turn_Thread_Tasks_,
-  type _How_Resolution_,
-  questionOf__Request
+  type _Question_Tasks_,
+  type _On_Question_,
+  type _How_Resolution_
 } from "../source/core/tasks/index.ts"
 import type {
   _Proposal_Host_,
   _Request_Task_,
   _Request_Host_,
-  _Thread_Task_,
+  _Question_Task_,
+  _Question_Host_,
   _Turn_Request_,
   _Counts_Proposals_,
   _Counts_Requests_,
@@ -75,7 +75,7 @@ interface _About_Task_ {
   summary: string
   summary_Document: string
   requests: Array<_Request_Task_>
-  threads: Array<_Thread_Task_>
+  questions: Array<_Question_Task_>
   documents_Elsewhere: Array<_Elsewhere_Task_>
 }
 
@@ -149,7 +149,7 @@ function seededOf__Example({
       isStarted: true,
       proposals: proposals_Own,
       requests: about_Task.requests,
-      threads: about_Task.threads,
+      questions: about_Task.questions,
       documents_Elsewhere: about_Task.documents_Elsewhere,
       heads: [
         {
@@ -171,7 +171,7 @@ function seededOf__Example({
       isStarted: task_Other.isStarted,
       proposals: [],
       requests: task_Other.requests,
-      threads: [],
+      questions: [],
       documents_Elsewhere: task_Other.documents_Elsewhere,
       heads: [],
       name_Document,
@@ -209,7 +209,7 @@ interface _Api___taskOf__Content_ {
   isStarted: boolean
   proposals: Array<_Proposal_Host_>
   requests: Array<_Request_Task_>
-  threads: Array<_Thread_Task_>
+  questions: Array<_Question_Task_>
   documents_Elsewhere: Array<_Elsewhere_Task_>
   heads: Array<_Head_Document_>
   name_Document: string
@@ -242,7 +242,7 @@ function taskOf__Content({
   isStarted,
   proposals,
   requests,
-  threads,
+  questions,
   documents_Elsewhere,
   heads,
   name_Document,
@@ -259,6 +259,36 @@ function taskOf__Content({
     ...requests
   ]
   const ids_Waiting = requests_Said.flatMap((request) => request.status === "WAITING" ? [request.id] : [])
+  const questions_Level = [
+    ...proposals.flatMap((proposal_Host) => proposal_Host.questions.map((question_Host) => questionOf__Host({
+      question_Host,
+      on: {
+        kind: "PROPOSAL",
+        id_Proposal: proposal_Host.source
+      },
+      stamp
+    }))),
+    ...questions.map((question_Task) => questionOf__Host({
+      question_Host: question_Task,
+      on: question_Task.level === "TASK"
+        ? {
+          kind: "TASK"
+        }
+        : {
+          kind: "DOCUMENT",
+          path: name_Document
+        },
+      stamp
+    }))
+  ]
+  const questions_Seed = [
+    ...questions_Level,
+    ...questionsOf__Turns({
+      requests: requests_Said,
+      count_Before: questions_Level.length,
+      stamp
+    })
+  ]
   const task: _Task_Tasks_ = {
     kind: "OPEN",
     id,
@@ -290,7 +320,7 @@ function taskOf__Content({
           sources_Answering: [],
           stamp
         }),
-        turns: turnsOf__Host({
+        turns: notesOf__Host({
           turns: request_Host.turns,
           stamp
         })
@@ -318,41 +348,14 @@ function taskOf__Content({
           sources_Answering: request_Task.sources_Answering,
           stamp
         }),
-        turns: turnsOf__Host({
+        turns: notesOf__Host({
           turns: request_Task.turns,
           stamp
         })
       })),
       ...elsewhere.flatMap((counted) => counted.requests)
     ],
-    threads: [
-      ...proposals.flatMap((proposal_Host) => proposal_Host.threads.map((thread_Host): _Thread_Tasks_ => ({
-        id: thread_Host.id,
-        level: {
-          kind: "PROPOSAL",
-          id_Proposal: proposal_Host.source
-        },
-        turns: turnsOf__Thread({
-          turns: thread_Host.turns,
-          stamp
-        })
-      }))),
-      ...threads.map((thread_Task): _Thread_Tasks_ => ({
-        id: thread_Task.id,
-        level: thread_Task.level === "TASK"
-          ? {
-            kind: "TASK"
-          }
-          : {
-            kind: "DOCUMENT",
-            path: name_Document
-          },
-        turns: turnsOf__Thread({
-          turns: thread_Task.turns,
-          stamp
-        })
-      }))
-    ],
+    questions: questions_Seed,
     proposals: [
       ...proposals.map((proposal_Host): _Proposal_Tasks_ => ({
         id: proposal_Host.source,
@@ -430,43 +433,134 @@ function statusOf__Host({
       }
 }
 
-interface _Api___turnsOf__Host_ {
+interface _Api___notesOf__Host_ {
   turns: Array<_Turn_Request_>
   stamp: _Stamp_Tasks_
 }
 
-// what's been said on a request the editor's told of, as the tasks part
-// holds it, the agent's notes and questions and your answers, said when
-// the example's seeded
-function turnsOf__Host({
+// the agent's notes on a request the editor's told of, as the tasks part
+// holds them, said when the example's seeded; what was asked of it, and
+// answered, the task's questions
+function notesOf__Host({
   turns,
   stamp
-}: _Api___turnsOf__Host_): Array<_Turn_Request_Tasks_> {
-  return turns.map((turn) => ({
-    kind: turn.kind,
-    text: turn.text,
-    made: {
+}: _Api___notesOf__Host_): Array<_Turn_Request_Tasks_> {
+  return turns.flatMap((turn): Array<_Turn_Request_Tasks_> => turn.kind === "NOTE"
+    ? [
+      {
+        kind: "NOTE",
+        text: turn.text,
+        made: {
+          at: stamp.at,
+          by: "AGENT"
+        }
+      }
+    ]
+    : [])
+}
+
+interface _Api___questionOf__Host_ {
+  question_Host: _Question_Host_
+  on: _On_Question_
+  stamp: _Stamp_Tasks_
+}
+
+// a question the example says the agent asked, as the tasks part holds it:
+// open, answered with what the example says you answered, or lapsed
+function questionOf__Host({
+  question_Host,
+  on,
+  stamp
+}: _Api___questionOf__Host_): _Question_Tasks_ {
+  return {
+    id: question_Host.id,
+    on,
+    text: question_Host.text,
+    asked: {
       at: stamp.at,
-      by: turn.kind === "ANSWER" ? "HUMAN" : "AGENT"
-    }
-  }))
+      by: "AGENT"
+    },
+    state: question_Host.status === "QUESTION"
+      ? {
+        kind: "OPEN"
+      }
+      : question_Host.status === "ANSWERED"
+        ? {
+          kind: "ANSWERED",
+          text: question_Host.turns.find((turn) => turn.kind === "ANSWER")?.text ?? "",
+          stamp: {
+            at: stamp.at,
+            by: "HUMAN"
+          }
+        }
+        : {
+          kind: "LAPSED",
+          stamp
+        }
+  }
 }
 
-interface _Api___turnsOf__Thread_ {
-  turns: Array<_Turn_Request_>
+interface _Api___questionsOf__Turns_ {
+  requests: Array<_Said_Seed_>
+  count_Before: number
   stamp: _Stamp_Tasks_
 }
 
-// what's been said on a level, a thread's questions and your answers, as
-// the tasks part holds them, said when the example's seeded
-function turnsOf__Thread({
-  turns,
+interface _Said_Seed_ {
+  id: string
+  turns: Array<_Turn_Request_>
+}
+
+// the questions the example says were asked on its requests, in the order
+// they were said, each after the task's others, by id, its answer the turn
+// after it
+function questionsOf__Turns({
+  requests,
+  count_Before,
   stamp
-}: _Api___turnsOf__Thread_): Array<_Turn_Thread_Tasks_> {
-  return turnsOf__Host({
-    turns,
-    stamp
-  }).flatMap((turn) => turn.kind === "NOTE" ? [] : [turn])
+}: _Api___questionsOf__Turns_): Array<_Question_Tasks_> {
+  const questions: Array<_Question_Tasks_> = []
+  for (const request of requests) {
+    for (const turn of request.turns) {
+      const question_Last = questions.at(-1)
+      if (turn.kind === "ANSWER" && question_Last !== undefined) {
+        questions[questions.length - 1] = {
+          ...question_Last,
+          state: {
+            kind: "ANSWERED",
+            text: turn.text,
+            stamp: {
+              at: stamp.at,
+              by: "HUMAN"
+            }
+          }
+        }
+      }
+      if (turn.kind === "QUESTION" || turn.kind === "UNANSWERED") {
+        questions.push({
+          id: `q-${count_Before + questions.length + 1}`,
+          on: {
+            kind: "REQUEST",
+            id_Request: request.id
+          },
+          text: turn.text,
+          asked: {
+            at: stamp.at,
+            by: "AGENT"
+          },
+          state: turn.kind === "QUESTION"
+            ? {
+              kind: "OPEN"
+            }
+            : {
+              kind: "LAPSED",
+              stamp
+            }
+        })
+      }
+    }
+  }
+  return questions
 }
 
 interface _Api___countedOn__Path_ {
@@ -608,9 +702,7 @@ function jobsOf__Seed({
 }: _Api___jobsOf__Seed_): Array<_Job_Shell_> {
   const task = seeded_Task.task
   const ids_Waiting = seeded_Task.ids_Waiting
-  if (ids_Waiting.length + seeded_Task.quiets.length === 0 && !task.requests.some((request) => questionOf__Request({
-    request
-  }) !== undefined)) return []
+  if (ids_Waiting.length + seeded_Task.quiets.length === 0 && !task.questions.some((question) => question.on.kind === "REQUEST" && question.state.kind === "OPEN")) return []
   const requests_With = task.requests.filter((request) => request.status.kind === "WITH_AGENT")
   const requests_Waiting = requests_With.filter((request) => ids_Waiting.includes(request.id))
   const heardOf = (id_Request: string) => at - (seeded_Task.quiets.find((quiet) => quiet.id_Request === id_Request)?.minutes_Quiet ?? 0) * 60_000
@@ -682,7 +774,10 @@ function jobOf__Seed({
     proposed: (task.heads.find((head) => head.path === name_Document)?.proposed ?? []).filter((changes_Source) => sources.includes(changes_Source.source)),
     queued: at,
     state,
-    ids_Thread: []
+    ids_Question: task.questions.flatMap((question) => {
+      const on = question.on
+      return on.kind === "REQUEST" && requests.some((request) => request.id === on.id_Request) ? [question.id] : []
+    })
   }
 }
 
@@ -707,7 +802,7 @@ function taskOf__Resolved({
     summary: "",
     summaries_Document: [],
     requests: [],
-    threads: [],
+    questions: [],
     proposals: [],
     heads: [],
     start: how === "DISCARDED"

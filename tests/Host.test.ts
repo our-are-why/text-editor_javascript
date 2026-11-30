@@ -117,7 +117,7 @@ test("a request whose job's being worked on, its latest turn the agent's questio
   host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
   const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "ASK", id_Job: "j-1", id_Request, text: "Every one, or one of each kind?" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one, or one of each kind?" })
   const seen_Asked = seenOf()
   ids_Awaited = ["j-1"]
   host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: ids_Awaited, count_Edit: 0 })
@@ -128,7 +128,7 @@ test("a request whose job's being worked on, its latest turn the agent's questio
   expect(seen_Asked).toEqual(["QUESTION", false, [["QUESTION", "Every one, or one of each kind?"]]])
   expect(seen_Awaited).toEqual(["QUESTION", true, [["QUESTION", "Every one, or one of each kind?"]]])
   expect(seen_Answered).toEqual(["RUNNING", false, [["QUESTION", "Every one, or one of each kind?"], ["ANSWER", "Every one."]]])
-  expect(shell.taskOf("T-1")?.requests[0]?.turns.map((turn) => turn.made.by)).toEqual(["AGENT", "HUMAN"])
+  expect(shell.taskOf("T-1")?.questions.map((question) => [question.asked.by, question.state.kind === "ANSWERED" ? question.state.stamp.by : question.state.kind])).toEqual([["AGENT", "HUMAN"]])
 })
 
 test("a question waiting counted as needing you: its task your turn while nothing else of it's at work, its questions counted, a level's too, agents waiting on you counted while they wait; a job queued behind it in its task said to be behind a question; answered, the task working again, nothing behind a question", () => {
@@ -170,20 +170,20 @@ test("a question waiting counted as needing you: its task your turn while nothin
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   host.asked({ kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Say so in the README.", isStarting: true })
   const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
-  shell.handle({ kind: "ASK", id_Job: "j-1", id_Request, text: "Every one, or one of each kind?" })
-  shell.handle({ kind: "ASK_LEVEL", id_Job: "j-1", level: { kind: "TASK" }, text: "Is the changelog this task's?" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one, or one of each kind?" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "Is the changelog this task's?" })
   ids_Awaited = ["j-1"]
   host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: ids_Awaited, count_Edit: 0 })
   const seen_Asked = seenOf()
   ids_Awaited = []
   host.asked({ kind: "ANSWER", source: null, id: id_Request, text: "Every one." })
-  host.asked({ kind: "ANSWER_LEVEL", id: "q-1", text: "No." })
+  host.asked({ kind: "ANSWER_LEVEL", id: "q-2", text: "No." })
   const seen_Answered = seenOf()
   expect(seen_Asked).toEqual({ state: "YOUR_TURN", requests: [["QUESTION", false], ["WAITING", true]], standing: ["YOUR_TURN", 2, 0, 1, 1] })
   expect(seen_Answered).toEqual({ state: "WORKING", requests: [["RUNNING", false], ["WAITING", false]], standing: ["WORKING", 0, 1, 1, 0] })
 })
 
-test("a question blocks only while its agent's there: its job gone quiet, nothing heard of it, the request's quiet, not a question, the task's question not counted, its level's question unanswered; heard of again, a question again", () => {
+test("a question stays open while its agent's gone quiet, answerable and counted as needing you, the agent's quiet minutes said beside it, nothing changed by the clock; its job stopped, it lapses, said unanswered, no longer counted", () => {
   let host: _Host_ | undefined
   let ids_Awaited: Array<string> = []
   const files = ["README.md"]
@@ -212,24 +212,24 @@ test("a question blocks only while its agent's there: its job gone quiet, nothin
     const update_Host = shown.at(-1)
     const task = update_Host?.mode.kind === "TASK" ? update_Host.mode.task : undefined
     const standing = update_Host?.tasks.find((standing_Task) => standing_Task.id === "T-1")
-    return [task?.requests.map((request) => request.status), task?.threads.map((thread) => thread.status), standing?.state, standing?.count_Questions, standing?.count_Quiet]
+    return [task?.requests.map((request) => [request.status, request.minutes_Quiet, request.turns.map((turn) => turn.kind)]), task?.questions.map((question) => [question.status, question.minutes_Quiet]), standing?.state, standing?.count_Questions, standing?.count_Quiet]
   }
   host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
-  shell.handle({ kind: "ASK", id_Job: "j-1", id_Request, text: "Every one, or one of each kind?" })
-  shell.handle({ kind: "ASK_LEVEL", id_Job: "j-1", level: { kind: "TASK" }, text: "Is the changelog this task's?" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one, or one of each kind?" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "Is the changelog this task's?" })
   const seen_Asked = seenOf()
   host.heard({ at: Date.now() + 6 * 60_000, state_Shell: shell.state(), files, isListening_Agent: false, ids_Job_Awaited: [], count_Edit: 0 })
   const seen_Gone = seenOf()
-  host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: ["j-1"], count_Edit: 0 })
-  const seen_Back = seenOf()
-  expect(seen_Asked).toEqual([["QUESTION"], ["QUESTION"], "YOUR_TURN", 2, 0])
-  expect(seen_Gone).toEqual([["QUIET"], ["UNANSWERED"], "QUIET", 0, 1])
-  expect(seen_Back).toEqual(seen_Asked)
+  shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
+  const seen_Stopped = seenOf()
+  expect(seen_Asked).toEqual([[["QUESTION", 0, ["QUESTION"]]], [["QUESTION", 0]], "YOUR_TURN", 2, 0])
+  expect(seen_Gone).toEqual([[["QUESTION", 6, ["QUESTION"]]], [["QUESTION", 6]], "YOUR_TURN", 2, 0])
+  expect(seen_Stopped).toEqual([[["STAGED", 0, ["UNANSWERED"]]], [["UNANSWERED", 0]], "YOUR_TURN", 0, 0])
 })
 
-test("a level's questions, the task's and the file's, each a thread the editor's given with its level, a proposal's on its proposal: a question while its job's being worked on, awaited while its agent waits on it; answered through the editor, the answer yours; one whose job's stopped without an answer, unanswered", () => {
+test("a level's questions, the task's and the file's, each a question of its own the editor's given with its level, a proposal's on its proposal: a question while its job's being worked on, awaited while its agent waits on it; answered through the editor, the answer yours; one whose job's stopped without an answer, unanswered", () => {
   let host: _Host_ | undefined
   let ids_Awaited: Array<string> = []
   const files = ["README.md"]
@@ -256,12 +256,12 @@ test("a level's questions, the task's and the file's, each a thread the editor's
   host.showing()
   const threadsOf = () => {
     const update_Host = shown.at(-1)
-    return update_Host?.mode.kind === "TASK" ? update_Host.mode.task.threads.map((thread) => [thread.id, thread.level, thread.status, thread.isAwaited, thread.turns.map((turn) => [turn.kind, turn.text])]) : []
+    return update_Host?.mode.kind === "TASK" ? update_Host.mode.task.questions.map((question) => [question.id, question.level, question.text, question.status, question.isAwaited, question.turns.map((turn) => [turn.kind, turn.text])]) : []
   }
   host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "ASK_LEVEL", id_Job: "j-1", level: { kind: "DOCUMENT", path: "README.md" }, text: "Its opening too?" })
-  shell.handle({ kind: "ASK_LEVEL", id_Job: "j-1", level: { kind: "TASK" }, text: "Is the changelog this task's?" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "DOCUMENT", path: "README.md" }, text: "Its opening too?" })
+  shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "Is the changelog this task's?" })
   const seen_Asked = threadsOf()
   ids_Awaited = ["j-1"]
   host.heard({ at: Date.now(), state_Shell: shell.state(), files, isListening_Agent: true, ids_Job_Awaited: ids_Awaited, count_Edit: 0 })
@@ -271,11 +271,10 @@ test("a level's questions, the task's and the file's, each a thread the editor's
   const seen_Answered = threadsOf()
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   const seen_Handed = threadsOf()
-  expect(seen_Asked).toEqual([["q-1", "DOCUMENT", "QUESTION", false, [["QUESTION", "Its opening too?"]]], ["q-2", "TASK", "QUESTION", false, [["QUESTION", "Is the changelog this task's?"]]]])
-  expect(seen_Awaited.map((thread) => thread[3])).toEqual([true, true])
-  expect(seen_Answered[0]).toEqual(["q-1", "DOCUMENT", "ANSWERED", false, [["QUESTION", "Its opening too?"], ["ANSWER", "Its first line."]]])
-  expect(seen_Handed.map((thread) => thread[2])).toEqual(["ANSWERED", "UNANSWERED"])
-  expect(shell.taskOf("T-1")?.threads[0]?.turns.map((turn) => turn.made.by)).toEqual(["AGENT", "HUMAN"])
+  expect(seen_Asked).toEqual([["q-1", "DOCUMENT", "Its opening too?", "QUESTION", false, []], ["q-2", "TASK", "Is the changelog this task's?", "QUESTION", false, []]])
+  expect(seen_Awaited.map((question) => question[4])).toEqual([true, true])
+  expect(seen_Answered[0]).toEqual(["q-1", "DOCUMENT", "Its opening too?", "ANSWERED", false, [["ANSWER", "Its first line."]]])
+  expect(seen_Handed.map((question) => question[3])).toEqual(["ANSWERED", "UNANSWERED"])
 })
 
 test("a job being worked on that nothing's heard of for five minutes is quiet, its requests saying how many minutes, the task Quiet; checked in on, it's running again; time's the program's, as its page is told it, whatever the page's own clock says; ticked with nothing changed, nothing's shown", () => {

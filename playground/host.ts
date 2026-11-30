@@ -18,11 +18,7 @@ import {
   _Board_,
   COMPONENTMAP__VIEW_BOARD
 } from "../source/ui/board/index.ts"
-import {
-  _Tasks_,
-  questionOf__Request,
-  questionOf__Thread
-} from "../source/core/tasks/index.ts"
+import { _Tasks_ } from "../source/core/tasks/index.ts"
 import {
   stampOf,
   _Shell_,
@@ -171,19 +167,12 @@ function hostedOf__Editor<State>({
   const ids_Taken = new Set<string>()
   let resolves_HandedBack: Array<() => void> = []
   // the jobs whose stand-in waits on your answer, as an agent that can't go
-  // on without it does: each being worked on with a question waiting on one
-  // of its requests, while the stand-in's listening
+  // on without it does: each being worked on with a question of its own
+  // open, while the stand-in's listening
   const idsAwaitedOf = (state_Shell: _State_Shell_) => isListening_Agent
     ? state_Shell.jobs.flatMap((job_Shell) => {
       const task = state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell.id_Task)
-      return job_Shell.state.kind === "BEING_WORKED_ON" && job_Shell.requests.some((request_Job) => {
-        const request = task?.requests.find((request_Each) => request_Each.id === request_Job.id)
-        return request !== undefined && questionOf__Request({
-          request
-        }) !== undefined
-      }) || (task?.threads ?? []).some((thread) => job_Shell.ids_Thread.includes(thread.id) && questionOf__Thread({
-        thread
-      }) !== undefined)
+      return job_Shell.state.kind === "BEING_WORKED_ON" && (task?.questions ?? []).some((question) => job_Shell.ids_Question.includes(question.id) && question.state.kind === "OPEN")
         ? [job_Shell.id]
         : []
     })
