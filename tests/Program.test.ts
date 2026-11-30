@@ -18,7 +18,9 @@ import {
 import {
   isListening__Mailbox,
   type _Message_Page_,
-  type _STATE_Message_Shell_
+  type _Message_Shell_,
+  type _STATE_Message_Shell_,
+  type _Mailbox_Shell_
 } from "../source/core/shell/index.ts"
 
 // the agent's side of doctor, end to end: doctor open on a fresh demo of the
@@ -147,6 +149,7 @@ const boundedOf = async <Value>(promise: Promise<Value>, what: string): Promise<
 
 interface _Page_Test_ {
   messages: Array<_STATE_Message_Shell_>
+  mailboxes: Array<_Mailbox_Shell_>
   socket: WebSocket
   until: (isWanted: (message: _STATE_Message_Shell_) => boolean) => Promise<_STATE_Message_Shell_>
 }
@@ -156,9 +159,12 @@ const pageOpened = async (): Promise<_Page_Test_> => {
   url.protocol = "ws:"
   const socket = new WebSocket(url)
   const messages: Array<_STATE_Message_Shell_> = []
+  const mailboxes: Array<_Mailbox_Shell_> = []
   const untils: Array<() => void> = []
   socket.addEventListener("message", (event) => {
-    messages.push(JSON.parse(String(event.data)))
+    const message: _Message_Shell_ = JSON.parse(String(event.data))
+    if (message.kind === "STATE") messages.push(message)
+    if (message.kind === "STATE" || message.kind === "MAILBOX") mailboxes.push(message.mailbox)
     for (const until of untils.splice(0)) until()
   })
   const until = async (isWanted: (message: _STATE_Message_Shell_) => boolean) => await boundedOf(
@@ -175,6 +181,7 @@ const pageOpened = async (): Promise<_Page_Test_> => {
   await until(() => true)
   return {
     messages,
+    mailboxes,
     socket,
     until
   }
@@ -202,10 +209,10 @@ const waitHeld = () => {
   )
 }
 const page_Listening = await pageOpened()
-const mailboxOf = (message: _STATE_Message_Shell_) => [message.state_Shell.mailbox.waits, isListening__Mailbox({ mailbox: message.state_Shell.mailbox, at: message.at })]
-const listening_Before = page_Listening.messages.map(mailboxOf)
+const mailboxOf = (mailbox: _Mailbox_Shell_) => [mailbox.waits, isListening__Mailbox({ mailbox, at: Date.now() })]
+const listening_Before = page_Listening.mailboxes.map(mailboxOf)
 const ran_Nothing = await doctor("wait", "--for", "1")
-const listening_After = page_Listening.messages.map(mailboxOf)
+const listening_After = page_Listening.mailboxes.map(mailboxOf)
 const isClocked = page_Listening.messages.every((message) => Math.abs(message.at - Date.now()) < 10_000)
 page_Listening.socket.close()
 const held_Waiting = waitHeld()
@@ -497,7 +504,7 @@ test("a call without the agent's token is refused, and the command run where no 
   expect([ran_Nowhere.answer["kind"], ran_Nowhere.code]).toEqual(["NO_DOCTOR", 1])
 })
 
-test("a page is told the mailbox as it stands, the waits open on it and when an agent last called, whether one's listening worked out from them: no agent having called, none is; an agent calling, one is; its wait open, counted, told at once; the wait answered, none open, and still listening, an agent having called within the minute", () => {
+test("a page is told the mailbox, the program's, as it stands, in its state as it opens and in a message of its own, small, as it changes, the waits open on it and when an agent last called, whether one's listening worked out from them: no agent having called, none is; an agent calling, one is; its wait open, counted, told at once; the wait answered, none open, and still listening, an agent having called within the minute", () => {
   expect(listening_Before).toEqual([[0, false]])
   expect(listening_After).toEqual([[0, false], [0, true], [1, true], [0, true]])
 })

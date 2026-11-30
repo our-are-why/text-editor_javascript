@@ -34,8 +34,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -48,7 +47,8 @@ test("a request with the agent is waiting while its job's queued, no agent on it
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: (update_Board) => boarded.push(update_Board) }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: (update_Board) => boarded.push(update_Board) }],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   const seenOf = () => {
@@ -68,7 +68,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
   const seen_Queued = seenOf()
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   const seen_Taken = seenOf()
-  shell.handle({ kind: "OPEN_MAILBOX" })
+  host.mailboxed({ waits: 1, called: Date.now() })
   const seen_Listening = seenOf()
   const task = shell.taskOf("T-1")
   const request = task?.requests[0]
@@ -99,8 +99,7 @@ test("a request whose job's being worked on, its latest turn the agent's questio
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -112,7 +111,8 @@ test("a request whose job's being worked on, its latest turn the agent's questio
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   const seenOf = () => {
@@ -143,8 +143,7 @@ test("a command the core declines comes back declined, with why, changing nothin
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -156,7 +155,8 @@ test("a command the core declines comes back declined, with why, changing nothin
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   const noticeOf = () => shown.at(-1)?.notice
@@ -207,8 +207,7 @@ test("an agent waiting on its job keeps it from going quiet however long it wait
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -220,11 +219,12 @@ test("an agent waiting on its job keeps it from going quiet however long it wait
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   const statusAt = (ms: number) => {
-    host?.heard({ at: Date.now() + ms, state_Shell: shell.state(), files, count_Edit: 0 })
+    host?.heard({ at: Date.now() + ms, state_Shell: shell.state(), files, count_Edit: 0, mailbox: { waits: 0, called: 0 } })
     const update_Host = shown.at(-1)
     return update_Host?.mode.kind === "TASK" ? update_Host.mode.task.requests[0]?.status : undefined
   }
@@ -243,8 +243,7 @@ test("a question waiting counted as needing you: its task your turn while nothin
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -256,7 +255,8 @@ test("a question waiting counted as needing you: its task your turn while nothin
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   const seenOf = () => {
@@ -292,8 +292,7 @@ test("a question stays open while its agent's gone quiet, answerable and counted
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -305,7 +304,8 @@ test("a question stays open while its agent's gone quiet, answerable and counted
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   const seenOf = () => {
@@ -320,7 +320,7 @@ test("a question stays open while its agent's gone quiet, answerable and counted
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one, or one of each kind?" })
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "Is the changelog this task's?" })
   const seen_Asked = seenOf()
-  host.heard({ at: Date.now() + 6 * 60_000, state_Shell: shell.state(), files, count_Edit: 0 })
+  host.heard({ at: Date.now() + 6 * 60_000, state_Shell: shell.state(), files, count_Edit: 0, mailbox: { waits: 0, called: 0 } })
   const seen_Gone = seenOf()
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   const seen_Stopped = seenOf()
@@ -336,8 +336,7 @@ test("a level's questions, the task's and the file's, each a question of its own
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
@@ -349,7 +348,8 @@ test("a level's questions, the task's and the file's, each a question of its own
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   const threadsOf = () => {
@@ -381,12 +381,11 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ state_Shell, files, at: Date.now(), count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ state_Shell, files, at: Date.now(), count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   const shown: Array<_Update_Host_> = []
-  host = new _Host_({ name_Document: "README.md", target_Mode: { kind: "MANUAL" }, files, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), idOf__Request_New: idsCounted(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }] })
+  host = new _Host_({ name_Document: "README.md", target_Mode: { kind: "MANUAL" }, files, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), idOf__Request_New: idsCounted(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }], mailbox: { waits: 0, called: 0 } })
   host.showing()
   host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Say what it retries.", isStarting: true })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
@@ -396,9 +395,9 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
     return [task?.state, task?.requests.map((request) => `${request.status} ${request.minutes_Quiet}`), update_Host?.tasks.map((standing_Task) => [standing_Task.count_Running, standing_Task.count_Quiet])]
   }
   const seen_Taken = seenOf()
-  host.heard({ state_Shell: shell.state(), files, at: Date.now() + 4 * 60_000, count_Edit: 0 })
+  host.heard({ state_Shell: shell.state(), files, at: Date.now() + 4 * 60_000, count_Edit: 0, mailbox: { waits: 0, called: 0 } })
   const seen_Four = seenOf()
-  host.heard({ state_Shell: shell.state(), files, at: Date.now() + 6 * 60_000 + 500, count_Edit: 0 })
+  host.heard({ state_Shell: shell.state(), files, at: Date.now() + 6 * 60_000 + 500, count_Edit: 0, mailbox: { waits: 0, called: 0 } })
   const seen_Six = seenOf()
   const count_Before = shown.length
   host.ticked()
@@ -440,14 +439,14 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
           state_Shell,
           files,
           at: atOf_Program(),
-          count_Edit: 0
+          count_Edit: 0,
+          mailbox: { waits: 0, called: 0 }
         }),
         started: () => {},
         stopped: () => {},
         landed: () => {}
       }
-    ],
-    mailbox: { waits: 0, called: 0 }
+    ]
   })
   shell.handle({
     kind: "OPEN_DOCUMENT",
@@ -479,7 +478,8 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
         },
         boarded: () => {}
       }
-    ]
+    ],
+    mailbox: { waits: 0, called: 0 }
   })
   host.showing()
   host.asked({
@@ -520,8 +520,7 @@ test("the moments a job's standing next changes: five minutes after it was heard
       observers: []
     }),
     jobs: [],
-    observers: [],
-    mailbox: { waits: 0, called: 0 }
+    observers: []
   })
   shell.handle({
     kind: "OPEN_DOCUMENT",
@@ -576,8 +575,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
@@ -593,7 +591,8 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: (path) => {
       gones.push(path)
       host?.left()
-    }, shown: () => {}, boarded: () => {} }]
+    }, shown: () => {}, boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   const landedOn = (path: string, effect: { kind: "MAKE" } | { kind: "REMOVE" }, next: string, id_Job: string) => {
     shell.handle({ kind: "DRAFT", request: { id: `r-${id_Job}`, notes: "Do it.", aim: { kind: "DOCUMENT", path, words: { kind: "ALL" } } }, isStarting: true, path })
@@ -629,8 +628,7 @@ test("keystrokes typed before doctor has the ones before them, a line read in fr
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: count_Delivered }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: count_Delivered, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
   host = new _Host_({
@@ -641,7 +639,8 @@ test("keystrokes typed before doctor has the ones before them, a line read in fr
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => outbox.push(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => outbox.push(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   const typed = (text_Before: string, offset: number, inserted: string) => {
     const transaction = { steps: [{ kind: "TEXT" as const, id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 0, offset }, to: { line: 0, offset } }, next: textOf(inserted) }] } satisfies _Transaction_Model_
@@ -665,8 +664,7 @@ test("an editor showing a file an applied task renamed follows it to its new pat
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf("# retry\n"), isPresent: true })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
@@ -679,7 +677,8 @@ test("an editor showing a file an applied task renamed follows it to its new pat
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: (path) => gones.push(path), shown: () => {}, boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: (path) => gones.push(path), shown: () => {}, boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Move it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "" })
@@ -698,8 +697,7 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
     tasks: new _Tasks_({ model_Tasks: { tasks: [] }, observers: [] }),
     documents: new _Documents_({ model_Documents: { documents: [] }, observers: [] }),
     jobs: [],
-    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: 0 }), started: () => {}, stopped: () => {}, landed: () => {} }],
-    mailbox: { waits: 0, called: 0 }
+    observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0 } }), started: () => {}, stopped: () => {}, landed: () => {} }]
   })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: { lines: parseTexts_Line("one\ntwo\nthree\nfour\nfive\nsix\n"), marks: [] }, isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
@@ -713,7 +711,8 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
     attributes: new Map(),
     state_Shell: shell.state(),
     idOf__Request_New: idsCounted(),
-    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }]
+    observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }],
+    mailbox: { waits: 0, called: 0 }
   })
   const framesOf = () => shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")?.frames
   host.asked({ kind: "FRAMES", ranges: [{ first: 1, last: 2 }], ranges_Yours: [{ first: 1, last: 2 }] })

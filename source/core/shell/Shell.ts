@@ -105,9 +105,6 @@ export {
   type _OFFER_Command_Shell_,
   type _OPEN_WAIT__Command_Shell_,
   type _CLOSE_WAIT__Command_Shell_,
-  type _OPEN_MAILBOX__Command_Shell_,
-  type _CLOSE_MAILBOX__Command_Shell_,
-  type _HEAR_AGENT__Command_Shell_,
   type _HAND_BACK__Command_Shell_,
   type _ASK_Command_Shell_,
   type _ANSWER_Command_Shell_,
@@ -137,19 +134,13 @@ export {
   idOf__Task_Next,
   type _Api___idOf__Task_Next_,
   idOf__Job_Next,
-  type _Api___idOf__Job_Next_,
-  type _Mailbox_Shell_,
-  isListening__Mailbox,
-  type _Api___isListening__Mailbox_,
-  atsNextOf__Mailbox,
-  MS_LISTENING__AGENT
+  type _Api___idOf__Job_Next_
 }
 
 class _Shell_ {
   tasks: _Tasks_
   documents: _Documents_
   jobs: Array<_Job_Shell_>
-  mailbox: _Mailbox_Shell_
   renames: Array<_Rename_Shell_>
   versions_Client: Map<string, _Base_Edit_>
   observers: Array<_Observer_Shell_>
@@ -158,13 +149,11 @@ class _Shell_ {
     tasks,
     documents,
     jobs,
-    mailbox,
     observers
   }: _Api__Shell_) {
     this.tasks = tasks
     this.documents = documents
     this.jobs = jobs
-    this.mailbox = mailbox
     this.renames = []
     this.versions_Client = new Map()
     this.observers = observers
@@ -186,7 +175,6 @@ class _Shell_ {
     const model_Tasks = this.tasks.model_Tasks
     const model_Documents = this.documents.model_Documents
     const jobs = this.jobs
-    const mailbox = this.mailbox
     handle__Command_Shell({
       shell: this,
       command_Shell
@@ -198,7 +186,7 @@ class _Shell_ {
       })) this.tasks.handle(command_Tasks)
     }
     this.dropped()
-    const isChanged = this.tasks.model_Tasks !== model_Tasks || this.documents.model_Documents !== model_Documents || this.jobs !== jobs || this.mailbox !== mailbox
+    const isChanged = this.tasks.model_Tasks !== model_Tasks || this.documents.model_Documents !== model_Documents || this.jobs !== jobs
     if (isChanged) this.changed()
     return {
       kind: "DONE"
@@ -215,7 +203,6 @@ class _Shell_ {
         isPresent: document.isPresent
       })),
       jobs: this.jobs,
-      mailbox: this.mailbox,
       renames: this.renames
     }
   }
@@ -931,13 +918,7 @@ interface _Api__Shell_ {
   tasks: _Tasks_
   documents: _Documents_
   jobs: Array<_Job_Shell_>
-  mailbox: _Mailbox_Shell_
   observers: Array<_Observer_Shell_>
-}
-
-interface _Mailbox_Shell_ {
-  waits: number
-  called: number
 }
 
 interface _Observer_Shell_ {
@@ -951,7 +932,6 @@ interface _State_Shell_ {
   model_Tasks: _Model_Tasks_
   documents: Array<_Document_Shell_>
   jobs: Array<_Job_Shell_>
-  mailbox: _Mailbox_Shell_
   renames: Array<_Rename_Shell_>
 }
 
@@ -1182,9 +1162,6 @@ const DECLINEMAP__COMMAND_SHELL: _DeclineMap__Command_Shell_ = {
   OFFER: () => [],
   OPEN_WAIT: () => [],
   CLOSE_WAIT: () => [],
-  OPEN_MAILBOX: () => [],
-  CLOSE_MAILBOX: () => [],
-  HEAR_AGENT: () => [],
   HAND_BACK: () => [],
   ASK: () => [],
   ANSWER: ({
@@ -1259,7 +1236,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _OFFER_Command_Shell_ | _OPEN_WAIT__Command_Shell_ | _CLOSE_WAIT__Command_Shell_ | _OPEN_MAILBOX__Command_Shell_ | _CLOSE_MAILBOX__Command_Shell_ | _HEAR_AGENT__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
+type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _OFFER_Command_Shell_ | _OPEN_WAIT__Command_Shell_ | _CLOSE_WAIT__Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1385,11 +1362,6 @@ interface _CLOSE_WAIT__Command_Shell_ extends __BASE_Command_Shell_<"CLOSE_WAIT"
   id_Job: string
 }
 
-interface _OPEN_MAILBOX__Command_Shell_ extends __BASE_Command_Shell_<"OPEN_MAILBOX"> {}
-
-interface _CLOSE_MAILBOX__Command_Shell_ extends __BASE_Command_Shell_<"CLOSE_MAILBOX"> {}
-
-interface _HEAR_AGENT__Command_Shell_ extends __BASE_Command_Shell_<"HEAR_AGENT"> {}
 
 interface _HAND_BACK__Command_Shell_ extends __BASE_Command_Shell_<"HAND_BACK"> {
   id_Job: string
@@ -1793,33 +1765,6 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     id_Job: command_Shell.id_Job,
     at: Date.now()
   }),
-  OPEN_MAILBOX: ({
-    shell
-  }) => {
-    shell.mailbox = {
-      waits: shell.mailbox.waits + 1,
-      called: Date.now()
-    }
-  },
-  CLOSE_MAILBOX: ({
-    shell
-  }) => {
-    shell.mailbox = {
-      waits: Math.max(
-        0,
-        shell.mailbox.waits - 1
-      ),
-      called: Date.now()
-    }
-  },
-  HEAR_AGENT: ({
-    shell
-  }) => {
-    shell.mailbox = {
-      waits: shell.mailbox.waits,
-      called: Date.now()
-    }
-  },
   HAND_BACK: ({
     shell,
     command_Shell
@@ -2117,26 +2062,3 @@ function idOf__Job_Next({
   const numbers = jobs.map((job) => Number(job.id.replace(/^j-/, ""))).filter((number) => Number.isInteger(number))
   return `j-${Math.max(0, ...numbers) + 1}`
 }
-
-interface _Api___isListening__Mailbox_ {
-  mailbox: _Mailbox_Shell_
-  at: number
-}
-
-function isListening__Mailbox({
-  mailbox,
-  at
-}: _Api___isListening__Mailbox_): boolean {
-  return mailbox.waits > 0 || at - mailbox.called < MS_LISTENING__AGENT
-}
-
-function atsNextOf__Mailbox({
-  mailbox,
-  at
-}: _Api___isListening__Mailbox_): Array<number> {
-  return mailbox.waits === 0 && at - mailbox.called < MS_LISTENING__AGENT
-    ? [mailbox.called + MS_LISTENING__AGENT]
-    : []
-}
-
-const MS_LISTENING__AGENT = 60_000

@@ -21,6 +21,7 @@ import {
 import { _Tasks_ } from "../source/core/tasks/index.ts"
 import {
   stampOf,
+  type _Mailbox_Shell_,
   _Shell_,
   isTakeable__Job,
   landingOf__Base,
@@ -200,6 +201,17 @@ function hostedOf__Editor<State>({
     resolves_HandedBack = []
     for (const resolve of resolves) resolve()
   }
+  // the mailbox as the stand-in leaves it, a wait open for a job the whole
+  // time where it listens, none where it doesn't
+  const mailbox: _Mailbox_Shell_ = isListening_Agent
+    ? {
+      waits: 1,
+      called: Date.now()
+    }
+    : {
+      waits: 0,
+      called: 0
+    }
   const shell: _Shell_ = new _Shell_({
     tasks: new _Tasks_({
       model_Tasks: seed.model_Tasks,
@@ -207,15 +219,6 @@ function hostedOf__Editor<State>({
     }),
     documents,
     jobs: seed.jobs,
-    mailbox: isListening_Agent
-      ? {
-        waits: 1,
-        called: Date.now()
-      }
-      : {
-        waits: 0,
-        called: 0
-      },
     observers: [
       {
         changed: (state_Shell) => {
@@ -223,6 +226,7 @@ function hostedOf__Editor<State>({
           host.heard({
             state_Shell,
             files,
+            mailbox,
             at: Date.now(),
             count_Edit: host.count_Sent
           })
@@ -307,6 +311,7 @@ function hostedOf__Editor<State>({
       id: about_Task.id
     },
     files,
+    mailbox,
     at: Date.now(),
     attributes: seed.attributes_Own,
     state_Shell: shell.state(),

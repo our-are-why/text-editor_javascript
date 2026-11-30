@@ -39,7 +39,8 @@ import {
   type _Message_Shell_,
   type _Job_Shell_,
   type _File_Copy_,
-  type _Unplaceable_Copy_
+  type _Unplaceable_Copy_,
+  type _Mailbox_Shell_
 } from "../core/shell/index.ts"
 import {
   _Agent_,
@@ -153,6 +154,7 @@ class _Program_ {
   documents: _Documents_
   wakers: Array<() => void>
   isClosing: boolean
+  mailbox: _Mailbox_Shell_
   shell: _Shell_
   agent: _Agent_
   path_First: string
@@ -200,6 +202,10 @@ class _Program_ {
     })
     this.wakers = []
     this.isClosing = false
+    this.mailbox = {
+      waits: 0,
+      called: 0
+    }
     this.shell = new _Shell_({
       tasks: new _Tasks_({
         model_Tasks: {
@@ -209,10 +215,6 @@ class _Program_ {
       }),
       documents: this.documents,
       jobs: [],
-      mailbox: {
-        waits: 0,
-        called: 0
-      },
       observers: [
         {
           changed: (state_Shell) => this.told(state_Shell),
@@ -313,8 +315,9 @@ class _Program_ {
         status: 401
       })
     }
-    this.shell.handle({
-      kind: "HEAR_AGENT"
+    this.mailboxed({
+      waits: this.mailbox.waits,
+      called: Date.now()
     })
     const id_Task = url.searchParams.get("task")
     const from: _From_Wait_ = id_Task === null
@@ -410,8 +413,9 @@ class _Program_ {
       "abort",
       () => resolve()
     ))
-    this.shell.handle({
-      kind: "OPEN_MAILBOX"
+    this.mailboxed({
+      waits: this.mailbox.waits + 1,
+      called: Date.now()
     })
     try {
       for (;;) {
@@ -460,8 +464,12 @@ class _Program_ {
         ])
       }
     } finally {
-      this.shell.handle({
-        kind: "CLOSE_MAILBOX"
+      this.mailboxed({
+        waits: Math.max(
+          0,
+          this.mailbox.waits - 1
+        ),
+        called: Date.now()
       })
     }
   }
@@ -871,11 +879,23 @@ class _Program_ {
       kind: "STATE",
       state_Shell,
       files: this.files,
+      mailbox: this.mailbox,
       at: Date.now(),
       path_First: this.pathFirst(),
       count_Edit: socket.data.count_Edit
     }
     socket.send(JSON.stringify(message_Shell))
+  }
+
+  mailboxed(
+    mailbox: _Mailbox_Shell_
+  ): void {
+    this.mailbox = mailbox
+    const message_Shell: _Message_Shell_ = {
+      kind: "MAILBOX",
+      mailbox
+    }
+    for (const socket of this.sockets) socket.send(JSON.stringify(message_Shell))
   }
 
   pathFirst(): string {

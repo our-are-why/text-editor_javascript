@@ -14,12 +14,14 @@ import {
   type _Kind_End_,
   waitingOf__Task,
   isAsked__Proposal,
-  stampOf,
+  stampOf
+} from "./Shell.ts"
+import {
   type _Mailbox_Shell_,
   isListening__Mailbox,
   atsNextOf__Mailbox,
   MS_LISTENING__AGENT
-} from "./Shell.ts"
+} from "./Mailbox_Shell.ts"
 import {
   isTakeable__Job,
   isLive__Job,

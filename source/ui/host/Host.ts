@@ -22,6 +22,7 @@ import type { _Model_TextEditor_ } from "../../core/documents/index.ts"
 import {
   type _State_Shell_,
   type _Command_Shell_,
+  type _Mailbox_Shell_,
   atsNextOf__Mailbox,
   isListening__Mailbox
 } from "../../core/shell/index.ts"
@@ -60,6 +61,7 @@ class _Host_ {
   path_Before: string
   target_Mode: _Target_Switch_
   files: Array<string>
+  mailbox: _Mailbox_Shell_
   offset_Clock: number
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
@@ -81,6 +83,7 @@ class _Host_ {
     name_Document,
     target_Mode,
     files,
+    mailbox,
     at,
     attributes,
     state_Shell,
@@ -92,6 +95,7 @@ class _Host_ {
     this.path_Before = name_Document
     this.target_Mode = target_Mode
     this.files = files
+    this.mailbox = mailbox
     this.offset_Clock = at - Date.now()
     this.attributes = attributes
     this.state_Shell = state_Shell
@@ -115,6 +119,7 @@ class _Host_ {
   heard({
     state_Shell,
     files,
+    mailbox,
     at,
     count_Edit
   }: _Heard_Host_): void {
@@ -122,6 +127,7 @@ class _Host_ {
     this.count_Acked = count_Edit
     this.state_Shell = state_Shell
     this.files = files
+    this.mailbox = mailbox
     this.offset_Clock = at - Date.now()
     for (const id_Request of this.ids_Drafting) {
       const task = this.state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.kind === "OPEN" && task_Each.requests.some((request) => request.id === id_Request))
@@ -214,7 +220,7 @@ class _Host_ {
         at
       }),
       ...atsNextOf__Mailbox({
-        mailbox: this.state_Shell.mailbox,
+        mailbox: this.mailbox,
         at
       })
     ]
@@ -317,7 +323,7 @@ class _Host_ {
         stale: head?.stale ?? []
       }),
       isListening_Agent: isListening__Mailbox({
-        mailbox: this.state_Shell.mailbox,
+        mailbox: this.mailbox,
         at: this.atNow()
       }),
       notice: this.notice,
@@ -441,6 +447,13 @@ class _Host_ {
     for (const observer of this.observers) observer.sent(command_Shell)
   }
 
+  mailboxed(
+    mailbox: _Mailbox_Shell_
+  ): void {
+    this.mailbox = mailbox
+    this.shown(false)
+  }
+
   declined({
     reasons
   }: _Declined_Host_): void {
@@ -474,6 +487,7 @@ interface _Api__Host_ {
   name_Document: string
   target_Mode: _Target_Switch_
   files: Array<string>
+  mailbox: _Mailbox_Shell_
   at: number
   attributes: Map<string, _Attributes_Element_>
   state_Shell: _State_Shell_
@@ -496,6 +510,7 @@ interface _Observer_Host_ {
 interface _Heard_Host_ {
   state_Shell: _State_Shell_
   files: Array<string>
+  mailbox: _Mailbox_Shell_
   at: number
   count_Edit: number
 }

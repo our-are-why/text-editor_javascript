@@ -73,6 +73,7 @@ class _Page_<State> {
       name_Document,
       target_Mode,
       files: message_Shell.files,
+      mailbox: message_Shell.mailbox,
       at: message_Shell.at,
       attributes: new Map(),
       state_Shell: message_Shell.state_Shell,
@@ -312,6 +313,7 @@ const HANDLERMAP__MESSAGE_SHELL: _HandlerMap__Message_Shell_ = {
   }) => host.heard({
     state_Shell: message_Shell.state_Shell,
     files: message_Shell.files,
+    mailbox: message_Shell.mailbox,
     at: message_Shell.at,
     count_Edit: message_Shell.count_Edit
   }),
@@ -327,7 +329,11 @@ const HANDLERMAP__MESSAGE_SHELL: _HandlerMap__Message_Shell_ = {
     message_Shell
   }) => host.declined({
     reasons: message_Shell.reasons
-  })
+  }),
+  MAILBOX: ({
+    host,
+    message_Shell
+  }) => host.mailboxed(message_Shell.mailbox)
 }
 
 type _Host_Page_ = "ALONE" | "FRAMED"

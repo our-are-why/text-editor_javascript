@@ -350,15 +350,29 @@ What's built first, each a step that works on its own:
    2026-11-29. Deferred: the text between two ideas, under 4 in `AGENT.md`;
 5. tests spinning up a demo, as the browser tests open the playground now.
 
-## each fact on what it's about, and its weaknesses
+## state, its six rules, and their weaknesses
 
 **Decided 2026-11-30,** from the user's: no implied changes, private state
-or fragile flows. Each fact lives on the record it's about, a question's
-state on the question, a job's offer and the waits on it on the job, a
-proposal's round on the proposal, the mailbox's waits on the mailbox;
-anything else is worked out from those as it's read, never kept beside
-them; only a part's own mechanics, its sockets, queues and timers, its
-own. That isn't spreading the state out: every record is still the
+or fragile flows. First put as each fact on the record it's about; looked
+over the same day, what had gone wrong was never where a fact lived but
+how it was kept: a fact that could be worked out kept and kept in step, a
+state turned by the clock, a second copy, what the other side's been told
+tracked. So, **revised the same day,** six rules, the record a fact's
+about only where it goes when nothing else says:
+
+1. **one source for each fact,** never a second copy kept in step with it;
+   a copy kept on purpose, as history, said to be;
+2. **worked out, not kept,** whatever can be, a status, a count, a job
+   quiet, an agent listening, each by one function;
+3. **read by whoever acts on it,** no fact two parts share kept by one;
+4. **a read says the whole of what's so,** never what's new since the
+   last, nothing kept of what the other side's been told;
+5. **changed by what happens, never by the clock:** a stamp kept, what
+   time makes of it worked out as it's read;
+6. **in its own layer:** the tasks' facts the core's; a connection's or a
+   session's the program's or the page's, said to whoever acts on them.
+
+That isn't spreading the state out: every record is still the
 core's, in one program, changed by one writer, the shell, one command at
 a time, each run to its end before the next; pages and agents send
 commands and read what the shell sends them, holding none of their own.
@@ -366,8 +380,8 @@ So what spread-out state suffers, stores disagreeing, failing apart,
 needing to agree, doesn't arise. What does, and where it stands:
 
 1. **rules across records:** a question lapses as its job ends, a
-   proposal's round begins as a job on it's queued. Each fact on its own
-   record, these are reactions, one record's change changing another.
+   proposal's round begins as a job on it's queued. With each fact in one
+   place, these are reactions, one record's change changing another.
    Listed in one place, the shell's `REACTIONS__SHELL`, each named, run
    after every command from what it changed, so nothing that ends a job,
    or queues one, can miss them, and what reacts to what is read in one

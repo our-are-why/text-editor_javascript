@@ -756,10 +756,10 @@ together. Decided 2026-11-26. Waits on 1 and 2.
    job's never lost between the endpoint and an agent that's gone, and a
    wait whose caller's gone is never given one at all. Asking an agent how
    it's going stays where you'd ask it now, its terminal. **Revised
-   2026-11-30, every fact on what it's about:** nothing implied, private or
-   fragile, each fact on the record it's about, anything else worked out
-   from those as it's read, only a part's own mechanics, its sockets,
-   queues and timers, its own. So a job queued keeps when it was last
+   2026-11-30, state by six rules,** `SHELL.md` says under state, its six
+   rules, and their weaknesses: one source for each fact, worked out not
+   kept, read by whoever acts on it, a read the whole of what's so, changed
+   by what happens never by the clock, in its own layer. So a job queued keeps when it was last
    offered, its `offer`, the offer held a minute from then, worked out as
    it's read, where the adapter kept it apart; a job being worked on keeps
    the waits open on it, `waits`, an agent waiting on your answer, each
@@ -775,13 +775,15 @@ together. Decided 2026-11-26. Waits on 1 and 2.
    each; Run again asking the round's requests again by ids from its
    round, `<proposal>-again-<round>-<n>`, and a job's id one past the
    jobs there are, where the shell kept counters of its own. Whether an
-   agent's listening, the same day: the mailbox's own, the core's,
-   `mailbox`, the waits open on it for a job and when an agent last
-   called, `OPEN_MAILBOX`, `CLOSE_MAILBOX` and `HEAR_AGENT`, listening
-   worked out from them as it's read, a wait open or a call within the
-   minute, each page measuring the minute by the program's clock as it
-   does a job's quiet, where the program kept a count and a time of its
-   own and told each page a listening that a timer of its own turned off.
+   agent's listening, the same day: a connection's fact, the program's, by
+   the sixth rule, never the core's, `mailbox`, the waits open for a job
+   and when an agent last called, said to each page in its state and, as
+   it changes, in a message of its own, `MAILBOX`, small, so an agent's
+   every call never sends a page the whole state; listening worked out
+   from it as it's read, a wait open or a call within the minute, each
+   page measuring the minute by the program's clock as it does a job's
+   quiet, where the program told each page a listening a timer of its own
+   turned off. Put in the core first, the same day, and moved out.
 
 10. **Stop, and what comes in while a job's being worked on.** **Decided
     2026-11-26:** Stop cancels a job, queued or being worked on; its agent

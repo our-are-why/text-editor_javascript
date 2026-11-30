@@ -9,7 +9,10 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { madeOf__Demo } from "../scripts/demo.ts"
-import type { _STATE_Message_Shell_ } from "../source/core/shell/index.ts"
+import type {
+  _Message_Shell_,
+  _STATE_Message_Shell_
+} from "../source/core/shell/index.ts"
 import {
   filesOf__Project,
   openedOf__Program
@@ -65,7 +68,8 @@ const socket = new WebSocket(url_Socket)
 const messages: Array<_STATE_Message_Shell_> = []
 const untils: Array<() => void> = []
 socket.addEventListener("message", (event) => {
-  messages.push(JSON.parse(String(event.data)))
+  const message: _Message_Shell_ = JSON.parse(String(event.data))
+  if (message.kind === "STATE") messages.push(message)
   for (const until of untils.splice(0)) until()
 })
 const messageWhen = async (isWanted: (message: _STATE_Message_Shell_) => boolean) => await Promise.race([
