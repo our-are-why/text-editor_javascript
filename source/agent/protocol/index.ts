@@ -27,8 +27,11 @@ import {
 } from "./Protocol_Agent.ts"
 import {
   briefOf__Job,
-  type _Brief_Job_
+  type _Brief_Job_,
+  type _Changed_Brief_,
+  type _Edit_Brief_
 } from "./Brief_Agent.ts"
+import { diffOf__Texts } from "./Diff_Agent.ts"
 
 export {
   _Agent_,
@@ -55,5 +58,8 @@ export {
   type _Kind_Call_,
   type _Question_Said_,
   briefOf__Job,
-  type _Brief_Job_
+  type _Brief_Job_,
+  type _Changed_Brief_,
+  type _Edit_Brief_,
+  diffOf__Texts
 }

@@ -383,7 +383,10 @@ function taskOf__Content({
       }
       : {
         kind: "UNSTARTED"
-      }
+      },
+    seen: {
+      kind: "NONE"
+    }
   }
   return {
     task,
@@ -830,6 +833,9 @@ function taskOf__Resolved({
         kind: "STARTED",
         stamp
       },
+    seen: {
+      kind: "NONE"
+    },
     resolution: {
       how,
       stamp

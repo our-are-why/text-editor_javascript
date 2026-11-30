@@ -32,6 +32,14 @@ import {
   MS_LISTENING__AGENT
 } from "./Mailbox_Shell.ts"
 import {
+  changedOf__Task,
+  type _Changed_Document_,
+  type __BASE_Changed_Document_,
+  type _TOLD_Changed_Document_,
+  type _UNTOLD_Changed_Document_,
+  type _Run_Changed_
+} from "./Changed_Shell.ts"
+import {
   type _Saved_Shell_,
   savedOf__Model_Shell,
   modelOf__Saved_Shell,
@@ -123,6 +131,12 @@ export {
   isListening__Mailbox,
   atsNextOf__Mailbox,
   MS_LISTENING__AGENT,
+  changedOf__Task,
+  type _Changed_Document_,
+  type __BASE_Changed_Document_,
+  type _TOLD_Changed_Document_,
+  type _UNTOLD_Changed_Document_,
+  type _Run_Changed_,
   type _Saved_Shell_,
   savedOf__Model_Shell,
   modelOf__Saved_Shell,

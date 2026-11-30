@@ -112,6 +112,9 @@ function carriedOf__Model({
       kind: "EDIT",
       path: path_Carried,
       version: documentIn(model_Documents).version,
+      from: {
+        kind: "YOURS"
+      },
       transaction: {
         steps: [
           {

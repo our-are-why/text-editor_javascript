@@ -32,7 +32,7 @@ const drafted = after(MODEL_EMPTY, { kind: "DRAFT", id_Task: "T-1", name: "Tidy 
 
 test("a task's made with its first request, staged, as a draft: open, never started, its state worked out, never stored; made again with the same id, nothing changes", () => {
   const task = taskIn(drafted, "T-1")
-  expect(task).toEqual({ kind: "OPEN", id: "T-1", name: "Tidy the retry loop", made: stampAt("1"), from: { kind: "ASKED" }, summary: "", summaries_Document: [], requests: [{ id: "r-1", notes: "Keep every error.", made: stampAt("1"), aim: AIM_TASK, status: { kind: "STAGED" }, turns: [] }], questions: [], proposals: [], heads: [], start: { kind: "UNSTARTED" } })
+  expect(task).toEqual({ kind: "OPEN", id: "T-1", name: "Tidy the retry loop", made: stampAt("1"), from: { kind: "ASKED" }, summary: "", summaries_Document: [], requests: [{ id: "r-1", notes: "Keep every error.", made: stampAt("1"), aim: AIM_TASK, status: { kind: "STAGED" }, turns: [] }], questions: [], proposals: [], heads: [], start: { kind: "UNSTARTED" }, seen: { kind: "NONE" } })
   expect(stateOf__Task({ task })).toBe("DRAFT")
   expect(after(drafted, { kind: "DRAFT", id_Task: "T-1", name: "Again", request: { id: "r-9", notes: "", aim: AIM_TASK }, stamp: stampAt("2") })).toBe(drafted)
 })

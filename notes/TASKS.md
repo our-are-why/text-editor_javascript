@@ -692,10 +692,11 @@ playground's host, `playground/host.ts`, plays all four for now, faked.
   under a conflict, and stale, and under your edits. Not yet: moves found
   in what's read from outside, a block's hash turning up elsewhere; text
   repeated exactly, counted, so a change of what's read can't land on the
-  wrong copy; for each open task, the version its last start was taken
-  on and the edits since, kept so its agent's told what's changed since
-  it last looked, as `AGENT.md` asks under what an agent reads; and
-  storage, the shell's. Later, noted 2026-11-26 and kept
+  wrong copy. Built 2026-11-30: for each open task, the version its last
+  job was taken on and the edits since, kept so its agent's told what's
+  changed since it last looked, as `AGENT.md` asks under what an agent
+  reads; and storage, the shell's, under how the state's held in
+  `SHELL.md`. Later, noted 2026-11-26 and kept
   out of the first version's way: a file edited as something other than
   how it's stored, as the prototype's `.doctor.json` was edited in its own
   syntax of lines, by a converter a host or a module gives, never the

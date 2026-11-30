@@ -694,6 +694,9 @@ class _Shell_ {
         ...this.model_Shell.jobs.flatMap((job) => job.state.kind === "BEING_WORKED_ON"
           ? job.state.givens.flatMap((given) => given.path === document.path ? [given.version] : [])
           : []),
+        ...this.model_Shell.model_Tasks.tasks.flatMap((task) => task.kind === "OPEN" && task.seen.kind === "TAKEN"
+          ? task.seen.files.flatMap((file_Seen) => file_Seen.path === document.path ? [file_Seen.version] : [])
+          : []),
         ...document.edits.slice(-COUNT_KEPT__EDITS).map((edit) => edit.version_From)
       ]
       this.documentsHandled({
@@ -945,6 +948,10 @@ class _Shell_ {
         path: head.path,
         version: head.version,
         proposed: head.proposed,
+        from: {
+          kind: "APPLIED",
+          id_Task
+        },
         sources,
         isPresent: isPresentWith__Sources({
           task,
@@ -975,7 +982,11 @@ class _Shell_ {
         kind: "RENAME",
         path: proposal.path,
         path_To: effect.path_To,
-        text: this.documentOf(proposal.path).text
+        text: this.documentOf(proposal.path).text,
+        from: {
+          kind: "APPLIED",
+          id_Task
+        }
       })
       this.tasksHandled({
         kind: "MOVE_FILE",
@@ -1513,6 +1524,9 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
             step_First,
             ...steps_Rest
           ]
+        },
+        from: {
+          kind: "YOURS"
         }
       })
     }
@@ -1846,18 +1860,36 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
   TAKE: ({
     shell,
     command_Shell
-  }) => resultOf__Job({
-    shell,
-    id_Job: command_Shell.id_Job,
-    kind: "TAKE",
-    change: (job_Shell) => shell.jobsHandled({
+  }) => {
+    const result_Shell = resultOf__Job({
+      shell,
+      id_Job: command_Shell.id_Job,
       kind: "TAKE",
-      id_Job: job_Shell.id,
-      note: command_Shell.note,
-      givens: shell.givensOf(job_Shell),
-      at: shell.at
+      change: (job_Shell) => shell.jobsHandled({
+        kind: "TAKE",
+        id_Job: job_Shell.id,
+        note: command_Shell.note,
+        givens: shell.givensOf(job_Shell),
+        at: shell.at
+      })
     })
-  }),
+    const job_Taken = shell.jobOf(command_Shell.id_Job)
+    if (result_Shell.kind === "DECLINED" || job_Taken?.state.kind !== "BEING_WORKED_ON") return result_Shell
+    shell.tasksHandled({
+      kind: "SEE",
+      id_Task: job_Taken.id_Task,
+      id_Job: job_Taken.id,
+      files: job_Taken.state.givens.map((given) => ({
+        path: given.path,
+        version: given.version
+      })),
+      stamp: stampOf({
+        by: "AGENT",
+        at: shell.at
+      })
+    })
+    return result_Shell
+  },
   CHECK_IN: ({
     shell,
     command_Shell
@@ -2060,7 +2092,10 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       kind: "RENAME",
       path: command_Shell.path,
       path_To: command_Shell.path_To,
-      text: command_Shell.text
+      text: command_Shell.text,
+      from: {
+        kind: "OUTSIDE"
+      }
     })
     shell.tasksHandled({
       kind: "MOVE_FILE",
@@ -2088,7 +2123,10 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell.documentsHandled({
       kind: "READ",
       path: command_Shell.path,
-      text: command_Shell.text
+      text: command_Shell.text,
+      from: {
+        kind: "OUTSIDE"
+      }
     })
     shell.carried({
       path: command_Shell.path,
@@ -2110,7 +2148,10 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     }
     shell.documentsHandled({
       kind: "DELETE",
-      path: command_Shell.path
+      path: command_Shell.path,
+      from: {
+        kind: "OUTSIDE"
+      }
     })
     shell.carried({
       path: command_Shell.path,

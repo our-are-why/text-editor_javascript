@@ -621,7 +621,21 @@ remembers being the harness's and yours, not this system's. Decided
    task's files, the project as it's changed the agent finds out for itself,
    by git or as it likes, the manifest saying so. Asks of the documents
    part: keeping, for each open task, the version its last job was taken on
-   and the edits since, let go when it takes its next job, or ends. And the
+   and the edits since, let go when it takes its next job, or ends. **Built
+   2026-11-30:** each edit to a file saying where it came from, `from`,
+   you outside any task, the file changed on disk, a task applied, which;
+   each task saying what its last job was given, `seen`, the job, when,
+   and each file's version, its next job's in its place as it's taken; the
+   edits since kept for each open task, however many, where 64 had been;
+   the shell working out what's changed, `changedOf__Task`, the edits since
+   in runs by where they came from, each the text before and after; and
+   the next job's brief saying it, `changed`, each file, since which job,
+   a line of who changed it, and each run a diff, as one reads them, two
+   lines either side, its offer naming the files and pointing there. What
+   the edits since are no longer kept for, it's said changed, no more. Not
+   yet: the task's own changes since, your edits in it, the agent's
+   proposals decided, said in the brief already as they stand, not as
+   what changed. And the
    same model shown more than one way, as it digests best, redundant on
    purpose: as data, as a digest to read, and each file with its requests
    and proposals marked, every view asked for again whenever it likes.

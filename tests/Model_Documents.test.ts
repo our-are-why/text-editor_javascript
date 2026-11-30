@@ -44,28 +44,28 @@ test("a document opened is kept as it is: its version, its copy, no edits; opene
 
 test("an edit made on its version makes a new one: the copy edited, the edit recorded from the old version to the new; only the document's own steps, a proposal's text and its changes not the document's; one leaving the text as it was, no new version, nothing to carry; made on another version, it's refused", () => {
   const version = documentIn(opened, "retry.js").version
-  const edited = documentIn(after(opened, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(4, 5), "round") }), "retry.js")
-  expect([edited.version, flatOf(edited.text), edited.edits]).toEqual([versionOf("let round = attempts"), "let round = attempts", [{ version_From: version, version_To: versionOf("let round = attempts"), transaction: editOf(on(4, 5), "round"), transaction_Inverse: editOf(on(4, 9), "n") }]])
+  const edited = documentIn(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: editOf(on(4, 5), "round") }), "retry.js")
+  expect([edited.version, flatOf(edited.text), edited.edits]).toEqual([versionOf("let round = attempts"), "let round = attempts", [{ version_From: version, version_To: versionOf("let round = attempts"), transaction: editOf(on(4, 5), "round"), transaction_Inverse: editOf(on(4, 9), "n"), from: { kind: "YOURS" } }]])
   const proposal: _Transaction_Model_ = { steps: [{ kind: "TEXT", id_Text: { kind: "CHANGE", source: "P-1", index: 0 }, range: on(0, 0), next: textOf("!") }, { kind: "SOURCE", source: "P-1", changes: [] }] }
-  expect(after(opened, { kind: "EDIT", path: "retry.js", version, transaction: proposal })).toBe(opened)
+  expect(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: proposal })).toBe(opened)
   const mixed: _Transaction_Model_ = { steps: [proposal.steps[0], ...editOf(on(4, 5), "round").steps] }
-  expect(documentIn(after(opened, { kind: "EDIT", path: "retry.js", version, transaction: mixed }), "retry.js").edits[0]?.transaction).toEqual(editOf(on(4, 5), "round"))
-  expect(documentIn(after(opened, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(4, 5), "n") }), "retry.js").edits).toEqual([])
-  expect(() => after(opened, { kind: "EDIT", path: "retry.js", version: versionOf("something else"), transaction: editOf(on(0, 0), "x") })).toThrow("aren't kept")
-  expect(() => after(opened, { kind: "EDIT", path: "README.md", version, transaction: editOf(on(0, 0), "x") })).toThrow("README.md isn't kept")
+  expect(documentIn(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: mixed }), "retry.js").edits[0]?.transaction).toEqual(editOf(on(4, 5), "round"))
+  expect(documentIn(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: editOf(on(4, 5), "n") }), "retry.js").edits).toEqual([])
+  expect(() => after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: versionOf("something else"), transaction: editOf(on(0, 0), "x") })).toThrow("aren't kept")
+  expect(() => after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "README.md", version, transaction: editOf(on(0, 0), "x") })).toThrow("README.md isn't kept")
 })
 
 test("an edit made on an older version, the document changed since, carried across what changed: a word typed on what was line 1 lands on it after a line's put in above; typed where something else was put in, after it", () => {
   const version = documentIn(opened, "retry.js").version
-  const read = after(opened, { kind: "READ", path: "retry.js", text: textOf("// tries\nlet n = attempts") })
-  expect(flatOf(documentIn(after(read, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(4, 5), "round") }), "retry.js").text)).toBe("// tries\nlet round = attempts")
-  const appended = after(opened, { kind: "READ", path: "retry.js", text: textOf("let n = attempts!") })
-  expect(flatOf(documentIn(after(appended, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(16, 16), "?") }), "retry.js").text)).toBe("let n = attempts!?")
+  const read = after(opened, { kind: "READ", from: { kind: "OUTSIDE" }, path: "retry.js", text: textOf("// tries\nlet n = attempts") })
+  expect(flatOf(documentIn(after(read, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: editOf(on(4, 5), "round") }), "retry.js").text)).toBe("// tries\nlet round = attempts")
+  const appended = after(opened, { kind: "READ", from: { kind: "OUTSIDE" }, path: "retry.js", text: textOf("let n = attempts!") })
+  expect(flatOf(documentIn(after(appended, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: editOf(on(16, 16), "?") }), "retry.js").text)).toBe("let n = attempts!?")
 })
 
 test("read from outside, as it is now: unchanged, nothing; changed, the copy what was read, and the edits between worked out by comparing it with the copy, which make the one from the other, whatever the texts", () => {
-  expect(after(opened, { kind: "READ", path: "retry.js", text: textOf("let n = attempts") })).toBe(opened)
-  const read = documentIn(after(opened, { kind: "READ", path: "retry.js", text: textOf("// tries\nlet n = tries") }), "retry.js")
+  expect(after(opened, { kind: "READ", from: { kind: "OUTSIDE" }, path: "retry.js", text: textOf("let n = attempts") })).toBe(opened)
+  const read = documentIn(after(opened, { kind: "READ", from: { kind: "OUTSIDE" }, path: "retry.js", text: textOf("// tries\nlet n = tries") }), "retry.js")
   expect([read.version, flatOf(read.text), read.edits.length]).toEqual([versionOf("// tries\nlet n = tries"), "// tries\nlet n = tries", 1])
   const lines = fc.array(fc.stringMatching(/^[ab ]{0,6}$/), { minLength: 1, maxLength: 8 })
   fc.assert(
@@ -98,7 +98,7 @@ const rangeIn = (flat: string, from: number, to: number): _Range_Text_ => ({ fro
 const headCarried = (flat: string, change: { from: number, to: number, next: string }, edit: { from: number, to: number, next: string }) => {
   const model = after({ documents: [] }, { kind: "OPEN", path: "retry.js", text: textOf(flat), isPresent: true })
   const head: _Head_Document_ = { path: "retry.js", version: versionOf(flat), proposed: [replacing("T-1", rangeIn(flat, change.from, change.to), change.next)], stale: [], frames: [] }
-  const edited = documentIn(after(model, { kind: "EDIT", path: "retry.js", version: versionOf(flat), transaction: editOf(rangeIn(flat, edit.from, edit.to), edit.next) }), "retry.js")
+  const edited = documentIn(after(model, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: versionOf(flat), transaction: editOf(rangeIn(flat, edit.from, edit.to), edit.next) }), "retry.js")
   return { edited, carried: carriedOf__Head({ document: edited, head }) }
 }
 
@@ -143,7 +143,7 @@ test("stale stays stale as it's carried further, a source's other changes carrie
   const model = after({ documents: [] }, { kind: "OPEN", path: "retry.js", text: textOf("let n = attempts;"), isPresent: true })
   const version = versionOf("let n = attempts;")
   const head: _Head_Document_ = { path: "retry.js", version, proposed: [{ source: "T-1", changes: [{ kind: "REPLACE", range: on(4, 5), next: textOf("round") }, { kind: "REPLACE", range: on(8, 16), next: textOf("tries") }] }], stale: [{ source: "T-1", changes_Stale: [{ index: 0, over: { kind: "RANGE", version: "v0", text: textOf("x"), written: { lines: textOf("x"), change: { kind: "REPLACE", range: on(0, 1), next: textOf("round") } } } }], count_Dropped: 0 }], frames: [] }
-  const edited = documentIn(after(model, { kind: "EDIT", path: "retry.js", version, transaction: editOf(on(0, 3), "const") }), "retry.js")
+  const edited = documentIn(after(model, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: editOf(on(0, 3), "const") }), "retry.js")
   const carried = carriedOf__Head({ document: edited, head })
   expect(carried.proposed[0]?.changes.map((change) => change.range)).toEqual([on(6, 7), on(10, 18)])
   expect(staleOf(carried)).toEqual([{ source: "T-1", indexes: [0], texts: ["RANGE x"], count_Dropped: 0 }])
@@ -154,7 +154,7 @@ test("a move carried across an edit outside it moves the same text to the same p
   const model = after({ documents: [] }, { kind: "OPEN", path: "retry.js", text: textOf("abc def ghi"), isPresent: true })
   const version = versionOf("abc def ghi")
   const headOf = (at: number): _Head_Document_ => ({ path: "retry.js", version, proposed: [{ source: "T-1", changes: [{ kind: "MOVE", range: on(0, 4), at: { line: 0, offset: at } }] }], stale: [], frames: [] })
-  const carriedAcross = (head: _Head_Document_, transaction: _Transaction_Model_) => carriedOf__Head({ document: documentIn(after(model, { kind: "EDIT", path: "retry.js", version, transaction }), "retry.js"), head })
+  const carriedAcross = (head: _Head_Document_, transaction: _Transaction_Model_) => carriedOf__Head({ document: documentIn(after(model, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction }), "retry.js"), head })
   const outside = carriedAcross(headOf(8), editOf(on(5, 6), "E"))
   expect([outside.proposed[0]?.changes[0], outside.stale]).toEqual([{ kind: "MOVE", range: on(0, 4), at: { line: 0, offset: 8 } }, []])
   expect(staleOf(carriedAcross(headOf(9), editOf(on(8, 10), "x")))).toEqual([{ source: "T-1", indexes: [0], texts: ["RANGE abc def g"], count_Dropped: 0 }])
@@ -166,36 +166,36 @@ test("a stale change keeps the version it was written on and the text it was wri
   const model = after({ documents: [] }, { kind: "OPEN", path: "retry.js", text: textOf("let n = attempts;"), isPresent: true })
   const v1 = versionOf("let n = attempts;")
   const head: _Head_Document_ = { path: "retry.js", version: v1, proposed: [replacing("T-1", on(8, 16), "tries")], stale: [], frames: [] }
-  const typed = documentIn(after(model, { kind: "EDIT", path: "retry.js", version: v1, transaction: editOf(on(10, 10), "X") }), "retry.js")
+  const typed = documentIn(after(model, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: v1, transaction: editOf(on(10, 10), "X") }), "retry.js")
   const conflicted = carriedOf__Head({ document: typed, head })
   expect(staleOf(conflicted)).toEqual([{ source: "T-1", indexes: [0], texts: ["RANGE attempts"], count_Dropped: 0 }])
   expect(conflicted.stale[0]?.changes_Stale[0]?.over.version).toBe(v1)
   expect(flatOf(textAt__Version({ document: typed, version: v1 }))).toBe("let n = attempts;")
-  const undone = documentIn(after({ documents: [typed] }, { kind: "EDIT", path: "retry.js", version: typed.version, transaction: typed.edits[0]!.transaction_Inverse }), "retry.js")
+  const undone = documentIn(after({ documents: [typed] }, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: typed.version, transaction: typed.edits[0]!.transaction_Inverse }), "retry.js")
   expect([undone.version, carriedOf__Head({ document: undone, head: conflicted }).stale]).toEqual([v1, []])
-  const retyped = documentIn(after({ documents: [typed] }, { kind: "EDIT", path: "retry.js", version: typed.version, transaction: editOf(on(10, 11), "") }), "retry.js")
+  const retyped = documentIn(after({ documents: [typed] }, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: typed.version, transaction: editOf(on(10, 11), "") }), "retry.js")
   expect(carriedOf__Head({ document: retyped, head: conflicted }).stale).toEqual([])
   expect(checkedOf__Head({ document: typed, head: conflicted })).toBe(conflicted)
   expect(checkedOf__Head({ document: retyped, head: { ...conflicted, version: retyped.version } }).stale).toEqual([])
-  const elsewhere = documentIn(after({ documents: [typed] }, { kind: "EDIT", path: "retry.js", version: typed.version, transaction: editOf(on(0, 3), "const") }), "retry.js")
+  const elsewhere = documentIn(after({ documents: [typed] }, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: typed.version, transaction: editOf(on(0, 3), "const") }), "retry.js")
   expect(staleOf(carriedOf__Head({ document: elsewhere, head: conflicted }))).toEqual(staleOf(conflicted))
   const inserting: _Head_Document_ = { path: "retry.js", version: v1, proposed: [replacing("T-1", on(6, 6), " /* tries */")], stale: [], frames: [] }
-  const cut = documentIn(after(model, { kind: "EDIT", path: "retry.js", version: v1, transaction: editOf(on(4, 8), "") }), "retry.js")
+  const cut = documentIn(after(model, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: v1, transaction: editOf(on(4, 8), "") }), "retry.js")
   const insertion_Cut = carriedOf__Head({ document: cut, head: inserting })
   expect(staleOf(insertion_Cut)).toEqual([{ source: "T-1", indexes: [0], texts: ["LINE let n = attempts;"], count_Dropped: 0 }])
-  const restored = documentIn(after({ documents: [cut] }, { kind: "EDIT", path: "retry.js", version: cut.version, transaction: cut.edits[0]!.transaction_Inverse }), "retry.js")
+  const restored = documentIn(after({ documents: [cut] }, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: cut.version, transaction: cut.edits[0]!.transaction_Inverse }), "retry.js")
   expect(carriedOf__Head({ document: restored, head: insertion_Cut }).stale).toEqual([])
   const blank = after({ documents: [] }, { kind: "OPEN", path: "notes.md", text: textOf("\n\n"), isPresent: true })
-  const blank_Cut = documentIn(after(blank, { kind: "EDIT", path: "notes.md", version: versionOf("\n\n"), transaction: editOf({ from: { line: 0, offset: 0 }, to: { line: 2, offset: 0 } }, "") }), "notes.md")
+  const blank_Cut = documentIn(after(blank, { kind: "EDIT", from: { kind: "YOURS" }, path: "notes.md", version: versionOf("\n\n"), transaction: editOf({ from: { line: 0, offset: 0 }, to: { line: 2, offset: 0 } }, "") }), "notes.md")
   const insertion_Blank = carriedOf__Head({ document: blank_Cut, head: { path: "notes.md", version: versionOf("\n\n"), proposed: [replacing("T-1", { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, "x")], stale: [], frames: [] } })
   expect(staleOf(insertion_Blank)).toEqual([{ source: "T-1", indexes: [0], texts: ["LINE "], count_Dropped: 0 }])
-  const blank_Typed = documentIn(after({ documents: [blank_Cut] }, { kind: "EDIT", path: "notes.md", version: blank_Cut.version, transaction: editOf(on(0, 0), "y") }), "notes.md")
+  const blank_Typed = documentIn(after({ documents: [blank_Cut] }, { kind: "EDIT", from: { kind: "YOURS" }, path: "notes.md", version: blank_Cut.version, transaction: editOf(on(0, 0), "y") }), "notes.md")
   expect(staleOf(carriedOf__Head({ document: blank_Typed, head: insertion_Blank }))).toEqual(staleOf(insertion_Blank))
 })
 
 // a document opened, edited once, and a head written before the edit
 // carried across it, with what the head's text would be
-const editedOf = (multilineText: string, range: _Range_Text_, next: string) => documentIn(after({ documents: [] }, { kind: "OPEN", path: "retry.js", text: textOf(multilineText), isPresent: true }, { kind: "EDIT", path: "retry.js", version: versionOf(multilineText), transaction: editOf(range, next) }), "retry.js")
+const editedOf = (multilineText: string, range: _Range_Text_, next: string) => documentIn(after({ documents: [] }, { kind: "OPEN", path: "retry.js", text: textOf(multilineText), isPresent: true }, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: versionOf(multilineText), transaction: editOf(range, next) }), "retry.js")
 const carriedOn = (multilineText: string, proposed: Array<_Changes_Source_>, range: _Range_Text_, next: string) => {
   const document = editedOf(multilineText, range, next)
   return { document, head: carriedOf__Head({ document, head: { path: "retry.js", version: versionOf(multilineText), proposed, stale: [], frames: [] } }) }
@@ -268,14 +268,14 @@ test("kept as written, a replacement the file edited inside gives what it made o
 
 test("Release lets go of the edits nothing's stated against, kept from the oldest version still needed, none when nothing is; a version the document came back to is carried from its last time; carrying from a version let go is refused", () => {
   const [v1, v2, v3] = ["let n = attempts", "let round = attempts", "let round = tries"].map(versionOf) as [string, string, string]
-  const model = after(opened, { kind: "EDIT", path: "retry.js", version: v1, transaction: editOf(on(4, 5), "round") }, { kind: "EDIT", path: "retry.js", version: v2, transaction: editOf(on(12, 20), "tries") })
+  const model = after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: v1, transaction: editOf(on(4, 5), "round") }, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: v2, transaction: editOf(on(12, 20), "tries") })
   expect(documentIn(model, "retry.js").edits.map((edit) => edit.version_From)).toEqual([v1, v2])
   expect(documentIn(after(model, { kind: "RELEASE", path: "retry.js", versions: [v2, v3] }), "retry.js").edits.map((edit) => edit.version_From)).toEqual([v2])
   expect(documentIn(after(model, { kind: "RELEASE", path: "retry.js", versions: [v3] }), "retry.js").edits).toEqual([])
   expect(after(model, { kind: "RELEASE", path: "retry.js", versions: [v1] })).toBe(model)
   const released = after(model, { kind: "RELEASE", path: "retry.js", versions: [] })
   expect(() => carriedOf__Head({ document: documentIn(released, "retry.js"), head: { path: "retry.js", version: v1, proposed: [], stale: [], frames: [] } })).toThrow("edits from")
-  const back = documentIn(after(opened, { kind: "EDIT", path: "retry.js", version: v1, transaction: editOf(on(4, 5), "round") }, { kind: "EDIT", path: "retry.js", version: v2, transaction: editOf(on(4, 9), "n") }), "retry.js")
+  const back = documentIn(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: v1, transaction: editOf(on(4, 5), "round") }, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version: v2, transaction: editOf(on(4, 9), "n") }), "retry.js")
   expect(back.version).toBe(v1)
   const head: _Head_Document_ = { path: "retry.js", version: v1, proposed: [replacing("T-1", on(4, 5), "round")], stale: [], frames: [] }
   expect(carriedOf__Head({ document: back, head })).toBe(head)
@@ -284,12 +284,12 @@ test("Release lets go of the edits nothing's stated against, kept from the oldes
 test("Apply makes a head the document: the sources it's told to, your edits and what's accepted, applied, the rest not; recorded as an edit, so another task's head is carried across it; a head not on the document as it is is refused", () => {
   const version = documentIn(opened, "retry.js").version
   const proposed = [replacing("yours", on(4, 5), "round"), replacing("P-1", on(8, 16), "tries")]
-  const applied = documentIn(after(opened, { kind: "APPLY", path: "retry.js", version, proposed, sources: ["yours"], isPresent: true }), "retry.js")
+  const applied = documentIn(after(opened, { kind: "APPLY", from: { kind: "APPLIED", id_Task: "T-1" }, path: "retry.js", version, proposed, sources: ["yours"], isPresent: true }), "retry.js")
   expect([flatOf(applied.text), applied.version, applied.edits.map((edit) => edit.version_From)]).toEqual(["let round = attempts", versionOf("let round = attempts"), [version]])
   const other = carriedOf__Head({ document: applied, head: { path: "retry.js", version, proposed: [replacing("T-2", on(8, 16), "count")], stale: [], frames: [] } })
   expect([other.proposed[0]?.changes[0]?.range, other.stale]).toEqual([on(12, 20), []])
-  expect(after(opened, { kind: "APPLY", path: "retry.js", version, proposed, sources: [], isPresent: true })).toBe(opened)
-  expect(() => after(opened, { kind: "APPLY", path: "retry.js", version: versionOf("elsewhere"), proposed, sources: ["yours"], isPresent: true })).toThrow("isn't on retry.js as it is")
+  expect(after(opened, { kind: "APPLY", from: { kind: "APPLIED", id_Task: "T-1" }, path: "retry.js", version, proposed, sources: [], isPresent: true })).toBe(opened)
+  expect(() => after(opened, { kind: "APPLY", from: { kind: "APPLIED", id_Task: "T-1" }, path: "retry.js", version: versionOf("elsewhere"), proposed, sources: ["yours"], isPresent: true })).toThrow("isn't on retry.js as it is")
 })
 
 test("Collect lets go of the copies no open task needs; all still needed, nothing changes", () => {

@@ -28,6 +28,11 @@ export {
   type _Model_Documents_,
   type _Document_Documents_,
   type _Edit_Documents_,
+  type _From_Edit_,
+  type __BASE_From_Edit_,
+  type _YOURS_From_Edit_,
+  type _OUTSIDE_From_Edit_,
+  type _APPLIED_From_Edit_,
   type _Command_Documents_,
   type __BASE_Command_Documents_,
   type _OPEN_Command_Documents_,
@@ -131,6 +136,21 @@ interface _Edit_Documents_ {
   version_To: string
   transaction: _Transaction_Model_
   transaction_Inverse: _Transaction_Model_
+  from: _From_Edit_
+}
+
+type _From_Edit_ = _YOURS_From_Edit_ | _OUTSIDE_From_Edit_ | _APPLIED_From_Edit_
+
+interface __BASE_From_Edit_<Kind extends string> {
+  kind: Kind
+}
+
+interface _YOURS_From_Edit_ extends __BASE_From_Edit_<"YOURS"> {}
+
+interface _OUTSIDE_From_Edit_ extends __BASE_From_Edit_<"OUTSIDE"> {}
+
+interface _APPLIED_From_Edit_ extends __BASE_From_Edit_<"APPLIED"> {
+  id_Task: string
 }
 
 type _Command_Documents_ = _OPEN_Command_Documents_ | _EDIT_Command_Documents_ | _READ_Command_Documents_ | _APPLY_Command_Documents_ | _RENAME_Command_Documents_ | _DELETE_Command_Documents_ | _RELEASE_Command_Documents_ | _COLLECT_Command_Documents_
@@ -149,11 +169,13 @@ interface _EDIT_Command_Documents_ extends __BASE_Command_Documents_<"EDIT"> {
   path: string
   version: string
   transaction: _Transaction_Model_
+  from: _From_Edit_
 }
 
 interface _READ_Command_Documents_ extends __BASE_Command_Documents_<"READ"> {
   path: string
   text: _Text_Model_
+  from: _From_Edit_
 }
 
 interface _APPLY_Command_Documents_ extends __BASE_Command_Documents_<"APPLY"> {
@@ -162,16 +184,19 @@ interface _APPLY_Command_Documents_ extends __BASE_Command_Documents_<"APPLY"> {
   proposed: Array<_Changes_Source_>
   sources: Array<string>
   isPresent: boolean
+  from: _From_Edit_
 }
 
 interface _RENAME_Command_Documents_ extends __BASE_Command_Documents_<"RENAME"> {
   path: string
   path_To: string
   text: _Text_Model_
+  from: _From_Edit_
 }
 
 interface _DELETE_Command_Documents_ extends __BASE_Command_Documents_<"DELETE"> {
   path: string
+  from: _From_Edit_
 }
 
 interface _RELEASE_Command_Documents_ extends __BASE_Command_Documents_<"RELEASE"> {
@@ -210,7 +235,10 @@ function OPEN_modelAfter__Command({
         command: {
           kind: "READ",
           path: command.path,
-          text: command.text
+          text: command.text,
+          from: {
+            kind: "OUTSIDE"
+          }
         }
       })
     : {
@@ -499,7 +527,8 @@ function EDIT_modelAfter__Command({
           isPresent: document.isPresent || flatOf__Text(text).length > 0
         },
         text,
-        transaction
+        transaction,
+        from: command.from
       })
     }
   })
@@ -559,12 +588,14 @@ interface _Api___recordedIn__Document_ {
   document: _Document_Documents_
   text: _Text_Model_
   transaction: _Transaction_Model_
+  from: _From_Edit_
 }
 
 function recordedIn__Document({
   document,
   text,
-  transaction
+  transaction,
+  from
 }: _Api___recordedIn__Document_): _Document_Documents_ {
   const version = versionOf__Text({
     text_Model: text
@@ -592,7 +623,8 @@ function recordedIn__Document({
             proposed: []
           },
           transaction
-        }).transaction_Inverse
+        }).transaction_Inverse,
+        from
       }
     ]
   }
@@ -621,7 +653,8 @@ function READ_modelAfter__Command({
         : recordedIn__Document({
           document: document_Present,
           text: command.text,
-          transaction
+          transaction,
+          from: command.from
         })
     }
   })
@@ -836,7 +869,8 @@ function APPLY_modelAfter__Command({
         : recordedIn__Document({
           document: document_Placed,
           text,
-          transaction
+          transaction,
+          from: command.from
         })
     }
   })
@@ -862,12 +896,14 @@ function RENAME_modelAfter__Command({
       command: {
         kind: "READ",
         path: command.path_To,
-        text: command.text
+        text: command.text,
+        from: command.from
       }
     }),
     command: {
       kind: "DELETE",
-      path: command.path
+      path: command.path,
+      from: command.from
     }
   })
 }
@@ -897,7 +933,8 @@ function DELETE_modelAfter__Command({
         : recordedIn__Document({
           document: document_Absent,
           text: text_Empty,
-          transaction
+          transaction,
+          from: command.from
         })
     }
   })

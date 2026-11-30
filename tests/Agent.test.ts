@@ -20,7 +20,7 @@ const wired = () => {
     clock: () => Date.now(),
     observers: [{ changed: () => {}, effected: () => {} }]
   })
-  agent = new _Agent_({ stateOf: () => shell.state(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell) }] })
+  agent = new _Agent_({ modelOf: () => shell.model_Shell, observers: [{ sent: (command_Shell) => shell.handle(command_Shell) }] })
   shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   return { shell, agent }
 }
@@ -198,7 +198,7 @@ test("the agent's side reads the core's state as it acts, never a copy told it, 
   const sent: Array<string> = []
   let isDeclining = false
   const agent = new _Agent_({
-    stateOf: () => shell.state(),
+    modelOf: () => shell.model_Shell,
     observers: [{ sent: (command_Shell) => {
       sent.push(command_Shell.kind)
       return isDeclining ? { kind: "DECLINED", reasons: ["the core said no"] } : shell.handle(command_Shell)

@@ -19,6 +19,10 @@ import type {
   _Model_Documents_,
   _Document_Documents_,
   _Edit_Documents_,
+  _From_Edit_,
+  _YOURS_From_Edit_,
+  _OUTSIDE_From_Edit_,
+  _APPLIED_From_Edit_,
   _Head_Document_,
   _Stale_Source_,
   _Stale_Change_,
@@ -67,6 +71,7 @@ export {
   checkedOf__Range_Text,
   checkedOf__Position_Text,
   checkedOf__Edit_Documents,
+  checkedOf__From_Edit,
   checkedOf__Transaction_Model,
   checkedOf__Step_Transaction,
   checkedOf__Id_Text,
@@ -215,7 +220,29 @@ function checkedOf__Edit_Documents({
     version_From: CHECK_STRING,
     version_To: CHECK_STRING,
     transaction: checkedOf__Transaction_Model,
-    transaction_Inverse: checkedOf__Transaction_Model
+    transaction_Inverse: checkedOf__Transaction_Model,
+    from: checkedOf__From_Edit
+  })({
+    value,
+    path
+  })
+}
+
+function checkedOf__From_Edit({
+  value,
+  path
+}: _Api___check_): _Checked_<_From_Edit_> {
+  return checkOf__Kinds<_From_Edit_>({
+    YOURS: checkOf__Record<_YOURS_From_Edit_>({
+      kind: checkOf__Literal("YOURS")
+    }),
+    OUTSIDE: checkOf__Record<_OUTSIDE_From_Edit_>({
+      kind: checkOf__Literal("OUTSIDE")
+    }),
+    APPLIED: checkOf__Record<_APPLIED_From_Edit_>({
+      kind: checkOf__Literal("APPLIED"),
+      id_Task: CHECK_STRING
+    })
   })({
     value,
     path

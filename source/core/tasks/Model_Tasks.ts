@@ -69,6 +69,11 @@ export {
   type __BASE_Start_Task_,
   type _UNSTARTED_Start_Task_,
   type _STARTED_Start_Task_,
+  type _Seen_Task_,
+  type __BASE_Seen_Task_,
+  type _NONE_Seen_Task_,
+  type _TAKEN_Seen_Task_,
+  type _File_Seen_,
   type _Resolution_Task_,
   type _How_Resolution_,
   type _Command_Tasks_,
@@ -76,6 +81,7 @@ export {
   type _DRAFT_Command_Tasks_,
   type _Asked_Request_,
   type _KEEP_Command_Tasks_,
+  type _SEE_Command_Tasks_,
   type _REQUEST_Command_Tasks_,
   type _EDIT_Command_Tasks_,
   type _REMOVE_Command_Tasks_,
@@ -164,6 +170,7 @@ interface __BASE_Task_Tasks_<Kind extends string> {
   proposals: Array<_Proposal_Tasks_>
   heads: Array<_Head_Document_>
   start: _Start_Task_
+  seen: _Seen_Task_
 }
 
 interface _OPEN_Task_Tasks_ extends __BASE_Task_Tasks_<"OPEN"> {}
@@ -376,6 +383,25 @@ interface _STARTED_Start_Task_ extends __BASE_Start_Task_<"STARTED"> {
   stamp: _Stamp_Tasks_
 }
 
+type _Seen_Task_ = _NONE_Seen_Task_ | _TAKEN_Seen_Task_
+
+interface __BASE_Seen_Task_<Kind extends string> {
+  kind: Kind
+}
+
+interface _NONE_Seen_Task_ extends __BASE_Seen_Task_<"NONE"> {}
+
+interface _TAKEN_Seen_Task_ extends __BASE_Seen_Task_<"TAKEN"> {
+  id_Job: string
+  stamp: _Stamp_Tasks_
+  files: Array<_File_Seen_>
+}
+
+interface _File_Seen_ {
+  path: string
+  version: string
+}
+
 interface _Resolution_Task_ {
   how: _How_Resolution_
   stamp: _Stamp_Tasks_
@@ -383,7 +409,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _KEEP_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _KEEP_Command_Tasks_ | _SEE_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -406,6 +432,13 @@ interface _KEEP_Command_Tasks_ extends __BASE_Command_Tasks_<"KEEP"> {
   id_Task: string
   id_Task_Ended: string
   name: string
+  stamp: _Stamp_Tasks_
+}
+
+interface _SEE_Command_Tasks_ extends __BASE_Command_Tasks_<"SEE"> {
+  id_Task: string
+  id_Job: string
+  files: Array<_File_Seen_>
   stamp: _Stamp_Tasks_
 }
 
@@ -574,6 +607,7 @@ type _HandlerMap__Tasks_ = {
 const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   DRAFT: DRAFT_modelAfter__Command,
   KEEP: KEEP_modelAfter__Command,
+  SEE: SEE_modelAfter__Command,
   REQUEST: REQUEST_modelAfter__Command,
   EDIT: EDIT_modelAfter__Command,
   REMOVE: REMOVE_modelAfter__Command,
@@ -628,6 +662,9 @@ function DRAFT_modelAfter__Command({
           heads: [],
           start: {
             kind: "UNSTARTED"
+          },
+          seen: {
+            kind: "NONE"
           }
         }
       ]
@@ -681,10 +718,32 @@ function KEEP_modelAfter__Command({
           heads: [],
           start: {
             kind: "UNSTARTED"
+          },
+          seen: {
+            kind: "NONE"
           }
         }
       ]
     }
+}
+
+function SEE_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"SEE">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => ({
+      ...task,
+      seen: {
+        kind: "TAKEN",
+        id_Job: command.id_Job,
+        stamp: command.stamp,
+        files: command.files
+      }
+    })
+  })
 }
 
 function REQUEST_modelAfter__Command({
@@ -1251,7 +1310,7 @@ function MOVE_FILE_modelAfter__Command({
 }: _Api___modelAfter__Command_<"MOVE_FILE">): _Model_Tasks_ {
   const pathOf = (path: string) => path === command.path ? command.path_To : path
   const tasks = model_Tasks.tasks.map((task): _Task_Tasks_ => {
-    const isOn = task.heads.some((head) => head.path === command.path) || task.proposals.some((proposal) => proposal.path === command.path) || task.summaries_Document.some((summary) => summary.path === command.path) || task.requests.some((request) => request.aim.kind === "DOCUMENT" && request.aim.path === command.path) || task.questions.some((question) => question.on.kind === "DOCUMENT" && question.on.path === command.path)
+    const isOn = (task.seen.kind === "TAKEN" && task.seen.files.some((file_Seen) => file_Seen.path === command.path)) || task.heads.some((head) => head.path === command.path) || task.proposals.some((proposal) => proposal.path === command.path) || task.summaries_Document.some((summary) => summary.path === command.path) || task.requests.some((request) => request.aim.kind === "DOCUMENT" && request.aim.path === command.path) || task.questions.some((question) => question.on.kind === "DOCUMENT" && question.on.path === command.path)
     return !isOn
       ? task
       : {
@@ -1285,7 +1344,16 @@ function MOVE_FILE_modelAfter__Command({
         heads: task.heads.map((head) => ({
           ...head,
           path: pathOf(head.path)
-        }))
+        })),
+        seen: task.seen.kind === "TAKEN"
+          ? {
+            ...task.seen,
+            files: task.seen.files.map((file_Seen) => ({
+              ...file_Seen,
+              path: pathOf(file_Seen.path)
+            }))
+          }
+          : task.seen
       }
   })
   return tasks.every((task, index) => task === model_Tasks.tasks[index])

@@ -70,6 +70,10 @@ import type {
   _Start_Task_,
   _UNSTARTED_Start_Task_,
   _STARTED_Start_Task_,
+  _Seen_Task_,
+  _NONE_Seen_Task_,
+  _TAKEN_Seen_Task_,
+  _File_Seen_,
   _Resolution_Task_,
   _How_Resolution_,
   _Scope_Tasks_,
@@ -100,6 +104,8 @@ export {
   checkedOf__Round_Proposal,
   checkedOf__Request_Round,
   checkedOf__Start_Task,
+  checkedOf__Seen_Task,
+  checkedOf__File_Seen,
   checkedOf__Resolution_Task,
   checkedOf__Scope_Tasks
 }
@@ -138,7 +144,8 @@ function checkedOf__Task_Tasks({
       questions: checkOf__Array(checkedOf__Question_Tasks),
       proposals: checkOf__Array(checkedOf__Proposal_Tasks),
       heads: checkOf__Array(checkedOf__Head_Document),
-      start: checkedOf__Start_Task
+      start: checkedOf__Start_Task,
+      seen: checkedOf__Seen_Task
     }),
     RESOLVED: checkOf__Record<_RESOLVED_Task_Tasks_>({
       kind: checkOf__Literal("RESOLVED"),
@@ -153,6 +160,7 @@ function checkedOf__Task_Tasks({
       proposals: checkOf__Array(checkedOf__Proposal_Tasks),
       heads: checkOf__Array(checkedOf__Head_Document),
       start: checkedOf__Start_Task,
+      seen: checkedOf__Seen_Task,
       resolution: checkedOf__Resolution_Task
     })
   })({
@@ -502,6 +510,39 @@ function checkedOf__Start_Task({
       kind: checkOf__Literal("STARTED"),
       stamp: checkedOf__Stamp_Tasks
     })
+  })({
+    value,
+    path
+  })
+}
+
+function checkedOf__Seen_Task({
+  value,
+  path
+}: _Api___check_): _Checked_<_Seen_Task_> {
+  return checkOf__Kinds<_Seen_Task_>({
+    NONE: checkOf__Record<_NONE_Seen_Task_>({
+      kind: checkOf__Literal("NONE")
+    }),
+    TAKEN: checkOf__Record<_TAKEN_Seen_Task_>({
+      kind: checkOf__Literal("TAKEN"),
+      id_Job: CHECK_STRING,
+      stamp: checkedOf__Stamp_Tasks,
+      files: checkOf__Array(checkedOf__File_Seen)
+    })
+  })({
+    value,
+    path
+  })
+}
+
+function checkedOf__File_Seen({
+  value,
+  path
+}: _Api___check_): _Checked_<_File_Seen_> {
+  return checkOf__Record<_File_Seen_>({
+    path: CHECK_STRING,
+    version: CHECK_STRING
   })({
     value,
     path

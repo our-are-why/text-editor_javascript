@@ -21,6 +21,7 @@ import {
   LANDING_NONE,
   savedOf__Model_Shell,
   modelOf__Saved_Shell,
+  FORMAT_SAVED__SHELL,
   type _Model_Shell_,
   type _Command_Shell_
 } from "../source/core/shell/index.ts"
@@ -97,7 +98,7 @@ const names_Doctor = await readdir(join(dir_Demo, ".doctor"))
 await third.stop()
 
 test("the core's state written out as it changes, in the format doctor reads, kept out of git", () => {
-  expect([saved.format, saved.model_Tasks.tasks.map((task: { id: string }) => task.id), saved.jobs.map((job: { id: string }) => job.id)]).toEqual([1, ["T-1"], ["j-1", "j-2"]])
+  expect([saved.format === FORMAT_SAVED__SHELL, saved.model_Tasks.tasks.map((task: { id: string }) => task.id), saved.jobs.map((job: { id: string }) => job.id)]).toEqual([true, ["T-1"], ["j-1", "j-2"]])
   expect(ignored).toContain("state.json")
 })
 
@@ -125,17 +126,17 @@ test("what's saved is read back only whole and in this format: the core's state 
   const saved_Round = JSON.parse(JSON.stringify(savedOf__Model_Shell({ model_Shell })))
   expect(modelOf__Saved_Shell({ saved: saved_Round })).toEqual({ kind: "VALID", value: { ...model_Shell, bases_Edit: new Map() } })
   expect([
-    modelOf__Saved_Shell({ saved: { ...saved_Round, format: 2 } }),
+    modelOf__Saved_Shell({ saved: { ...saved_Round, format: FORMAT_SAVED__SHELL - 1 } }),
     modelOf__Saved_Shell({ saved: { ...saved_Round, jobs: "none" } }),
     modelOf__Saved_Shell({ saved: { ...saved_Round, model_Tasks: {} } }),
     modelOf__Saved_Shell({ saved: { ...saved_Round, renames: [{ path: "a.md" }] } }),
     modelOf__Saved_Shell({ saved: "state" })
   ]).toEqual([
-    { kind: "INVALID", issues: ["saved.format is 2, and doctor reads 1"] },
+    { kind: "INVALID", issues: [`saved.format is ${FORMAT_SAVED__SHELL - 1}, and doctor reads ${FORMAT_SAVED__SHELL}`] },
     { kind: "INVALID", issues: ["saved.jobs isn't a list"] },
     { kind: "INVALID", issues: ["saved.model_Tasks.tasks is missing"] },
     { kind: "INVALID", issues: ["saved.renames[0].path_To is missing"] },
-    { kind: "INVALID", issues: ["saved.format is missing, and doctor reads 1"] }
+    { kind: "INVALID", issues: [`saved.format is missing, and doctor reads ${FORMAT_SAVED__SHELL}`] }
   ])
 })
 
@@ -200,7 +201,7 @@ const kindsIn = (value: unknown, key_Parent: string): Array<string> => Array.isA
 test("a state as a session leaves one, made by the core's own commands, every kind of task, job, question, proposal, change and conflict among them, read back the very same, each record checked whole", () => {
   expect(rich.results.filter((result) => result.kind !== "DONE")).toEqual([{ kind: "KEPT", id_Task_Ended: "T-3", id_Task: "T-4" }])
   expect(new Set(kindsIn(JSON.parse(text_Rich), ""))).toEqual(new Set([
-    "tasks:OPEN", "tasks:RESOLVED", "from:ASKED", "from:KEPT", "aim:DOCUMENT", "aim:TASK", "aim:PROPOSAL", "words:ALL", "words:QUOTED", "id_Text:DOCUMENT",
+    "tasks:OPEN", "tasks:RESOLVED", "from:ASKED", "from:KEPT", "from:YOURS", "from:OUTSIDE", "from:APPLIED", "seen:NONE", "seen:TAKEN", "aim:DOCUMENT", "aim:TASK", "aim:PROPOSAL", "words:ALL", "words:QUOTED", "id_Text:DOCUMENT",
     "status:STAGED", "status:WITH_AGENT", "status:ADDRESSED", "answer:PROPOSALS", "answer:NOTHING", "turns:NOTE", "on:REQUEST", "on:TASK", "state:OPEN", "state:ANSWERED", "state:LAPSED",
     "effect:CHANGE", "effect:RENAME", "round:NONE", "round:ASKED", "start:UNSTARTED", "start:STARTED", "changes:REPLACE", "changes:MOVE", "over:RANGE", "frames:PROPOSED",
     "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE"

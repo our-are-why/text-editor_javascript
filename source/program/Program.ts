@@ -212,7 +212,7 @@ class _Program_ {
       ]
     })
     this.agent = new _Agent_({
-      stateOf: () => this.shell.state(),
+      modelOf: () => this.shell.model_Shell,
       observers: [
         {
           sent: (command_Shell) => this.shell.handle(command_Shell)

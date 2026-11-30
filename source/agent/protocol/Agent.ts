@@ -1,6 +1,6 @@
 import {
   isTakeable__Job,
-  type _State_Shell_,
+  type _Model_Shell_,
   type _Job_Shell_,
   type _Command_Shell_,
   type _Result_Shell_,
@@ -31,14 +31,14 @@ export {
 }
 
 class _Agent_ {
-  stateOf: () => _State_Shell_
+  modelOf: () => _Model_Shell_
   observers: Array<_Observer_Agent_>
 
   constructor({
-    stateOf,
+    modelOf,
     observers
   }: _Api__Agent_) {
-    this.stateOf = stateOf
+    this.modelOf = modelOf
     this.observers = observers
   }
 
@@ -57,8 +57,8 @@ class _Agent_ {
     command_Agent,
     command_Wait
   }: _Api___offeredOf__Agent_): _Answer_Agent_ | undefined {
-    const state_Shell = this.stateOf()
-    const jobs = state_Shell.jobs
+    const model_Shell = this.modelOf()
+    const jobs = model_Shell.jobs
     const job_Shell = jobs.find((job) => isFrom__Job({
       job_Shell: job,
       from
@@ -69,7 +69,7 @@ class _Agent_ {
       job_Shell: job,
       at
     }) === "QUEUED")
-    const task = state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
+    const task = model_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
     if (job_Shell === undefined || task === undefined) return undefined
     const reasons = this.sent({
       kind: "OFFER",
@@ -77,12 +77,15 @@ class _Agent_ {
       at
     })
     if (reasons.length > 0) return undefined
+    const brief = briefOf__Job({
+      task,
+      ids_Request: job_Shell.requests.map((request) => request.id),
+      model_Documents: this.modelOf().model_Documents
+    })
     return answerOf__Offer({
       id_Job: job_Shell.id,
-      brief: briefOf__Job({
-        task,
-        ids_Request: job_Shell.requests.map((request) => request.id)
-      }),
+      brief,
+      paths_Changed: brief.changed.map((changed) => changed.path),
       command_Agent,
       command_Wait
     })
@@ -91,7 +94,7 @@ class _Agent_ {
   lapsesAfter(
     at: number
   ): Array<number> {
-    return this.stateOf().jobs.flatMap((job_Shell) => job_Shell.state.kind === "QUEUED" && job_Shell.state.offer.kind === "OFFERED" && at - job_Shell.state.offer.at < MS_LAPSE__OFFER
+    return this.modelOf().jobs.flatMap((job_Shell) => job_Shell.state.kind === "QUEUED" && job_Shell.state.offer.kind === "OFFERED" && at - job_Shell.state.offer.at < MS_LAPSE__OFFER
       ? [job_Shell.state.offer.at + MS_LAPSE__OFFER]
       : [])
   }
@@ -106,9 +109,9 @@ class _Agent_ {
     at,
     command_Agent
   }: _Api___called__Agent_): _Answer_Agent_ {
-    const state_Shell = this.stateOf()
-    const job_Shell = state_Shell.jobs.find((job) => job.id === id_Job)
-    const task = state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
+    const model_Shell = this.modelOf()
+    const job_Shell = model_Shell.jobs.find((job) => job.id === id_Job)
+    const task = model_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
     if (job_Shell === undefined || task === undefined) {
       return answerOf__Refused({
         issues: [`there's no job ${id_Job}`],
@@ -143,9 +146,9 @@ class _Agent_ {
   questionsOf(
     id_Job: string
   ): Array<_Question_Said_> {
-    const state_Shell = this.stateOf()
-    const job_Shell = state_Shell.jobs.find((job) => job.id === id_Job)
-    const task = state_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
+    const model_Shell = this.modelOf()
+    const job_Shell = model_Shell.jobs.find((job) => job.id === id_Job)
+    const task = model_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === job_Shell?.id_Task)
     return job_Shell === undefined || task === undefined
       ? []
       : questionsOf__Job({
@@ -156,7 +159,7 @@ class _Agent_ {
 }
 
 interface _Api__Agent_ {
-  stateOf: () => _State_Shell_
+  modelOf: () => _Model_Shell_
   observers: Array<_Observer_Agent_>
 }
 
