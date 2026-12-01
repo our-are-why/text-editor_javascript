@@ -25,8 +25,8 @@ export {
 // makes them, clicks, double and triple and with Shift, drags and the
 // wheel; and, after each step, what must hold of an editor: nothing thrown,
 // everything drawn settling, one caret, the caret in view once the keyboard
-// has moved it or edited, the EditContext told the text and selection
-// that's drawn at the caret, what's typed landing just before it, a click on
+// has moved it or edited, the EditContext told the caret's line as drawn,
+// its head where the caret is, what's typed landing just before it, a click on
 // a line's text putting the caret on that row; and, at the run's end, from
 // the keyboard, every edit left undone redone, then every edit undone giving
 // back the document as proposed that the run began with, and every one
@@ -985,32 +985,32 @@ async function brokenOf__Step({
         detail: `the EditContext's selection ${context.selectionStart} to ${context.selectionEnd} is outside its text, ${JSON.stringify(context.text)}`
       }
     }
-    if (!probe.line_Caret.includes(context.text)) {
+    // the EditContext holds the lines the selection covers, as drawn, a
+    // line break between each: the one its head is on is the caret's
+    const start_Head = context.selectionEnd === 0
+      ? 0
+      : context.text.lastIndexOf(
+        "\n",
+        context.selectionEnd - 1
+      ) + 1
+    const end_Head = context.text.indexOf(
+      "\n",
+      context.selectionEnd
+    )
+    const line_Head = context.text.slice(
+      start_Head,
+      end_Head === -1 ? undefined : end_Head
+    )
+    if (line_Head !== probe.line_Caret) {
       return {
         kind: "CONTEXT_TEXT",
-        detail: `the EditContext's text ${JSON.stringify(context.text)} isn't on the caret's line ${JSON.stringify(probe.line_Caret)}`
+        detail: `the EditContext's line at its head, ${JSON.stringify(line_Head)}, isn't the caret's, ${JSON.stringify(probe.line_Caret)}`
       }
     }
-    if (probe.offset_Caret !== null && !regexp_RightToLeft.test(probe.line_Caret)) {
-      const offset_Caret = probe.offset_Caret
-      const line_Caret = probe.line_Caret
-      const isAt = Array.from(
-        {
-          length: line_Caret.length + 1
-        },
-        (
-          _each,
-          index
-        ) => index
-      ).some((index) => line_Caret.startsWith(
-        context.text,
-        index
-      ) && index + context.selectionEnd === offset_Caret)
-      if (!isAt) {
-        return {
-          kind: "CONTEXT_CARET",
-          detail: `the EditContext's head, ${context.selectionEnd} into ${JSON.stringify(context.text)}, isn't where the caret's drawn, ${offset_Caret} into ${JSON.stringify(probe.line_Caret)}`
-        }
+    if (probe.offset_Caret !== null && !regexp_RightToLeft.test(probe.line_Caret) && context.selectionEnd - start_Head !== probe.offset_Caret) {
+      return {
+        kind: "CONTEXT_CARET",
+        detail: `the EditContext's head, ${context.selectionEnd - start_Head} into its line ${JSON.stringify(line_Head)}, isn't where the caret's drawn, ${probe.offset_Caret} into it`
       }
     }
   }

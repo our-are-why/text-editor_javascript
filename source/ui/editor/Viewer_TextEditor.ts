@@ -329,7 +329,7 @@ class _Viewer_TextEditor_ {
   ): void {
     const buffer = this.buffer
     const state_Before = this.state
-    if (buffer !== null && (buffer.isSelection_Inside || this.isComposing)) {
+    if (buffer !== null) {
       this.buffer = {
         ...buffer,
         text: buffer.text.slice(
@@ -339,24 +339,10 @@ class _Viewer_TextEditor_ {
       }
       this.dispatch({
         kind: "REPLACE",
-        id_Text: buffer.id_Text,
-        range: {
-          from: positionIn__Buffer({
-            buffer_Edit: buffer,
-            offset: event.updateRangeStart
-          }),
-          to: positionIn__Buffer({
-            buffer_Edit: buffer,
-            offset: event.updateRangeEnd
-          })
-        },
+        text_Context: buffer.text,
+        from: event.updateRangeStart,
+        to: event.updateRangeEnd,
         text: event.text
-      })
-    } else {
-      this.dispatch({
-        kind: "INSERT",
-        text: event.text,
-        isTyping: true
       })
     }
     if (this.state === state_Before) this.tell()
@@ -751,12 +737,10 @@ interface _ANSWER_LEVEL__Asked_Host_ extends __BASE_Asked_Host_<"ANSWER_LEVEL"> 
 interface _DISMISS_NOTICE__Asked_Host_ extends __BASE_Asked_Host_<"DISMISS_NOTICE"> {}
 
 interface _Buffer_Edit_ {
-  id_Text: _Id_Text_
-  position: _Position_Text_
+  line_First: number
   text: string
   selectionStart: number
   selectionEnd: number
-  isSelection_Inside: boolean
 }
 
 interface _Answer_Dispatch_ {
@@ -999,8 +983,9 @@ interface _INSERT_Command_ extends __BASE_Command_<"INSERT"> {
 }
 
 interface _REPLACE_Command_ extends __BASE_Command_<"REPLACE"> {
-  id_Text: _Id_Text_
-  range: _Range_Text_
+  text_Context: string
+  from: number
+  to: number
   text: string
 }
 
@@ -3069,17 +3054,24 @@ function REPLACE_stateAfter__Command({
   command,
   edit_View
 }: _Api___stateAfter__Command_<"REPLACE">): _State__Viewer_TextEditor_ {
-  const isAt_Caret = state.selection !== null && isSame__End({
-    end_Selection: state.selection.anchor,
-    end_Selection_Other: state.selection.head
-  }) && isSame__Id_Text({
-    id_Text: command.id_Text,
-    id_Text_Other: state.selection.head.id_Text
-  }) && [
-    command.range.from,
-    command.range.to
-  ].every((position) => position.line === state.selection?.head.position.line && position.offset === state.selection.head.position.offset)
-  if (isAt_Caret) {
+  const viewModel_TextEditor = viewModelOf__State(state)
+  const selection_Drawn = viewModel_TextEditor.selection
+  const buffer_Edit = bufferOf__ViewModel({
+    viewModel_TextEditor,
+    selection_TextEditor: state.selection
+  })
+  if (state.selection === null || selection_Drawn === null || buffer_Edit === null || buffer_Edit.text !== command.text_Context) return state
+  if (command.from < command.to && command.text_Context.slice(
+    command.from,
+    command.to
+  ) === command.text) return state
+  if (command.from === Math.min(
+    buffer_Edit.selectionStart,
+    buffer_Edit.selectionEnd
+  ) && command.to === Math.max(
+    buffer_Edit.selectionStart,
+    buffer_Edit.selectionEnd
+  )) {
     return insertedAt__State({
       state,
       multilineText: command.text,
@@ -3087,21 +3079,31 @@ function REPLACE_stateAfter__Command({
       edit_View
     })
   }
-  return state.selection === null
+  const request_Edit = requestOf__Drawn({
+    viewModel_TextEditor,
+    position_Drawn_From: {
+      id_Run: selection_Drawn.head.id_Run,
+      position: positionIn__Buffer({
+        buffer_Edit,
+        offset: command.from
+      })
+    },
+    position_Drawn_To: {
+      id_Run: selection_Drawn.head.id_Run,
+      position: positionIn__Buffer({
+        buffer_Edit,
+        offset: command.to
+      })
+    },
+    multilineText: command.text,
+    selection_Before: state.selection,
+    isTyping: true
+  })
+  return request_Edit === null
     ? state
     : editedAt__State({
       state,
-      request_Edit: {
-        kind: "TEXT",
-        id_Text: command.id_Text,
-        range: command.range,
-        multilineText: command.text,
-        id_Run: state.selection.head.id_Run,
-        selection_Before: state.selection,
-        isTyping: true,
-        isProposed: false,
-        places_Caret: null
-      },
+      request_Edit,
       edit_View
     })
 }
@@ -3638,35 +3640,36 @@ function bufferOf__ViewModel({
   selection_TextEditor
 }: _Api___bufferOf__ViewModel_): _Buffer_Edit_ | null {
   const selection_Drawn = viewModel_TextEditor.selection
-  const line_Run = viewModel_TextEditor.runs.find((run_Each) => run_Each.id === selection_Drawn?.head.id_Run)?.lines[selection_Drawn?.head.position.line ?? -1]
-  if (selection_Drawn === null || selection_TextEditor === null || line_Run === undefined) return null
-  const offset = selection_Drawn.head.position.offset
-  const head = selection_TextEditor.head
-  const text_Line = textOf__Line(line_Run)
-  const origins_Head = line_Run.origins.filter((origin_Each) => isSame__Id_Text({
-    id_Text: origin_Each.id_Text,
-    id_Text_Other: head.id_Text
-  }) && origin_Each.from <= offset && offset <= origin_Each.to)
-  const origin_Line = origins_Head.find((origin_Each) => origin_Each.position.line === head.position.line && origin_Each.position.offset + Array.from(text_Line.slice(
-    origin_Each.from,
-    offset
-  )).length === head.position.offset) ?? origins_Head[0]
-  if (origin_Line === undefined) return null
-  const anchor = selection_Drawn.anchor
-  const isSelection_Inside = isSame__Id_Text({
-    id_Text: selection_TextEditor.anchor.id_Text,
-    id_Text_Other: head.id_Text
-  }) && anchor.id_Run === selection_Drawn.head.id_Run && anchor.position.line === selection_Drawn.head.position.line && origin_Line.from <= anchor.position.offset && anchor.position.offset <= origin_Line.to
+  const run_Lines = viewModel_TextEditor.runs.find((run_Each) => run_Each.id === selection_Drawn?.head.id_Run)
+  if (selection_Drawn === null || selection_TextEditor === null || run_Lines === undefined || run_Lines.lines[selection_Drawn.head.position.line] === undefined) return null
+  const head = selection_Drawn.head.position
+  const anchor = selection_Drawn.anchor.id_Run === selection_Drawn.head.id_Run ? selection_Drawn.anchor.position : head
+  const line_First = Math.min(
+    anchor.line,
+    head.line
+  )
+  const texts_Line = run_Lines.lines.slice(
+    line_First,
+    Math.max(
+      anchor.line,
+      head.line
+    ) + 1
+  ).map(textOf__Line)
+  const offsetOf = (position: _Position_Run_) => texts_Line.slice(
+    0,
+    position.line - line_First
+  ).reduce(
+    (
+      offset,
+      text_Line
+    ) => offset + text_Line.length + 1,
+    position.offset
+  )
   return {
-    id_Text: origin_Line.id_Text,
-    position: origin_Line.position,
-    text: textOf__Line(line_Run).slice(
-      origin_Line.from,
-      origin_Line.to
-    ),
-    selectionStart: (isSelection_Inside ? anchor.position.offset : offset) - origin_Line.from,
-    selectionEnd: offset - origin_Line.from,
-    isSelection_Inside
+    line_First,
+    text: texts_Line.join("\n"),
+    selectionStart: offsetOf(anchor),
+    selectionEnd: offsetOf(head)
   }
 }
 
@@ -3678,13 +3681,14 @@ interface _Api___positionIn__Buffer_ {
 function positionIn__Buffer({
   buffer_Edit,
   offset
-}: _Api___positionIn__Buffer_): _Position_Text_ {
+}: _Api___positionIn__Buffer_): _Position_Run_ {
+  const texts_Line = buffer_Edit.text.slice(
+    0,
+    offset
+  ).split("\n")
   return {
-    line: buffer_Edit.position.line,
-    offset: buffer_Edit.position.offset + Array.from(buffer_Edit.text.slice(
-      0,
-      offset
-    )).length
+    line: buffer_Edit.line_First + texts_Line.length - 1,
+    offset: texts_Line.at(-1)?.length ?? 0
   }
 }
 

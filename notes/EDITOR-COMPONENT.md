@@ -2481,11 +2481,21 @@ Then typing, the second of editing:
   in the text places the caret and focuses the input at once, its own
   default kept from taking the focus back, so what's typed straight after
   goes where the caret is. The EditContext's told, each time the state
-  changes, the stretch of one text the caret's in, on its line, from the
-  line's origins, and the selection where it's inside that stretch, so what
-  it reports typed, or composed by an input method, is a range of that
-  text and what it becomes; told where the editor and the caret are, so an
-  input method's window sits by them. Backspace, Delete, Enter, undo and
+  changes, the lines the selection covers in its run, as they're drawn,
+  whatever texts they're drawn from, a line break between each: the
+  caret's line, or, a selection across lines, each of them. It's told the
+  selection as it is, so the EditContext's selection is always the
+  editor's own. So what it reports typed, or composed by an input method,
+  is a range of those lines as drawn and what it becomes: over the
+  selection, typed in as a key types; over any other range, typed over
+  what's drawn there, as a selection is, `requestOf__Drawn`. The viewer
+  keeps what the EditContext holds as each update changes it, and an
+  update's offsets are the lines' only while they're drawn as that. So
+  one made on a line the editor didn't change, words that are locked,
+  changes nothing. **Changed 2026-12-01**
+  from the stretch of one text the caret's in, as the input's fuzz found,
+  below. Told where the editor and the caret are, so an input method's
+  window sits by them. Backspace, Delete, Enter, undo and
   redo it doesn't do as the editor needs, so they're keys, the keyboard
   module's, Backspace and Delete by a character, Alt or Ctrl a word, Meta
   an edge; the clipboard's copy, cut and paste the editor's own controls'.
@@ -2602,8 +2612,9 @@ Then typing, the second of editing:
   beside words of yours put in is drawn on both sides of them, and drawn
   at the first. A range's ends are where what's drawn in it starts and
   ends, so a Backspace beside where yours took the document's out takes the
-  character before. The text input, the EditContext, holds the stretch of
-  the caret's own text, so what the browser types goes in there. Each found
+  character before. The text input, the EditContext, holds the lines the
+  selection covers, as drawn, and what the browser types over the
+  selection goes in as a key types, by these. Each found
   by a fuzz, as typing into what's there went wrong: random keys at random
   places among what's proposed, each checked against a plain text box, the
   original and the document checked unchanged, and undoing checked to give
@@ -2668,7 +2679,14 @@ user to decide.
   example it lands one character on instead: ´ then é, on "the", gave
   "´éhe". macOS's dead keys and its press-and-hold accents compose, so é
   typed there comes out as ´; a Japanese input method's 日本 comes out as
-  n. This also answers half of what EditContext announces for an input
+  n. **Fixed:** the EditContext's told the lines the selection covers, as
+  drawn, and each update is typed over what's drawn in its range, above;
+  `tests/browser/compose.test.ts`. Told only the caret's line, a
+  composition over a selection across lines still lost every update after
+  its first, as the fuzz found once compositions were back in. Still
+  failing: a composition on a line drawn split across a frame's edge,
+  found the same way, its own bug, below. This also answers half of what
+  EditContext announces for an input
   method, as asked under "still to find out": compositionstart; a
   textupdate for each update, each replacing what's composed so far; the
   commit's textupdate; then compositionend. No test had composed before.
@@ -2699,6 +2717,19 @@ user to decide.
   round after it. `tests/Round.test.ts`, `tests/browser/round.test.ts`.
   Not done: a round landing after you've edited the round before still
   takes the place of your edit.
+- **A fourth, found once compositions were back in, open for the user:
+  a line drawn split across a frame's edge.** A change of yours that
+  ends at a line's very start, its text running on to that line, is drawn
+  with that text as a line of its own, the last of its frame, and the rest
+  of the line after the frame, as the document's. In the Markdown example,
+  your change ending with a line break before "Wrap the call…": a ´ typed
+  at that line's start, which joins no word, is put at the end of your
+  change. In the text it's "´Wrap the call…", one line, but it's drawn as
+  "´" in the frame and "Wrap the call…" below it. A letter there joins the
+  word after it, as the document's, and is drawn right, "XWrap the call…".
+  The frame should take in the line its change runs on to. Each line
+  drawn is consistent with itself, so only a composition there, whose
+  EditContext held the line as one, showed it.
 
 ## asking, from a menu
 
