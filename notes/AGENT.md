@@ -1168,7 +1168,9 @@ before them. Decided 2026-11-26.
     given, the lines the changes are said to be on; a phrase reworded one
     change, the pilot's rewrapped comment 10 changes where it was 20; a
     request on the whole task reaching every file of the project; the
-    ellipsis over Cancel left for the user to decide.
+    ellipsis over Cancel left for the user to decide, and fixed the same
+    day, every fold's actions opening beside its ellipsis, never over it,
+    `EDITOR-COMPONENT.md` says.
 
 ## open
 

@@ -103,8 +103,8 @@ split a variable holding it into words.
 ## Findings so far
 
 The first pilot, 2026-12-01, the whole loop, a question and a revision
-round included, applied as reviewed. The first three fixed the same day;
-check they stay fixed, and whether the fourth still holds:
+round included, applied as reviewed. All four fixed the same day; check
+they stay fixed:
 
 1. **Frames' lines, fixed.** `changes`, `verify` and `preview` say frames are "in
    your copy's lines"; they're checked in the lines as the copy was given,
@@ -118,9 +118,11 @@ check they stay fixed, and whether the fourth still holds:
    a reworded phrase as seven, around a shared "the". Hard to review.
 3. **"retry.js is in no request of this job", fixed:** for a request on the whole
    task, which covers every file: noise an agent may stop on.
-4. **The card head's "…" lies over Cancel, open,** for the user to
-   decide; recorded as the artifact "Ellipsis over Cancel", every fold's
-   ellipsis, 16 of 16 in the JavaScript example, landing on an action. Its actions open back from
+4. **The card head's "…" lay over Cancel, fixed:** recorded as the
+   artifact "Ellipsis over Cancel", every fold's ellipsis, 16 of 16 in the
+   JavaScript example, landing on an action; now every fold's actions open
+   beside its ellipsis, the ellipsis clear in its place, a click there
+   pressing nothing. Its actions open back from
    the line's end, Cancel last, so the pointer on the ellipsis is on Cancel,
    unseen, and Cancel ends the task with no confirming: the first-click
    hazard, parked, at its most costly.

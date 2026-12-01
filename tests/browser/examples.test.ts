@@ -535,7 +535,7 @@ test("a request's row pointed at, or the keyboard in it, is marked on its list's
 
 // then each request's ellipsis in a proposal's item: on its first line,
 // just past its last word, the same gap after it in each, its actions
-// starting where it is and kept in its row; and in the document's card,
+// starting just past it, beside it, never over it, and kept in its row; and in the document's card,
 // at the right of its first line, every request's in one column; a
 // group's always just after its heading, wherever it is; and a request's
 // ellipsis and actions in the revision's plum, as its group's are
@@ -577,7 +577,7 @@ const hugged_Folds = await opened_JavaScript.page.evaluate(() => [...document.qu
     isOnBaseline: Math.abs(baselineOf(actions.querySelector("button")) - baselineOf(row.querySelector(".notes_Said_htmlView"))) < 0.5,
     isOnFirstLine: rect_More.top < first.bottom && rect_More.bottom > first.top,
     gap: rect_More.left - right_First,
-    isActionsInRow: rect_Actions.right <= rect_Row.right + 0.5 && Math.abs(rect_Actions.left - rect_More.left) < 0.5
+    isActionsInRow: rect_Actions.right <= rect_Row.right + 0.5 && Math.abs(rect_Actions.left - rect_More.right) < 0.5
   }]
 }))
 const rights_Card = await opened_JavaScript.page.evaluate(() => [...document.querySelectorAll(".card_Document_htmlView .said_htmlView > .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView")].map((more) => more.getBoundingClientRect().right))
@@ -596,7 +596,7 @@ const inks_Said = await opened_JavaScript.page.evaluate(() => {
   }
 })
 
-test("a request's ellipsis in a proposal's item sits on its first line, on its letters' middle, its actions on their baseline, just past its last word, close to what it's for, the same gap after it in each, its actions opening from where it is into room kept at the end of that line; in a card, at the right of its first line, every request's in one column, as the card's other ellipses are; a group's always just after its heading; a request's ellipsis and actions in the revision's plum, as its group's are", () => {
+test("a request's ellipsis in a proposal's item sits on its first line, on its letters' middle, its actions on their baseline, just past its last word, close to what it's for, the same gap after it in each, its actions opening just past it, beside it, into room kept at the end of that line; in a card, at the right of its first line, every request's in one column, as the card's other ellipses are; a group's always just after its heading; a request's ellipsis and actions in the revision's plum, as its group's are", () => {
   expect(hugged_Folds.length).toBeGreaterThan(1)
   expect(hugged_Folds.every((fold) => fold.isOnFirstLine && fold.isActionsInRow && fold.isCentred && fold.isOnBaseline)).toBe(true)
   const gaps = hugged_Folds.map((fold) => fold.gap)
@@ -1345,7 +1345,7 @@ const shownOf_Starts = async () => {
     return {
       group: unfoldedOf(document.querySelector(".card_Document_htmlView .actions_Request_htmlView:has(> .start_Request_htmlView)")),
       actions: shownOf(said?.querySelector(":scope > .row_Said_htmlView > .fold_Action_htmlView > .actions_Said_htmlView") ?? null),
-      more: more === null ? null : getComputedStyle(more).visibility === "hidden" ? "hidden" : getComputedStyle(more).display
+      more: more === null ? null : getComputedStyle(more).visibility === "hidden" ? "hidden" : getComputedStyle(more).opacity === "0" ? "clear" : getComputedStyle(more).display
     }
   })
 }
@@ -1385,12 +1385,12 @@ const started_All = await startedSince(count_Logged)
 // what's started after
 await opened_JavaScript.letGo()
 
-test("each scope's Start: a request's own actions behind an ellipsis till the ellipsis is pointed at, not its words, the ellipsis becoming them, in its place, its group's behind theirs till theirs is, not its heading; the document's own requests started by their group's Start, its proposals' staged revision left; the task's own by theirs; the task's Start all starting everything staged in it, the proposal's too", () => {
+test("each scope's Start: a request's own actions behind an ellipsis till the ellipsis is pointed at, not its words, the ellipsis then clear in its place, they beside it, its group's behind theirs till theirs is, not its heading; the document's own requests started by their group's Start, its proposals' staged revision left; the task's own by theirs; the task's Start all starting everything staged in it, the proposal's too", () => {
   expect(starts_Resting).toEqual({ group: false, actions: false, more: "hidden" })
   expect(starts_Label).toEqual({ group: false, actions: false, more: "hidden" })
   expect(starts_Group).toEqual({ group: true, actions: false, more: "hidden" })
   expect(starts_Words).toEqual({ group: false, actions: false, more: "block" })
-  expect(starts_Request).toEqual({ group: false, actions: true, more: "hidden" })
+  expect(starts_Request).toEqual({ group: false, actions: true, more: "clear" })
   expect(scopes_Group).toEqual(["TASK START", "TASK_REQUESTS START", "DOCUMENT START", "DOCUMENT_REQUESTS START"])
   expect(started_Document).toEqual([{ revising: "document", requests: 2 }])
   expect(started_Task).toEqual([{ revising: "document", requests: 2 }, { revising: "task", requests: 2 }])

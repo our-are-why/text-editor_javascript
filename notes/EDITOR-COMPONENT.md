@@ -3059,7 +3059,26 @@ the actions in their folds; a document's path breaking its row only where
 even its least fits nowhere, its file's name, its width its count of
 characters in the editor's font, and a sliver of its folder where it has
 one, so a long path's folder's cut before its row's broken, as before.
-Where there's room nothing wraps, every box where it was.
+Where there's room nothing wraps, every box where it was. **Changed
+2026-12-01: a fold's actions open beside its ellipsis, never over it,**
+from the user's: we could shift the actions to the left of the ellipsis i
+suppose... but still hide the ellipsis when expanded maybe. Opened over
+it, the pointer reaching the ellipsis opened the fold and its actions came
+up under the pointer, so the click meant for the ellipsis pressed one:
+Cancel on a task's card, which ends it, asking nothing; recorded for the
+user, every fold's ellipsis in the JavaScript example landing on an
+action, 16 of 16, the first pilot's finding. Now a fold's two columns, its
+ellipsis and its actions, the actions on the side it opens toward: before
+it at a line's end, a card's head, its lines, a document's row, a
+request's own in a card; past it where it opens from its start, a frame's
+head, its scope, a request group's heading, a request's own in an item;
+the gap between them the actions' own room, so the pointer crossing it is
+still on the fold. Open, the ellipsis clear in its place, opacity 0, not
+hidden, as a hidden one can't be pointed at, and the fold, nothing of it
+pointed at but its ellipsis, would shut under the pointer and open again;
+so the pointer on it holds the fold open, and a click there presses
+nothing. A line keeps the ellipsis's room beside the actions' where it
+had kept the wider of the two.
 
 Decided 2026-11-23: an ellipsis repeated down a list is shown only while
 its row's pointed at or the keyboard's in it, its room kept, so nothing
