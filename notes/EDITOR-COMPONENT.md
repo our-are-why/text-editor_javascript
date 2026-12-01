@@ -3051,7 +3051,15 @@ meant, a focused action's fold open as ever; where nothing can point, as
 open as ever. No two of a fold's actions are pressed one after another in
 the normal run of things, its actions alternatives, opposites, or ways
 somewhere else, Add, Edit, Open here; the next fold, a row down, is
-reached across its row, which releases them.
+reached across its row, which releases them. **Fixed the same day: a card
+in a narrow editor,** as a split of VS Code's can make one, its rows
+wrapping, so nothing of them runs past its edge, cut off by it, a fold's
+ellipsis out of reach: a document's row, a request group's heading, and
+the actions in their folds; a document's path breaking its row only where
+even its least fits nowhere, its file's name, its width its count of
+characters in the editor's font, and a sliver of its folder where it has
+one, so a long path's folder's cut before its row's broken, as before.
+Where there's room nothing wraps, every box where it was.
 
 Decided 2026-11-23: an ellipsis repeated down a list is shown only while
 its row's pointed at or the keyboard's in it, its room kept, so nothing

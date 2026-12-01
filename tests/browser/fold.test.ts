@@ -162,6 +162,27 @@ await opened.page.evaluate(() => document.querySelector(".document_htmlView")?.s
 await opened.page.click(".trigger_Task_htmlView")
 await opened.settled()
 const openings_Card = await openingsOf(FOLDS__CARD)
+// the card in an editor too narrow for its rows' things on one line, the
+// example's at a window 800 wide: what of it runs past its edge, cut off
+await opened.page.setViewportSize({
+  width: 800,
+  height: 900
+})
+await opened.settled()
+const isOpen_Card = await opened.page.evaluate(() => getComputedStyle(document.querySelector(".card_Task_htmlView")!).visibility === "visible")
+if (!isOpen_Card) {
+  await opened.page.click(".trigger_Task_htmlView")
+  await opened.settled()
+}
+const overrun_Narrow = await opened.page.evaluate(() => {
+  const card = document.querySelector(".card_Task_htmlView")
+  if (card === null) return ["no card"]
+  const right = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).borderRightWidth)
+  return [...card.querySelectorAll("*")]
+    .filter((element) => element.getBoundingClientRect().width > 0 && getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().right > right + 0.5)
+    .map((element) => element.className.toString())
+})
+const openings_Card_Narrow = await openingsOf(FOLDS__CARD)
 
 const isWell = (opening: _Opening_Fold_) => opening.isStill && opening.isOpen && opening.isOnActions
 
@@ -188,6 +209,12 @@ test("an action pressed with the pointer, Start all, the fold shut at once thoug
   expect(fold_Again).toEqual({ under: "ellipsis", isShown: false })
   expect(isShown_Keyboard).toBe(true)
   expect(fold_Back).toEqual({ under: "Stop all (2)", isShown: true })
+})
+
+test("the task's card in an editor too narrow for its rows' things on one line: its rows wrapping, nothing past its edge, cut off, and every fold in it opening as ever, the pointer on its actions", () => {
+  expect(overrun_Narrow).toEqual([])
+  expect(openings_Card_Narrow.length).toBe(openings_Card.length)
+  expect(openings_Card_Narrow.filter((opening) => !isWell(opening))).toEqual([])
 })
 
 test("in the task's card, its head's fold, a document row's and a line's, the same", () => {

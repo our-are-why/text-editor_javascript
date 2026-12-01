@@ -1117,6 +1117,7 @@ function Document$_Card__Html({
               class="path_Document_Card_htmlView open_Document_Card_htmlView"
               data-path={document_Card.path}
               title={document_Card.isShown ? undefined : document_Card.label_Open}
+              style={`--widthName_htmlView: ${document_Card.name.length}ch`}
             >
               {document_Card.folder !== "" && (
                 <span class="folder_Document_Card_htmlView">

@@ -3699,3 +3699,29 @@
   box-shadow: none;
   outline: 1px solid var(--edge_htmlView);
 }
+
+/* a card in an editor too narrow for a row's things on one line, as a
+   split of VS Code's can make it: the row wrapping, its figure and its
+   fold onto the next line, a fold's actions onto the next as well, so
+   nothing runs past the card's edge, cut off by it, its ellipsis out of
+   reach; a fold no narrower than its widest action, a button's words
+   never broken. Where there's room, as ever, nothing wraps */
+.htmlView_editor :is(.document_Card_htmlView, .head_Request_htmlView, .actions_Document_Card_htmlView, .actions_Request_htmlView) {
+  flex-wrap: wrap;
+}
+
+/* a document's path, in a row that wraps, breaking the row only where
+   even its least fits nowhere, its file's name and a sliver of its folder,
+   the name's width its count of characters, as the path's in the editor's
+   font, every character as wide, a sliver of folder only where there's one; its folder cut before the row's broken,
+   then given back all the room it wants where there's room, cut only as
+   far as it must be */
+.htmlView_editor .document_Card_htmlView > .path_Document_Card_htmlView {
+  flex: 1 1 0;
+  min-width: var(--widthName_htmlView);
+  max-width: max-content;
+}
+
+.htmlView_editor .document_Card_htmlView > .path_Document_Card_htmlView:has(> .folder_Document_Card_htmlView) {
+  min-width: calc(var(--widthName_htmlView) + 1.5ch);
+}
