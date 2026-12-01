@@ -1138,7 +1138,24 @@ before them. Decided 2026-11-26.
     the core's: the fake takes each job from the core and hands it back,
     as an agent's adapter does, with no server, the protocol tested by
     the endpoint's own tests; the rest as decided, once copies and the
-    checker are built.
+    checker are built. **Piloted 2026-12-01,** from the user's: yes start
+    with a, the first real model through the built loop since the spike:
+    Claude, in the session the user drives, as the agent, by the `doctor`
+    command from its own shell, never `claude -p`, and as the person,
+    through doctor's page in a headless Chromium, `scripts/drivePage.ts`;
+    a retry demo, a request on the whole task, a question asked and
+    answered, three proposals handed back, two accepted, one revised and
+    its revision accepted, the task applied, the project's files exactly
+    as reviewed; then again, briefly, checking the checklist. Its steps
+    kept as `.claude/skills/pilot/SKILL.md`, `/pilot`, to run again;
+    its weakness that Claude knows doctor's insides, so it acts only on
+    what `doctor` prints. Found: frames said to be in "your copy's
+    lines", checked, as meant, in the lines as the copy was given, so a
+    frame of the copy as it stands, after a line put in above, is refused;
+    reworded text drawn as a scatter of word swaps, hard to review; a
+    request on the whole task reported as leaving a file "in no request of
+    this job"; and the card head's ellipsis lying over Cancel, unconfirmed,
+    the first-click hazard at its most costly.
 
 ## open
 
