@@ -72,7 +72,8 @@ import {
   type _Id_Request_,
   type _Id_Said_,
   type _Kind_Said_,
-  type _Kind_Settle_
+  type _Kind_Settle_,
+  type _Line_Run_
 } from "./ViewModel_TextEditor.ts"
 import type {
   _Id_Text_,
@@ -3360,7 +3361,7 @@ type _EditableMap__Kind_Section_ = {
 const EDITABLEMAP__KIND_SECTION: _EditableMap__Kind_Section_ = {
   LINES: {
     DOCUMENT: true,
-    CHANGE: false
+    CHANGE: true
   },
   CURRENT_LINES: {
     DOCUMENT: false,
@@ -3698,6 +3699,28 @@ interface _Api___endAt__Position_ {
   id_Text_Kept: _Id_Text_ | null
 }
 
+interface _Api___lineAfter__Run_ {
+  viewModel_TextEditor: _ViewModel_TextEditor_
+  id_Run: string
+}
+
+function lineAfter__Run({
+  viewModel_TextEditor,
+  id_Run
+}: _Api___lineAfter__Run_): _Line_Run_ | null {
+  const isProposed = (id_Run_Each: string) => sectionOf__Run({
+    viewModel_TextEditor,
+    id_Run: id_Run_Each
+  }) !== "CURRENT_LINES"
+  if (!isProposed(id_Run)) return null
+  const index = viewModel_TextEditor.runs.findIndex((run_Each) => run_Each.id === id_Run)
+  const line_Run = viewModel_TextEditor.runs.slice(index + 1).find((run_Each) => run_Each.lines.length > 0 && isProposed(run_Each.id))?.lines[0]
+  const origin_First = line_Run?.origins[0]
+  return line_Run !== undefined && origin_First !== undefined && origin_First.id_Text.kind === "CHANGE" && origin_First.position.line > 0 && origin_First.position.offset === 0
+    ? line_Run
+    : null
+}
+
 function endAt__Position({
   viewModel_TextEditor,
   position_Drawn,
@@ -3706,7 +3729,10 @@ function endAt__Position({
   const run_Lines = viewModel_TextEditor.runs.find((run_Each) => run_Each.id === position_Drawn.id_Run)
   const line_Run = run_Lines?.lines[position_Drawn.position.line]
   if (run_Lines === undefined || line_Run === undefined) return null
-  const line_Run_Next = run_Lines.lines[position_Drawn.position.line + 1] ?? null
+  const line_Run_Next = run_Lines.lines[position_Drawn.position.line + 1] ?? lineAfter__Run({
+    viewModel_TextEditor,
+    id_Run: run_Lines.id
+  })
   const place_Text = (id_Text_Kept === null
     ? null
     : placeIn__Line({

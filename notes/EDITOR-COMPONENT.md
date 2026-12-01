@@ -2746,8 +2746,8 @@ failing seeds run again.
   `tests/browser/joined.test.ts`. The shell's own `linesOf__Span`, which
   checks an agent's frames, and the documents model's, which compares
   stale text, draw nothing, and are as they were.
-- **A fifth and a sixth, found tracing the fourth, open for the user,
-  both an empty line beside a line of yours put in there.** A caret on an
+- **A fifth and a sixth, found tracing the fourth, both about the line
+  beside a frame of lines put in or taken out.** A caret on an
   empty line, directly above a line of yours put in at that line, types
   into the end of that line of yours, not on the empty line. Your change
   puts in a line break and then its words at the empty line's start, so
@@ -2758,7 +2758,46 @@ failing seeds run again.
   composition there. And Enter on an empty line, in a task, leaves no caret
   drawn, so what's typed next goes nowhere: in the Markdown example, Enter
   on the empty line after "## Install", then typing, and nothing's typed.
-  The fuzz misses that: a caret not drawn is a failure only after a click.
+  The fuzz missed that: a caret not drawn was a failure only after a click.
+  **Fixed the same day,** from the user's: fix those please. The sixth was
+  wider: Enter at the start of any line drew no caret, and Backspace on an
+  empty line the same, as the fuzz found once a caret not drawn after an
+  edit was a failure. Each frame lines are put in or taken out by leaves
+  some of its change on the line beside it: an empty stretch before the
+  line break the change starts with, or after the one it ends with, or
+  all of a change that takes lines out. That stretch was drawn nowhere,
+  the line beside drawn as the document's alone. So a caret in it, where
+  Enter at a line's start leaves one, had nowhere to be drawn; and at the
+  end of the line above, nothing said whose line break came next. Now
+  `edgedOf__Lines`, in `Projection_TextEditor.ts`, puts each such stretch
+  on the line beside its frame: at its end, the line before, or at its
+  start, the line after. Those lines, the document's, can be edited
+  there, a change's text drawn on them, `EDITABLEMAP__KIND_SECTION`; which
+  text what's typed goes into is decided as ever, a letter joining the word
+  beside it. And at a run's last line, `endAt__Position` gives
+  `placeIn__Line` the next run's first line, the frame's own, where that
+  line starts with a change's text after its line break, so a caret there
+  is in that text, before its break, `lineAfter__Run`. A frame's lines as
+  they are flow on to the lines after the frame, and are left out of it.
+  The examples' hand-drawn snapshots change only by those stretches, nine
+  lines, each a proposal taking lines out, or putting them in, whose edge
+  is now on the line beside it. `tests/browser/edges.test.ts`: Enter at a
+  line's start, Enter on an empty line, typing on the empty line just
+  above, and Backspace on an empty line, each with its caret drawn and
+  what's typed where it was typed; and, at the end of a line with words
+  just above a line of yours, a letter joining its word and a comma after
+  it, as before. Each part fails without its share of the change. The fuzz
+  now fails a step that edited and left no caret drawn, `CARET_GONE`;
+  its sweep after the fix, twenty-four runs, compositions in, held but
+  one. Still open, as before: a whole line of yours taken out just where
+  an applied proposal's move lands. The two frames are one, and the piece
+  of yours that took the line out isn't among that frame's pieces, so the
+  caret after it is drawn nowhere, as in the Markdown example's fuzz run
+  407. Found on the way, open: ArrowUp pressed within the same frame as the
+  typing before it, before that's drawn, doesn't move the caret. A person
+  never presses keys that close together; Playwright, without waiting,
+  does. The notes say a command that needs layout draws what's waiting
+  first.
 
 ## asking, from a menu
 

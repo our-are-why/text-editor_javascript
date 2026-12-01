@@ -24,7 +24,7 @@ FRAME 1-2
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"retry's doc comment says what it does, where it's read; the comment at the top only says it again.","requests":[],"source":"header","stale":{"head":"Stale","isRerunnable":true,"kind":"STALE","label":"written before your edits","ways":[]},"state":"OPEN","status":"","title":"Drop the module's opening comment"}
   LINES run 3
     "3" none none: 
-      ⟵ document 2:0 [0,0)
+      ⟵ header#0 0:0 [0,0) | document 2:0 [0,0)
 FRAME 4-5
   edges: top 1–4, bottom 5–51, cuts before 5
   CURRENT_LINES run 4
@@ -523,7 +523,7 @@ FRAME 23-25
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"Nothing passes onRetry any more: the callers log their retries in their own catch blocks.","requests":[],"source":"hook","stale":null,"state":"OPEN","status":"","title":"Drop the onRetry hook"}
   LINES run 12
     "26" none none: 
-      ⟵ document 25:0 [0,0)
+      ⟵ hook#0 0:0 [0,0) | document 25:0 [0,0)
 FRAME 27-36
   edges: top 1–27, bottom 36–43, cuts before none
   CURRENT_LINES run 13
@@ -754,7 +754,7 @@ FRAME 23-25
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"Nothing passes onRetry any more: the callers log their retries in their own catch blocks.","requests":[],"source":"hook","stale":null,"state":"OPEN","status":"","title":"Drop the onRetry hook"}
   LINES run 12
     "26" none none: 
-      ⟵ document 25:0 [0,0)
+      ⟵ hook#0 0:0 [0,0) | document 25:0 [0,0)
 FRAME 27-36
   edges: top 1–27, bottom 36–43, cuts before none
   CURRENT_LINES run 13
@@ -1205,7 +1205,7 @@ exports[`the changes document's yours-only draws as it was drawn by hand 1`] = `
 header {"document":{"folder":"","label_State":"","name":"","proposals":{"actions":[],"documents":[],"figure":null},"questions_Level":[],"revisions_Level":{"ask":{"label":"Add a request","label_Form":"Request a change to this file"},"isStartable_Requests":false,"isStoppable_Requests":false,"requests":[]},"revisions_Scope":{"actions":[],"figure":null,"start_All":null,"stop_All":null},"state":"NONE","summary":""},"mode":{"kind":"MANUAL","label":"No task"},"parts":[],"picker":{"label":"Open a file","label_Here":"this editor","sections":[]},"switcher":{"ask":{"label":"Draft task","label_Form":"Draft a new task"},"label":"Switch task","label_Board":"All tasks…","label_Here":"this editor","options":[]}}
   LINES run 1
     "1" none none: "const"{data-syntax=keyword} " ATTEMPTS = " "5"{data-syntax=number} ";"
-      ⟵ document 0:0 [0,19)
+      ⟵ document 0:0 [0,19) | yours#0 0:0 [19,19)
 FRAME 2-2
   edges: top 1–2, bottom 2–2, cuts before none
   CURRENT_LINES run 2
@@ -1570,7 +1570,7 @@ FRAME 2-4
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"Every caller counts from 1.","requests":[],"source":"check","stale":null,"state":"OPEN","status":"","title":"Drop the range check"}
   LINES run 4
     "5" none none: "  " "return"{data-syntax=keyword} " DELAY_MS * " "2"{data-syntax=number} " ** (n - " "1"{data-syntax=number} ");"
-      ⟵ document 4:0 [0,33)
+      ⟵ check#0 0:0 [0,0) | document 4:0 [0,33)
     "6" none none: "}"
       ⟵ document 5:0 [0,1)"
 `;
@@ -1727,7 +1727,7 @@ FRAME 1-2
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"The doc comment says it, where it's read.","requests":[],"source":"header","stale":null,"state":"OPEN","status":"","title":"Drop the opening comment"}
   LINES run 3
     "3" none none: 
-      ⟵ document 2:0 [0,0)
+      ⟵ header#0 0:0 [0,0) | document 2:0 [0,0)
     "4" none none: "const"{data-syntax=keyword} " ATTEMPTS = " "5"{data-syntax=number} ";"
       ⟵ document 3:0 [0,19)"
 `;
@@ -1873,7 +1873,7 @@ FRAME 1-2
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"The doc comment says it, where it's read.","requests":[],"source":"header","stale":null,"state":"OPEN","status":"","title":"Drop the opening comment"}
   LINES run 3
     "3" none none: 
-      ⟵ document 2:0 [0,0)
+      ⟵ header#0 0:0 [0,0) | document 2:0 [0,0)
     "4" none none: "const"{data-syntax=keyword} " ATTEMPTS = " "5"{data-syntax=number} ";"
       ⟵ document 3:0 [0,19)"
 `;
@@ -2486,7 +2486,7 @@ FRAME 1-0
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"New file","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"How long each wait is is worth a page of its own; the README only says that it backs off.","requests":[],"source":"backoff","stale":null,"state":"OPEN","status":"","title":"Say how it backs off"}
   LINES run 2
     "1" none none: 
-      ⟵ document 0:0 [0,0)"
+      ⟵ backoff#0 4:0 [0,0) | document 0:0 [0,0)"
 `;
 
 exports[`the scene proposals-deleted-file draws as it was drawn by hand 1`] = `
@@ -2511,5 +2511,5 @@ FRAME 1-4
     {"actions":[{"command":"accept","label":"Accept","stateAfter":"ACCEPTED"},{"command":"reject","label":"Reject","stateAfter":"REJECTED"},{"command":"revise","label":"Revise","stateAfter":"REQUESTED"}],"attributes":{},"confirming":null,"isDrafting":false,"isRunning":false,"isStartable":false,"label_Effect":"Deletes the file","neighbors":{"range_Next":null,"range_Previous":null},"places":{"kind":"NONE"},"questions":[],"rationale":"Nothing calls retryOld since retry took its options.","requests":[],"source":"drop","stale":null,"state":"OPEN","status":"","title":"Drop the old retry helper"}
   LINES run 3
     "5" none none: 
-      ⟵ document 4:0 [0,0)"
+      ⟵ drop#0 0:0 [0,0) | document 4:0 [0,0)"
 `;

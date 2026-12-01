@@ -98,7 +98,9 @@ import {
   type _Reference_Request_,
   isSame__Id_Text,
   type _Kind_Stale_,
-  type _Way_Stale_
+  type _Way_Stale_,
+  type _Place_Text_,
+  textOf__Line
 } from "./ViewModel_TextEditor.ts"
 
 export {
@@ -235,11 +237,15 @@ function viewModelOf__Model<State>({
     rounds_Landed,
     source_Yours
   })
+  const lines_Edged = edgedOf__Lines({
+    lines_Document,
+    frames_Drawn
+  })
   let line_Next = 0
   for (const frame_Drawn of frames_Drawn) {
     blocks.push(
       ...blocksOf__Lines({
-        lines_Run: lines_Document.slice(
+        lines_Run: lines_Edged.slice(
           line_Next,
           frame_Drawn.frame_Model.first
         ),
@@ -265,7 +271,7 @@ function viewModelOf__Model<State>({
       blocks_ViewModel: [
         ...blocks,
         ...blocksOf__Lines({
-          lines_Run: lines_Document.slice(line_Next),
+          lines_Run: lines_Edged.slice(line_Next),
           line_First: line_Next
         })
       ],
@@ -290,6 +296,52 @@ function viewModelOf__Model<State>({
       notice
     })
   }
+}
+
+interface _Api___edgedOf__Lines_ {
+  lines_Document: Array<_Line_Run_>
+  frames_Drawn: Array<_Drawn_Frame_>
+}
+
+function edgedOf__Lines({
+  lines_Document,
+  frames_Drawn
+}: _Api___edgedOf__Lines_): Array<_Line_Run_> {
+  return lines_Document.map((
+    line_Run,
+    line
+  ) => {
+    const places_Start = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.frame_Model.last + 1 === line && frame_Drawn.places_Edge.trailing !== null
+      ? [
+        frame_Drawn.places_Edge.trailing
+      ]
+      : [])
+    const places_End = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.frame_Model.first - 1 === line && frame_Drawn.places_Edge.leading !== null
+      ? [
+        frame_Drawn.places_Edge.leading
+      ]
+      : [])
+    if (places_Start.length + places_End.length === 0) return line_Run
+    const length_Line = textOf__Line(line_Run).length
+    return {
+      ...line_Run,
+      origins: [
+        ...places_Start.map((place_Text) => ({
+          from: 0,
+          to: 0,
+          id_Text: place_Text.id_Text,
+          position: place_Text.position
+        })),
+        ...line_Run.origins,
+        ...places_End.map((place_Text) => ({
+          from: length_Line,
+          to: length_Line,
+          id_Text: place_Text.id_Text,
+          position: place_Text.position
+        }))
+      ]
+    }
+  })
 }
 
 interface _Api___headerOf__Proposals_ {
@@ -1806,6 +1858,12 @@ interface _Drawn_Frame_ {
   run_Current: _Run_Lines_ | null
   run_Proposed: _Run_Lines_
   ranges_Shown: Array<_Range_Change_>
+  places_Edge: _Places_Edge_
+}
+
+interface _Places_Edge_ {
+  leading: _Place_Text_ | null
+  trailing: _Place_Text_ | null
 }
 
 function drawnOf__Frame<State>({
@@ -1899,7 +1957,8 @@ function drawnOf__Frame<State>({
     ranges_Shown: [
       ...ranges_Current,
       ...proposed.ranges_Change
-    ]
+    ],
+    places_Edge: proposed.places_Edge
   }
 }
 
@@ -2561,6 +2620,7 @@ interface _Api___proposedOf__Frame_<State> {
 interface _Proposed_Frame_ {
   run_Proposed: _Run_Lines_
   ranges_Change: Array<_Range_Change_>
+  places_Edge: _Places_Edge_
 }
 
 function proposedOf__Frame<State>({
@@ -2650,6 +2710,33 @@ function proposedOf__Frame<State>({
   const texts = isNone
     ? []
     : parseTexts_Line(text_Shown)
+  const places_Off = pieces_Placed.flatMap((piece_Placed): Array<_Place_Off_> => {
+    const piece_Applied = piece_Placed.piece_Applied
+    if (piece_Applied.kind !== "CHANGE") return []
+    return piece_Applied.text.split("\n").map((
+      _text_Piece,
+      index
+    ) => ({
+      line: piece_Placed.position.line + index - (isBreak_Leading ? 1 : 0),
+      place_Text: {
+        id_Text: {
+          kind: "CHANGE",
+          source: piece_Applied.source,
+          index: piece_Applied.index
+        },
+        position: index === 0
+          ? piece_Applied.range.from
+          : {
+            line: piece_Applied.range.from.line + index,
+            offset: 0
+          }
+      }
+    }))
+  })
+  const places_Edge: _Places_Edge_ = {
+    leading: places_Off.findLast((place_Off) => place_Off.line < 0)?.place_Text ?? null,
+    trailing: places_Off.find((place_Off) => place_Off.line >= texts.length)?.place_Text ?? null
+  }
   const marks_Proposed = pieces_Placed
     .flatMap((piece_Placed) => piece_Placed.piece_Applied.marks.map((mark) => ({
       range: {
@@ -2733,8 +2820,14 @@ function proposedOf__Frame<State>({
           run_Current
         })
     }),
-    ranges_Change
+    ranges_Change,
+    places_Edge
   }
+}
+
+interface _Place_Off_ {
+  line: number
+  place_Text: _Place_Text_
 }
 
 interface _Placed_Piece_ {

@@ -24,18 +24,19 @@ export {
 // text typed key by key and put in whole, compositions as an input method
 // makes them, clicks, double and triple and with Shift, drags and the
 // wheel; and, after each step, what must hold of an editor: nothing thrown,
-// everything drawn settling, one caret, the caret in view once the keyboard
-// has moved it or edited, the EditContext told the caret's line as drawn,
-// its head where the caret is, what's typed landing just before it, a click on
-// a line's text putting the caret on that row; and, at the run's end, from
-// the keyboard, every edit left undone redone, then every edit undone giving
-// back the document as proposed that the run began with, and every one
-// redone giving back what it was at the top. A run that fails is shrunk to
-// the fewest steps that fail the same way, each tried on the page opened
-// again, and its steps given as said and as data, to run again. Kinds of
-// step can be left out, as COMPOSE, while what it finds is known. Run on
-// the JavaScript and Markdown examples: the grammar example draws its
-// viewers with no host, so nothing it's typed into is kept or undone
+// everything drawn settling, one caret, drawn after every edit, the caret
+// in view once the keyboard has moved it or edited, the EditContext told
+// the caret's line as drawn, its head where the caret is, what's typed
+// landing just before it, a click on a line's text putting the caret on
+// that row; and, at the run's end, from the keyboard, every edit left
+// undone redone, then every edit undone giving back the document as
+// proposed that the run began with, and every one redone giving back what
+// it was at the top. A run that fails is shrunk to the fewest steps that
+// fail the same way, each tried on the page opened again, and its steps
+// given as said and as data, to run again. Kinds of step can be left out,
+// as COMPOSE, while what it finds is known. Run on the JavaScript and
+// Markdown examples: the grammar example draws its viewers with no host,
+// so nothing typed into it is kept or undone
 //
 // bun tests/browser/fuzz.ts <example> <first seed> <seeds> <steps> <shrink|keep> [kinds left out…]
 
@@ -953,6 +954,12 @@ async function brokenOf__Step({
     return {
       kind: "CARETS",
       detail: `${probe.count_Caret} carets drawn`
+    }
+  }
+  if (probe.isFocused && probe.caret === null && edits > 0) {
+    return {
+      kind: "CARET_GONE",
+      detail: `after ${saidOf__Action(action)}, which edited, the editor's focused with no caret drawn, so what's typed next goes nowhere`
     }
   }
   if (!probe.isFocused || probe.caret === null) {
