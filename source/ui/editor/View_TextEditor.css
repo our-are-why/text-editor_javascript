@@ -1765,7 +1765,9 @@
    one, as what's next is yours to choose, adding, starting or deciding;
    once it's decided, its actions neutral, there but not asked for, the
    colour on its row its state's alone, and a confirmation's too, as it
-   asks, not leads. Hovered, each a step deeper, its ground
+   asks, not leads, a host's neutral ink for its actions, as VS Code's
+   is, theirs alone, never a word that says where one leads. Hovered,
+   each a step deeper, its ground
    darker on its grey, the main one's indigo deeper, as a click does
    nothing else to show yet; and ringed in the page's ink when the
    keyboard's on it, no colour, as each colour here says where a proposal
@@ -1775,7 +1777,7 @@
   border: none;
   border-radius: 2px;
   background: var(--view-action-ground, light-dark(#e5e5e5, #313131));
-  color: var(--view-action-ink, var(--ink_state_htmlView));
+  color: var(--ink_state_htmlView);
   font: inherit;
   cursor: pointer;
 }

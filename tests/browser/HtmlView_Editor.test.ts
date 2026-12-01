@@ -395,11 +395,15 @@ describe("beside it: what can't live in one document", () => {
     ])
   })
 
-  test("each state's item has its icon beside it, its status word after its title, the two in the proposals' indigo, decided by you, or their plum, a revision requested or under way, or a grey, withdrawn by the agent, never the item's words', an open one's other actions on their grey, their words the colour of the state each leads to, one's with revisions staged or under way too, still to be decided, none of its the main one, neutral once it's decided, so colour keeps its meaning in the rings, or in a host's colour for its meaning, if it gives one, every state of the meaning taking it; an open one no icon; a revising one's word shimmering as its icon goes round, no dots after it, the word plain and the icon still where motion's asked to be reduced; its title the same whatever its state", async () => {
+  test("each state's item has its icon beside it, its status word after its title, the two in the proposals' indigo, decided by you, or their plum, a revision requested or under way, or a grey, withdrawn by the agent, never the item's words', an open one's other actions on their grey, their words the colour of the state each leads to, never a host's neutral ink for actions, which is a decided one's alone, one's with revisions staged or under way too, still to be decided, none of its the main one, neutral once it's decided, so colour keeps its meaning in the rings, or in a host's colour for its meaning, if it gives one, every state of the meaning taking it; an open one no icon; a revising one's word shimmering as its icon goes round, no dots after it, the word plain and the icon still where motion's asked to be reduced; its title the same whatever its state", async () => {
     const inksOf = () => opened.page.evaluate(async () => {
       const containerElement = document.createElement("div")
       containerElement.dataset["look"] = "changes"
       containerElement.style.setProperty("--view-proposals-accent", "rgb(1, 2, 3)")
+      // a host's own neutral ink and grey for actions, as VS Code's panel
+      // gives its secondary buttons'
+      containerElement.style.setProperty("--view-action-ink", "rgb(4, 5, 6)")
+      containerElement.style.setProperty("--view-action-ground", "rgb(7, 8, 9)")
       document.body.append(containerElement)
       const itemOf = (state: "OPEN" | "REQUESTED" | "REVISING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN") => ({ source: state, title: state, state, status: state === "OPEN" ? "" : state, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
       new window._View_TextEditor_({
@@ -506,14 +510,17 @@ describe("beside it: what can't live in one document", () => {
     expect(moving.buttons.main.ink).toBe("rgb(255, 255, 255)")
     expect(moving.buttons.main.ground).not.toBe("rgb(255, 255, 255)")
     expect(moving.buttons.main.edge).toBe("none")
-    // once it's decided, every action neutral on its grey, no edge
+    // once it's decided, every action neutral on its grey, no edge, the
+    // host's neutral ink and grey
     expect(moving.buttons.notOpen).toHaveLength(1)
     const notOpen = JSON.parse(moving.buttons.notOpen[0] ?? "{}")
     expect(notOpen.edge).toBe("none")
-    expect(notOpen.ground).not.toBe("rgba(0, 0, 0, 0)")
+    expect(notOpen.ground).toBe("rgb(7, 8, 9)")
+    expect(notOpen.ink).toBe("rgb(4, 5, 6)")
     expect([muted, revision, "rgb(1, 2, 3)", "rgb(255, 255, 255)"]).not.toContain(notOpen.ink)
     // an open one's others on that grey too, no edge, its words the colour
-    // of the state it leads to, a host's own for it too
+    // of the state it leads to, a host's own for it too, never the host's
+    // neutral ink, which says nothing of where it leads
     const onGrey = (ink: string) => ({ ground: notOpen.ground, ink, edge: "none" })
     expect(moving.buttons.toAccept).toEqual(onGrey(muted))
     expect(moving.buttons.toReject).toEqual(onGrey("rgb(1, 2, 3)"))
