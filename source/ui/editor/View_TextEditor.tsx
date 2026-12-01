@@ -6660,8 +6660,8 @@ function drawShut__Switcher({
   containerElement_View,
   isShut_Switcher
 }: _Api___drawShut__Switcher_): void {
-  containerElement_View.querySelector(".switcher_Header_htmlView")?.classList.toggle(
-    "shut_Switcher_htmlView",
+  containerElement_View.querySelector(".switcher_Header_htmlView")?.toggleAttribute(
+    "data-shut",
     isShut_Switcher
   )
 }

@@ -2987,8 +2987,10 @@
    pointer's still on it, at once, as a menu shuts on a choice, not fading as
    a card the pointer's left does in case it's coming back; shown again only
    once the pointer's left the switcher and come back, or its chevron's
-   focused */
-.htmlView_editor .switcher_Header_htmlView.shut_Switcher_htmlView > .card_htmlView {
+   focused. Said by a data attribute, data-shut, not a class it wasn't drawn
+   with, which would have the drawing take the switcher for another and draw
+   it anew each time it draws while it's shut */
+.htmlView_editor .switcher_Header_htmlView[data-shut] > .card_htmlView {
   visibility: hidden;
   opacity: 0;
   transition: none;

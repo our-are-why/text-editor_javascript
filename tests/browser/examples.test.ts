@@ -3324,14 +3324,20 @@ await opened_Order.page.mouse.move(5, 400)
 await opened_Order.settled()
 await opened_Order.page.focus(".trigger_Switcher_htmlView")
 await opened_Order.page.focus(".choice_Switcher_htmlView[data-switch=\"TASK\"][data-id=\"T-17\"]")
+await opened_Order.page.evaluate(() => {
+  (window as unknown as { header_Switcher: Element | null }).header_Switcher = document.querySelector(".switcher_Header_htmlView")
+})
 await opened_Order.page.keyboard.press("Enter")
 await opened_Order.settled()
 const visibility_Keyed = await visibilityOf_Switcher()
+// the switcher's header the same element after the draws that follow the
+// choice, while it's shut, not drawn anew
+const isKept_Keyed = await opened_Order.page.evaluate(() => document.querySelector(".switcher_Header_htmlView") === (window as unknown as { header_Switcher: Element | null }).header_Switcher)
 await opened_Order.page.focus(".trigger_Switcher_htmlView")
 await opened_Order.settled()
 const visibility_Refocused = await visibilityOf_Switcher()
 await opened_Order.close()
-test("the switcher's order kept while it's open, a task switched to from the board marked where it is, nothing moving, nor as it fades, sorted again once it's shut; a task chosen in it, shut at once though the pointer's still on it, shown again once the pointer's left it and come back; chosen from the keyboard, shown again when its chevron's focused", () => {
+test("the switcher's order kept while it's open, a task switched to from the board marked where it is, nothing moving, nor as it fades, sorted again once it's shut; a task chosen in it, shut at once though the pointer's still on it, shown again once the pointer's left it and come back; chosen from the keyboard, shown again when its chevron's focused, its header the same element through the draws while it's shut", () => {
   expect(order_Opened).toEqual(["T-12 here", "T-13", "T-15", "T-17", "T-16", "T-14", "none"])
   expect(switcher_Elsewhere).toEqual({ order: ["T-12", "T-13", "T-15", "T-17", "T-16", "T-14 here", "none"], visibility: "visible" })
   expect(order_Fading).toEqual(switcher_Elsewhere.order)
@@ -3340,6 +3346,7 @@ test("the switcher's order kept while it's open, a task switched to from the boa
   expect(switcher_Shut).toEqual({ order: ["T-13 here", "T-12", "T-15", "T-17", "T-16", "T-14", "none"], visibility: "hidden" })
   expect([visibility_Moved, visibility_Back]).toEqual(["hidden", "visible"])
   expect([visibility_Keyed, visibility_Refocused]).toEqual(["hidden", "visible"])
+  expect(isKept_Keyed).toBe(true)
   expect(opened_Order.errors).toEqual([])
 })
 
