@@ -9,15 +9,34 @@ import {
   relative,
   sep
 } from "node:path"
+import type {
+  _Asked_Frame_,
+  __BASE_Asked_Frame_,
+  _Told_Frame_
+} from "../source/ui/page/index.ts"
+import type { _ColorTheme_ } from "../source/ui/languages/index.ts"
+import {
+  extensionOf__Manifest,
+  type _Extension_VsCode_,
+  languageOf__Id,
+  grammarOf__Scope,
+  themeOf__Name
+} from "./Languages_VsCode.ts"
 
 export {
   _Adapter_,
   type _Api__Adapter_,
   type _Api___resolved__Adapter_,
-  type _Message_Page_,
-  type __BASE_Message_Page_,
-  type _OPEN_FILE__Message_Page_,
-  type _CLOSE__Message_Page_,
+  askedOf__Frame,
+  type _Api___askedOf__Frame_,
+  type _HandlerMap__Asked_Frame_,
+  HANDLERMAP__ASKED_FRAME,
+  told__Frame,
+  type _Api___told__Frame_,
+  extensionsOf__VsCode,
+  textOf__Extension,
+  themeOf__VsCode,
+  KEYMAP__KIND_THEME,
   type _Endpoint_Doctor_,
   type _Associations_Editor_,
   pathOf__File,
@@ -93,6 +112,10 @@ class _Adapter_ {
       [
         "host",
         "vscode"
+      ],
+      [
+        "languages",
+        "frame"
       ]
     ])
     panel.webview.options = {
@@ -101,17 +124,19 @@ class _Adapter_ {
     panel.webview.html = htmlOf__Panel({
       url_Page: `${uri_Page.toString(true)}?${params}`
     })
-    panel.webview.onDidReceiveMessage((message_Page: _Message_Page_) => {
-      if (message_Page.kind === "CLOSE") {
-        panel.dispose()
-        return
+    panel.webview.onDidReceiveMessage((asked_Frame: _Asked_Frame_) => askedOf__Frame({
+      panel,
+      folder,
+      asked_Frame
+    }).catch((error: unknown) => console.error(`doctor couldn't answer its page's ${asked_Frame.kind}:`, error)))
+    const listener_Theme = vscode.window.onDidChangeActiveColorTheme(() => HANDLERMAP__ASKED_FRAME.THEME({
+      panel,
+      folder,
+      asked_Frame: {
+        kind: "THEME"
       }
-      vscode.commands.executeCommand(
-        "vscode.openWith",
-        vscode.Uri.joinPath(folder.uri, message_Page.path),
-        TYPE_EDITOR
-      )
-    })
+    }).catch((error: unknown) => console.error("doctor couldn't tell its page the theme:", error)))
+    panel.onDidDispose(() => listener_Theme.dispose())
   }
 
   async reopened({
@@ -201,17 +226,141 @@ interface _Api___resolved__Adapter_ {
   panel: vscode.WebviewPanel
 }
 
-type _Message_Page_ = _OPEN_FILE__Message_Page_ | _CLOSE__Message_Page_
-
-interface __BASE_Message_Page_<Kind extends string> {
-  kind: Kind
+interface _Api___askedOf__Frame_<Kind extends _Asked_Frame_["kind"]> {
+  panel: vscode.WebviewPanel
+  folder: vscode.WorkspaceFolder
+  asked_Frame: Extract<
+    _Asked_Frame_,
+    __BASE_Asked_Frame_<Kind>
+  >
 }
 
-interface _OPEN_FILE__Message_Page_ extends __BASE_Message_Page_<"OPEN_FILE"> {
+async function askedOf__Frame<Kind extends _Asked_Frame_["kind"]>({
+  panel,
+  folder,
+  asked_Frame
+}: _Api___askedOf__Frame_<Kind>): Promise<void> {
+  const handle = HANDLERMAP__ASKED_FRAME[asked_Frame.kind]
+  await handle({
+    panel,
+    folder,
+    asked_Frame
+  })
+}
+
+type _HandlerMap__Asked_Frame_ = {
+  [Kind in _Asked_Frame_["kind"]]: (api_Handler: _Api___askedOf__Frame_<Kind>) => Promise<void>
+}
+
+const HANDLERMAP__ASKED_FRAME: _HandlerMap__Asked_Frame_ = {
+  OPEN_FILE: async ({
+    folder,
+    asked_Frame
+  }) => {
+    await vscode.commands.executeCommand(
+      "vscode.openWith",
+      vscode.Uri.joinPath(
+        folder.uri,
+        asked_Frame.path
+      ),
+      TYPE_EDITOR
+    )
+  },
+  CLOSE: async ({
+    panel
+  }) => panel.dispose(),
+  LANGUAGE: async ({
+    panel,
+    folder,
+    asked_Frame
+  }) => {
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(
+      folder.uri,
+      asked_Frame.path
+    ))
+    await told__Frame({
+      panel,
+      told_Frame: {
+        kind: "LANGUAGE",
+        path: asked_Frame.path,
+        language: languageOf__Id({
+          extensions: extensionsOf__VsCode(),
+          id_Language: document.languageId
+        })
+      }
+    })
+  },
+  GRAMMAR: async ({
+    panel,
+    asked_Frame
+  }) => told__Frame({
+    panel,
+    told_Frame: {
+      kind: "GRAMMAR",
+      scopeName: asked_Frame.scopeName,
+      grammar: await grammarOf__Scope({
+        extensions: extensionsOf__VsCode(),
+        scopeName: asked_Frame.scopeName,
+        textOf: textOf__Extension
+      })
+    }
+  }),
+  THEME: async ({
+    panel
+  }) => told__Frame({
+    panel,
+    told_Frame: {
+      kind: "THEME",
+      colorTheme: await themeOf__VsCode()
+    }
+  })
+}
+
+interface _Api___told__Frame_ {
+  panel: vscode.WebviewPanel
+  told_Frame: _Told_Frame_
+}
+
+async function told__Frame({
+  panel,
+  told_Frame
+}: _Api___told__Frame_): Promise<void> {
+  await panel.webview.postMessage(told_Frame)
+}
+
+function extensionsOf__VsCode(): Array<_Extension_VsCode_> {
+  return vscode.extensions.all.map((extension) => extensionOf__Manifest({
+    path: extension.extensionPath,
+    manifest: extension.packageJSON
+  }))
+}
+
+async function textOf__Extension(
   path: string
+): Promise<string> {
+  return await readFile(
+    path,
+    "utf8"
+  )
 }
 
-interface _CLOSE__Message_Page_ extends __BASE_Message_Page_<"CLOSE"> {}
+async function themeOf__VsCode(): Promise<_ColorTheme_> {
+  const settings_Workbench = vscode.workspace.getConfiguration("workbench")
+  const isDetected = vscode.workspace.getConfiguration("window").get<boolean>("autoDetectColorScheme") === true
+  const key_Theme = isDetected ? KEYMAP__KIND_THEME[vscode.window.activeColorTheme.kind] : "colorTheme"
+  return await themeOf__Name({
+    extensions: extensionsOf__VsCode(),
+    name: settings_Workbench.get<string>(key_Theme) ?? "",
+    textOf: textOf__Extension
+  })
+}
+
+const KEYMAP__KIND_THEME: { [kind in vscode.ColorThemeKind]: string } = {
+  [vscode.ColorThemeKind.Light]: "preferredLightColorTheme",
+  [vscode.ColorThemeKind.Dark]: "preferredDarkColorTheme",
+  [vscode.ColorThemeKind.HighContrast]: "preferredHighContrastColorTheme",
+  [vscode.ColorThemeKind.HighContrastLight]: "preferredHighContrastLightColorTheme"
+}
 
 interface _Endpoint_Doctor_ {
   address: string
@@ -367,6 +516,7 @@ function htmlOf__Panel({
     "      const iframe = document.querySelector(\"iframe\")",
     "      window.addEventListener(\"message\", (event) => {",
     "        if (event.source === iframe.contentWindow) api_VsCode.postMessage(event.data)",
+    `        else iframe.contentWindow.postMessage(event.data, ${JSON.stringify(new URL(url_Page).origin)})`,
     "      })",
     "    </script>",
     "  </body>",

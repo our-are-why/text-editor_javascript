@@ -858,9 +858,14 @@ the document or its changes changing:
   swapped for it, so the editor working out every line again each time it
   draws works out only what's changed, the rest found as it was. The
   engine, the grammars and the theme are the host's to give: the
-  playground's server serves them, `?example=grammar`; the page given
-  each file's language by what embeds it is next, then VS Code giving it
-  its installed grammars and its theme.
+  playground's server serves them, `?example=grammar`; and, **built the
+  same day,** doctor's page is given its file's language by what frames
+  it, VS Code's panel, `_Languages_Frame_`, the module and the stylesheet
+  for its inks together, `_Language_Page_`, so its editor's made again
+  with both, in a container of its own, when either changes, its file's
+  language or the theme; a page nothing frames plain text, every file's
+  module `MODULE_PLAINTEXT_GRAMMAR`, so a page's modules are all of one
+  kind.
 - **drawn two ways:** an overlay's runs are on the text, or under it.
   - **on the text:** a run is only data on the segments it covers, each a
     flat span: no element is a run, so no run stays whole, and none is

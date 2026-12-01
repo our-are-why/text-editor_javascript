@@ -29,9 +29,19 @@ import {
 // doctor started and its endpoint given, a second start given the same one,
 // a refusal given in doctor's words
 
+// VS Code stood in for by what the adapter reads of it as it loads, its
+// theme's kinds, which its map of the settings naming each kind's theme is
+// keyed by
 mock.module(
   "vscode",
-  () => ({})
+  () => ({
+    ColorThemeKind: {
+      Light: 1,
+      Dark: 2,
+      HighContrast: 3,
+      HighContrastLight: 4
+    }
+  })
 )
 const { startedOf__Doctor } = await import("../vscode/Adapter.ts")
 

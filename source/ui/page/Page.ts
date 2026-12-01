@@ -12,8 +12,14 @@ import {
 } from "../board/index.ts"
 import {
   _Host_,
+  type _Shown_Host_,
   PROPOSAL_YOURS
 } from "../host/index.ts"
+import type {
+  _Languages_Page_,
+  _Language_Page_
+} from "./Languages_Page.ts"
+import type { _Asked_Frame_ } from "./Frame_Page.ts"
 import type {
   _Message_Page_,
   _Message_Shell_,
@@ -23,6 +29,7 @@ import type {
 
 export {
   _Page_,
+  type _Setup_Page_,
   type _Api__Page_,
   heard__Message_Shell,
   type _Api___heard__Message_Shell_,
@@ -39,6 +46,11 @@ export {
 class _Page_<State> {
   socket: WebSocket
   id_Editor: string
+  setup: _Setup_Page_
+  languages: _Languages_Page_<State>
+  path_Language: string
+  count_Language: number
+  element_Style: HTMLStyleElement
   containerElement_Editor: HTMLElement
   containerElement_Board: HTMLElement
   containerElement_Status: HTMLElement
@@ -57,6 +69,8 @@ class _Page_<State> {
     name_Document,
     target_Mode,
     setup,
+    languages,
+    language,
     containerElement_Editor,
     containerElement_Board,
     containerElement_Status,
@@ -64,6 +78,12 @@ class _Page_<State> {
   }: _Api__Page_<State>) {
     this.socket = socket
     this.id_Editor = id_Editor
+    this.setup = setup
+    this.languages = languages
+    this.path_Language = name_Document
+    this.count_Language = 0
+    this.element_Style = document.createElement("style")
+    document.head.append(this.element_Style)
     this.containerElement_Editor = containerElement_Editor
     this.containerElement_Board = containerElement_Board
     this.containerElement_Status = containerElement_Status
@@ -101,9 +121,48 @@ class _Page_<State> {
     })
     const shown_Host = this.host.showing()
     if (shown_Host === undefined) throw new Error(`${name_Document} isn't open in doctor`)
-    this.editor = new _TextEditor_({
+    this.editor = this.made({
+      language,
+      shown_Host
+    })
+    this.board = new _Board_({
+      containerElement: this.containerElement_Board,
+      componentMap: COMPONENTMAP__VIEW_BOARD,
+      tasks: shown_Host.update_Board.tasks,
+      paths_Shown: shown_Host.update_Board.paths_Shown,
+      observers: [
+        {
+          asked: (asked_Board) => {
+            this.host.askedBoard(asked_Board)
+            this.remembered()
+          }
+        }
+      ]
+    })
+    this.languages.observers.push({
+      changed: () => this.relanguaged()
+    })
+    this.socket.addEventListener(
+      "message",
+      (event) => this.heard(JSON.parse(String(event.data)))
+    )
+    this.socket.addEventListener(
+      "close",
+      () => this.closed()
+    )
+  }
+
+  made({
+    language,
+    shown_Host
+  }: _Api___made__Page_<State>): _TextEditor_<State> {
+    this.element_Style.textContent = language.css
+    return new _TextEditor_({
       containerElement: this.containerElement_Editor,
-      setup,
+      setup: {
+        ...this.setup,
+        module_Language: language.module_Language
+      },
       model_TextEditor: shown_Host.update_Host.model_TextEditor,
       name_Document: shown_Host.update_Host.name_Document,
       proposals: shown_Host.update_Host.proposals,
@@ -123,28 +182,34 @@ class _Page_<State> {
         }
       ]
     })
-    this.board = new _Board_({
-      containerElement: this.containerElement_Board,
-      componentMap: COMPONENTMAP__VIEW_BOARD,
-      tasks: shown_Host.update_Board.tasks,
-      paths_Shown: shown_Host.update_Board.paths_Shown,
-      observers: [
-        {
-          asked: (asked_Board) => {
-            this.host.askedBoard(asked_Board)
-            this.remembered()
-          }
-        }
-      ]
+  }
+
+  relanguaged(): void {
+    this.count_Language += 1
+    const count_Language = this.count_Language
+    const path = this.host.name_Document
+    this.path_Language = path
+    this.languages.languageOf(path).then(
+      (language) => {
+        if (count_Language !== this.count_Language || language.module_Language === this.editor.setup.module_Language) return
+        this.remade(language)
+      },
+      (error: unknown) => console.error(`doctor's page couldn't find ${path}'s language:`, error)
+    )
+  }
+
+  remade(
+    language: _Language_Page_<State>
+  ): void {
+    const shown_Host = this.host.showing()
+    const containerElement_Made = this.containerElement_Editor.cloneNode(false)
+    if (shown_Host === undefined || !(containerElement_Made instanceof HTMLElement)) return
+    this.containerElement_Editor.replaceWith(containerElement_Made)
+    this.containerElement_Editor = containerElement_Made
+    this.editor = this.made({
+      language,
+      shown_Host
     })
-    this.socket.addEventListener(
-      "message",
-      (event) => this.heard(JSON.parse(String(event.data)))
-    )
-    this.socket.addEventListener(
-      "close",
-      () => this.closed()
-    )
   }
 
   heard(
@@ -200,6 +265,7 @@ class _Page_<State> {
   ): void {
     this.editor.update(update_Host)
     this.remembered()
+    if (update_Host.name_Document !== this.path_Language) this.relanguaged()
   }
 
   applied(
@@ -213,13 +279,10 @@ class _Page_<State> {
   ): void {
     if (asked_Host.kind === "SHOW_BOARD") this.containerElement_Board.hidden = !this.containerElement_Board.hidden
     if (asked_Host.kind === "OPEN_FILE" && this.host_Page === "FRAMED") {
-      window.parent.postMessage(
-        {
-          kind: "OPEN_FILE",
-          path: asked_Host.path
-        },
-        "*"
-      )
+      this.askedFrame({
+        kind: "OPEN_FILE",
+        path: asked_Host.path
+      })
       return
     }
     this.host.asked(asked_Host)
@@ -228,15 +291,21 @@ class _Page_<State> {
 
   gone(): void {
     if (this.host_Page === "FRAMED") {
-      window.parent.postMessage(
-        {
-          kind: "CLOSE"
-        },
-        "*"
-      )
+      this.askedFrame({
+        kind: "CLOSE"
+      })
       return
     }
     this.host.left()
+  }
+
+  askedFrame(
+    asked_Frame: _Asked_Frame_
+  ): void {
+    window.parent.postMessage(
+      asked_Frame,
+      "*"
+    )
   }
 
   sent(
@@ -271,17 +340,26 @@ class _Page_<State> {
   }
 }
 
+interface _Setup_Page_ extends Omit<_Setup_TextEditor_<unknown>, "module_Language"> {}
+
 interface _Api__Page_<State> {
   socket: WebSocket
   message_Shell: _STATE_Message_Shell_
   id_Editor: string
   name_Document: string
   target_Mode: _Target_Switch_
-  setup: _Setup_TextEditor_<State>
+  setup: _Setup_Page_
+  languages: _Languages_Page_<State>
+  language: _Language_Page_<State>
   containerElement_Editor: HTMLElement
   containerElement_Board: HTMLElement
   containerElement_Status: HTMLElement
   host_Page: _Host_Page_
+}
+
+interface _Api___made__Page_<State> {
+  language: _Language_Page_<State>
+  shown_Host: _Shown_Host_
 }
 
 interface _Api___heard__Message_Shell_<Kind extends _Message_Shell_["kind"]> {
@@ -366,7 +444,8 @@ interface _Api___openedOf__Page_<State> {
   url_Socket: URL
   id_Editor: string
   path_Asked: string | undefined
-  setup: _Setup_TextEditor_<State>
+  setup: _Setup_Page_
+  languages: _Languages_Page_<State>
   containerElement_Editor: HTMLElement
   containerElement_Board: HTMLElement
   containerElement_Status: HTMLElement
@@ -378,6 +457,7 @@ async function openedOf__Page<State>({
   id_Editor,
   path_Asked,
   setup,
+  languages,
   containerElement_Editor,
   containerElement_Board,
   containerElement_Status,
@@ -430,6 +510,10 @@ async function openedOf__Page<State>({
     socket.send(JSON.stringify(message_Page))
     while (!isKept(message_Shell)) message_Shell = await nextOf()
   }
+  const language = await Promise.race([
+    languages.languageOf(name_Document),
+    closed
+  ])
   socket.removeEventListener(
     "message",
     listener
@@ -443,6 +527,8 @@ async function openedOf__Page<State>({
       kind: "MANUAL"
     },
     setup,
+    languages,
+    language,
     containerElement_Editor,
     containerElement_Board,
     containerElement_Status,

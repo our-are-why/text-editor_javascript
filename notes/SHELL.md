@@ -134,8 +134,25 @@ part, files opening in VS Code's text editor, its commands saying to trust it
 first. Agents in VS Code's terminals find doctor by `.doctor/`, as in any.
 `bun run vscode` builds it, `scripts/buildExtension.ts`, the program's path
 baked in, packs a `.vsix` into `build/`, and installs it into the code-server
-running here, as the prototype's scripts did. Not yet: VS Code's theme's
-colours on the page; the board in a tab of its own, each file's tab showing it
+running here, as the prototype's scripts did. **Built 2026-12-01: a file's
+language, in VS Code's theme's inks,** as VS Code colours its own editor:
+the panel's address telling the page it answers for languages,
+`languages=frame`, the page asks it, over the messages the panel relays
+both ways, its theme, its file's language and each grammar as one's
+needed, `_Asked_Frame_`, the page's, and the adapter answers,
+`_Told_Frame_`, from the extensions installed, VS Code's own among them,
+`vscode/Languages_VsCode.ts`: the file's language as VS Code knows it,
+`openTextDocument`'s `languageId`, made the scope name of the grammar
+contributed for it; a grammar's file by its scope name; and the theme VS
+Code's set to, `workbench.colorTheme`, or the one it prefers for the
+window's light or dark where it follows the system's, read as VS Code
+reads it, JSON with comments, its includes followed, token colours a
+`.tmTheme`'s where it names one; told again as the theme changes, the
+editor made again in it. The engine one of the page's files, the
+program's to serve. The adapter's messages from the page, once its own
+two, the page's protocol, imported from its index. Not yet: VS Code's
+theme's colours on the page's own chrome, the editor's `--view-*`
+variables; the board in a tab of its own, each file's tab showing it
 under its editor for now; the `doctor` command on the terminals' path.
 
 ## what's to decide
@@ -285,10 +302,10 @@ What's built first, each a step that works on its own:
    holding it. The messages between them in the shell part,
    `Message_Shell.ts`, an edit saying which file it was made in, so one
    crossing a file's opening is dropped. Tested by a demo opened in
-   Chromium. Not yet: a file's language, every file drawn as plain text,
-   the page given no language for it, though language modules made from
-   TextMate grammars are built, `source/ui/languages/`, as
-   `EDITOR-COMPONENT.md` says under its seam; and the shell's changes to
+   Chromium. **Built 2026-12-01: a file's language,** in VS Code, as the
+   adapter's says; a page nothing frames still plain text, as bundling
+   grammars into the program would carry thirteen megabytes of language
+   data in doctor itself. Not yet: the shell's changes to
    the text while the page's own edits are on their way, which the page
    leaves till they've arrived. **Built 2026-12-01: a file's line
    endings,** where every file doctor kept had been written with `\n` the

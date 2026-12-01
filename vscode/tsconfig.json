@@ -1,11 +1,13 @@
 {
   // vscode/, doctor's adapter for VS Code, run in VS Code's Node extension
-  // host, code-server's too: Node's and VS Code's types, no DOM and no Bun,
-  // which the host hasn't; bundled by Bun, as scripts/buildExtension.ts does
+  // host, code-server's too: Node's and VS Code's types, no Bun, which the
+  // host hasn't, and the DOM's types only to read the page's messages
+  // through its index, using nothing of it, as the host hasn't a DOM; bundled
+  // by Bun, as scripts/buildExtension.ts does
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2024"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node", "vscode"]
   },
-  "include": ["./**/*"]
+  "include": ["./**/*", "../source/stylesheets.d.ts", "../source/ui/editor/editContext.d.ts"]
 }

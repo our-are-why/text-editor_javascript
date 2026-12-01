@@ -24,6 +24,7 @@ export {
   type _Theme_Grammar_,
   moduleOf__Grammar,
   type _Api___moduleOf__Grammar_,
+  MODULE_PLAINTEXT_GRAMMAR,
   syntaxOf__Line,
   type _Api___syntaxOf__Line_,
   type _Seen_State_,
@@ -130,6 +131,19 @@ async function moduleOf__Grammar({
       state_Before
     })
   }
+}
+
+// plain text in a grammar's state, for a host whose other files have
+// grammars, so its editors' modules are all of one kind: nothing marked,
+// the state a line's given passed on
+const MODULE_PLAINTEXT_GRAMMAR: _Module_Language_<_State_Grammar_> = {
+  state_Start: INITIAL,
+  syntaxOf__Line: ({
+    state_Before
+  }) => ({
+    stretches: [],
+    state_After: state_Before
+  })
 }
 
 interface _Api___syntaxOf__Line_ {

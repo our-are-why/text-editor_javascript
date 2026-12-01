@@ -3,11 +3,15 @@ import {
   COMPONENTMAP__VIEW_TEXTEDITOR,
   MODULE_MOUSE,
   MODULE_KEYBOARD,
-  MODULE_PLAINTEXT,
   MODULE_WORDS_TEXT,
   PERSPECTIVE_CHANGES
 } from "../editor/index.ts"
+import { engineOf__Oniguruma } from "../languages/index.ts"
 import { openedOf__Page } from "./Page.ts"
+import {
+  _Languages_Frame_,
+  languagesOf__Plain
+} from "./Languages_Page.ts"
 
 declare global {
   interface Window {
@@ -54,12 +58,24 @@ const page = await openedOf__Page({
       MODULE_MOUSE,
       MODULE_KEYBOARD
     ],
-    module_Language: MODULE_PLAINTEXT,
     module_Words: MODULE_WORDS_TEXT,
     perspectives: [
       PERSPECTIVE_CHANGES
     ]
   },
+  languages: params.get("languages") === "frame"
+    ? new _Languages_Frame_({
+      window_Frame: window.parent,
+      engine: fetch(new URL(
+        "onig.wasm",
+        location.href
+      ))
+        .then((response) => response.arrayBuffer())
+        .then((wasm) => engineOf__Oniguruma({
+          wasm
+        }))
+    })
+    : languagesOf__Plain(),
   containerElement_Editor,
   containerElement_Board,
   containerElement_Status,

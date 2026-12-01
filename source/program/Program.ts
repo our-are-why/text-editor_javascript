@@ -1419,7 +1419,7 @@ interface _Built_Page_ {
 interface _File_Page_ {
   name: string
   type: string
-  contents: string
+  contents: string | Uint8Array<ArrayBuffer>
 }
 
 interface _Endpoint_Program_ {
@@ -1914,7 +1914,15 @@ async function builtOf__Page({
           ""
         ].join("\n")
       },
-      ...files
+      ...files,
+      {
+        name: "onig.wasm",
+        type: "application/wasm",
+        contents: await Bun.file(Bun.resolveSync(
+          "vscode-oniguruma/release/onig.wasm",
+          import.meta.dir
+        )).bytes()
+      }
     ]
   }
 }
