@@ -67,7 +67,7 @@ const layout_View: _Layout_View_ = {
 function stateOf(
   selection: _Selection_TextEditor_ | null
 ): _State__Viewer_TextEditor_ {
-  return { viewModel_TextEditor: viewModel, source_Pointed: null, place_Pointed: null, target_Pointed: null, target_Revealed: null, ranges_Folded: [], range_Peeked: null, items_Drafted: [], focus_Draft: null, visit_Item: null, selection, isSelecting: false, x_Goal: null, isRevealing_Caret: false, isHolding_Caret: false, isFocusing_Input: false, menu: null, request: null, focus_Asking: null, confirm_Item: null, editing_Request: null, focus_Edited: null, answering_Said: null, unfolded_Requests: [], words_Pointed: null, words_Shown: null, isRevealing_Words: false, edge_Dragged: null }
+  return { viewModel_TextEditor: viewModel, source_Pointed: null, place_Pointed: null, target_Pointed: null, target_Revealed: null, ranges_Folded: [], range_Peeked: null, items_Drafted: [], focus_Draft: null, visit_Item: null, selection, isSelecting: false, x_Goal: null, isRevealing_Caret: false, isHolding_Caret: false, isFocusing_Input: false, isShutting_Switcher: false, menu: null, request: null, focus_Asking: null, confirm_Item: null, editing_Request: null, focus_Edited: null, answering_Said: null, unfolded_Requests: [], words_Pointed: null, words_Shown: null, isRevealing_Words: false, edge_Dragged: null }
 }
 
 // the state after each command in turn, as the viewer works it out

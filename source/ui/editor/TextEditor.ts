@@ -202,6 +202,16 @@ class _TextEditor_<State> {
     this.viewer.show(this.projected())
   }
 
+  asked_NewTask(): void {
+    this.viewer.dispatch({
+      kind: "OPEN_REQUEST",
+      target: {
+        kind: "NEW_TASK",
+        reference: null
+      }
+    })
+  }
+
   drawn(): Promise<void> {
     return this.viewer.drawn()
   }

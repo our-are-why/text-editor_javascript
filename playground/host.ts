@@ -393,6 +393,7 @@ function hostedOf__Editor<State>({
             tasks: asked_Board.kind === "COLLECT" ? asked_Board.ids.join(", ") : asked_Board.kind === "NEW_TASK" ? null : asked_Board.id
           })
           if (asked_Board.kind === "STOP") kind_Stop = "TASK"
+          if (asked_Board.kind === "NEW_TASK") editor.asked_NewTask()
           host.askedBoard(asked_Board)
         }
       }
@@ -542,6 +543,14 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
     requested: asked_Host.notes,
     words: asked_Host.aim.reference?.text ?? null
   }),
+  DRAFT_TASK: ({
+    asked_Host,
+    log
+  }) => log({
+    drafted: asked_Host.notes,
+    words: asked_Host.reference?.text ?? null,
+    starting: asked_Host.isStarting
+  }),
   EDIT: ({
     asked_Host,
     log
@@ -632,6 +641,15 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
     opened: asked_Host.path
   }),
   SHOW_BOARD: ({
+    containerElement_Board,
+    log
+  }) => {
+    containerElement_Board.hidden = false
+    log({
+      board: "shown"
+    })
+  },
+  TOGGLE_BOARD: ({
     containerElement_Board,
     log
   }) => {

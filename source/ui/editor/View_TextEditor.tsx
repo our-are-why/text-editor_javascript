@@ -194,7 +194,7 @@ class _View_TextEditor_ {
     this.containerElement.addEventListener(
       "focusin",
       (event) => {
-        if (!this.isShut_Switcher || !(event.target instanceof Element) || !event.target.matches(".trigger_Switcher_htmlView")) return
+        if (!this.isShut_Switcher || !(event.target instanceof Element) || event.target.closest(".switcher_Header_htmlView") === null) return
         this.released_Switcher()
       }
     )
@@ -801,12 +801,11 @@ function Header_TextEditor__Html({
         mode_Header={header_ViewModel.mode}
         form_Request={form_Request?.place.kind === "TASK" ? form_Request : null}
       />
-      {header_ViewModel.switcher.options.length > 0 && (
-        <Switcher_Header__Html
-          componentMap_View={componentMap_View}
-          switcher_Header={header_ViewModel.switcher}
-        />
-      )}
+      <Switcher_Header__Html
+        componentMap_View={componentMap_View}
+        switcher_Header={header_ViewModel.switcher}
+        form_Request={form_Request?.place.kind === "SWITCHER" ? form_Request : null}
+      />
       <p class="status_Header_htmlView">
         {header_ViewModel.parts.map((part_Header) => (
           <span
@@ -1409,12 +1408,15 @@ function Revisions_Level__Html({
 interface _Api___Switcher_Header__Html_ {
   componentMap_View: _ComponentMap__View_TextEditor_
   switcher_Header: _Switcher_Header_
+  form_Request: _Form_Request_ | null
 }
 
 function Switcher_Header__Html({
   componentMap_View,
-  switcher_Header
+  switcher_Header,
+  form_Request
 }: _Api___Switcher_Header__Html_): JSX.Element {
+  const Component_Request = componentMap_View.request
   return (
     <div class="switcher_Header_htmlView">
       <button
@@ -1430,15 +1432,42 @@ function Switcher_Header__Html({
         aria-label={switcher_Header.label}
       >
         <p class="label_Card_htmlView">{switcher_Header.label}</p>
-        <ul class="list_Switcher_htmlView">
-          {switcher_Header.options.map((option_Switcher) => (
-            <Option_Switcher__Html
-              componentMap_View={componentMap_View}
-              option_Switcher={option_Switcher}
-              label_Here={switcher_Header.label_Here}
-            />
-          ))}
-        </ul>
+        {switcher_Header.options.length > 0 && (
+          <ul class="list_Switcher_htmlView">
+            {switcher_Header.options.map((option_Switcher) => (
+              <Option_Switcher__Html
+                componentMap_View={componentMap_View}
+                option_Switcher={option_Switcher}
+                label_Here={switcher_Header.label_Here}
+              />
+            ))}
+          </ul>
+        )}
+        <div class="line_Card_htmlView">
+          <div
+            class="actions_Card_htmlView"
+            role="group"
+            aria-label="Task actions"
+          >
+            <button
+              type="button"
+              class="action_htmlView"
+              data-ask="NEW_TASK"
+              aria-haspopup="dialog"
+              aria-expanded={form_Request !== null ? "true" : "false"}
+            >
+              {switcher_Header.ask.label}
+            </button>
+            <button
+              type="button"
+              class="action_htmlView"
+              data-board=""
+            >
+              {switcher_Header.label_Board}
+            </button>
+          </div>
+        </div>
+        {form_Request !== null && <Component_Request form_Request={form_Request} />}
       </div>
     </div>
   )
@@ -6527,7 +6556,7 @@ const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
   request: Request_TextEditor__Html
 }
 
-type _Focus_Asking_ = "MENU" | "REQUEST" | "CONFIRM" | "ASK_TASK" | "ASK_DOCUMENT" | "EDIT" | "ANSWER"
+type _Focus_Asking_ = "MENU" | "REQUEST" | "CONFIRM" | "ASK_TASK" | "ASK_DOCUMENT" | "ASK_NEW_TASK" | "EDIT" | "ANSWER"
 
 type _SelectorMap__Focus_Asking_ = {
   [Focus in _Focus_Asking_]: string
@@ -6539,6 +6568,7 @@ const SELECTORMAP__FOCUS_ASKING: _SelectorMap__Focus_Asking_ = {
   CONFIRM: ".actions_htmlView[data-confirming] > [data-confirm='NO']",
   ASK_TASK: ".card_Task_htmlView [data-ask='TASK']",
   ASK_DOCUMENT: ".card_Document_htmlView [data-ask='DOCUMENT']",
+  ASK_NEW_TASK: ".card_Switcher_htmlView [data-ask='NEW_TASK']",
   EDIT: ".text_Said_htmlView > .notes_Edit_htmlView",
   ANSWER: ".answering_Said_htmlView > .notes_Answer_htmlView"
 }

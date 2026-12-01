@@ -25,6 +25,7 @@ import {
   type _Result_Shell_,
   type __BASE_Result_Shell_,
   type _Mailbox_Shell_,
+  type _Request_Made_,
   atsNextOf__Mailbox,
   isListening__Mailbox
 } from "../../core/shell/index.ts"
@@ -604,15 +605,10 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
       })
     }
     if (task === undefined) {
-      host.ids_Drafting = [
-        ...host.ids_Drafting,
-        request.id
-      ]
-      host.sent({
-        kind: "DRAFT",
+      drafted__Request({
+        host,
         request,
-        isStarting: asked_Host.isStarting,
-        path: host.name_Document
+        isStarting: asked_Host.isStarting
       })
       return
     }
@@ -624,6 +620,22 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
       path: host.name_Document
     })
   },
+  DRAFT_TASK: ({
+    host,
+    asked_Host
+  }) => drafted__Request({
+    host,
+    request: {
+      id: host.idOf__Request_New(),
+      notes: asked_Host.notes,
+      aim: aimOf__Reference({
+        kind: "TASK",
+        reference: asked_Host.reference,
+        path: host.name_Document
+      })
+    },
+    isStarting: asked_Host.isStarting
+  }),
   EDIT: ({
     host,
     asked_Host
@@ -784,6 +796,7 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
     asked_Host
   }) => host.opened(asked_Host.path),
   SHOW_BOARD: () => {},
+  TOGGLE_BOARD: () => {},
   RERUN: ({
     host,
     asked_Host
@@ -831,6 +844,31 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
       }))
     })
   }
+}
+
+interface _Api___drafted__Request_ {
+  host: _Host_
+  request: _Request_Made_
+  isStarting: boolean
+}
+
+// a request that's no task's yet made a new task's first, a draft, and the
+// editor moved into it once it's heard, as ids_Drafting says
+function drafted__Request({
+  host,
+  request,
+  isStarting
+}: _Api___drafted__Request_): void {
+  host.ids_Drafting = [
+    ...host.ids_Drafting,
+    request.id
+  ]
+  host.sent({
+    kind: "DRAFT",
+    request,
+    isStarting,
+    path: host.name_Document
+  })
 }
 
 interface _Api___handle__Asked_Board_<Kind extends _Asked_Board_["kind"]> {

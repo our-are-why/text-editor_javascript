@@ -387,7 +387,7 @@ test("the header over the document: how many of its proposals are decided, how m
     return header.mode.task
   }
   const mode_Manual = { kind: "MANUAL" as const, label: "No task" }
-  const switcher_None = { label: "Switch task", label_Here: "this editor", options: [] }
+  const switcher_None = { label: "Switch task", label_Here: "this editor", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "All tasks…" }
   const picker_None = { label: "Open a file", label_Here: "this editor", sections: [] }
   const picker_Task = (figure_Here: string) => ({ label: "Open a file", label_Here: "this editor", sections: [{ label: "Files in task", files: [{ path: "digits.txt", folder: "", name: "digits.txt", figure: figure_Here, isHere: true }, { path: "README.md", folder: "", name: "README.md", figure: "2 of 5 decided", isHere: false }] }] })
   const headerOf = (statuses_Digit: Array<_Status_Request_>, decision_First: _Decision_Proposal_, mode_Host: _Mode_Host_) => viewModelOf__Model({
@@ -820,7 +820,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
         questions_Level: []
       }
     },
-    switcher: { label: "Switch task", label_Here: "this editor", options: [] },
+    switcher: { label: "Switch task", label_Here: "this editor", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "All tasks…" },
     parts: [],
     document: {
       folder: "notes/",

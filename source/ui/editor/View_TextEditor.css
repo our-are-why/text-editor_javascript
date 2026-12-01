@@ -2444,7 +2444,11 @@
    line: its mark, its name, where it stands, and a figure of what's
    waiting, a conflict's in the file's teal; then No task; the one this
    editor's in on a faint band, saying so, not to be pressed, the rest
-   pressed to switch this editor to them, the host asked, `SWITCH` */
+   pressed to switch this editor to them, the host asked, `SWITCH`; under
+   them, or alone where there's no task, Draft task, opening a new task's
+   form in the card, as Add a request opens the task's in its card, sent as
+   a draft, `DRAFT_TASK`, and this editor moved into it, the card shut as
+   on a choice; and All tasks…, showing the board, `SHOW_BOARD` */
 .htmlView_editor :is(.switcher_Header_htmlView, .picker_Header_htmlView) {
   display: flex;
   flex: none;
@@ -2502,8 +2506,8 @@
 
 .htmlView_editor .header_htmlView:has(> .switcher_Header_htmlView:hover) > .task_Header_htmlView:not(:has(.asking_htmlView)) > .card_htmlView,
 .htmlView_editor .header_htmlView:has(> .switcher_Header_htmlView:focus-within):not(:has(> .task_Header_htmlView:hover)) > .task_Header_htmlView:not(:has(.asking_htmlView)) > .card_htmlView,
-.htmlView_editor .header_htmlView:has(> .task_Header_htmlView:hover) > .switcher_Header_htmlView > .card_htmlView,
-.htmlView_editor .header_htmlView:has(> .task_Header_htmlView:focus-within):not(:has(> .switcher_Header_htmlView:hover)) > .switcher_Header_htmlView > .card_htmlView,
+.htmlView_editor .header_htmlView:has(> .task_Header_htmlView:hover) > .switcher_Header_htmlView:not(:has(.asking_htmlView)) > .card_htmlView,
+.htmlView_editor .header_htmlView:has(> .task_Header_htmlView:focus-within):not(:has(> .switcher_Header_htmlView:hover)) > .switcher_Header_htmlView:not(:has(.asking_htmlView)) > .card_htmlView,
 .htmlView_editor .header_htmlView:has(> .picker_Header_htmlView:hover) > .document_Header_htmlView:not(:has(.asking_htmlView)) > .card_htmlView,
 .htmlView_editor .header_htmlView:has(> .picker_Header_htmlView:focus-within):not(:has(> .document_Header_htmlView:hover)) > .document_Header_htmlView:not(:has(.asking_htmlView)) > .card_htmlView,
 .htmlView_editor .header_htmlView:has(> .document_Header_htmlView:hover) > .picker_Header_htmlView > .card_htmlView,
@@ -2989,8 +2993,11 @@
    once the pointer's left the switcher and come back, or its chevron's
    focused. Said by a data attribute, data-shut, not a class it wasn't drawn
    with, which would have the drawing take the switcher for another and draw
-   it anew each time it draws while it's shut */
-.htmlView_editor .switcher_Header_htmlView[data-shut] > .card_htmlView {
+   it anew each time it draws while it's shut. A new task's form in it holds
+   it open, shut or not, as a form holds any card open, so the board's Draft
+   task opens it wherever the pointer is; the keyboard in it, as the form
+   takes it, releasing it */
+.htmlView_editor .switcher_Header_htmlView[data-shut]:not(:has(.asking_htmlView)) > .card_htmlView {
   visibility: hidden;
   opacity: 0;
   transition: none;
@@ -3269,8 +3276,10 @@
 
 /* a task's Cancel, a draft's letting it go as discarded, neutral, as
    every Cancel is; its Apply yours, in the proposals' indigo, as the
-   card's actions are */
-.htmlView_editor .actions_Card_htmlView > :is([data-end="CANCEL"], [data-end="DISCARD"]) {
+   card's actions are; the switcher's All tasks…, the board every task's,
+   no one meaning's, neutral too, and its Draft task, a request, in the
+   revision's plum, as Add a request is */
+.htmlView_editor .actions_Card_htmlView > :is([data-end="CANCEL"], [data-end="DISCARD"], [data-board]) {
   color: var(--view-action-ink, light-dark(#3b3b3b, #cccccc));
 }
 

@@ -785,8 +785,18 @@ faking the moves, so it can all be drawn before the parts above are built:
   the pointer's still on it, as a menu shuts on a choice, sorted then,
   shown again only once the pointer's left it and come back, or its
   chevron's focused.
-  Draft task, and All tasks…, which opens the board, still to come here,
-  though drafts and the board are built;
+  **Built 2026-12-01: Draft task and All tasks…,** under its tasks, or
+  alone where there are none, the switcher drawn always so there's always
+  a way to start one: Draft task, in the revision's plum, as Add a request
+  is, opening a new task's form in its card, as Add a request opens the
+  task's in its card, the card held open while it's there, shut or not;
+  sent, its first request the task's own, not the file's, a draft,
+  `DRAFT_TASK`, made as a request sent with no task is, the editor moved
+  into it once it's heard, and the card shut as on a choice, the keyboard
+  in the text; Cancel putting the keyboard back on Draft task. All
+  tasks…, neutral, the board every task's, showing the board,
+  `SHOW_BOARD`, pressed again still showing it, where the footer's
+  figures toggle it, `TOGGLE_BOARD`, as `SHOW_BOARD` had;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files
@@ -863,9 +873,11 @@ faking the moves, so it can all be drawn before the parts above are built:
   ellipsis till it's pointed at, for them all, for good, `COLLECT`, with
   their ids. Draft task, `NEW_TASK`, at its head, named for what it starts,
   drafting one, which stays in Drafts till it's started, where New task said
-  less, which the playground still only reports: a new task's made with its
-  first request, as a draft is from an editor's request sent with no task,
-  built 2026-11-23, and the board has nowhere yet to write one;
+  less: a new task's made with its first request, as a draft is from an
+  editor's request sent with no task, built 2026-11-23, and the board has
+  nowhere to write one, so, built 2026-12-01, it opens the editor's, the
+  switcher's form, whoever shows them both, the page or the playground,
+  asking the editor for it, `asked_NewTask`, whatever the pointer's done;
 - **built 2026-11-23: the ways a task ends, in its header,** at the end
   of its card's heading, `T-12 · Working`, folded behind an ellipsis in
   the muted ink its id's in, as a card's line's actions are, and as the

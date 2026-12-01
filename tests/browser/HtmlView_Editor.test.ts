@@ -3303,7 +3303,7 @@ describe("beside it: what can't live in one document", () => {
     expect(rows.narrow.rows).toBe(rows.lines)
   })
 
-  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying nothing but that it's in manual, there being no tasks to switch to, and the document's name, its card offering Add a request, its document, empty, and its footer, empty, there being no tasks to count; and the probe of its text's font, never seen", async () => {
+  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, offering only Draft task and All tasks…, so there's always a way to start one, and the document's name, its card offering Add a request, its document, empty, and its footer, empty, there being no tasks to count; and the probe of its text's font, never seen", async () => {
     const children = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3311,9 +3311,13 @@ describe("beside it: what can't live in one document", () => {
         containerElement,
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
       }).draw(window.viewModelOf__Blocks([]))
-      return [...containerElement.querySelector(".htmlView_editor")?.childNodes ?? []].map((node) => node instanceof Element ? `${node.className} ${node.childNodes.length}` : "#text")
+      return {
+        nodes: [...containerElement.querySelector(".htmlView_editor")?.childNodes ?? []].map((node) => node instanceof Element ? `${node.className} ${node.childNodes.length}` : "#text"),
+        switcher: [...containerElement.querySelectorAll(".card_Switcher_htmlView :is(.choice_Switcher_htmlView, .action_htmlView)")].map((element) => element.textContent)
+      }
     })
-    expect(children).toEqual(["input_htmlView 0", "header_htmlView 3", "document_htmlView 0", "footer_htmlView 0", "probe_htmlView 1"])
+    expect(children.nodes).toEqual(["input_htmlView 0", "header_htmlView 4", "document_htmlView 0", "footer_htmlView 0", "probe_htmlView 1"])
+    expect(children.switcher).toEqual(["Draft task", "All tasks…"])
   })
 
   test("a task's card, in its Proposals, lists the documents it touches, their total the last row, every document's, tens of them scrolling in the list, not past the window: the one shown first, as it's given, each path's folder muted and cut from its start, its file's name whole, and the files with nothing left to decide muted", async () => {
@@ -3338,7 +3342,7 @@ describe("beside it: what can't live in one document", () => {
         ...window.viewModelOf__Blocks([]),
         header: {
           mode: { kind: "TASK", task: { id: "T-40", name: "Rename the retries", state: "WORKING", label_State: "Working", ends: [], summary: "Renames them.", reason: "", proposals: { figure: { value: "16 of 48 decided", more: "" }, documents, actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] } },
-          switcher: { label: "Switch task", label_Here: "this editor", options: [] },
+          switcher: { label: "Switch task", label_Here: "this editor", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "All tasks…" },
           picker: { label: "Open a file", label_Here: "this editor", sections: [] },
           parts: [],
           document: { folder: "source/", name: "retry.ts", state: "NONE", label_State: "", summary: "", proposals: { figure: null, documents: [], actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise this file" } }, questions_Level: [] }

@@ -5,6 +5,7 @@ import type {
   _SAVE_EDIT__Command_,
   _SAVE_ANSWER__Command_,
   _Scope_Work_,
+  _OPEN_REQUEST__Command_,
   _Target_Switch_,
   _END_Command_,
   _POINT_WORDS__Command_
@@ -13,6 +14,7 @@ import type {
   _Kind_Said_,
   _Id_Item_,
   _Range_Lines_,
+  __BASE_Target_Request_,
   _Kind_End_
 } from "./ViewModel_TextEditor.ts"
 
@@ -668,13 +670,10 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
         ? {
           kind: "CLOSE_REQUEST"
         }
-        : kind === "DOCUMENT" || kind === "TASK"
+        : typeof kind === "string" && isKind__Target_Ask(kind)
           ? {
             kind: "OPEN_REQUEST",
-            target: {
-              kind,
-              reference: null
-            }
+            target: TARGETMAP__KIND_ASK[kind]
           }
           : null
     }
@@ -731,6 +730,14 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
   {
     event: "click",
     commandOf__Event: (event) => event.target instanceof Element && event.target.closest(".tasks_Footer_htmlView") !== null
+      ? {
+        kind: "TOGGLE_BOARD"
+      }
+      : null
+  },
+  {
+    event: "click",
+    commandOf__Event: (event) => event.target instanceof Element && event.target.closest(".card_Switcher_htmlView [data-board]") !== null
       ? {
         kind: "SHOW_BOARD"
       }
@@ -1047,6 +1054,36 @@ function askedOf__Request({
     : {
       source: id_Item.source
     }
+}
+
+function isKind__Target_Ask(
+  kind: string
+): kind is keyof _TargetMap__Kind_Ask_ {
+  return Object.hasOwn(TARGETMAP__KIND_ASK, kind)
+}
+
+type _TargetMap__Kind_Ask_ = {
+  [Kind in _Target_Opened_["kind"]]: Extract<
+    _Target_Opened_,
+    __BASE_Target_Request_<Kind>
+  >
+}
+
+type _Target_Opened_ = _OPEN_REQUEST__Command_["target"]
+
+const TARGETMAP__KIND_ASK: _TargetMap__Kind_Ask_ = {
+  DOCUMENT: {
+    kind: "DOCUMENT",
+    reference: null
+  },
+  TASK: {
+    kind: "TASK",
+    reference: null
+  },
+  NEW_TASK: {
+    kind: "NEW_TASK",
+    reference: null
+  }
 }
 
 function isKind__Target_Switch(

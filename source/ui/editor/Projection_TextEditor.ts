@@ -614,7 +614,12 @@ function switcherOf__Tasks({
           label: "No task",
           isHere: mode.kind === "MANUAL"
         }
-      ]
+      ],
+    ask: {
+      label: "Draft task",
+      label_Form: "Draft a new task"
+    },
+    label_Board: "All tasks…"
   }
 }
 

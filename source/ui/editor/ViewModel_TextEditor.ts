@@ -192,6 +192,7 @@ export {
   type _DOCUMENT_Aim_Request_,
   type _TASK_Aim_Request_,
   type _PROPOSAL_Target_Request_,
+  type _NEW_TASK__Target_Request_,
   sideOf__Run,
   type _Form_Request_,
   type _Head_Form_,
@@ -201,6 +202,7 @@ export {
   type _POINT_Place_Form_,
   type _TASK_Place_Form_,
   type _DOCUMENT_Place_Form_,
+  type _SWITCHER_Place_Form_,
   drawnOf__End,
   orderOf__Positions_Drawn,
   sectionOf__Run,
@@ -251,6 +253,8 @@ interface _Switcher_Header_ {
   label: string
   label_Here: string
   options: Array<_Option_Switcher_>
+  ask: _Ask_Card_
+  label_Board: string
 }
 
 type _Option_Switcher_ = _MANUAL_Option_Switcher_ | _TASK_Option_Switcher_
@@ -787,7 +791,12 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
   switcher: {
     label: "Switch task",
     label_Here: "this editor",
-    options: []
+    options: [],
+    ask: {
+      label: "Draft task",
+      label_Form: "Draft a new task"
+    },
+    label_Board: "All tasks…"
   },
   parts: [],
   document: {
@@ -2160,7 +2169,7 @@ interface _TASK_Item_Menu_ extends __BASE_Item_Menu_<"TASK"> {
   command: string
 }
 
-type _Target_Request_ = _DOCUMENT_Target_Request_ | _TASK_Target_Request_ | _PROPOSAL_Target_Request_
+type _Target_Request_ = _DOCUMENT_Target_Request_ | _TASK_Target_Request_ | _PROPOSAL_Target_Request_ | _NEW_TASK__Target_Request_
 
 interface __BASE_Target_Request_<Kind extends string> {
   kind: Kind
@@ -2191,6 +2200,10 @@ interface _TASK_Aim_Request_ extends __BASE_Aim_Request_<"TASK"> {
 interface _PROPOSAL_Target_Request_ extends __BASE_Target_Request_<"PROPOSAL"> {
   source: string
   command: string
+  reference: _Selected_Text_ | null
+}
+
+interface _NEW_TASK__Target_Request_ extends __BASE_Target_Request_<"NEW_TASK"> {
   reference: _Selected_Text_ | null
 }
 
@@ -2282,7 +2295,7 @@ const LENGTH_SHOWN__QUOTE = 36
 
 const LINES_PEEKED__QUOTE = 6
 
-type _Place_Form_ = _POINT_Place_Form_ | _TASK_Place_Form_ | _DOCUMENT_Place_Form_
+type _Place_Form_ = _POINT_Place_Form_ | _TASK_Place_Form_ | _DOCUMENT_Place_Form_ | _SWITCHER_Place_Form_
 
 interface __BASE_Place_Form_<Kind extends string> {
   kind: Kind
@@ -2295,6 +2308,8 @@ interface _POINT_Place_Form_ extends __BASE_Place_Form_<"POINT"> {
 interface _TASK_Place_Form_ extends __BASE_Place_Form_<"TASK"> {}
 
 interface _DOCUMENT_Place_Form_ extends __BASE_Place_Form_<"DOCUMENT"> {}
+
+interface _SWITCHER_Place_Form_ extends __BASE_Place_Form_<"SWITCHER"> {}
 
 interface _Api___selectedAt__ViewModel_ {
   viewModel_TextEditor: _ViewModel_TextEditor_

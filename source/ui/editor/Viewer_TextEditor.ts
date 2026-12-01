@@ -56,6 +56,7 @@ import {
   type __BASE_Target_Request_,
   type _DOCUMENT_Target_Request_,
   type _TASK_Target_Request_,
+  type _NEW_TASK__Target_Request_,
   type _Aim_Request_,
   type _Kind_End_,
   sideOf__Run,
@@ -115,6 +116,7 @@ export {
   type _SWITCH_Command_,
   type _OPEN_FILE__Command_,
   type _SHOW_BOARD__Command_,
+  type _TOGGLE_BOARD__Command_,
   type _RERUN_Command_,
   type _SETTLE_Command_,
   type _SEND_Command_,
@@ -164,6 +166,7 @@ export {
   type __BASE_Asked_Host_,
   type _ACTION_Asked_Host_,
   type _REQUEST_Asked_Host_,
+  type _DRAFT_TASK__Asked_Host_,
   type _REMOVE_Asked_Host_,
   type _DISMISS_Asked_Host_,
   type _START_Asked_Host_,
@@ -186,6 +189,7 @@ export {
   type _TASK_Target_Switch_,
   type _OPEN_FILE__Asked_Host_,
   type _SHOW_BOARD__Asked_Host_,
+  type _TOGGLE_BOARD__Asked_Host_,
   type _RERUN_Asked_Host_,
   type _SETTLE_Asked_Host_,
   type _FRAMES_Asked_Host_,
@@ -254,6 +258,7 @@ class _Viewer_TextEditor_ {
       isRevealing_Caret: false,
       isHolding_Caret: false,
       isFocusing_Input: false,
+      isShutting_Switcher: false,
       menu: null,
       request: null,
       focus_Asking: null,
@@ -456,6 +461,13 @@ class _Viewer_TextEditor_ {
       this.tell()
       this.drawOnNextFrame()
     }
+    if (this.state.isShutting_Switcher) {
+      this.view.chosen_Switcher()
+      this.state = {
+        ...this.state,
+        isShutting_Switcher: false
+      }
+    }
     if (this.state.isFocusing_Input) {
       this.view.focusInput()
       this.state = {
@@ -602,7 +614,7 @@ interface _Answer_Edit_ {
   selection: _Selection_TextEditor_
 }
 
-type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _EDIT_Asked_Host_ | _ANSWER_Asked_Host_ | _ANSWER_LEVEL__Asked_Host_ | _DISMISS_NOTICE__Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_ | _FRAMES_Asked_Host_
+type _Asked_Host_ = _ACTION_Asked_Host_ | _REQUEST_Asked_Host_ | _DRAFT_TASK__Asked_Host_ | _EDIT_Asked_Host_ | _ANSWER_Asked_Host_ | _ANSWER_LEVEL__Asked_Host_ | _DISMISS_NOTICE__Asked_Host_ | _REMOVE_Asked_Host_ | _DISMISS_Asked_Host_ | _START_Asked_Host_ | _STOP_Asked_Host_ | _TASK_Asked_Host_ | _END_Asked_Host_ | _SWITCH_Asked_Host_ | _OPEN_FILE__Asked_Host_ | _SHOW_BOARD__Asked_Host_ | _TOGGLE_BOARD__Asked_Host_ | _RERUN_Asked_Host_ | _SETTLE_Asked_Host_ | _FRAMES_Asked_Host_
 
 interface __BASE_Asked_Host_<Kind extends string> {
   kind: Kind
@@ -617,6 +629,12 @@ interface _ACTION_Asked_Host_ extends __BASE_Asked_Host_<"ACTION"> {
 
 interface _REQUEST_Asked_Host_ extends __BASE_Asked_Host_<"REQUEST"> {
   aim: _Aim_Request_
+  notes: string
+  isStarting: boolean
+}
+
+interface _DRAFT_TASK__Asked_Host_ extends __BASE_Asked_Host_<"DRAFT_TASK"> {
+  reference: _Selected_Text_ | null
   notes: string
   isStarting: boolean
 }
@@ -697,6 +715,8 @@ interface _OPEN_FILE__Asked_Host_ extends __BASE_Asked_Host_<"OPEN_FILE"> {
 
 interface _SHOW_BOARD__Asked_Host_ extends __BASE_Asked_Host_<"SHOW_BOARD"> {}
 
+interface _TOGGLE_BOARD__Asked_Host_ extends __BASE_Asked_Host_<"TOGGLE_BOARD"> {}
+
 interface _RERUN_Asked_Host_ extends __BASE_Asked_Host_<"RERUN"> {
   source: string
 }
@@ -753,7 +773,7 @@ interface _Adapter_Event_ {
   commandOf__Event: (event: Event) => _Command_TextEditor_ | null
 }
 
-type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _ANSWER_Command_ | _SAVE_ANSWER__Command_ | _CLOSE_ANSWER__Command_ | _DISMISS_NOTICE__Command_ | _TOGGLE_TURNS__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _GRAB_EDGE__Command_ | _CUT_FRAME__Command_ | _NUDGE_EDGE__Command_ | _RESTORE_FRAME__Command_ | _KEEP_FRAME__Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
+type _Command_TextEditor_ = _POINT_Command_ | _POINT_WORDS__Command_ | _SHOW_WORDS__Command_ | _JUMP_Command_ | _FOLD_Command_ | _DRAFT_Command_ | _ACT_Command_ | _ACCEPT_ALL__Command_ | _CONFIRM_Command_ | _REMOVE_Command_ | _DISMISS_Command_ | _START_Command_ | _STOP_Command_ | _TASK_Command_ | _END_Command_ | _SWITCH_Command_ | _OPEN_FILE__Command_ | _SHOW_BOARD__Command_ | _TOGGLE_BOARD__Command_ | _RERUN_Command_ | _SETTLE_Command_ | _SEND_Command_ | _OPEN_MENU__Command_ | _STEP_MENU__Command_ | _CHOOSE_MENU__Command_ | _CLOSE_MENU__Command_ | _FOCUS_REQUEST__Command_ | _SCROLL_Command_ | _OPEN_REQUEST__Command_ | _CLOSE_CARD__Command_ | _SEND_REQUEST__Command_ | _CLOSE_REQUEST__Command_ | _DROP_QUOTE__Command_ | _LEAVE_REQUEST__Command_ | _EDIT_Command_ | _SAVE_EDIT__Command_ | _CLOSE_EDIT__Command_ | _ANSWER_Command_ | _SAVE_ANSWER__Command_ | _CLOSE_ANSWER__Command_ | _DISMISS_NOTICE__Command_ | _TOGGLE_TURNS__Command_ | _DISCARD_Command_ | _VISIT_Command_ | _PLACE_Command_ | _DRAG_Command_ | _RELEASE_Command_ | _GRAB_EDGE__Command_ | _CUT_FRAME__Command_ | _NUDGE_EDGE__Command_ | _RESTORE_FRAME__Command_ | _KEEP_FRAME__Command_ | _MOVE_Command_ | _EXTEND_Command_ | _INSERT_Command_ | _REPLACE_Command_ | _DELETE_Command_ | _UNDO_Command_ | _REDO_Command_ | _COPY_Command_ | _CUT_Command_ | _PASTE_Command_
 
 interface __BASE_Command_<Kind extends string> {
   kind: Kind
@@ -833,6 +853,8 @@ interface _OPEN_FILE__Command_ extends __BASE_Command_<"OPEN_FILE"> {
 
 interface _SHOW_BOARD__Command_ extends __BASE_Command_<"SHOW_BOARD"> {}
 
+interface _TOGGLE_BOARD__Command_ extends __BASE_Command_<"TOGGLE_BOARD"> {}
+
 interface _RERUN_Command_ extends __BASE_Command_<"RERUN"> {
   id_Item: _Id_Item_
 }
@@ -870,7 +892,7 @@ interface _SCROLL_Command_ extends __BASE_Command_<"SCROLL"> {
 }
 
 interface _OPEN_REQUEST__Command_ extends __BASE_Command_<"OPEN_REQUEST"> {
-  target: _DOCUMENT_Target_Request_ | _TASK_Target_Request_
+  target: _DOCUMENT_Target_Request_ | _TASK_Target_Request_ | _NEW_TASK__Target_Request_
 }
 
 interface _CLOSE_CARD__Command_ extends __BASE_Command_<"CLOSE_CARD"> {}
@@ -1020,6 +1042,7 @@ interface _State__Viewer_TextEditor_ {
   isRevealing_Caret: boolean
   isHolding_Caret: boolean
   isFocusing_Input: boolean
+  isShutting_Switcher: boolean
   menu: _Menu_ViewModel_ | null
   request: _Form_Request_ | null
   focus_Asking: _Focus_Asking_ | null
@@ -1489,6 +1512,16 @@ function SHOW_BOARD_stateAfter__Command({
 }: _Api___stateAfter__Command_<"SHOW_BOARD">): _State__Viewer_TextEditor_ {
   ask_View({
     kind: "SHOW_BOARD"
+  })
+  return state
+}
+
+function TOGGLE_BOARD_stateAfter__Command({
+  state,
+  ask_View
+}: _Api___stateAfter__Command_<"TOGGLE_BOARD">): _State__Viewer_TextEditor_ {
+  ask_View({
+    kind: "TOGGLE_BOARD"
   })
   return state
 }
@@ -2116,26 +2149,63 @@ function OPEN_REQUEST_stateAfter__Command({
   state,
   command
 }: _Api___stateAfter__Command_<"OPEN_REQUEST">): _State__Viewer_TextEditor_ {
-  const revisions_Level = REVISIONSMAP__KIND_TARGET[command.target.kind](state.viewModel_TextEditor.header)
-  return revisions_Level === null
+  const opening_Form = OPENINGMAP__KIND_TARGET[command.target.kind](state.viewModel_TextEditor.header)
+  return opening_Form === null
     ? state
     : {
       ...state,
       menu: null,
       request: {
         place: PLACEMAP__KIND_TARGET[command.target.kind],
-        label: revisions_Level.ask.label_Form,
+        label: opening_Form.label,
         head: null,
         quote: null,
-        isStartable: revisions_Level.requests.length === 0,
+        isStartable: opening_Form.isStartable,
         target: command.target
       },
       focus_Asking: "REQUEST"
     }
 }
 
+type _OpeningMap__Kind_Target_ = {
+  [Kind in (_DOCUMENT_Target_Request_ | _TASK_Target_Request_ | _NEW_TASK__Target_Request_)["kind"]]: (header_ViewModel: _Header_ViewModel_) => _Opening_Form_ | null
+}
+
+interface _Opening_Form_ {
+  label: string
+  isStartable: boolean
+}
+
+const OPENINGMAP__KIND_TARGET: _OpeningMap__Kind_Target_ = {
+  DOCUMENT: (header_ViewModel) => openingOf__Revisions({
+    revisions_Level: header_ViewModel.document.revisions_Level
+  }),
+  TASK: (header_ViewModel) => openingOf__Revisions({
+    revisions_Level: header_ViewModel.mode.kind === "TASK" ? header_ViewModel.mode.task.revisions_Level : null
+  }),
+  NEW_TASK: (header_ViewModel) => ({
+    label: header_ViewModel.switcher.ask.label_Form,
+    isStartable: true
+  })
+}
+
+interface _Api___openingOf__Revisions_ {
+  revisions_Level: _Revisions_Level_ | null
+}
+
+function openingOf__Revisions({
+  revisions_Level
+}: _Api___openingOf__Revisions_): _Opening_Form_ | null {
+  return revisions_Level === null
+    ? null
+    : {
+      label: revisions_Level.ask.label_Form,
+      isStartable: revisions_Level.requests.length === 0
+    }
+}
+
 type _PlaceMap__Kind_Target_ = {
-  [Kind in (_DOCUMENT_Target_Request_ | _TASK_Target_Request_)["kind"]]: _Place_Form_
+  [Kind in (_DOCUMENT_Target_Request_ | _TASK_Target_Request_ | _NEW_TASK__Target_Request_)["kind"]]: _Place_Form_
 }
 
 const PLACEMAP__KIND_TARGET: _PlaceMap__Kind_Target_ = {
@@ -2144,16 +2214,10 @@ const PLACEMAP__KIND_TARGET: _PlaceMap__Kind_Target_ = {
   },
   TASK: {
     kind: "TASK"
+  },
+  NEW_TASK: {
+    kind: "SWITCHER"
   }
-}
-
-type _RevisionsMap__Kind_Target_ = {
-  [Kind in (_DOCUMENT_Target_Request_ | _TASK_Target_Request_)["kind"]]: (header_ViewModel: _Header_ViewModel_) => _Revisions_Level_ | null
-}
-
-const REVISIONSMAP__KIND_TARGET: _RevisionsMap__Kind_Target_ = {
-  DOCUMENT: (header_ViewModel) => header_ViewModel.document.revisions_Level,
-  TASK: (header_ViewModel) => header_ViewModel.mode.kind === "TASK" ? header_ViewModel.mode.task.revisions_Level : null
 }
 
 function CLOSE_CARD_stateAfter__Command({
@@ -2238,15 +2302,48 @@ function SEND_REQUEST_stateAfter__Command({
     state,
     form_Request: state.request
   })
-  return state.request.place.kind === "POINT" && state.selection !== null
-    ? {
+  return SENTMAP__KIND_PLACE[state.request.place.kind]({
+    state,
+    state_Closed
+  })
+}
+
+type _SentMap__Kind_Place_ = {
+  [Kind in _Place_Form_["kind"]]: (api_Sent: _Api___sent__Kind_Place_) => _State__Viewer_TextEditor_
+}
+
+interface _Api___sent__Kind_Place_ {
+  state: _State__Viewer_TextEditor_
+  state_Closed: _State__Viewer_TextEditor_
+}
+
+const SENTMAP__KIND_PLACE: _SentMap__Kind_Place_ = {
+  POINT: ({
+    state,
+    state_Closed
+  }) => state.selection === null
+    ? state_Closed
+    : {
       ...state_Closed,
       selection: {
         anchor: state.selection.head,
         head: state.selection.head
       }
-    }
-    : state_Closed
+    },
+  TASK: ({
+    state_Closed
+  }) => state_Closed,
+  DOCUMENT: ({
+    state_Closed
+  }) => state_Closed,
+  SWITCHER: ({
+    state_Closed
+  }) => ({
+    ...state_Closed,
+    focus_Asking: null,
+    isFocusing_Input: true,
+    isShutting_Switcher: true
+  })
 }
 
 interface _Api___closedOf__Request_ {
@@ -2274,7 +2371,8 @@ type _FocusMap__Kind_Place_ = {
 const FOCUSMAP__KIND_PLACE: _FocusMap__Kind_Place_ = {
   POINT: null,
   TASK: "ASK_TASK",
-  DOCUMENT: "ASK_DOCUMENT"
+  DOCUMENT: "ASK_DOCUMENT",
+  SWITCHER: "ASK_NEW_TASK"
 }
 
 type _IsNotableMap__State_Proposal_ = {
@@ -2351,6 +2449,16 @@ const ASKEDMAP__KIND_TARGET: _AskedMap__Kind_Target_ = {
     command: target.command,
     notes,
     reference: target.reference
+  }),
+  NEW_TASK: ({
+    target,
+    notes,
+    isStarting
+  }) => ({
+    kind: "DRAFT_TASK",
+    reference: target.reference,
+    notes,
+    isStarting
   })
 }
 
@@ -4019,6 +4127,7 @@ const HANDLERMAP__TEXTEDITOR: _HandlerMap__TextEditor_ = {
   SWITCH: SWITCH_stateAfter__Command,
   OPEN_FILE: OPEN_FILE_stateAfter__Command,
   SHOW_BOARD: SHOW_BOARD_stateAfter__Command,
+  TOGGLE_BOARD: TOGGLE_BOARD_stateAfter__Command,
   RERUN: RERUN_stateAfter__Command,
   SETTLE: SETTLE_stateAfter__Command,
   SEND: SEND_stateAfter__Command,

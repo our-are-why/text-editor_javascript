@@ -133,6 +133,7 @@ class _Page_<State> {
       observers: [
         {
           asked: (asked_Board) => {
+            if (asked_Board.kind === "NEW_TASK") this.editor.asked_NewTask()
             this.host.askedBoard(asked_Board)
             this.remembered()
           }
@@ -277,7 +278,8 @@ class _Page_<State> {
   asked(
     asked_Host: _Asked_Host_
   ): void {
-    if (asked_Host.kind === "SHOW_BOARD") this.containerElement_Board.hidden = !this.containerElement_Board.hidden
+    if (asked_Host.kind === "SHOW_BOARD") this.containerElement_Board.hidden = false
+    if (asked_Host.kind === "TOGGLE_BOARD") this.containerElement_Board.hidden = !this.containerElement_Board.hidden
     if (asked_Host.kind === "OPEN_FILE" && this.host_Page === "FRAMED") {
       this.askedFrame({
         kind: "OPEN_FILE",
