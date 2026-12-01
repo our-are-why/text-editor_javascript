@@ -2804,7 +2804,20 @@ failing seeds run again.
   typing before it, before that's drawn, doesn't move the caret. A person
   never presses keys that close together; Playwright, without waiting,
   does. The notes say a command that needs layout draws what's waiting
-  first.
+  first, and it didn't: lowering was given the view as it stood, so a move
+  a line up measured the caret where it was drawn before the typing, in a
+  run since gone, and found nothing. **Fixed the same day,** from the
+  user's: fix the arrowup one too. The frame's drawing is `drawFrame` now,
+  and `dispatch` draws a waiting frame at once, `drawnNow`, before a
+  command that measures, `KINDS_MEASURING`: a move, an extend, a delete,
+  a click or a drag, a fold, a menu opened or chosen, a scroll, a paste.
+  It's drawn before the command's lowered, never during it, as the frame
+  dispatches a POINT of its own. A POINT isn't one of them: every frame
+  sends one again once it's drawn, so it corrects itself, and a pointer
+  moving shouldn't force a draw. `tests/browser/fast.test.ts` holds the
+  page's frames while the keys go, so none comes between them however
+  fast Playwright is, a line put in, typed into, then ArrowUp, End and a
+  letter; failing without the change, every time.
 
 ## asking, from a menu
 

@@ -432,6 +432,7 @@ class _Viewer_TextEditor_ {
     command: _Command_TextEditor_
   ): _Answer_Dispatch_ {
     if (command.kind === "POINT") this.point_Screen = command.point_Screen
+    if (KINDS_MEASURING.includes(command.kind)) this.drawnNow()
     const text_Clipboard = command.kind === "COPY" || command.kind === "CUT"
       ? textOf__Selection(viewModelOf__State(this.state))
       : null
@@ -471,82 +472,93 @@ class _Viewer_TextEditor_ {
     if (this.request_Draw !== null) return
     this.request_Draw = requestAnimationFrame(() => {
       this.request_Draw = null
-      const top_Caret = this.state.isHolding_Caret ? this.view.measureCaret() : null
-      this.view.draw(viewModelOf__State(this.state))
-      this.view.guided(this.state.edge_Dragged?.line_Boundary ?? null)
-      if (top_Caret !== null) this.view.holdCaret(top_Caret)
-      if (this.state.isHolding_Caret) {
-        this.state = {
-          ...this.state,
-          isHolding_Caret: false
-        }
-      }
-      this.tell()
-      if (this.state.focus_Draft !== null) {
-        this.view.focusDraft(this.state.focus_Draft)
-        this.state = {
-          ...this.state,
-          focus_Draft: null
-        }
-      }
-      if (this.state.focus_Asking !== null) {
-        this.view.focusAsking(this.state.focus_Asking)
-        this.state = {
-          ...this.state,
-          focus_Asking: null
-        }
-      }
-      if (this.state.focus_Edited !== null) {
-        this.view.focusEdited(this.state.focus_Edited)
-        this.state = {
-          ...this.state,
-          focus_Edited: null
-        }
-      }
-      if (this.state.isRevealing_Caret) {
-        this.view.revealCaret()
-        this.state = {
-          ...this.state,
-          isRevealing_Caret: false
-        }
-      }
-      if (this.state.isRevealing_Words) {
-        this.view.revealWords()
-        this.state = {
-          ...this.state,
-          isRevealing_Words: false
-        }
-      }
-      if (this.state.words_Shown !== null && !this.view.isShown_Words()) {
-        this.dispatch({
-          kind: "SHOW_WORDS",
-          id_Request: null
-        })
-      }
-      if (this.state.visit_Item !== null) {
-        this.view.visit(this.state.visit_Item)
-        this.state = {
-          ...this.state,
-          visit_Item: null
-        }
-      }
-      this.dispatch({
-        kind: "POINT",
-        point_Screen: this.point_Screen
-      })
-      if (this.state.target_Revealed !== null) {
-        this.view.reveal(this.state.target_Revealed)
-        this.state = {
-          ...this.state,
-          target_Revealed: null
-        }
-      }
-      if (this.request_Draw === null) {
-        const resolves = this.resolves_Drawn
-        this.resolves_Drawn = []
-        for (const resolve of resolves) resolve()
-      }
+      this.drawFrame()
     })
+  }
+
+  drawnNow(): void {
+    if (this.request_Draw === null) return
+    cancelAnimationFrame(this.request_Draw)
+    this.request_Draw = null
+    this.drawFrame()
+  }
+
+  drawFrame(): void {
+    const top_Caret = this.state.isHolding_Caret ? this.view.measureCaret() : null
+    this.view.draw(viewModelOf__State(this.state))
+    this.view.guided(this.state.edge_Dragged?.line_Boundary ?? null)
+    if (top_Caret !== null) this.view.holdCaret(top_Caret)
+    if (this.state.isHolding_Caret) {
+      this.state = {
+        ...this.state,
+        isHolding_Caret: false
+      }
+    }
+    this.tell()
+    if (this.state.focus_Draft !== null) {
+      this.view.focusDraft(this.state.focus_Draft)
+      this.state = {
+        ...this.state,
+        focus_Draft: null
+      }
+    }
+    if (this.state.focus_Asking !== null) {
+      this.view.focusAsking(this.state.focus_Asking)
+      this.state = {
+        ...this.state,
+        focus_Asking: null
+      }
+    }
+    if (this.state.focus_Edited !== null) {
+      this.view.focusEdited(this.state.focus_Edited)
+      this.state = {
+        ...this.state,
+        focus_Edited: null
+      }
+    }
+    if (this.state.isRevealing_Caret) {
+      this.view.revealCaret()
+      this.state = {
+        ...this.state,
+        isRevealing_Caret: false
+      }
+    }
+    if (this.state.isRevealing_Words) {
+      this.view.revealWords()
+      this.state = {
+        ...this.state,
+        isRevealing_Words: false
+      }
+    }
+    if (this.state.words_Shown !== null && !this.view.isShown_Words()) {
+      this.dispatch({
+        kind: "SHOW_WORDS",
+        id_Request: null
+      })
+    }
+    if (this.state.visit_Item !== null) {
+      this.view.visit(this.state.visit_Item)
+      this.state = {
+        ...this.state,
+        visit_Item: null
+      }
+    }
+    this.dispatch({
+      kind: "POINT",
+      point_Screen: this.point_Screen
+    })
+    if (this.state.target_Revealed !== null) {
+      this.view.reveal(this.state.target_Revealed)
+      this.state = {
+        ...this.state,
+        target_Revealed: null
+      }
+    }
+    if (this.request_Draw === null) {
+      const resolves = this.resolves_Drawn
+      this.resolves_Drawn = []
+      for (const resolve of resolves) resolve()
+    }
   }
 
   drawn(): Promise<void> {
@@ -1059,6 +1071,19 @@ function eventsOf__Adapters(
 const EVENTS_UNBUBBLED = [
   "scroll",
   "scrollend"
+]
+
+const KINDS_MEASURING: Array<_Command_TextEditor_["kind"]> = [
+  "MOVE",
+  "EXTEND",
+  "DELETE",
+  "PLACE",
+  "DRAG",
+  "FOLD",
+  "OPEN_MENU",
+  "CHOOSE_MENU",
+  "SCROLL",
+  "PASTE"
 ]
 
 function viewModelOf__State(
