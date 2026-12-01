@@ -901,36 +901,29 @@
    row: the ellipsis and its actions one fold, unfolded while the pointer's
    on the ellipsis, its disc itself, not near it, nor where its actions
    wait unseen, nor anywhere on the line, or the keyboard's on one of
-   them; unfolded beside the ellipsis, never over it, the ellipsis then
-   unseen in its place, the pointer still on it, so they stay, and on
-   nothing that does anything, so a click meant for the ellipsis presses
-   nothing, where, opened over it, they'd come up under the pointer and
-   the click pressed one, Cancel on a task's card; not left unfolded by the
-   focus a click leaves on one, so they fold once the pointer's gone;
-   folded, unseen in their own room, not gone, so the keyboard still
-   reaches them, and unfolds them as it does; always unfolded where
-   nothing can be pointed at. A line of nothing but its actions, Revise
-   alone, isn't folded */
+   them, the ellipsis stepping aside for them, the pointer then on them, so
+   they stay; not left unfolded by the focus a click leaves on one, so they
+   fold once the pointer's gone; folded, unseen in their own room, not
+   gone, so the keyboard still reaches them, and unfolds them as it does;
+   always unfolded where nothing can be pointed at. A line of nothing but
+   its actions, Revise alone, isn't folded */
 .htmlView_editor .folded_htmlView {
-  grid-area: 1 / 2;
-  padding-left: 0.5em;
+  grid-area: 1 / 1;
   opacity: 0;
   white-space: nowrap;
 }
 
-/* the fold as wide as its ellipsis and its actions, as tall as either,
-   folded or not, as if they were its line's own, no line of text round
+/* the fold as wide and as tall as its actions, folded or not, its ellipsis
+   in their room, as if they were its line's own, no line of text round
    them, so a line's laid out as it is open, and nothing moves as it opens,
-   nothing wraps: the ellipsis after the words it's beside, its actions
-   opening from it, past it; or, a fold at its line's end, the ellipsis
-   at the edge, its actions opening back from it, before it. The gap
-   between them the actions' own room, so the pointer crossing it from the
-   ellipsis is still on the fold. Its room kept for them as a request's
-   actions keep theirs */
+   nothing wraps, the pointer still on the fold: the ellipsis where its
+   actions start, after the words it's beside, so they open from it; or, a
+   fold at its line's end, where they end, at the edge, so they open back
+   from it. Its room kept for them as a request's actions keep theirs */
 .htmlView_editor .fold_Action_htmlView {
   position: relative;
   display: inline-grid;
-  grid-template-columns: auto auto;
+  justify-items: start;
   align-items: center;
 }
 
@@ -938,14 +931,8 @@
   grid-area: 1 / 1;
 }
 
-.htmlView_editor :is(.head_Card_htmlView, .line_Card_htmlView, .document_Card_htmlView) > .fold_Action_htmlView > .folded_htmlView {
-  grid-area: 1 / 1;
-  padding-left: 0;
-  padding-right: 0.5em;
-}
-
-.htmlView_editor :is(.head_Card_htmlView, .line_Card_htmlView, .document_Card_htmlView) > .fold_Action_htmlView > .more_htmlView {
-  grid-area: 1 / 2;
+.htmlView_editor :is(.head_Card_htmlView, .line_Card_htmlView, .document_Card_htmlView) > .fold_Action_htmlView {
+  justify-items: end;
 }
 
 /* folded, nothing of the fold pointed at but its ellipsis, so the room a
@@ -974,11 +961,9 @@
 }
 
 /* open, the ellipsis unseen in its place, not gone, so the fold's line up
-   on its baseline as it was, and clear, not hidden, so the pointer on it
-   is still on the fold, holding it open, where a hidden one couldn't be
-   pointed at; a fold with nothing in it no ellipsis */
+   on its baseline as it was; a fold with nothing in it no ellipsis */
 .htmlView_editor .fold_Action_htmlView:is(:hover, :has(:focus-visible)) > .more_htmlView {
-  opacity: 0;
+  visibility: hidden;
 }
 
 .htmlView_editor .fold_Action_htmlView:has(> .actions_Request_htmlView:empty) > .more_htmlView {
@@ -999,7 +984,7 @@
   }
 
   .htmlView_editor[data-shut-folds] .fold_Action_htmlView:hover:not(:has(:focus-visible)) > .more_htmlView {
-    opacity: 1;
+    visibility: visible;
   }
 }
 
@@ -1141,15 +1126,14 @@
 }
 
 /* a request's line: what it says, and how it's getting on, and, on its
-   first line, its ellipsis, its actions opening beside it, as every
-   ellipsis's do; the room they take kept at the end
+   first line, its ellipsis, its actions opening in its place, as every
+   ellipsis's do, the two in one spot; the room they take kept at the end
    of that line whether they're shown or not, so what's written never
    rewraps as they open, the lines after it the list's whole width. In a
    card, at the right of that line, every request's in one column, as the
-   card's other ellipses are, its actions opening back from it, before it,
-   its group's always just after the group's heading, wherever it is; in a
-   proposal's item, just past its last word, close to what it's for, its
-   actions opening from it, past it, drawn back from the
+   card's other ellipses are, its actions ending where it ended, its
+   group's always just after the group's heading, wherever it is; in a proposal's item, just past its last word, close to what
+   it's for, its actions starting where it started, drawn back from the
    room to the first line's end by the view, which measures where it
    ends, `hugged__Fold$_Said`, as a float can't follow a wrapped line's
    end. They're hidden by being clear, not clipped, so the keyboard still
@@ -1168,32 +1152,17 @@
 .htmlView_editor .row_Said_htmlView > .fold_Action_htmlView {
   float: right;
   display: grid;
-  grid-template-columns: auto auto;
+  justify-items: end;
   align-items: baseline;
   margin-left: 0.75em;
 }
 
-.htmlView_editor .row_Said_htmlView > .fold_Action_htmlView > .folded_htmlView {
-  grid-area: 1 / 1;
-  padding-left: 0;
-  padding-right: 0.5em;
-}
-
-.htmlView_editor .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView {
-  grid-area: 1 / 2;
-}
-
 .htmlView_editor .item_htmlView .row_Said_htmlView > .fold_Action_htmlView {
+  justify-items: start;
   translate: var(--offset_Fold_htmlView, 0) 0;
 }
 
-.htmlView_editor .item_htmlView .row_Said_htmlView > .fold_Action_htmlView > .folded_htmlView {
-  grid-area: 1 / 2;
-  padding-left: 0.5em;
-  padding-right: 0;
-}
-
-.htmlView_editor .item_htmlView .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView {
+.htmlView_editor .row_Said_htmlView > .fold_Action_htmlView > * {
   grid-area: 1 / 1;
 }
 
@@ -1208,7 +1177,7 @@
    words on their line */
 .htmlView_editor .row_Said_htmlView > .fold_Action_htmlView::after {
   content: "\a0";
-  grid-area: 1 / 1 / 2 / -1;
+  grid-area: 1 / 1;
 }
 
 .htmlView_editor .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView {

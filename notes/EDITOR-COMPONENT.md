@@ -3059,26 +3059,33 @@ the actions in their folds; a document's path breaking its row only where
 even its least fits nowhere, its file's name, its width its count of
 characters in the editor's font, and a sliver of its folder where it has
 one, so a long path's folder's cut before its row's broken, as before.
-Where there's room nothing wraps, every box where it was. **Changed
-2026-12-01: a fold's actions open beside its ellipsis, never over it,**
-from the user's: we could shift the actions to the left of the ellipsis i
-suppose... but still hide the ellipsis when expanded maybe. Opened over
-it, the pointer reaching the ellipsis opened the fold and its actions came
-up under the pointer, so the click meant for the ellipsis pressed one:
-Cancel on a task's card, which ends it, asking nothing; recorded for the
-user, every fold's ellipsis in the JavaScript example landing on an
-action, 16 of 16, the first pilot's finding. Now a fold's two columns, its
-ellipsis and its actions, the actions on the side it opens toward: before
-it at a line's end, a card's head, its lines, a document's row, a
-request's own in a card; past it where it opens from its start, a frame's
-head, its scope, a request group's heading, a request's own in an item;
-the gap between them the actions' own room, so the pointer crossing it is
-still on the fold. Open, the ellipsis clear in its place, opacity 0, not
-hidden, as a hidden one can't be pointed at, and the fold, nothing of it
-pointed at but its ellipsis, would shut under the pointer and open again;
-so the pointer on it holds the fold open, and a click there presses
-nothing. A line keeps the ellipsis's room beside the actions' where it
-had kept the wider of the two.
+Where there's room nothing wraps, every box where it was.
+
+**Open since 2026-12-01: the first-click hazard, allowed for now.** A
+fold opens as the pointer reaches its ellipsis, its actions coming up in
+the ellipsis's place, under the pointer; so a person who moves onto the
+ellipsis to click it, as some will on a first try, presses whichever
+action has come up there. At its most costly, on a task's card, that's
+Cancel, which ends the task without asking. Probed the day it was found:
+Start all on a frame's head, Stop all (3) on a card's line. Left then,
+from the user's: nan... leave it for now. Then the first pilot met it,
+and it was recorded for the user as the artifact "Ellipsis over Cancel":
+every fold's ellipsis in the JavaScript example, 16 of 16, lands on an
+action as it opens. **Tried the same day, and taken back:** a fold's
+actions opening beside its ellipsis, never over it, from the user's: we
+could shift the actions to the left of the ellipsis i suppose... but
+still hide the ellipsis when expanded maybe. The actions went before the
+ellipsis at a line's end, and past it where a fold opens from its start.
+Open, the ellipsis was clear in its place, opacity 0, so the pointer on
+it held the fold open and a click there pressed nothing. That was
+recorded as "Ellipsis beside actions", then undone, from the user's: i
+dont like it.... lets go back to how it was and allow first-click
+accident for now... ill continue to think about it though. Still open,
+for the user to decide. One thing they wondered on the way: whether a
+fold should be opened and shut by a click at all, for now, trusting that
+people who reach to click on a first try learn quickly. A press already
+shuts its fold, so a second click there lands on the ellipsis; only the
+first click is at risk.
 
 Decided 2026-11-23: an ellipsis repeated down a list is shown only while
 its row's pointed at or the keyboard's in it, its room kept, so nothing
