@@ -7,8 +7,11 @@ import {
   extensionOf__Manifest,
   languageOf__Id,
   grammarOf__Scope,
+  settingsIdOf__Name,
   themeOf__Name,
   parsedOf__Jsonc,
+  customizedOf__Theme,
+  isMatch__Scope_Theme,
   type _Extension_VsCode_
 } from "../vscode/Languages_VsCode.ts"
 
@@ -17,7 +20,8 @@ import {
 // held in a map: a file's language made its grammar's scope name; a grammar
 // read by its scope name; the theme VS Code's set to, by id or label, its
 // includes followed, its own colours over theirs, its token colours after,
-// or a .tmTheme's; and theme files read as JSON with comments
+// or a .tmTheme's; theme files read as JSON with comments; and a theme as
+// your editor.tokenColorCustomizations change it, as VS Code changes it
 
 const files = new Map<string, string>([
   ["/ext/ts/syntaxes/TypeScript.tmLanguage.json", "{ \"scopeName\": \"source.ts\" }"],
@@ -136,6 +140,27 @@ test("the theme by its label, its token colours a .tmTheme's; a theme no extensi
   expect(await themeOf__Name({ extensions, name: "Nowhere", textOf })).toEqual({})
 })
 
+test("a theme with an id not found by its label, as VS Code finds it only by its id", async () => {
+  expect(await themeOf__Name({ extensions, name: "%childLabel%", textOf })).toEqual({})
+})
+
+test("the theme a setting names by an id VS Code has renamed found by its new one where a theme has it, as in this VS Code; by its old one where none does, as in an older VS Code, its themes keeping theirs; any other name as it's written", () => {
+  const extensionOf = (id: string) => extensionOf__Manifest({
+    path: "/ext/defaults",
+    manifest: {
+      contributes: {
+        themes: [
+          { id, label: "%label%", path: "./theme.json" }
+        ]
+      }
+    }
+  })
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark Modern")], name: "Default Dark Modern" })).toBe("Dark Modern")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark 2026")], name: "VS Code Dark" })).toBe("Dark 2026")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Default Dark Modern")], name: "Default Dark Modern" })).toBe("Default Dark Modern")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark Modern")], name: "Child Theme" })).toBe("Child Theme")
+})
+
 test("JSON with comments read as the JSON it holds: any value written with a comment on every line and a comma before every closing bracket, read back the same, its strings left as they are, slashes and brackets in them too", () => {
   fc.assert(
     fc.property(
@@ -152,4 +177,153 @@ test("JSON with comments read as the JSON it holds: any value written with a com
     }
   )
   expect(parsedOf__Jsonc({ text: "{ \"a\": \"// not a comment, /* nor this */ ,]\" /* but this is */, }" })).toEqual({ a: "// not a comment, /* nor this */ ,]" })
+})
+
+const COLORTHEME__CUSTOMIZED = {
+  colors: {
+    "editor.foreground": "#dddddd"
+  },
+  tokenColors: [
+    {
+      scope: "comment",
+      settings: {
+        foreground: "#00aa00"
+      }
+    }
+  ]
+}
+
+test("a theme named by a [Theme] key: by its id, or a * at its start, its end or both standing for the rest; another, not", () => {
+  const isMatchOf = (scope: string) => isMatch__Scope_Theme({
+    scope,
+    id_Theme: "Default Dark Modern"
+  })
+  expect([
+    "Default Dark Modern",
+    "*Dark Modern",
+    "Default Dark*",
+    "*Dark*",
+    "*"
+  ].map(isMatchOf)).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true
+  ])
+  expect([
+    "Dark Modern",
+    "Default Dark",
+    "*Light*",
+    "Default Dark Modern*Extra",
+    "default dark modern"
+  ].map(isMatchOf)).toEqual([
+    false,
+    false,
+    false,
+    false,
+    false
+  ])
+})
+
+test("your customizations after the theme's own rules: each shorthand the scopes it stands for, a colour alone its foreground, a rule's settings kept to its colours and font style; then those for the theme by name, two keys naming it their lists joined, a key naming two themes one of them this", () => {
+  const colorTheme = customizedOf__Theme({
+    colorTheme: COLORTHEME__CUSTOMIZED,
+    customizations: {
+      numbers: "#0000ff",
+      functions: {
+        foreground: "#ff00ff",
+        fontStyle: "italic",
+        unknown: "dropped",
+        background: 3
+      },
+      textMateRules: [
+        {
+          scope: [
+            "markup.bold",
+            "markup.heading"
+          ],
+          settings: {
+            fontStyle: "bold"
+          }
+        }
+      ],
+      "[Light Modern][Fixture*]": {
+        textMateRules: [
+          {
+            scope: "string",
+            settings: {
+              foreground: "#ffff00"
+            }
+          }
+        ]
+      },
+      "[*Dark]": {
+        comments: "#ff0000",
+        textMateRules: [
+          {
+            scope: "constant",
+            settings: {
+              foreground: "#00ffff"
+            }
+          }
+        ]
+      },
+      "[Other Theme]": {
+        keywords: "#123456"
+      }
+    },
+    id_Theme: "Fixture Dark"
+  })
+  expect(colorTheme.colors).toEqual(COLORTHEME__CUSTOMIZED.colors)
+  expect(colorTheme.tokenColors).toEqual([
+    { scope: "comment", settings: { foreground: "#00aa00" } },
+    { scope: "constant.numeric", settings: { foreground: "#0000ff" } },
+    { scope: "entity.name.function", settings: { foreground: "#ff00ff", fontStyle: "italic" } },
+    { scope: "support.function", settings: { foreground: "#ff00ff", fontStyle: "italic" } },
+    { scope: ["markup.bold", "markup.heading"], settings: { fontStyle: "bold" } },
+    { scope: "comment", settings: { foreground: "#ff0000" } },
+    { scope: "punctuation.definition.comment", settings: { foreground: "#ff0000" } },
+    { scope: "string", settings: { foreground: "#ffff00" } },
+    { scope: "constant", settings: { foreground: "#00ffff" } }
+  ])
+})
+
+test("what isn't a customization passed over: no setting, an empty colour, a rule without a scope, without settings or with a scope that isn't text, a [Theme] key whose value isn't an object; the theme as it was", () => {
+  expect(customizedOf__Theme({
+    colorTheme: COLORTHEME__CUSTOMIZED,
+    customizations: undefined,
+    id_Theme: "Fixture Dark"
+  })).toEqual(COLORTHEME__CUSTOMIZED)
+  expect(customizedOf__Theme({
+    colorTheme: COLORTHEME__CUSTOMIZED,
+    customizations: {
+      comments: "",
+      strings: null,
+      types: {
+        unknown: "#ffffff"
+      },
+      textMateRules: [
+        {
+          settings: {
+            foreground: "#ffffff"
+          }
+        },
+        {
+          scope: "string"
+        },
+        {
+          scope: 3,
+          settings: {
+            foreground: "#ffffff"
+          }
+        },
+        "string"
+      ],
+      "[Fixture Dark]": [
+        "not an object"
+      ]
+    },
+    id_Theme: "Fixture Dark"
+  })).toEqual(COLORTHEME__CUSTOMIZED)
 })

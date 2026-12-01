@@ -10,7 +10,8 @@ import type {
 import type {
   _ColorTheme_,
   _Colors_ColorTheme_,
-  _TokenColor_ColorTheme_
+  _TokenColor_ColorTheme_,
+  _Settings_TokenColor_
 } from "../source/ui/languages/index.ts"
 
 export {
@@ -24,6 +25,10 @@ export {
   type _Api___languageOf__Id_,
   grammarOf__Scope,
   type _Api___grammarOf__Scope_,
+  settingsIdOf__Name,
+  type _Api___settingsIdOf__Name_,
+  type _IdMap__Renamed_,
+  IDMAP__RENAMED,
   themeOf__Name,
   type _Api___themeOf__Name_,
   themeOf__File,
@@ -34,7 +39,18 @@ export {
   tokenColorsOf__TmTheme,
   type _Api___tokenColorsOf__TmTheme_,
   parsedOf__Jsonc,
-  type _Api___parsedOf__Jsonc_
+  type _Api___parsedOf__Jsonc_,
+  customizedOf__Theme,
+  type _Api___customizedOf__Theme_,
+  rulesOf__Customizations,
+  type _Api___rulesOf__Customizations_,
+  type _ScopesMap__Group_,
+  SCOPESMAP__GROUP,
+  settingsOf__Value,
+  specificOf__Customizations,
+  type _Api___specificOf__Customizations_,
+  isMatch__Scope_Theme,
+  type _Api___isMatch__Scope_Theme_
 }
 
 // what doctor's page asks VS Code of its languages, answered from the
@@ -166,15 +182,50 @@ async function grammarOf__Scope({
   }
 }
 
+interface _Api___settingsIdOf__Name_ {
+  extensions: Array<_Extension_VsCode_>
+  name: string
+}
+
+// the settings id of the theme a setting names, as VS Code finds it: the
+// id VS Code renamed it to, where a theme has that id, as a setting written
+// before may still say Default Dark Modern for Dark Modern, and an older VS
+// Code's own themes keep the old ids; or the name as it's written
+function settingsIdOf__Name({
+  extensions,
+  name
+}: _Api___settingsIdOf__Name_): string {
+  const name_Renamed = IDMAP__RENAMED[name]
+  const isContributed = name_Renamed !== undefined && extensions.some((extension) => extension.contributes.themes.some((theme) => (theme.id ?? theme.label) === name_Renamed))
+  return isContributed && name_Renamed !== undefined ? name_Renamed : name
+}
+
+interface _IdMap__Renamed_ {
+  [id: string]: string
+}
+
+// the themes' settings ids VS Code has renamed, each old one and its new,
+// VS Code's own
+const IDMAP__RENAMED: _IdMap__Renamed_ = {
+  "Default Dark Modern": "Dark Modern",
+  "Default Light Modern": "Light Modern",
+  "Default Dark+": "Dark+",
+  "Default Light+": "Light+",
+  "Experimental Dark": "Dark 2026",
+  "VS Code Dark": "Dark 2026",
+  "Experimental Light": "Light 2026",
+  "VS Code Light": "Light 2026"
+}
+
 interface _Api___themeOf__Name_ {
   extensions: Array<_Extension_VsCode_>
   name: string
   textOf: (path: string) => Promise<string>
 }
 
-// the theme VS Code's set to, by the id its setting names it by, or its
-// label, read from the extension contributing it; none found, a theme of
-// nothing, the grammars' own defaults
+// the theme VS Code's set to, by its settings id, as VS Code finds it: its
+// id, or its label where it has none; read from the extension contributing
+// it; none found, a theme of nothing, the grammars' own defaults
 async function themeOf__Name({
   extensions,
   name,
@@ -183,7 +234,7 @@ async function themeOf__Name({
   const contributed = extensions.flatMap((extension) => extension.contributes.themes.map((theme) => ({
     extension,
     theme
-  }))).find((each) => (each.theme.id ?? each.theme.label) === name || each.theme.label === name)
+  }))).find((each) => (each.theme.id ?? each.theme.label) === name)
   return contributed === undefined
     ? {}
     : await themeOf__File({
@@ -306,6 +357,201 @@ function tokenColorsOf__TmTheme({
     path
   )
   return isRecord(parsed) && isTokenColors(parsed["settings"]) ? parsed["settings"] : []
+}
+
+interface _Api___customizedOf__Theme_ {
+  colorTheme: _ColorTheme_
+  customizations: unknown
+  id_Theme: string
+}
+
+// a theme as your settings change it, editor.tokenColorCustomizations, as
+// VS Code changes it: each shorthand, comments and the rest, made rules for
+// the scopes it stands for, and its textMateRules, after the theme's own;
+// those set for every theme first, then those for this one, a [Theme] key
+// naming it by its id, a * at either end standing for anything
+function customizedOf__Theme({
+  colorTheme,
+  customizations,
+  id_Theme
+}: _Api___customizedOf__Theme_): _ColorTheme_ {
+  const customizations_All = isRecord(customizations) ? customizations : {}
+  return {
+    ...colorTheme,
+    tokenColors: [
+      ...colorTheme.tokenColors ?? [],
+      ...rulesOf__Customizations({
+        customizations: customizations_All
+      }),
+      ...rulesOf__Customizations({
+        customizations: specificOf__Customizations({
+          customizations: customizations_All,
+          id_Theme
+        })
+      })
+    ]
+  }
+}
+
+interface _Api___rulesOf__Customizations_ {
+  customizations: Record<string, unknown>
+}
+
+function rulesOf__Customizations({
+  customizations
+}: _Api___rulesOf__Customizations_): Array<_TokenColor_ColorTheme_> {
+  const textMateRules = customizations["textMateRules"]
+  return [
+    ...Object.entries(SCOPESMAP__GROUP).flatMap(([
+      group,
+      scopes
+    ]) => {
+      const settings = settingsOf__Value(customizations[group])
+      return settings === undefined
+        ? []
+        : scopes.map((scope) => ({
+          scope,
+          settings
+        }))
+    }),
+    ...(Array.isArray(textMateRules) ? textMateRules : []).flatMap((rule: unknown): Array<_TokenColor_ColorTheme_> => {
+      const scope = isRecord(rule) ? rule["scope"] : undefined
+      const settings = isRecord(rule) && isRecord(rule["settings"]) ? settingsOf__Value(rule["settings"]) : undefined
+      return settings !== undefined && (typeof scope === "string" || (Array.isArray(scope) && scope.every((each) => typeof each === "string")))
+        ? [
+          {
+            scope,
+            settings
+          }
+        ]
+        : []
+    })
+  ]
+}
+
+interface _ScopesMap__Group_ {
+  [group: string]: Array<string>
+}
+
+// the scopes each of the setting's shorthands stands for, VS Code's own
+const SCOPESMAP__GROUP: _ScopesMap__Group_ = {
+  comments: [
+    "comment",
+    "punctuation.definition.comment"
+  ],
+  strings: [
+    "string",
+    "meta.embedded.assembly"
+  ],
+  keywords: [
+    "keyword - keyword.operator",
+    "keyword.control",
+    "storage",
+    "storage.type"
+  ],
+  numbers: [
+    "constant.numeric"
+  ],
+  types: [
+    "entity.name.type",
+    "entity.name.class",
+    "support.type",
+    "support.class"
+  ],
+  functions: [
+    "entity.name.function",
+    "support.function"
+  ],
+  variables: [
+    "variable",
+    "entity.name.variable"
+  ]
+}
+
+// a rule's settings as the setting gives them: a colour alone, its
+// foreground, or its foreground, background and font style; anything else,
+// none
+function settingsOf__Value(
+  value: unknown
+): _Settings_TokenColor_ | undefined {
+  if (typeof value === "string") {
+    return value === ""
+      ? undefined
+      : {
+        foreground: value
+      }
+  }
+  if (!isRecord(value)) return undefined
+  const settings = Object.fromEntries([
+    "foreground",
+    "background",
+    "fontStyle"
+  ].flatMap((key) => typeof value[key] === "string"
+    ? [
+      [
+        key,
+        value[key]
+      ]
+    ]
+    : []))
+  return Object.keys(settings).length === 0 ? undefined : settings
+}
+
+interface _Api___specificOf__Customizations_ {
+  customizations: Record<string, unknown>
+  id_Theme: string
+}
+
+// what's set for this theme alone, every [Theme] key naming it merged, lists
+// joined, the rest the last one's
+function specificOf__Customizations({
+  customizations,
+  id_Theme
+}: _Api___specificOf__Customizations_): Record<string, unknown> {
+  const specific: Record<string, unknown> = {}
+  for (const [
+    key,
+    value
+  ] of Object.entries(customizations)) {
+    if (!key.startsWith("[") || !key.endsWith("]") || !isRecord(value)) continue
+    const isNamed = (key.match(/\[(.+?)\]/g) ?? []).some((bracketed) => isMatch__Scope_Theme({
+      scope: bracketed.slice(1, -1),
+      id_Theme
+    }))
+    if (!isNamed) continue
+    for (const [
+      name,
+      setting
+    ] of Object.entries(value)) {
+      const setting_Before = specific[name]
+      if (Array.isArray(setting_Before) && Array.isArray(setting)) specific[name] = [
+        ...setting_Before,
+        ...setting
+      ]
+      else if (setting) specific[name] = setting
+    }
+  }
+  return specific
+}
+
+interface _Api___isMatch__Scope_Theme_ {
+  scope: string
+  id_Theme: string
+}
+
+// whether a [Theme] key's name names a theme by its id: the id itself, or,
+// a * at its start, its end or both, one ending with, starting with or
+// holding the rest, as VS Code matches them
+function isMatch__Scope_Theme({
+  scope,
+  id_Theme
+}: _Api___isMatch__Scope_Theme_): boolean {
+  const isStarred_First = scope.startsWith("*")
+  const isStarred_Last = scope.endsWith("*")
+  return scope === id_Theme
+    || (isStarred_First && isStarred_Last && id_Theme.includes(scope.slice(1, -1)))
+    || (isStarred_Last && id_Theme.startsWith(scope.slice(0, -1)))
+    || (isStarred_First && id_Theme.endsWith(scope.slice(1)))
 }
 
 interface _Api___parsedOf__Jsonc_ {

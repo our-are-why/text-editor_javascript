@@ -145,12 +145,21 @@ needed, `_Asked_Frame_`, the page's, and the adapter answers,
 `openTextDocument`'s `languageId`, made the scope name of the grammar
 contributed for it; a grammar's file by its scope name; and the theme VS
 Code's set to, `workbench.colorTheme`, or the one it prefers for the
-window's light or dark where it follows the system's, read as VS Code
-reads it, JSON with comments, its includes followed, token colours a
-`.tmTheme`'s where it names one; told again as the theme changes, the
-editor made again in it. The engine one of the page's files, the
-program's to serve. The adapter's messages from the page, once its own
-two, the page's protocol, imported from its index. **Built the same day:
+window's light or dark where it follows the system's, found as VS Code
+finds it, by its settings id, an id VS Code has renamed taken as its new
+one, `Default Dark Modern` as `Dark Modern`, read as VS Code reads it,
+JSON with comments, its includes followed, token colours a `.tmTheme`'s
+where it names one, and your `editor.tokenColorCustomizations` after its
+own rules, as VS Code applies them, each shorthand, `comments` and the
+rest, the scopes VS Code makes it, and `textMateRules`, those for every
+theme, then those for it, a `[Theme]` key naming it by its settings id,
+a `*` at either end standing for the rest; told again as the theme
+changes, or the customizations do, the editor made again in it. Not yet:
+a setting naming a theme none installed contributes, which VS Code draws
+in its default theme and doctor in no token colours. The engine one of
+the page's files, the program's to serve. The adapter's messages from the
+page, once its own two, the page's protocol, imported from its index.
+**Built the same day:
 the page in VS Code's theme's colours,** doctor's palette's seven points
 VS Code's theme colours, `doctor.proposals` and the rest, each
 described, its defaults the palette's own, light and dark, high contrast

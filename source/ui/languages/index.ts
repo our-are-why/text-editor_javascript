@@ -14,6 +14,7 @@ import {
   type _ColorTheme_,
   type _Colors_ColorTheme_,
   type _TokenColor_ColorTheme_,
+  type _Settings_TokenColor_,
   cssOf__Inks
 } from "./Theme_Grammar.ts"
 
@@ -31,5 +32,6 @@ export {
   type _ColorTheme_,
   type _Colors_ColorTheme_,
   type _TokenColor_ColorTheme_,
+  type _Settings_TokenColor_,
   cssOf__Inks
 }

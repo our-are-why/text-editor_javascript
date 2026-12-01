@@ -17,6 +17,7 @@ import {
   claimedOf__Project,
   isAlive__Process
 } from "../source/program/Program.ts"
+import { STANDIN_VSCODE } from "./StandIn_VsCode.ts"
 
 // doctor open saying how it went the moment it knows, as one line of JSON
 // when asked, as VS Code asks: open, with its endpoint, as written to
@@ -29,19 +30,10 @@ import {
 // doctor started and its endpoint given, a second start given the same one,
 // a refusal given in doctor's words
 
-// VS Code stood in for by what the adapter reads of it as it loads, its
-// theme's kinds, which its map of the settings naming each kind's theme is
-// keyed by
+// VS Code stood in for as every test loading the adapter stands it in
 mock.module(
   "vscode",
-  () => ({
-    ColorThemeKind: {
-      Light: 1,
-      Dark: 2,
-      HighContrast: 3,
-      HighContrastLight: 4
-    }
-  })
+  () => STANDIN_VSCODE
 )
 const { startedOf__Doctor } = await import("../vscode/Adapter.ts")
 

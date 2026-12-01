@@ -20,7 +20,9 @@ import {
   type _Extension_VsCode_,
   languageOf__Id,
   grammarOf__Scope,
-  themeOf__Name
+  settingsIdOf__Name,
+  themeOf__Name,
+  customizedOf__Theme
 } from "./Languages_VsCode.ts"
 import type { _VariableMap__Scheme_ } from "./Palette_VsCode.ts"
 
@@ -38,6 +40,8 @@ export {
   extensionsOf__VsCode,
   textOf__Extension,
   themeOf__VsCode,
+  listenedFor__Theme,
+  type _Api___listenedFor__Theme_,
   KEYMAP__KIND_THEME,
   type _Endpoint_Doctor_,
   type _Associations_Editor_,
@@ -139,14 +143,10 @@ class _Adapter_ {
       folder,
       asked_Frame
     }).catch((error: unknown) => console.error(`doctor couldn't answer its page's ${asked_Frame.kind}:`, error)))
-    const listener_Theme = vscode.window.onDidChangeActiveColorTheme(() => HANDLERMAP__ASKED_FRAME.THEME({
+    listenedFor__Theme({
       panel,
-      folder,
-      asked_Frame: {
-        kind: "THEME"
-      }
-    }).catch((error: unknown) => console.error("doctor couldn't tell its page the theme:", error)))
-    panel.onDidDispose(() => listener_Theme.dispose())
+      folder
+    })
   }
 
   async reopened({
@@ -365,10 +365,46 @@ async function themeOf__VsCode(): Promise<_ColorTheme_> {
   const settings_Workbench = vscode.workspace.getConfiguration("workbench")
   const isDetected = vscode.workspace.getConfiguration("window").get<boolean>("autoDetectColorScheme") === true
   const key_Theme = isDetected ? KEYMAP__KIND_THEME[vscode.window.activeColorTheme.kind] : "colorTheme"
-  return await themeOf__Name({
-    extensions: extensionsOf__VsCode(),
-    name: settings_Workbench.get<string>(key_Theme) ?? "",
-    textOf: textOf__Extension
+  const extensions = extensionsOf__VsCode()
+  const id_Theme = settingsIdOf__Name({
+    extensions,
+    name: settings_Workbench.get<string>(key_Theme) ?? ""
+  })
+  return customizedOf__Theme({
+    colorTheme: await themeOf__Name({
+      extensions,
+      name: id_Theme,
+      textOf: textOf__Extension
+    }),
+    customizations: vscode.workspace.getConfiguration("editor").get<unknown>("tokenColorCustomizations"),
+    id_Theme
+  })
+}
+
+interface _Api___listenedFor__Theme_ {
+  panel: vscode.WebviewPanel
+  folder: vscode.WorkspaceFolder
+}
+
+function listenedFor__Theme({
+  panel,
+  folder
+}: _Api___listenedFor__Theme_): void {
+  const told = () => HANDLERMAP__ASKED_FRAME.THEME({
+    panel,
+    folder,
+    asked_Frame: {
+      kind: "THEME"
+    }
+  }).catch((error: unknown) => console.error("doctor couldn't tell its page the theme:", error))
+  const listeners = [
+    vscode.window.onDidChangeActiveColorTheme(() => told()),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("editor.tokenColorCustomizations")) told()
+    })
+  ]
+  panel.onDidDispose(() => {
+    for (const listener of listeners) listener.dispose()
   })
 }
 

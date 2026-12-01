@@ -24,6 +24,7 @@ import {
   pointsOf__Palette,
   VARIABLEMAP__WITHOUT
 } from "../../vscode/Palette_VsCode.ts"
+import { STANDIN_VSCODE } from "../StandIn_VsCode.ts"
 
 // doctor's page in VS Code's panel, the very panel the adapter writes, VS
 // Code stood in for: its webview's API, whose answers come back as VS
@@ -38,18 +39,11 @@ import {
 // away; typed in then, what's typed kept; a message neither the page's nor
 // asked for, ignored; and a page nothing frames, plain text, as before
 
-// VS Code's own module, stood in for by what the adapter reads of it as it
-// loads
+// VS Code's own module, stood in for as every test loading the adapter
+// stands it in
 mock.module(
   "vscode",
-  () => ({
-    ColorThemeKind: {
-      Light: 1,
-      Dark: 2,
-      HighContrast: 3,
-      HighContrastLight: 4
-    }
-  })
+  () => STANDIN_VSCODE
 )
 const { htmlOf__Panel } = await import("../../vscode/Adapter.ts")
 
