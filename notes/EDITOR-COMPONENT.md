@@ -878,7 +878,7 @@ the document or its changes changing:
   engine, the grammars and the theme are the host's to give: the
   playground's server serves them, `?example=grammar`; and, **built the
   same day,** doctor's page is given its file's language by what frames
-  it, VS Code's panel, `_Languages_Frame_`, the module and the stylesheet
+  it, VS Code's panel, `_Frame_Page_`, the module and the stylesheet
   for its inks together, `_Language_Page_`, so its editor's made again
   with both, in a container of its own, when either changes, its file's
   language or the theme; a page nothing frames plain text, every file's

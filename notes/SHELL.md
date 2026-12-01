@@ -136,8 +136,8 @@ first. Agents in VS Code's terminals find doctor by `.doctor/`, as in any.
 baked in, packs a `.vsix` into `build/`, and installs it into the code-server
 running here, as the prototype's scripts did. **Built 2026-12-01: a file's
 language, in VS Code's theme's inks,** as VS Code colours its own editor:
-the panel's address telling the page it answers for languages,
-`languages=frame`, the page asks it, over the messages the panel relays
+the panel's address telling the page it answers it, `frame=answers`,
+the page asks it, over the messages the panel relays
 both ways, its theme, its file's language and each grammar as one's
 needed, `_Asked_Frame_`, the page's, and the adapter answers,
 `_Told_Frame_`, from the extensions installed, VS Code's own among them,
@@ -150,11 +150,24 @@ reads it, JSON with comments, its includes followed, token colours a
 `.tmTheme`'s where it names one; told again as the theme changes, the
 editor made again in it. The engine one of the page's files, the
 program's to serve. The adapter's messages from the page, once its own
-two, the page's protocol, imported from its index. Not yet: VS Code's
-theme's colours on the page's own chrome, its neutrals, the editor's
-`--view-*` variables, and doctor's palette's seven points given as VS
-Code's theme colours, `doctor.proposals` and the rest, a theme's or yours
-to set; the board in a tab of its own, each file's tab showing it
+two, the page's protocol, imported from its index. **Built the same day:
+the page in VS Code's theme's colours,** doctor's palette's seven points
+VS Code's theme colours, `doctor.proposals` and the rest, each
+described, its defaults the palette's own, light and dark, high contrast
+taking the same, written into the manifest from the palette's stylesheet
+as the extension's built, `vscode/Palette_VsCode.ts`, so a theme, or
+`workbench.colorCustomizations`, colours doctor as it colours VS Code;
+and the page's scheme, `SCHEME`, asked of the panel and answered by it,
+never the extension, as VS Code gives its colours to the panel alone, a
+webview's `--vscode-*` variables, and its theme's kind on its body: its
+neutrals, the editor's ground, ink, numbers, caret, selections, menus,
+inputs and grey buttons, and its fonts, the keyboard's ring left doctor's
+own ink, and the palette's seven, each a `--view-*` variable, with light
+or dark, the page setting them, and its own colours taking their shade
+by the scheme, not the system's, those set before and left out now taken
+away; told again as VS Code changes them, the panel watching its own
+document. Not yet: high contrast drawn any way of its own, its kind told
+the page; the board in a tab of its own, each file's tab showing it
 under its editor for now; the `doctor` command on the terminals' path.
 
 ## what's to decide

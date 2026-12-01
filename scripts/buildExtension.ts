@@ -1,9 +1,15 @@
 import { rm } from "node:fs/promises"
 import { join } from "node:path"
+import { TEXT_PALETTE } from "../source/ui/palette/index.ts"
+import {
+  colorsOf__Palette,
+  pointsOf__Palette
+} from "../vscode/Palette_VsCode.ts"
 
 export {
   builtOf__Extension,
   type _Manifest_Extension_,
+  type _Contributes_Manifest_,
   type _Entry_Zip_,
   manifestOf__Package,
   type _Api___manifestOf__Package_,
@@ -16,11 +22,23 @@ export {
 // doctor's VS Code adapter, vscode/, built into build/vscode/, its code
 // bundled for VS Code's Node host, where its program is baked in, this
 // repository's source/program/doctor.ts, so it can open doctor on a folder;
-// and that folder packed as a .vsix for code-server to install; its path
-// returned
+// its manifest given doctor's palette as VS Code's theme colours, their
+// defaults the palette's own; and that folder packed as a .vsix for
+// code-server to install; its path returned
 async function builtOf__Extension(): Promise<string> {
   const dir_Root = join(import.meta.dir, "..")
-  const manifest: _Manifest_Extension_ = await Bun.file(join(dir_Root, "vscode", "manifest.json")).json()
+  const manifest_Written: _Manifest_Extension_ = await Bun.file(join(dir_Root, "vscode", "manifest.json")).json()
+  const manifest: _Manifest_Extension_ = {
+    ...manifest_Written,
+    contributes: {
+      ...manifest_Written.contributes,
+      colors: colorsOf__Palette({
+        points: pointsOf__Palette({
+          text_Css: TEXT_PALETTE
+        })
+      })
+    }
+  }
   await rm(
     DIR_EXTENSION,
     {
@@ -33,7 +51,7 @@ async function builtOf__Extension(): Promise<string> {
     target: "node",
     format: "cjs",
     outdir: DIR_EXTENSION,
-    naming: "extension.js",
+    naming: "[name].[ext]",
     external: ["vscode"],
     define: {
       PATH_PROGRAM__DOCTOR: JSON.stringify(join(dir_Root, "source", "program", "doctor.ts"))
@@ -82,6 +100,11 @@ interface _Manifest_Extension_ {
   description: string
   version: string
   engines: _Engines_Manifest_
+  contributes: _Contributes_Manifest_
+}
+
+interface _Contributes_Manifest_ {
+  [point: string]: unknown
 }
 
 interface _Engines_Manifest_ {

@@ -19,7 +19,7 @@ import type {
   _Languages_Page_,
   _Language_Page_
 } from "./Languages_Page.ts"
-import type { _Asked_Frame_ } from "./Frame_Page.ts"
+import type { _Asked_Frame_ } from "./Message_Frame.ts"
 import type {
   _Message_Page_,
   _Message_Shell_,

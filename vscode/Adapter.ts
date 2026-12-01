@@ -15,6 +15,7 @@ import type {
   _Told_Frame_
 } from "../source/ui/page/index.ts"
 import type { _ColorTheme_ } from "../source/ui/languages/index.ts"
+import { TEXT_PALETTE } from "../source/ui/palette/index.ts"
 import {
   extensionOf__Manifest,
   type _Extension_VsCode_,
@@ -22,11 +23,17 @@ import {
   grammarOf__Scope,
   themeOf__Name
 } from "./Languages_VsCode.ts"
+import {
+  variablesOf__Scheme,
+  pointsOf__Palette,
+  type _VariableMap__Scheme_
+} from "./Palette_VsCode.ts"
 
 export {
   _Adapter_,
   type _Api__Adapter_,
   type _Api___resolved__Adapter_,
+  type _Asked_Extension_,
   askedOf__Frame,
   type _Api___askedOf__Frame_,
   type _HandlerMap__Asked_Frame_,
@@ -114,17 +121,22 @@ class _Adapter_ {
         "vscode"
       ],
       [
-        "languages",
-        "frame"
+        "frame",
+        "answers"
       ]
     ])
     panel.webview.options = {
       enableScripts: true
     }
     panel.webview.html = htmlOf__Panel({
-      url_Page: `${uri_Page.toString(true)}?${params}`
+      url_Page: `${uri_Page.toString(true)}?${params}`,
+      variableMap_Scheme: variablesOf__Scheme({
+        points: pointsOf__Palette({
+          text_Css: TEXT_PALETTE
+        })
+      })
     })
-    panel.webview.onDidReceiveMessage((asked_Frame: _Asked_Frame_) => askedOf__Frame({
+    panel.webview.onDidReceiveMessage((asked_Frame: _Asked_Extension_) => askedOf__Frame({
       panel,
       folder,
       asked_Frame
@@ -226,16 +238,21 @@ interface _Api___resolved__Adapter_ {
   panel: vscode.WebviewPanel
 }
 
-interface _Api___askedOf__Frame_<Kind extends _Asked_Frame_["kind"]> {
+type _Asked_Extension_ = Exclude<
+  _Asked_Frame_,
+  __BASE_Asked_Frame_<"SCHEME">
+>
+
+interface _Api___askedOf__Frame_<Kind extends _Asked_Extension_["kind"]> {
   panel: vscode.WebviewPanel
   folder: vscode.WorkspaceFolder
   asked_Frame: Extract<
-    _Asked_Frame_,
+    _Asked_Extension_,
     __BASE_Asked_Frame_<Kind>
   >
 }
 
-async function askedOf__Frame<Kind extends _Asked_Frame_["kind"]>({
+async function askedOf__Frame<Kind extends _Asked_Extension_["kind"]>({
   panel,
   folder,
   asked_Frame
@@ -249,7 +266,7 @@ async function askedOf__Frame<Kind extends _Asked_Frame_["kind"]>({
 }
 
 type _HandlerMap__Asked_Frame_ = {
-  [Kind in _Asked_Frame_["kind"]]: (api_Handler: _Api___askedOf__Frame_<Kind>) => Promise<void>
+  [Kind in _Asked_Extension_["kind"]]: (api_Handler: _Api___askedOf__Frame_<Kind>) => Promise<void>
 }
 
 const HANDLERMAP__ASKED_FRAME: _HandlerMap__Asked_Frame_ = {
@@ -492,10 +509,12 @@ interface _OPEN_Answer_Open_ extends __BASE_Answer_Open_<"OPEN"> {
 
 interface _Api___htmlOf__Panel_ {
   url_Page: string
+  variableMap_Scheme: _VariableMap__Scheme_
 }
 
 function htmlOf__Panel({
-  url_Page
+  url_Page,
+  variableMap_Scheme
 }: _Api___htmlOf__Panel_): string {
   const nonce = Array.from(
     crypto.getRandomValues(new Uint8Array(16)),
@@ -514,10 +533,35 @@ function htmlOf__Panel({
     `    <script nonce="${nonce}">`,
     "      const api_VsCode = acquireVsCodeApi()",
     "      const iframe = document.querySelector(\"iframe\")",
+    `      const origin_Page = ${JSON.stringify(new URL(url_Page).origin)}`,
+    `      const variableMap_Scheme = ${JSON.stringify(variableMap_Scheme)}`,
+    "      const kindMap_Scheme = { \"vscode-light\": \"LIGHT\", \"vscode-dark\": \"DARK\", \"vscode-high-contrast\": \"HIGH_CONTRAST_DARK\", \"vscode-high-contrast-light\": \"HIGH_CONTRAST_LIGHT\" }",
+    "      let isSchemed = false",
+    "      const schemed = () => {",
+    "        const style = getComputedStyle(document.documentElement)",
+    "        const variables = Object.fromEntries(Object.entries(variableMap_Scheme).flatMap(([name, name_VsCode]) => {",
+    "          const value = style.getPropertyValue(name_VsCode).trim()",
+    "          return value === \"\" ? [] : [[name, value]]",
+    "        }))",
+    "        iframe.contentWindow.postMessage({ kind: \"SCHEME\", scheme: { kind: kindMap_Scheme[document.body.dataset.vscodeThemeKind] ?? \"LIGHT\", variables } }, origin_Page)",
+    "      }",
     "      window.addEventListener(\"message\", (event) => {",
-    "        if (event.source === iframe.contentWindow) api_VsCode.postMessage(event.data)",
-    `        else iframe.contentWindow.postMessage(event.data, ${JSON.stringify(new URL(url_Page).origin)})`,
+    "        if (event.source !== iframe.contentWindow) {",
+    "          iframe.contentWindow.postMessage(event.data, origin_Page)",
+    "          return",
+    "        }",
+    "        if (event.data?.kind !== \"SCHEME\") {",
+    "          api_VsCode.postMessage(event.data)",
+    "          return",
+    "        }",
+    "        isSchemed = true",
+    "        schemed()",
     "      })",
+    "      const observer_Scheme = new MutationObserver(() => {",
+    "        if (isSchemed) schemed()",
+    "      })",
+    "      observer_Scheme.observe(document.documentElement, { attributes: true, attributeFilter: [\"style\"] })",
+    "      observer_Scheme.observe(document.body, { attributes: true, attributeFilter: [\"class\", \"data-vscode-theme-kind\"] })",
     "    </script>",
     "  </body>",
     "</html>"

@@ -8,10 +8,8 @@ import {
 } from "../editor/index.ts"
 import { engineOf__Oniguruma } from "../languages/index.ts"
 import { openedOf__Page } from "./Page.ts"
-import {
-  _Languages_Frame_,
-  languagesOf__Plain
-} from "./Languages_Page.ts"
+import { _Frame_Page_ } from "./Frame_Page.ts"
+import { languagesOf__Plain } from "./Languages_Page.ts"
 
 declare global {
   interface Window {
@@ -63,8 +61,8 @@ const page = await openedOf__Page({
       PERSPECTIVE_CHANGES
     ]
   },
-  languages: params.get("languages") === "frame"
-    ? new _Languages_Frame_({
+  languages: params.get("frame") === "answers"
+    ? new _Frame_Page_({
       window_Frame: window.parent,
       engine: fetch(new URL(
         "onig.wasm",
@@ -73,7 +71,8 @@ const page = await openedOf__Page({
         .then((response) => response.arrayBuffer())
         .then((wasm) => engineOf__Oniguruma({
           wasm
-        }))
+        })),
+      element_Scheme: document.body
     })
     : languagesOf__Plain(),
   containerElement_Editor,
