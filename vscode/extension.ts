@@ -4,6 +4,11 @@ import {
   TYPE_EDITOR,
   isDoctor__Folder
 } from "./Adapter.ts"
+import {
+  variablesOf__Scheme,
+  meaningsOf__Manifest,
+  VARIABLEMAP__WITHOUT
+} from "./Palette_VsCode.ts"
 
 export {
   activate,
@@ -21,7 +26,13 @@ function activate(
   context: vscode.ExtensionContext
 ): void {
   const adapter = new _Adapter_({
-    path_Program: PATH_PROGRAM__DOCTOR
+    path_Program: PATH_PROGRAM__DOCTOR,
+    variableMap_Scheme: variablesOf__Scheme({
+      meanings: meaningsOf__Manifest({
+        manifest: context.extension.packageJSON
+      })
+    }),
+    variableMap_Without: VARIABLEMAP__WITHOUT
   })
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(

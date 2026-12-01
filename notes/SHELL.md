@@ -155,20 +155,31 @@ the page in VS Code's theme's colours,** doctor's palette's seven points
 VS Code's theme colours, `doctor.proposals` and the rest, each
 described, its defaults the palette's own, light and dark, high contrast
 taking the same, written into the manifest from the palette's stylesheet
-as the extension's built, `vscode/Palette_VsCode.ts`, so a theme, or
-`workbench.colorCustomizations`, colours doctor as it colours VS Code;
+as the extension's built, `vscode/Palette_VsCode.ts`, the extension
+reading them back from its own manifest as it runs, the stylesheet never
+in it; so a theme, or `workbench.colorCustomizations`, colours doctor as
+it colours VS Code;
 and the page's scheme, `SCHEME`, asked of the panel and answered by it,
 never the extension, as VS Code gives its colours to the panel alone, a
 webview's `--vscode-*` variables, and its theme's kind on its body: its
 neutrals, the editor's ground, ink, numbers, caret, selections, menus,
 inputs and grey buttons, and its fonts, the keyboard's ring left doctor's
-own ink, and the palette's seven, each a `--view-*` variable, with light
+own ink, a selection's ground left doctor's own where the theme gives
+selected words their own ink, as high contrast's white selection does,
+which doctor doesn't draw, `VARIABLEMAP__WITHOUT`, and the palette's
+seven, each a `--view-*` variable, with light
 or dark, the page setting them, and its own colours taking their shade
 by the scheme, not the system's, those set before and left out now taken
 away; told again as VS Code changes them, the panel watching its own
-document. Not yet: high contrast drawn any way of its own, its kind told
-the page; the board in a tab of its own, each file's tab showing it
-under its editor for now; the `doctor` command on the terminals' path.
+document. Checked in the code-server running here, the extension
+installed, a demo opened in it, its file drawn in Dark Modern, in Light
+Modern with `doctor.proposals` customised, and in Default High Contrast,
+which found the palette's text unread in the bundled extension, a
+stylesheet imported both as itself and as text, and high contrast's
+selection washing its words out, both fixed. Not yet: high contrast drawn
+any way of its own, its kind told the page; the board in a tab of its own,
+each file's tab showing it under its editor for now; the `doctor` command
+on the terminals' path.
 
 ## what's to decide
 

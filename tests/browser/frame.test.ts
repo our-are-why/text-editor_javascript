@@ -17,10 +17,12 @@ import {
   openedOf__Program,
   addressesOf__Program
 } from "../../source/program/index.ts"
-import { TEXT_PALETTE } from "../../source/ui/palette/index.ts"
 import {
   variablesOf__Scheme,
-  pointsOf__Palette
+  meaningsOf__Manifest,
+  colorsOf__Palette,
+  pointsOf__Palette,
+  VARIABLEMAP__WITHOUT
 } from "../../vscode/Palette_VsCode.ts"
 
 // doctor's page in VS Code's panel, the very panel the adapter writes, VS
@@ -79,10 +81,19 @@ const server_Panel = Bun.serve({
       htmlOf__Panel({
         url_Page,
         variableMap_Scheme: variablesOf__Scheme({
-          points: pointsOf__Palette({
-            text_Css: TEXT_PALETTE
+          meanings: meaningsOf__Manifest({
+            manifest: {
+              contributes: {
+                colors: colorsOf__Palette({
+                  points: pointsOf__Palette({
+                    text_Css: await Bun.file(join(import.meta.dir, "..", "..", "source", "ui", "palette", "Palette.css")).text()
+                  })
+                })
+              }
+            }
           })
-        })
+        }),
+        variableMap_Without: VARIABLEMAP__WITHOUT
       }),
       {
         headers: {
@@ -96,7 +107,9 @@ const server_Panel = Bun.serve({
 // VS Code's themes as the stand-in has them: the theme its grammars colour
 // by, and the colours it sets on the panel, Dark Modern's and Light
 // Modern's, doctor's indigo given its own shade in the dark one, as a theme
-// may give it, and an input's edge the dark one alone has
+// may give it, and an input's edge the dark one alone has; a selection's
+// ground in each, the light one giving its selected words their own ink, as
+// high contrast does, so the page keeps its own selection there
 const colorThemeOf = async (name: string) => await Bun.file(join(dir_Modules, "tm-themes", "themes", `${name}.json`)).json()
 const THEMES_VSCODE = {
   dark: {
@@ -107,6 +120,7 @@ const THEMES_VSCODE = {
       "--vscode-editor-foreground": "#cccccc",
       "--vscode-editorLineNumber-foreground": "#6e7681",
       "--vscode-input-border": "#3c3c3c",
+      "--vscode-editor-selectionBackground": "#264f78",
       "--vscode-editor-font-family": "\"Fira Code\", monospace",
       "--vscode-doctor-proposals": "#b8b5ff"
     }
@@ -118,6 +132,8 @@ const THEMES_VSCODE = {
       "--vscode-editor-background": "#ffffff",
       "--vscode-editor-foreground": "#3b3b3b",
       "--vscode-editorLineNumber-foreground": "#6e7681",
+      "--vscode-editor-selectionBackground": "#ffffff",
+      "--vscode-editor-selectionForeground": "#000000",
       "--vscode-editor-font-family": "\"Fira Code\", monospace",
       "--vscode-doctor-proposals": "#4b48c8"
     }
@@ -248,11 +264,11 @@ test("drawn as VS Code's dark theme colours it: the file's syntax in its inks, t
     font: "\"Fira Code\", monospace",
     indigo: "rgb(184, 181, 255)",
     scheme: "dark",
-    variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-input-edge", "--view-proposals-accent"]
+    variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-input-edge", "--view-proposals-accent", "--view-selection"]
   })
 })
 
-test("the theme changed to a light one: all of it again, light, what the dark theme set and the light one doesn't taken away; typed in then, what's typed kept; a message neither the page's nor asked for ignored", () => {
+test("the theme changed to a light one: all of it again, light, what the dark theme set and the light one doesn't taken away, its selection too, as the light one gives selected words their own ink; typed in then, what's typed kept; a message neither the page's nor asked for ignored", () => {
   expect(drawn_Light).toEqual({
     inks: ["rgb(0, 0, 255)", "rgb(0, 128, 0)"],
     ground: "rgb(255, 255, 255)",

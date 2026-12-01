@@ -15,7 +15,6 @@ import type {
   _Told_Frame_
 } from "../source/ui/page/index.ts"
 import type { _ColorTheme_ } from "../source/ui/languages/index.ts"
-import { TEXT_PALETTE } from "../source/ui/palette/index.ts"
 import {
   extensionOf__Manifest,
   type _Extension_VsCode_,
@@ -23,11 +22,7 @@ import {
   grammarOf__Scope,
   themeOf__Name
 } from "./Languages_VsCode.ts"
-import {
-  variablesOf__Scheme,
-  pointsOf__Palette,
-  type _VariableMap__Scheme_
-} from "./Palette_VsCode.ts"
+import type { _VariableMap__Scheme_ } from "./Palette_VsCode.ts"
 
 export {
   _Adapter_,
@@ -67,12 +62,18 @@ export {
 
 class _Adapter_ {
   path_Program: string
+  variableMap_Scheme: _VariableMap__Scheme_
+  variableMap_Without: _VariableMap__Scheme_
   files_Folder: Map<string, Array<string>>
 
   constructor({
-    path_Program
+    path_Program,
+    variableMap_Scheme,
+    variableMap_Without
   }: _Api__Adapter_) {
     this.path_Program = path_Program
+    this.variableMap_Scheme = variableMap_Scheme
+    this.variableMap_Without = variableMap_Without
     this.files_Folder = new Map()
   }
 
@@ -130,11 +131,8 @@ class _Adapter_ {
     }
     panel.webview.html = htmlOf__Panel({
       url_Page: `${uri_Page.toString(true)}?${params}`,
-      variableMap_Scheme: variablesOf__Scheme({
-        points: pointsOf__Palette({
-          text_Css: TEXT_PALETTE
-        })
-      })
+      variableMap_Scheme: this.variableMap_Scheme,
+      variableMap_Without: this.variableMap_Without
     })
     panel.webview.onDidReceiveMessage((asked_Frame: _Asked_Extension_) => askedOf__Frame({
       panel,
@@ -231,6 +229,8 @@ class _Adapter_ {
 
 interface _Api__Adapter_ {
   path_Program: string
+  variableMap_Scheme: _VariableMap__Scheme_
+  variableMap_Without: _VariableMap__Scheme_
 }
 
 interface _Api___resolved__Adapter_ {
@@ -510,11 +510,13 @@ interface _OPEN_Answer_Open_ extends __BASE_Answer_Open_<"OPEN"> {
 interface _Api___htmlOf__Panel_ {
   url_Page: string
   variableMap_Scheme: _VariableMap__Scheme_
+  variableMap_Without: _VariableMap__Scheme_
 }
 
 function htmlOf__Panel({
   url_Page,
-  variableMap_Scheme
+  variableMap_Scheme,
+  variableMap_Without
 }: _Api___htmlOf__Panel_): string {
   const nonce = Array.from(
     crypto.getRandomValues(new Uint8Array(16)),
@@ -535,13 +537,15 @@ function htmlOf__Panel({
     "      const iframe = document.querySelector(\"iframe\")",
     `      const origin_Page = ${JSON.stringify(new URL(url_Page).origin)}`,
     `      const variableMap_Scheme = ${JSON.stringify(variableMap_Scheme)}`,
+    `      const variableMap_Without = ${JSON.stringify(variableMap_Without)}`,
     "      const kindMap_Scheme = { \"vscode-light\": \"LIGHT\", \"vscode-dark\": \"DARK\", \"vscode-high-contrast\": \"HIGH_CONTRAST_DARK\", \"vscode-high-contrast-light\": \"HIGH_CONTRAST_LIGHT\" }",
     "      let isSchemed = false",
     "      const schemed = () => {",
     "        const style = getComputedStyle(document.documentElement)",
     "        const variables = Object.fromEntries(Object.entries(variableMap_Scheme).flatMap(([name, name_VsCode]) => {",
     "          const value = style.getPropertyValue(name_VsCode).trim()",
-    "          return value === \"\" ? [] : [[name, value]]",
+    "          const isPaired = name in variableMap_Without && style.getPropertyValue(variableMap_Without[name]).trim() !== \"\"",
+    "          return value === \"\" || isPaired ? [] : [[name, value]]",
     "        }))",
     "        iframe.contentWindow.postMessage({ kind: \"SCHEME\", scheme: { kind: kindMap_Scheme[document.body.dataset.vscodeThemeKind] ?? \"LIGHT\", variables } }, origin_Page)",
     "      }",

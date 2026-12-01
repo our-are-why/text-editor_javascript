@@ -8,18 +8,24 @@ export {
   type _Defaults_Color_,
   type _DescriptionMap__Meaning_,
   DESCRIPTIONMAP__MEANING,
+  meaningsOf__Manifest,
+  type _Api___meaningsOf__Manifest_,
   variablesOf__Scheme,
   type _Api___variablesOf__Scheme_,
   type _VariableMap__Scheme_,
-  VARIABLEMAP__NEUTRAL
+  VARIABLEMAP__NEUTRAL,
+  VARIABLEMAP__WITHOUT
 }
 
 // doctor's palette in VS Code: each of its seven points one of VS Code's
 // theme colours, doctor.proposals and the rest, its defaults the palette's
-// own, light and dark, high contrast taking the same, so a theme, or you,
-// can colour doctor as VS Code's own colours are; and the page's points as
-// VS Code's theme colours them, its neutrals and the palette's, each a
-// --view-* variable taken from one of VS Code's own in the panel
+// own, light and dark, high contrast taking the same, written into the
+// extension's manifest as it's built, read from the palette's stylesheet,
+// so a theme, or you, can colour doctor as VS Code's own colours are; and
+// the page's points as VS Code's theme colours them, its neutrals and the
+// palette's, each a --view-* variable taken from one of VS Code's own in
+// the panel, the palette's meanings read, as the extension runs, from the
+// colours its manifest contributes, the stylesheet never in it
 
 interface _Api___pointsOf__Palette_ {
   text_Css: string
@@ -96,21 +102,35 @@ const DESCRIPTIONMAP__MEANING: _DescriptionMap__Meaning_ = {
   moved: "What a change in doctor moves: its ring and its note."
 }
 
+interface _Api___meaningsOf__Manifest_ {
+  manifest: unknown
+}
+
+// the palette's meanings as the extension's manifest contributes them,
+// each colour doctor.<meaning>
+function meaningsOf__Manifest({
+  manifest
+}: _Api___meaningsOf__Manifest_): Array<string> {
+  const contributes = typeof manifest === "object" && manifest !== null && "contributes" in manifest ? manifest.contributes : undefined
+  const colors = typeof contributes === "object" && contributes !== null && "colors" in contributes && Array.isArray(contributes.colors) ? contributes.colors : []
+  return colors.flatMap((color: unknown) => typeof color === "object" && color !== null && "id" in color && typeof color.id === "string" && color.id.startsWith("doctor.") ? [color.id.slice("doctor.".length)] : [])
+}
+
 interface _Api___variablesOf__Scheme_ {
-  points: Array<_Point_Palette_>
+  meanings: Array<string>
 }
 
 // each of the page's points and the variable of VS Code's it's taken from,
 // as VS Code names a theme colour in a webview, its dots dashes: the
 // neutrals, and each of the palette's points its own theme colour's
 function variablesOf__Scheme({
-  points
+  meanings
 }: _Api___variablesOf__Scheme_): _VariableMap__Scheme_ {
   return {
     ...VARIABLEMAP__NEUTRAL,
-    ...Object.fromEntries(points.map((point) => [
-      `--view-${point.meaning}-accent`,
-      `--vscode-doctor-${point.meaning}`
+    ...Object.fromEntries(meanings.map((meaning) => [
+      `--view-${meaning}-accent`,
+      `--vscode-doctor-${meaning}`
     ]))
   }
 }
@@ -141,4 +161,14 @@ const VARIABLEMAP__NEUTRAL: _VariableMap__Scheme_ = {
   "--view-font-size": "--vscode-editor-font-size",
   "--view-ui-font": "--vscode-font-family",
   "--view-ui-font-size": "--vscode-font-size"
+}
+
+// the page's points not taken where VS Code sets a colour meant with them:
+// a selection's ground, where the theme gives the selected words their own
+// ink, as high contrast's white selection does, with black words on it,
+// which doctor doesn't draw, its own words staying as they are; there the
+// page keeps its own, see-through, selection
+const VARIABLEMAP__WITHOUT: _VariableMap__Scheme_ = {
+  "--view-selection": "--vscode-editor-selectionForeground",
+  "--view-selection-unfocused": "--vscode-editor-selectionForeground"
 }

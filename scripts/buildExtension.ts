@@ -1,6 +1,5 @@
 import { rm } from "node:fs/promises"
 import { join } from "node:path"
-import { TEXT_PALETTE } from "../source/ui/palette/index.ts"
 import {
   colorsOf__Palette,
   pointsOf__Palette
@@ -34,7 +33,7 @@ async function builtOf__Extension(): Promise<string> {
       ...manifest_Written.contributes,
       colors: colorsOf__Palette({
         points: pointsOf__Palette({
-          text_Css: TEXT_PALETTE
+          text_Css: await Bun.file(join(dir_Root, "source", "ui", "palette", "Palette.css")).text()
         })
       })
     }

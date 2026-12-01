@@ -2,10 +2,11 @@ import {
   expect,
   test
 } from "bun:test"
-import { TEXT_PALETTE } from "../source/ui/palette/index.ts"
+import { join } from "node:path"
 import {
   pointsOf__Palette,
   colorsOf__Palette,
+  meaningsOf__Manifest,
   variablesOf__Scheme,
   VARIABLEMAP__NEUTRAL
 } from "../vscode/Palette_VsCode.ts"
@@ -13,11 +14,12 @@ import {
 // doctor's palette in VS Code: its seven points read from its stylesheet,
 // each one of VS Code's theme colours, doctor.<meaning>, its defaults the
 // palette's own, high contrast taking the same, each described; a point
-// with no description refused; and the page's points mapped to VS Code's
-// colours as a webview has them, its neutrals and each of the palette's
+// with no description refused; the meanings read back from a manifest
+// contributing them; and the page's points mapped to VS Code's colours as
+// a webview has them, its neutrals and each of the palette's
 
 const points = pointsOf__Palette({
-  text_Css: TEXT_PALETTE
+  text_Css: await Bun.file(join(import.meta.dir, "..", "source", "ui", "palette", "Palette.css")).text()
 })
 
 test("the palette's seven points read from its stylesheet, each its meaning and its colour light and dark", () => {
@@ -55,9 +57,28 @@ test("a point with no description refused, so none goes undescribed in VS Code's
   })).toThrow("unsaid")
 })
 
+test("the palette's meanings read back from a manifest contributing its colours, as the extension reads its own as it runs, anything else in it passed over", () => {
+  expect(meaningsOf__Manifest({
+    manifest: {
+      contributes: {
+        commands: [],
+        colors: [
+          ...colorsOf__Palette({
+            points
+          }),
+          { id: "someone.else", description: "", defaults: {} }
+        ]
+      }
+    }
+  })).toEqual(points.map((point) => point.meaning))
+  expect(meaningsOf__Manifest({
+    manifest: null
+  })).toEqual([])
+})
+
 test("the page's points mapped to VS Code's colours as a webview has them: its neutrals, and each of the palette's its own theme colour; the keyboard's ring left the page's own", () => {
   const variables = variablesOf__Scheme({
-    points
+    meanings: points.map((point) => point.meaning)
   })
   expect(variables).toMatchObject(VARIABLEMAP__NEUTRAL)
   expect(variables["--view-proposals-accent"]).toBe("--vscode-doctor-proposals")
