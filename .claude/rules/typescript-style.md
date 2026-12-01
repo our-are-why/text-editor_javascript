@@ -37,7 +37,9 @@ sample in a scene's template literal, is content: leave it as written.
   over the core: `ui/jsx/`, the JSX runtime; `ui/editor/`, the text editor;
   `ui/board/`, every task of the project; `ui/host/`, the editor's and the
   board's host, their asks made into the core's commands and the core's state
-  into what they draw, each editor's file and mode its own; and `ui/page/`,
+  into what they draw, each editor's file and mode its own; `ui/languages/`,
+  the language modules a host gives an editor, made from TextMate grammars,
+  the engine, the grammars and the theme the host's to give; and `ui/page/`,
   the page doctor's program serves, an editor and the board, through a host,
   talking to the core over its socket. `agent/`, an agent's adapter over the
   core: `agent/protocol/`, the jobs offered it, its waits, and the answers
@@ -61,7 +63,7 @@ sample in a scene's template literal, is content: leave it as written.
   aren't, so they run anywhere, and Bun's for `program/`; `ui/host/` draws
   nothing either, but reads the editor's and the board's types through their
   indexes, so it's given the DOM's types, as the board is, and uses nothing
-  of it.
+  of it; `ui/languages/` likewise, reading the editor's.
 
 - **Interfaces for object types.** `interface X { … }`, never
   `type X = { … }`, index signatures and options objects included. A union,

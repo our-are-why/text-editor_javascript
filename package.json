@@ -7,7 +7,7 @@
     "#jsx/jsx-dev-runtime": "./source/ui/jsx/Jsx.ts"
   },
   "scripts": {
-    "check": "bun scripts/checkLayers.ts && tsc -p tsconfig.json && tsc -p playground && tsc -p source/core/check && tsc -p source/core/tasks && tsc -p source/core/documents && tsc -p source/core/shell && tsc -p source/agent/protocol && tsc -p source/ui/jsx && tsc -p source/ui/editor && tsc -p source/ui/board && tsc -p source/ui/host && tsc -p source/ui/page && tsc -p source/program && tsc -p vscode",
+    "check": "bun scripts/checkLayers.ts && tsc -p tsconfig.json && tsc -p playground && tsc -p source/core/check && tsc -p source/core/tasks && tsc -p source/core/documents && tsc -p source/core/shell && tsc -p source/agent/protocol && tsc -p source/ui/jsx && tsc -p source/ui/editor && tsc -p source/ui/board && tsc -p source/ui/host && tsc -p source/ui/languages && tsc -p source/ui/page && tsc -p source/program && tsc -p vscode",
     "test": "bun test",
     "playground": "bun scripts/servePlayground.ts",
     "demo": "bun scripts/demo.ts",
@@ -19,6 +19,12 @@
     "@types/vscode": "1.140.0",
     "fast-check": "4.10.2",
     "playwright-core": "1.64.1",
+    "tm-grammars": "1.32.22",
+    "tm-themes": "1.12.12",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.4.0"
   }
 }

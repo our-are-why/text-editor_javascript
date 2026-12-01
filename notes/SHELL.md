@@ -286,7 +286,9 @@ What's built first, each a step that works on its own:
    `Message_Shell.ts`, an edit saying which file it was made in, so one
    crossing a file's opening is dropped. Tested by a demo opened in
    Chromium. Not yet: a file's language, every file drawn as plain text,
-   as the syntax modules are the playground's; and the shell's changes to
+   the page given no language for it, though language modules made from
+   TextMate grammars are built, `source/ui/languages/`, as
+   `EDITOR-COMPONENT.md` says under its seam; and the shell's changes to
    the text while the page's own edits are on their way, which the page
    leaves till they've arrived. **Built 2026-12-01: a file's line
    endings,** where every file doctor kept had been written with `\n` the

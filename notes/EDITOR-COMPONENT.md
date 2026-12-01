@@ -844,7 +844,23 @@ the document or its changes changing:
   Markdown, `module_Markdown`, its example `?example=markdown`, whose
   marks are its syntax, handing a fence's lines that say they're js to the
   JavaScript module, its state carried inside its own: modules compose as
-  a host composes them, the editor driving only the outer one.
+  a host composes them, the editor driving only the outer one. **Built
+  2026-12-01: language modules made from TextMate grammars,** as VS Code
+  colours its editor, in a part of their own, `source/ui/languages/`, the
+  editor never importing it: `_Languages_Grammar_`, given Oniguruma's
+  engine, `engineOf__Oniguruma`, each grammar by its scope name as one's
+  needed, those embedded in another too, and a theme, `themeOf__ColorTheme`
+  from a VS Code colour theme's JSON, makes each language's module,
+  `moduleOf`, its stretches carrying their ink, `data-ink`, by its index
+  among the theme's, and their font, `data-font`, the stylesheet for them
+  `cssOf__Inks`; each module keeping what each line was worked out as, by
+  the state before it and its text, a state the same as one already left
+  swapped for it, so the editor working out every line again each time it
+  draws works out only what's changed, the rest found as it was. The
+  engine, the grammars and the theme are the host's to give: the
+  playground's server serves them, `?example=grammar`; the page given
+  each file's language by what embeds it is next, then VS Code giving it
+  its installed grammars and its theme.
 - **drawn two ways:** an overlay's runs are on the text, or under it.
   - **on the text:** a run is only data on the segments it covers, each a
     flat span: no element is a run, so no run stays whole, and none is
