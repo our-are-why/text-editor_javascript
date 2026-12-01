@@ -1334,7 +1334,7 @@ const asked_Card = async (trigger: string, card: string, kind: string, notes: st
 const shownOf_Starts = async () => {
   await opened_JavaScript.settled()
   return opened_JavaScript.page.evaluate(() => {
-    const unfoldedOf = (element: Element | null) => element === null ? null : getComputedStyle(element).position !== "absolute"
+    const unfoldedOf = (element: Element | null) => element === null ? null : getComputedStyle(element).opacity !== "0"
     const shownOf = (element: Element | null) => element === null ? null : getComputedStyle(element).opacity !== "0"
     const said = document.querySelector(".card_Document_htmlView .said_htmlView:has(.start_Said_htmlView)")
     const more = said?.querySelector(":scope > .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView") ?? null
@@ -1386,7 +1386,7 @@ test("each scope's Start: a request's own actions behind an ellipsis till the el
   expect(starts_Label).toEqual({ group: false, actions: false, more: "hidden" })
   expect(starts_Group).toEqual({ group: true, actions: false, more: "hidden" })
   expect(starts_Words).toEqual({ group: false, actions: false, more: "block" })
-  expect(starts_Request).toEqual({ group: false, actions: true, more: "none" })
+  expect(starts_Request).toEqual({ group: false, actions: true, more: "hidden" })
   expect(scopes_Group).toEqual(["TASK START", "TASK_REQUESTS START", "DOCUMENT START", "DOCUMENT_REQUESTS START"])
   expect(started_Document).toEqual([{ revising: "document", requests: 2 }])
   expect(started_Task).toEqual([{ revising: "document", requests: 2 }, { revising: "task", requests: 2 }])
@@ -1599,7 +1599,7 @@ const folded_Clicked = await opened_JavaScript.page.evaluate(async () => {
   const actions = document.querySelector(".card_Document_htmlView .actions_Request_htmlView")
   return {
     isFocusedOnAdd: document.activeElement?.matches(".card_Document_htmlView .add_Request_htmlView") === true,
-    isFolded: actions !== null && getComputedStyle(actions).position === "absolute"
+    isFolded: actions !== null && getComputedStyle(actions).opacity === "0"
   }
 })
 
@@ -3163,7 +3163,10 @@ const headOf_Ends = async () => {
   const head = await opened_Ends.page.locator(".card_Task_htmlView .head_Card_htmlView").boundingBox()
   if (head === null) throw new Error("no card")
   await opened_Ends.page.mouse.move(trigger.x + 20, head.y + head.height / 2, { steps: 4 })
-  const shownOf = () => opened_Ends.page.evaluate(() => (document.querySelector(".card_Task_htmlView .head_Card_htmlView .actions_Card_htmlView")?.getBoundingClientRect().width ?? 0) > 2)
+  const shownOf = () => opened_Ends.page.evaluate(() => {
+    const actions = document.querySelector(".card_Task_htmlView .head_Card_htmlView .actions_Card_htmlView")
+    return actions !== null && getComputedStyle(actions).opacity !== "0"
+  })
   const isShown_Before = await shownOf()
   const more = await opened_Ends.page.locator(".card_Task_htmlView .head_Card_htmlView .more_htmlView").boundingBox()
   if (more === null) throw new Error("no ellipsis")

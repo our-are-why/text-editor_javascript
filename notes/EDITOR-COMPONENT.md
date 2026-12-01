@@ -3015,7 +3015,25 @@ what it shows, as the ellipsis and the actions were as their line's own
 items, not a line of text round them, which had made a document's row
 taller than its chip folded, so it shrank opening; in a request's words,
 inline; on a card's line, a pixel's negative margin above and below, so
-actions a hair taller than the figure's chip don't grow the line.
+actions a hair taller than the figure's chip don't grow the line. **Fixed
+2026-12-01: nothing wraps as one opens either.** A fold had taken its
+actions' room only as it opened, so where its line was nearly full, as a
+frame's head is at a narrow editor, its scope's "2 staged" with Start all
+behind it, opening wrapped the line, the actions jumped from under the
+pointer, and the fold shut again, flickering. Now every fold keeps its
+actions' room folded, as a request's already did: an inline grid, the
+ellipsis and the actions in one cell, the actions unseen, opacity 0, not
+gone, the keyboard still reaching them; open, the ellipsis unseen in its
+place, not gone, so the fold lines up on its baseline as it did. A line's
+laid out as it is open: a head that would wrap as it opened wraps
+folded. The ellipsis where the actions start, after the words it's
+beside, a head's label, its scope's figure, a request group's heading;
+or, a fold at its line's end, a card's head, a line, a document's row,
+where they end, at the edge; either way the pointer's on them. Tested by
+every fold in the JavaScript example's frame heads, its request groups
+and its task's card opened on its ellipsis' disc, at its width and at a
+narrow one: nothing on its line or after it moved, and frames later it's
+open, the pointer on its actions.
 
 Decided 2026-11-23: an ellipsis repeated down a list is shown only while
 its row's pointed at or the keyboard's in it, its room kept, so nothing

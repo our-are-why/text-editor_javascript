@@ -13,7 +13,11 @@ import { openExample } from "./harness.ts"
 // note pressed up again, the wheel turned a moment into its jump, you taking
 // the scroll over: the jump over then, so the scrollend that ends your
 // scroll settles it at once, the room above the first line it made, not
-// shown where you've scrolled, taken back in that same scrollend
+// shown where you've scrolled, taken back in that same scrollend. Each
+// end read where it is: the jump's, the first trusted scrollend once it's
+// moved on from the room it made, not one Chromium may send for that first
+// step, which it does or doesn't as its frames fall; your scroll's, the
+// first after the wheel's turned
 
 const opened = await openExample(
   "javascript",
@@ -57,8 +61,12 @@ await page.evaluate(() => {
     }
   )
   window_Probe.ended_Probe = new Promise<void>((resolve) => {
+    let count_Scrolled = 0
+    scroller.addEventListener("scroll", () => {
+      count_Scrolled += 1
+    })
     const ended = (event: Event) => {
-      if (!event.isTrusted) return
+      if (!event.isTrusted || count_Scrolled < 2) return
       scroller.removeEventListener("scrollend", ended)
       resolve()
     }
@@ -84,11 +92,17 @@ await page.evaluate(() => {
     }
   ))
   window_Probe.ended_Probe = new Promise((resolve) => scroller.addEventListener(
-    "scrollend",
-    () => resolve({
-      top: scroller.scrollTop,
-      room_Above: parseFloat(getComputedStyle(scroller, "::before").height)
-    }),
+    "wheel",
+    () => scroller.addEventListener(
+      "scrollend",
+      () => resolve({
+        top: scroller.scrollTop,
+        room_Above: parseFloat(getComputedStyle(scroller, "::before").height)
+      }),
+      {
+        once: true
+      }
+    ),
     {
       once: true
     }
