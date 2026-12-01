@@ -311,16 +311,8 @@ function edgedOf__Lines({
     line_Run,
     line
   ) => {
-    const places_Start = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.frame_Model.last + 1 === line && frame_Drawn.places_Edge.trailing !== null
-      ? [
-        frame_Drawn.places_Edge.trailing
-      ]
-      : [])
-    const places_End = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.frame_Model.first - 1 === line && frame_Drawn.places_Edge.leading !== null
-      ? [
-        frame_Drawn.places_Edge.leading
-      ]
-      : [])
+    const places_Start = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.frame_Model.last + 1 === line ? frame_Drawn.places_Edge.trailing : [])
+    const places_End = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.frame_Model.first - 1 === line ? frame_Drawn.places_Edge.leading : [])
     if (places_Start.length + places_End.length === 0) return line_Run
     const length_Line = textOf__Line(line_Run).length
     return {
@@ -1862,8 +1854,8 @@ interface _Drawn_Frame_ {
 }
 
 interface _Places_Edge_ {
-  leading: _Place_Text_ | null
-  trailing: _Place_Text_ | null
+  leading: Array<_Place_Text_>
+  trailing: Array<_Place_Text_>
 }
 
 function drawnOf__Frame<State>({
@@ -2734,8 +2726,8 @@ function proposedOf__Frame<State>({
     }))
   })
   const places_Edge: _Places_Edge_ = {
-    leading: places_Off.findLast((place_Off) => place_Off.line < 0)?.place_Text ?? null,
-    trailing: places_Off.find((place_Off) => place_Off.line >= texts.length)?.place_Text ?? null
+    leading: places_Off.filter((place_Off) => place_Off.line < 0).map((place_Off) => place_Off.place_Text),
+    trailing: places_Off.filter((place_Off) => place_Off.line >= texts.length).map((place_Off) => place_Off.place_Text)
   }
   const marks_Proposed = pieces_Placed
     .flatMap((piece_Placed) => piece_Placed.piece_Applied.marks.map((mark) => ({

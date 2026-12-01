@@ -249,6 +249,35 @@ test("a change ending at a line's very start, its words running on to that line,
   expect(drawnWith(spanOf([1, 1], [2, 1], "\ny"))).toEqual(["lines-1 a/b", "frame-3-current c", "frame-3-proposed y", "lines-4 d/e"])
 })
 
+test("what a frame leaves of its changes on the line after it is all there, each change's in turn: a line of yours taken out where a move lands, and a change of yours ending the moved line with a line break of its own, both at the start of the line after the frame, where only the first had been, and the caret after the line taken out drawn nowhere", () => {
+  const model = modelOf("l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7", [
+    { source: "order", changes: [{ kind: "MOVE", range: { from: { line: 5, offset: 0 }, to: { line: 6, offset: 0 } }, at: { line: 2, offset: 0 } }] },
+    { source: "yours", changes: [spanOf([2, 0], [3, 0], ""), spanOf([5, 1], [6, 0], "x\n")] }
+  ])
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: model,
+    name_Document: "notes/lines.txt",
+    proposals: [proposalOf("order", "Order", ""), proposalOf("yours", "Your edits", "")],
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  })
+  const drawn = viewModel.runs.map((run_Lines) => `${run_Lines.id} ${run_Lines.lines.map((line_Run) => `${line_Run.segments.map((segment) => segment.text).join("")} ${line_Run.origins.map((origin) => `${origin.id_Text.kind === "CHANGE" ? `${origin.id_Text.source}#${origin.id_Text.index}` : "document"} ${origin.position.line}:${origin.position.offset} [${origin.from},${origin.to})`).join(" | ")}`).join(" / ")}`)
+  expect(drawn.slice(1, 4)).toEqual([
+    "frame-3-current l2 document 2:0 [0,2)",
+    "frame-3-proposed lx document 5:0 [0,1) | yours#1 0:0 [1,2)",
+    "lines-4 l3 yours#1 1:0 [0,0) | yours#0 0:0 [0,0) | document 3:0 [0,2) / l4 document 4:0 [0,2)"
+  ])
+})
+
 test("a change inside another's span, where the other keeps its words, is no condition of it: on the lines as proposed it's in the other's text, ringed as its own, and its item says nothing of the other", () => {
   const line = "      if (n === attempts) break;"
   const viewModel = viewModelOf__Model({

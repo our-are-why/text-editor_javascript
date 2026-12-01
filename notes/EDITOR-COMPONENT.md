@@ -2789,11 +2789,18 @@ failing seeds run again.
   it, as before. Each part fails without its share of the change. The fuzz
   now fails a step that edited and left no caret drawn, `CARET_GONE`;
   its sweep after the fix, twenty-four runs, compositions in, held but
-  one. Still open, as before: a whole line of yours taken out just where
-  an applied proposal's move lands. The two frames are one, and the piece
-  of yours that took the line out isn't among that frame's pieces, so the
-  caret after it is drawn nowhere, as in the Markdown example's fuzz run
-  407. Found on the way, open: ArrowUp pressed within the same frame as the
+  one: a whole line of yours taken out just where an applied proposal's
+  move lands, the caret after it drawn nowhere, as in the Markdown
+  example's fuzz run 407. **Fixed the same day too,** from the user's: fix
+  the move one too. The two frames are one, and two of its changes left
+  stretches on the line after it: the line taken out, and a change of
+  yours carried in the moved lines, ending with a line break of its own.
+  Only the first of each side's was put on the line beside, so the line
+  taken out was drawn nowhere. Now every stretch a frame leaves on either
+  side is there, in the text's order.
+  `tests/Projection_TextEditor.test.ts`, the two at the start of the line
+  after the frame; the fuzz's run 407 now draws its caret where the line
+  was. Found on the way, open: ArrowUp pressed within the same frame as the
   typing before it, before that's drawn, doesn't move the caret. A person
   never presses keys that close together; Playwright, without waiting,
   does. The notes say a command that needs layout draws what's waiting
