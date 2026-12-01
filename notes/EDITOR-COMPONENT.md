@@ -2668,8 +2668,10 @@ grammar example is left out: its viewers have no host, so nothing typed
 there is kept or undone.
 
 About 15,000 steps were run, with compositions left out once they were
-found to fail. Three bugs were found. None is fixed yet; each is for the
-user to decide.
+found to fail. Three bugs were found. **All three were fixed the same
+day**, from the user's: lets fix all three in that order. Each fix was
+checked by the fuzz's own repro, a test of its own, and the fuzz's
+failing seeds run again.
 
 - **A composition keeps only its first update.** The EditContext is told
   only the stretch of one text the caret's in, and kept from it while
@@ -2699,7 +2701,10 @@ user to decide.
   rules your change as not touching it, because an applied proposal's
   move meets it there. So `placedOf` finds the change among none of those
   touching, and joins an empty list. The JavaScript example hit the same
-  thing at another move.
+  thing at another move. **Fixed:** a change of yours that an edit's end is
+  in is touched by the edit, whatever meets there. The move's edge keeps
+  apart only the changes of yours that merely meet the edit;
+  `tests/browser/across.test.ts`.
 - **An edit on a proposal's own words isn't kept.** It shows, but the
   shell's `changeOf__Edit` keeps from an edit only the changes of sources
   that aren't the task's proposals, against "the proposal's next round,

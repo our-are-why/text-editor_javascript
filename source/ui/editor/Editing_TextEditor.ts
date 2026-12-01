@@ -438,10 +438,18 @@ function yoursOf__Edit({
     source_Yours,
     range
   })) return null
+  const indexes_Ends = [
+    place_From,
+    place_To
+  ].flatMap((place_Text) => place_Text.id_Text.kind === "CHANGE" && place_Text.id_Text.source === source_Yours
+    ? [
+      place_Text.id_Text.index
+    ]
+    : [])
   const indexes_Touching = changes_Yours.flatMap((
     change,
     index
-  ) => isTouching__Yours({
+  ) => indexes_Ends.includes(index) || isTouching__Yours({
     model_TextEditor,
     proposals,
     source_Yours,
