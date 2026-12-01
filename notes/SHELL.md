@@ -201,7 +201,19 @@ Since, high contrast drawn doctor's way, VS Code's high contrast themes
 telling the page to ask its views for more contrast, and a page nothing
 frames asking as the system asks, `contrastedBy__System`. Not yet: the
 board in a tab of its own, each file's tab showing it under its editor
-for now; the `doctor` command on the terminals' path.
+for now. **Built 2026-12-01: the `doctor` command on the terminals'
+path:** the extension writing a script named `doctor` where it keeps its
+own files, Bun running doctor's program with every word it's given, and
+putting its folder first on the path of VS Code's terminals, every one,
+as VS Code puts `code` there, by its `environmentVariableCollection`,
+`vscode/Command_VsCode.ts`; and starting doctor's program with that
+path, so it finds `doctor` there and names it so in what it tells an
+agent, `doctor wait` where it had said `bun` and the program's path.
+Not on Windows, which runs no shell script, nor is it a goal; where the
+script can't be written, said so, doctor working on without it. Checked
+in the code-server running here: doctor opened on a demo by its command,
+a terminal opened, `command -v doctor` finding the script, and `doctor
+wait` answering `` Nothing yet. Run `doctor wait --for 1` again. ``
 
 ## what's to decide
 

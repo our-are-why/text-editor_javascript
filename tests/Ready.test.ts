@@ -18,6 +18,7 @@ import {
   isAlive__Process
 } from "../source/program/Program.ts"
 import { STANDIN_VSCODE } from "./StandIn_VsCode.ts"
+import { commandWritten__Terminals } from "../vscode/Command_VsCode.ts"
 
 // doctor open saying how it went the moment it knows, as one line of JSON
 // when asked, as VS Code asks: open, with its endpoint, as written to
@@ -28,7 +29,9 @@ import { STANDIN_VSCODE } from "./StandIn_VsCode.ts"
 // project over at once and opening it itself. And VS Code's
 // adapter reading that answer in place of polling for the endpoint: a
 // doctor started and its endpoint given, a second start given the same one,
-// a refusal given in doctor's words
+// a refusal given in doctor's words; the first started with doctor's
+// command first on its path, as VS Code's terminals have it, so what it
+// tells an agent names the command doctor
 
 // VS Code stood in for as every test loading the adapter stands it in
 mock.module(
@@ -186,19 +189,51 @@ opening_Dying.subprocess.kill("SIGINT")
 await opening_Dying.subprocess.exited
 
 const dir_Started = await demoOf("started")
+// doctor's command written as the extension writes it, the terminals'
+// collection stood in for
+const dir_Command = join(dir_Demos, "command")
+commandWritten__Terminals({
+  dir_Command,
+  path_Program: PATH_DOCTOR,
+  collection: {
+    description: undefined,
+    prepend: () => {}
+  } as never
+})
 const endpoint_Started = await startedOf__Doctor({
   dir_Project: dir_Started,
-  path_Program: PATH_DOCTOR
+  path_Program: PATH_DOCTOR,
+  dir$_Path: [
+    dir_Command
+  ]
 })
 const isAnswering_Started = await fetch(endpoint_Started.address).then((response) => response.ok, () => false)
+// an agent's wait in the project, nothing to do yet: its next step as the
+// started doctor says it
+const waited_Started = Bun.spawn(
+  [
+    "bun",
+    join(import.meta.dir, "..", "source", "program", "doctor.ts"),
+    "wait",
+    "--for",
+    "1"
+  ],
+  {
+    cwd: dir_Started,
+    stdout: "pipe"
+  }
+)
+const next_Started = JSON.parse(await new Response(waited_Started.stdout).text())["next"]
 const endpoint_Again = await startedOf__Doctor({
   dir_Project: dir_Started,
-  path_Program: PATH_DOCTOR
+  path_Program: PATH_DOCTOR,
+  dir$_Path: []
 })
 await stopped(endpoint_Started.pid)
 const refused_Started = await startedOf__Doctor({
   dir_Project: dir_Loose,
-  path_Program: PATH_DOCTOR
+  path_Program: PATH_DOCTOR,
+  dir$_Path: []
 }).then(() => "started", (error: unknown) => error instanceof Error ? error.message : String(error))
 await rm(
   dir_Demos,
@@ -243,4 +278,8 @@ test("VS Code's adapter given the endpoint of the doctor it starts, the same one
   expect(endpoint_Again).toEqual(endpoint_Started)
   expect(refused_Started).toStartWith(`doctor won't open on ${dir_Loose}: `)
   expect(refused_Started).toContain("isn't a git repository")
+})
+
+test("started by VS Code's adapter with doctor's command first on its path, as the terminals have it: what it tells an agent names the command doctor, as an agent in a terminal runs it", () => {
+  expect(next_Started).toBe("Nothing yet. Run `doctor wait --for 1` again.")
 })

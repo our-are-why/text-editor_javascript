@@ -7,7 +7,8 @@ import {
 import {
   join,
   relative,
-  sep
+  sep,
+  delimiter
 } from "node:path"
 import type {
   _Asked_Frame_,
@@ -70,14 +71,17 @@ export {
 
 class _Adapter_ {
   path_Program: string
+  dir$_Path: Array<string>
   variableMap_Scheme: _VariableMap__Scheme_
   files_Folder: Map<string, Array<string>>
 
   constructor({
     path_Program,
+    dir$_Path,
     variableMap_Scheme
   }: _Api__Adapter_) {
     this.path_Program = path_Program
+    this.dir$_Path = dir$_Path
     this.variableMap_Scheme = variableMap_Scheme
     this.files_Folder = new Map()
   }
@@ -165,7 +169,8 @@ class _Adapter_ {
       dir_Project: folder.uri.fsPath
     }) ?? await startedOf__Doctor({
       dir_Project: folder.uri.fsPath,
-      path_Program: this.path_Program
+      path_Program: this.path_Program,
+      dir$_Path: this.dir$_Path
     })
     const text_Files = await fetch(
       `${endpoint.address}page/files`,
@@ -226,6 +231,7 @@ class _Adapter_ {
 
 interface _Api__Adapter_ {
   path_Program: string
+  dir$_Path: Array<string>
   variableMap_Scheme: _VariableMap__Scheme_
 }
 
@@ -459,11 +465,16 @@ async function liveOf__Endpoint({
 interface _Api___startedOf__Doctor_ {
   dir_Project: string
   path_Program: string
+  dir$_Path: Array<string>
 }
 
+// doctor's program started on a project, its path the terminals' own, the
+// folders put first on theirs put first on its, so what it tells agents
+// names its command as they'd run it there
 async function startedOf__Doctor({
   dir_Project,
-  path_Program
+  path_Program,
+  dir$_Path
 }: _Api___startedOf__Doctor_): Promise<_Endpoint_Doctor_> {
   const subprocess = spawn(
     "bun",
@@ -475,6 +486,13 @@ async function startedOf__Doctor({
     ],
     {
       cwd: dir_Project,
+      env: {
+        ...process.env,
+        PATH: [
+          ...dir$_Path,
+          process.env["PATH"] ?? ""
+        ].join(delimiter)
+      },
       detached: true,
       stdio: [
         "ignore",

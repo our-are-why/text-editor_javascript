@@ -1,4 +1,5 @@
 import * as vscode from "vscode"
+import { join } from "node:path"
 import {
   _Adapter_,
   TYPE_EDITOR,
@@ -8,10 +9,13 @@ import {
   variablesOf__Scheme,
   meaningsOf__Manifest
 } from "./Palette_VsCode.ts"
+import { commandWritten__Terminals } from "./Command_VsCode.ts"
 
 export {
   activate,
   deactivate,
+  dir$Of__Path,
+  type _Api___dir$Of__Path_,
   associatedOn__Startup,
   type _Api___associatedOn__Startup_,
   isTrusted__Workspace,
@@ -26,6 +30,9 @@ function activate(
 ): void {
   const adapter = new _Adapter_({
     path_Program: PATH_PROGRAM__DOCTOR,
+    dir$_Path: dir$Of__Path({
+      context
+    }),
     variableMap_Scheme: variablesOf__Scheme({
       meanings: meaningsOf__Manifest({
         manifest: context.extension.packageJSON
@@ -119,6 +126,37 @@ function activate(
 }
 
 function deactivate(): void {}
+
+interface _Api___dir$Of__Path_ {
+  context: vscode.ExtensionContext
+}
+
+// the folders put first on the path of doctor's program, as on the
+// terminals': the one doctor's command's written in, there for an agent in
+// a terminal to run by its name; none on Windows, nor where it couldn't be
+// written, said so, doctor working on without it
+function dir$Of__Path({
+  context
+}: _Api___dir$Of__Path_): Array<string> {
+  if (process.platform === "win32") return []
+  const dir_Command = join(
+    context.globalStorageUri.fsPath,
+    "command"
+  )
+  try {
+    commandWritten__Terminals({
+      dir_Command,
+      path_Program: PATH_PROGRAM__DOCTOR,
+      collection: context.environmentVariableCollection
+    })
+    return [
+      dir_Command
+    ]
+  } catch (error: unknown) {
+    shownOf__Error(error)
+    return []
+  }
+}
 
 interface _Api___associatedOn__Startup_ {
   adapter: _Adapter_
