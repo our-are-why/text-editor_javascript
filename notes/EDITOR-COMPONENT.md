@@ -2692,7 +2692,13 @@ user to decide.
   entry from the first that touched it back, so what was typed or deleted
   there can't be undone either. In the JavaScript example: type XYZ into
   frame 13's words as proposed, Accept the header's proposal, and XYZ is
-  gone.
+  gone. **Fixed:** `changeOf__Edit` keeps an edit to a proposal's words
+  in the head, its next round, where the head's still what the page
+  edited. Where the head has moved on since, a round landed or another
+  page's edit, the head's kept: an edit to one round isn't one to the
+  round after it. `tests/Round.test.ts`, `tests/browser/round.test.ts`.
+  Not done: a round landing after you've edited the round before still
+  takes the place of your edit.
 
 ## asking, from a menu
 

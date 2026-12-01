@@ -48,7 +48,8 @@ import {
   type _Text_Model_,
   type _Ending_File_,
   type _Transaction_Model_,
-  type _Way_Settle_
+  type _Way_Settle_,
+  type _Change_
 } from "../documents/index.ts"
 import {
   jobsAfter__Command,
@@ -2312,7 +2313,7 @@ function changeOf__Edit({
       head: {
         path,
         version,
-        proposed: proposed_Page.filter((changes_Source) => isYours(changes_Source.source)),
+        proposed: proposed_Page,
         stale: [],
         frames: []
       }
@@ -2351,6 +2352,35 @@ function changeOf__Edit({
         ]
     })
     const isMerged = (source: string) => JSON.stringify(changesIn(proposed_Yours, source)) !== JSON.stringify(changesIn(proposed_Theirs, source))
+    const isSame = (
+      changes: Array<_Change_>,
+      changes_Other: Array<_Change_>
+    ) => JSON.stringify(changes) === JSON.stringify(changes_Other)
+    const roundOf__Proposal = (changes_Source: _Changes_Source_): _Changes_Source_ => {
+      const changes_Base = changesIn(proposed_Base, changes_Source.source)
+      const [
+        change_First,
+        ...changes_Rest
+      ] = changesIn(proposed_Theirs, changes_Source.source)
+      return change_First === undefined || isSame(
+        [
+          change_First,
+          ...changes_Rest
+        ],
+        changes_Base
+      ) || !isSame(
+        changes_Source.changes,
+        changes_Base
+      )
+        ? changes_Source
+        : {
+          source: changes_Source.source,
+          changes: [
+            change_First,
+            ...changes_Rest
+          ]
+        }
+    }
     return checkedOf__Head({
       document,
       head: {
@@ -2358,7 +2388,7 @@ function changeOf__Edit({
         proposed: [
           ...head_Ours.proposed.flatMap((changes_Source) => isYours(changes_Source.source)
             ? proposed_Yours.filter((changes_Yours) => changes_Yours.source === changes_Source.source)
-            : [changes_Source]),
+            : [roundOf__Proposal(changes_Source)]),
           ...proposed_Yours.filter((changes_Yours) => !head_Ours.proposed.some((changes_Source) => changes_Source.source === changes_Yours.source))
         ],
         stale: head_Ours.stale.filter((stale_Source) => !isYours(stale_Source.source) || !isMerged(stale_Source.source))

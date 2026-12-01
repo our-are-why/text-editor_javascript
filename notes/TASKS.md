@@ -205,6 +205,11 @@ making it active.
   playground, kept in the task's head as yours, applied with the task and
   let go with it. Decided 2026-11-25, tried in the playground first: all
   lines the same, in a frame or not, frames deciding only how it's shown.
+  **The proposal's next round kept by the shell, 2026-12-01.** Until then
+  the shell had kept only yours. So a proposal's words typed over came
+  back the next time the editor was shown, after an Accept elsewhere or a
+  frame cut, and the editor dropped its undo history with them. The input's
+  fuzz found it, as `EDITOR-COMPONENT.md` says.
 
 **How your edits are shown,** decided 2026-11-25. Typed on a line shown once,
 a frame of your edits opens round it, as every change is shown twice, the
