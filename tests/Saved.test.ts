@@ -153,9 +153,9 @@ const richOf = () => {
   const versionOf = (path: string) => shell.documentOf(path).version
   const yoursOf = (changes: [_Change_, ...Array<_Change_>]) => [{ source: "yours", changes }]
   const commands: Array<() => _Command_Shell_> = [
-    () => ({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf_Rich("const ATTEMPTS = 5;\nconst DELAY_MS = 100;\n\nexport function retry() {}\n"), isPresent: true }),
-    () => ({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf_Rich("# retry\n\nRetries a call.\n"), isPresent: true }),
-    () => ({ kind: "OPEN_DOCUMENT", path: "notes.md", text: textOf_Rich("notes\n"), isPresent: true }),
+    () => ({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf_Rich("const ATTEMPTS = 5;\nconst DELAY_MS = 100;\n\nexport function retry() {}\n"), isPresent: true }),
+    () => ({ kind: "OPEN_DOCUMENT", ending: "CRLF", path: "README.md", text: textOf_Rich("# retry\n\nRetries a call.\n"), isPresent: true }),
+    () => ({ kind: "OPEN_DOCUMENT", ending: "CR", path: "notes.md", text: textOf_Rich("notes\n"), isPresent: true }),
     () => ({ kind: "DRAFT", request: { id: "r-1", notes: "Retry longer.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" }),
     () => ({ kind: "OFFER", id_Job: "j-1", at }),
     () => ({ kind: "TAKE", id_Job: "j-1", note: "starting" }),
@@ -185,7 +185,7 @@ const richOf = () => {
     () => ({ kind: "DRAFT", request: { id: "r-8", notes: "Nothing to do.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: true, path: "README.md" }),
     () => ({ kind: "TAKE", id_Job: "j-7", note: "" }),
     () => ({ kind: "HAND_BACK", id_Job: "j-7", landing: { proposals: [], nothings: [{ id_Request: "r-8", note: "It says so already." }], notes: [], frames: [] } }),
-    () => ({ kind: "MOVE_FILE", path: "notes.md", path_To: "notes/index.md", text: textOf_Rich("notes\n") })
+    () => ({ kind: "MOVE_FILE", ending: "CR", path: "notes.md", path_To: "notes/index.md", text: textOf_Rich("notes\n") })
   ]
   const results = commands.map((commandOf) => shell.handle(commandOf()))
   return { shell, results }
@@ -206,6 +206,7 @@ test("a state as a session leaves one, made by the core's own commands, every ki
     "effect:CHANGE", "effect:RENAME", "round:NONE", "round:ASKED", "start:UNSTARTED", "start:STARTED", "changes:REPLACE", "changes:MOVE", "over:RANGE", "frames:PROPOSED",
     "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE"
   ]))
+  expect(new Set(rich.shell.model_Shell.model_Documents.documents.map((document) => document.ending))).toEqual(new Set(["LF", "CRLF", "CR"]))
   expect(modelOf__Saved_Shell({ saved: JSON.parse(text_Rich) })).toEqual({ kind: "VALID", value: { ...rich.shell.model_Shell, bases_Edit: new Map() } })
 })
 
@@ -295,7 +296,7 @@ test("whatever a session does, in any order, the state doctor would save after e
       const head = shell.taskOf(`T-${task}`)?.heads.find((head_Each) => head_Each.path === "retry.js")
       return { kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:yours:${task}`, transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: `T-${task}`, proposed_Before: head?.proposed ?? [], proposed: [...(head?.proposed ?? []).filter((changes_Source) => changes_Source.source !== "yours"), { source: "yours", changes }] } }
     },
-    (_task, job) => ({ kind: "READ_FILE", path: "retry.js", text: textOf_Run(`const n = ${job};\nconst m = 2;\n// read\n`) }),
+    (_task, job) => ({ kind: "READ_FILE", ending: (["LF", "CRLF", "CR"] as const)[job % 3] ?? "LF", path: "retry.js", text: textOf_Run(`const n = ${job};\nconst m = 2;\n// read\n`) }),
     (task) => ({ kind: "FRAME", id_Task: `T-${task}`, path: "retry.js", frames: [{ first: 0, last: 1 }], frames_Yours: [] })
   ]
   fc.assert(
@@ -303,8 +304,8 @@ test("whatever a session does, in any order, the state doctor would save after e
       fc.array(fc.tuple(fc.nat({ max: 17 }), fc.integer({ min: 1, max: 2 }), fc.integer({ min: 1, max: 4 }), fc.boolean()), { minLength: 1, maxLength: 60 }),
       (steps) => {
         const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() }, clock: () => Date.parse("2026-11-30T10:00:00.000Z"), observers: [{ changed: () => {}, effected: () => {} }] })
-        shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf_Run("const n = 1;\nconst m = 2;\n"), isPresent: true })
-        shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: textOf_Run("# retry\n"), isPresent: true })
+        shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf_Run("const n = 1;\nconst m = 2;\n"), isPresent: true })
+        shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf_Run("# retry\n"), isPresent: true })
         const commands = commandsOf(shell, { request: 0 })
         for (const [index, task, job, flag] of steps) {
           shell.handle(commands[index]?.(task, job, flag) ?? { kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })

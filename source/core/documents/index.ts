@@ -102,10 +102,19 @@ import {
   type _File_Renamed_,
   type _Rename_Files_
 } from "./Renames_Documents.ts"
+import {
+  fileOf__Text,
+  type _File_Documents_,
+  type _Ending_File_,
+  TEXTMAP__ENDING,
+  textOf__File,
+  isSame__File
+} from "./File_Documents.ts"
 
 import {
   checkedOf__Model_Documents,
   checkedOf__Document_Documents,
+  checkedOf__Ending_File,
   checkedOf__Text_Model,
   checkedOf__Text_Line,
   checkedOf__Mark_Text,
@@ -131,6 +140,12 @@ import {
 export {
   type _Model_Documents_,
   type _Document_Documents_,
+  fileOf__Text,
+  type _File_Documents_,
+  type _Ending_File_,
+  TEXTMAP__ENDING,
+  textOf__File,
+  isSame__File,
   type _Edit_Documents_,
   type _From_Edit_,
   type __BASE_From_Edit_,
@@ -227,6 +242,7 @@ export {
   type _Rename_Files_,
   checkedOf__Model_Documents,
   checkedOf__Document_Documents,
+  checkedOf__Ending_File,
   checkedOf__Text_Model,
   checkedOf__Text_Line,
   checkedOf__Mark_Text,

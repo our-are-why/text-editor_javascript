@@ -16,11 +16,13 @@ import type {
   ServerWebSocket
 } from "bun"
 import {
-  parseTexts_Line,
-  flatOf__Text,
+  textOf__File,
+  fileOf__Text,
   versionOf__Text,
-  renamesOf__Files,
-  mergedOf__Texts
+  isSame__File,
+  mergedOf__Texts,
+  flatOf__Text,
+  renamesOf__Files
 } from "../core/documents/index.ts"
 import { _Watcher_Project_ } from "./Watcher_Project.ts"
 import {
@@ -660,7 +662,10 @@ class _Program_ {
       dir_Copy: join(this.dir_Copies, job_Shell.id_Task),
       documents: this.shell.state().documents.map((document) => ({
         path: document.path,
-        text: flatOf__Text(document.text),
+        text: textOf__File({
+          text: document.text,
+          ending: document.ending
+        }),
         isPresent: document.isPresent
       })),
       quietOf: (path) => this.watcher.quietOf(path),
@@ -691,10 +696,10 @@ class _Program_ {
         })
         continue
       }
-      const text_Copy = {
-        lines: parseTexts_Line(changed.text_Copy),
-        marks: []
-      }
+      const file_Copy = fileOf__Text({
+        text_File: changed.text_Copy
+      })
+      const text_Copy = file_Copy.text
       const given = givens.find((given_Each) => given_Each.path === changed.path)
       if (given !== undefined) {
         files.push({
@@ -711,13 +716,16 @@ class _Program_ {
         this.shell.handle({
           kind: "OPEN_DOCUMENT",
           path: changed.path,
-          text: {
-            lines: parseTexts_Line(""),
-            marks: []
-          },
+          text: fileOf__Text({
+            text_File: ""
+          }).text,
+          ending: file_Copy.ending,
           isPresent: false
         })
       }
+      const file_Given = fileOf__Text({
+        text_File: changed.text_Given
+      })
       if (!isMade && this.files.includes(changed.path) && !this.shell.isKept(changed.path)) {
         const text_Disk = await this.textOn(changed.path)
         this.texts_Disk.set(
@@ -727,13 +735,14 @@ class _Program_ {
         this.shell.handle({
           kind: "OPEN_DOCUMENT",
           path: changed.path,
-          text: {
-            lines: parseTexts_Line(changed.text_Given),
-            marks: []
-          },
+          text: file_Given.text,
+          ending: file_Given.ending,
           isPresent: true
         })
         if (text_Disk !== undefined && text_Disk !== changed.text_Given) {
+          const file_Disk = fileOf__Text({
+            text_File: text_Disk
+          })
           this.texts_Disk.set(
             changed.path,
             text_Disk
@@ -741,18 +750,13 @@ class _Program_ {
           this.shell.handle({
             kind: "READ_FILE",
             path: changed.path,
-            text: {
-              lines: parseTexts_Line(text_Disk),
-              marks: []
-            }
+            text: file_Disk.text,
+            ending: file_Disk.ending
           })
         }
       }
       const document = this.shell.isKept(changed.path) ? this.shell.documentOf(changed.path) : undefined
-      const text_Given = {
-        lines: parseTexts_Line(changed.text_Given),
-        marks: []
-      }
+      const text_Given = file_Given.text
       const version_Given = versionOf__Text({
         text_Model: text_Given
       })
@@ -775,6 +779,7 @@ class _Program_ {
           path: changed.path,
           version: version_Given,
           text_Document: text_Given,
+          ending: document.ending,
           proposed: [],
           sources: [],
           text: text_Given,
@@ -812,19 +817,20 @@ class _Program_ {
     path: string
   ): Promise<void> {
     if (this.shell.isKept(path)) return
-    const text_Model = {
-      lines: parseTexts_Line(await this.textOf(path)),
-      marks: []
-    }
+    const text_File = await this.textOf(path)
+    const file = fileOf__Text({
+      text_File
+    })
     if (this.shell.isKept(path)) return
     this.texts_Disk.set(
       path,
-      flatOf__Text(text_Model)
+      text_File
     )
     this.shell.handle({
       kind: "OPEN_DOCUMENT",
       path,
-      text: text_Model,
+      text: file.text,
+      ending: file.ending,
       isPresent: true
     })
   }
@@ -912,7 +918,10 @@ class _Program_ {
       }
       this.texts_Disk.set(
         document.path,
-        flatOf__Text(document.text)
+        textOf__File({
+          text: document.text,
+          ending: document.ending
+        })
       )
       this.queued(document.path)
     }
@@ -970,7 +979,13 @@ class _Program_ {
   ): void {
     for (const document of state_Shell.documents) {
       const text_Disk = this.texts_Disk.get(document.path)
-      if (document.isPresent ? text_Disk === flatOf__Text(document.text) : text_Disk === undefined) continue
+      if (document.isPresent
+        ? text_Disk !== undefined && isSame__File({
+          text: document.text,
+          ending: document.ending,
+          text_File: text_Disk
+        })
+        : text_Disk === undefined) continue
       this.queued(document.path)
     }
   }
@@ -1039,34 +1054,42 @@ class _Program_ {
         path,
         text_Disk
       )
-      const text_Ours = this.shell.documentOf(path).text
-      const text_Merged = mergedOf__Texts({
-        text_Base: {
-          lines: parseTexts_Line(text_Base ?? ""),
-          marks: []
-        },
-        text_Ours,
-        text_Theirs: {
-          lines: parseTexts_Line(text_Disk),
-          marks: []
-        }
+      const document_Ours = this.shell.documentOf(path)
+      const file_Disk = fileOf__Text({
+        text_File: text_Disk
       })
-      if (flatOf__Text(text_Merged) !== flatOf__Text(text_Ours)) {
+      const text_Merged = mergedOf__Texts({
+        text_Base: fileOf__Text({
+          text_File: text_Base ?? ""
+        }).text,
+        text_Ours: document_Ours.text,
+        text_Theirs: file_Disk.text
+      })
+      if (flatOf__Text(text_Merged) !== flatOf__Text(document_Ours.text) || file_Disk.ending !== document_Ours.ending) {
         this.shell.handle({
           kind: "READ_FILE",
           path,
-          text: text_Merged
+          text: text_Merged,
+          ending: file_Disk.ending
         })
       }
     }
-    const text = flatOf__Text(this.shell.documentOf(path).text)
-    if (text === text_Disk) {
+    const document = this.shell.documentOf(path)
+    if (text_Disk !== undefined && isSame__File({
+      text: document.text,
+      ending: document.ending,
+      text_File: text_Disk
+    })) {
       this.texts_Disk.set(
         path,
-        text
+        text_Disk
       )
       return
     }
+    const text = textOf__File({
+      text: document.text,
+      ending: document.ending
+    })
     const isWritten = await writtenIf__File({
       dir_Project: this.dir_Project,
       path,
@@ -1131,7 +1154,10 @@ class _Program_ {
         ? [
           {
             path,
-            text: flatOf__Text(this.shell.documentOf(path).text)
+            text: textOf__File({
+              text: this.shell.documentOf(path).text,
+              ending: this.shell.documentOf(path).ending
+            })
           }
         ]
         : []),
@@ -1145,14 +1171,15 @@ class _Program_ {
         rename_Each.path_To,
         text
       )
+      const file = fileOf__Text({
+        text_File: text
+      })
       this.shell.handle({
         kind: "MOVE_FILE",
         path: rename_Each.path,
         path_To: rename_Each.path_To,
-        text: {
-          lines: parseTexts_Line(text),
-          marks: []
-        }
+        text: file.text,
+        ending: file.ending
       })
     }
     for (const path of paths_Gone) {

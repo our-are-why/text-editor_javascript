@@ -5,6 +5,7 @@ import type {
 import type {
   _Changes_Source_,
   _Text_Model_,
+  _Ending_File_,
   _Frame_Head_
 } from "../documents/index.ts"
 
@@ -112,6 +113,7 @@ interface _Given_Job_ {
   path: string
   version: string
   text_Document: _Text_Model_
+  ending: _Ending_File_
   proposed: Array<_Changes_Source_>
   sources: Array<string>
   text: _Text_Model_

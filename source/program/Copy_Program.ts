@@ -21,7 +21,7 @@ import {
   randomUUID
 } from "node:crypto"
 import {
-  flatOf__Text,
+  textOf__File,
   renamesOf__Files
 } from "../core/documents/index.ts"
 import type { _Effect_Proposal_Tasks_ } from "../core/tasks/index.ts"
@@ -243,7 +243,10 @@ async function copiedOf__Job({
     )
     await writeFile(
       path_Copy,
-      flatOf__Text(given.text)
+      textOf__File({
+        text: given.text,
+        ending: given.ending
+      })
     )
   }
   if (await isThere({

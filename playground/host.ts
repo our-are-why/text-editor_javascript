@@ -154,6 +154,7 @@ function hostedOf__Editor<State>({
     },
     command: {
       kind: "OPEN",
+      ending: "LF",
       path: name_Document,
       text: model_TextEditor.document,
       isPresent: true

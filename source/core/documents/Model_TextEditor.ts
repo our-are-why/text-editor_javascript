@@ -37,6 +37,7 @@ export {
   type _Api___refusalsIn__Source_,
   refusalsAcross__Sources,
   parseTexts_Line,
+  REGEXP_LINEBREAK,
   flatOf__Text,
   applied__Transaction,
   type _Transaction_Model_,
@@ -242,7 +243,7 @@ function parseTexts_Line(
   ] as _NonEmpty_<_Text_Line_NonTerminated_>
 }
 
-const REGEXP_LINEBREAK = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/
+const REGEXP_LINEBREAK = /\r\n|\n|\r/
 
 function normalizedOf__Marks(
   marks: Array<_Mark_Text_>

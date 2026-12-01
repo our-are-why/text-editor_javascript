@@ -21,6 +21,7 @@ import {
   rebasedOf__Steps,
   type _TEXT_Step_Transaction_
 } from "./Model_TextEditor.ts"
+import type { _Ending_File_ } from "./File_Documents.ts"
 
 export {
   modelAfter__Command_Documents,
@@ -127,6 +128,7 @@ interface _Document_Documents_ {
   path: string
   version: string
   text: _Text_Model_
+  ending: _Ending_File_
   isPresent: boolean
   edits: Array<_Edit_Documents_>
 }
@@ -162,6 +164,7 @@ interface __BASE_Command_Documents_<Kind extends string> {
 interface _OPEN_Command_Documents_ extends __BASE_Command_Documents_<"OPEN"> {
   path: string
   text: _Text_Model_
+  ending: _Ending_File_
   isPresent: boolean
 }
 
@@ -175,6 +178,7 @@ interface _EDIT_Command_Documents_ extends __BASE_Command_Documents_<"EDIT"> {
 interface _READ_Command_Documents_ extends __BASE_Command_Documents_<"READ"> {
   path: string
   text: _Text_Model_
+  ending: _Ending_File_
   from: _From_Edit_
 }
 
@@ -191,6 +195,7 @@ interface _RENAME_Command_Documents_ extends __BASE_Command_Documents_<"RENAME">
   path: string
   path_To: string
   text: _Text_Model_
+  ending: _Ending_File_
   from: _From_Edit_
 }
 
@@ -236,6 +241,7 @@ function OPEN_modelAfter__Command({
           kind: "READ",
           path: command.path,
           text: command.text,
+          ending: command.ending,
           from: {
             kind: "OUTSIDE"
           }
@@ -250,6 +256,7 @@ function OPEN_modelAfter__Command({
             text_Model: command.text
           }),
           text: command.text,
+          ending: command.ending,
           isPresent: command.isPresent,
           edits: []
         }
@@ -610,6 +617,7 @@ function recordedIn__Document({
     path: document.path,
     version,
     text,
+    ending: document.ending,
     isPresent: document.isPresent,
     edits: [
       ...document.edits,
@@ -642,16 +650,17 @@ function READ_modelAfter__Command({
         text_Before: document.text,
         text_After: command.text
       })
-      const document_Present = document.isPresent
+      const document_Read = document.isPresent && document.ending === command.ending
         ? document
         : {
           ...document,
+          ending: command.ending,
           isPresent: true
         }
       return transaction === null
-        ? document_Present
+        ? document_Read
         : recordedIn__Document({
-          document: document_Present,
+          document: document_Read,
           text: command.text,
           transaction,
           from: command.from
@@ -890,6 +899,7 @@ function RENAME_modelAfter__Command({
           kind: "OPEN",
           path: command.path_To,
           text: document.text,
+          ending: document.ending,
           isPresent: true
         }
       }),
@@ -897,6 +907,7 @@ function RENAME_modelAfter__Command({
         kind: "READ",
         path: command.path_To,
         text: command.text,
+        ending: command.ending,
         from: command.from
       }
     }),

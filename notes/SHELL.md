@@ -286,11 +286,23 @@ What's built first, each a step that works on its own:
    `Message_Shell.ts`, an edit saying which file it was made in, so one
    crossing a file's opening is dropped. Tested by a demo opened in
    Chromium. Not yet: a file's language, every file drawn as plain text,
-   as the syntax modules are the playground's; a file's line endings,
-   written with `\n`; and the shell's changes to the text while the
-   page's own edits are on their way, which the page leaves till they've
-   arrived. The frame ranges a host gives, once kept by nothing, the task's
-   frames since 2026-11-28, given the editor on every update;
+   as the syntax modules are the playground's; and the shell's changes to
+   the text while the page's own edits are on their way, which the page
+   leaves till they've arrived. **Built 2026-12-01: a file's line
+   endings,** where every file doctor kept had been written with `\n` the
+   moment anything changed, a file nobody had touched among them: each
+   document keeping the ending its file uses most, `\r\n`, `\n` or `\r`, the
+   first met of those used as often, the documents part's
+   `fileOf__Text`, read with it and written back with it, `textOf__File`,
+   the copies an agent's given too; a file written only where it doesn't
+   already say what its document holds, `isSame__File`, so one whose
+   lines end more than one way is left as it is till it's edited, then
+   written with the ending it uses most, as VS Code does; a line split only
+   where it ends, the other characters Unicode names separators, a form
+   feed or a line separator, kept in it as VS Code keeps them, where they'd
+   been written back as `\n` too. The frame ranges a host gives, once kept
+   by nothing, the task's frames since 2026-11-28, given the editor on
+   every update;
 3. the agent endpoint and the `doctor` command, Start queuing a job an
    agent in the demo takes. **Built 2026-11-27:** each round the shell
    starts queued as a job, `j-` and the round's number, carrying what it

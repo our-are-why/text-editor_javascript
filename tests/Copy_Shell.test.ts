@@ -20,7 +20,7 @@ const shellMade = () => {
     clock: () => Date.now(),
     observers: [{ changed: () => {}, effected: () => {} }]
   })
-  shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf(TEXT), isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf(TEXT), isPresent: true })
   return shell
 }
 const takenOf = (shell: _Shell_, id_Job: string) => {
@@ -138,9 +138,9 @@ test("a note to each request a proposal answers, said under notes: refused witho
 // one proposal a file, and landed, as a hand back lands them
 const givenOf = (shell: _Shell_, path: string): _Given_Job_ => {
   const document = shell.documentOf(path)
-  return { path, version: document.version, text_Document: document.text, proposed: [], sources: [], text: document.text, isPresent: document.isPresent, frames: [] }
+  return { path, version: document.version, text_Document: document.text, ending: document.ending, proposed: [], sources: [], text: document.text, isPresent: document.isPresent, frames: [] }
 }
-const absentOpened = (shell: _Shell_, path: string) => shell.handle({ kind: "OPEN_DOCUMENT", path, text: textOf(""), isPresent: false })
+const absentOpened = (shell: _Shell_, path: string) => shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path, text: textOf(""), isPresent: false })
 const filesLanded = (shell: _Shell_, job_Shell: _Job_Shell_, files: Array<_File_Copy_>, titles: Array<string>, id_Request: string) => {
   const task = shell.taskOf(job_Shell.id_Task)
   if (task === undefined) throw new Error("no task")
@@ -222,7 +222,7 @@ const FUNCTIONS = [
 ]
 const movesLanded = (text_Before: string, text_After: string, sides: (changes: Array<{ number: number, before: string, after: string }>) => Array<_Move_Grouped_>, proposals: (moves: Array<{ numbers: Array<number>, numbers_Inside: Array<number> }>, numbers: Array<number>) => Array<Omit<_Proposal_Grouped_, "aim" | "why" | "ids_Request">>) => {
   const shell = shellMade()
-  shell.handle({ kind: "OPEN_DOCUMENT", path: "moves.js", text: textOf(text_Before), isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "moves.js", text: textOf(text_Before), isPresent: true })
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell } = takenOf(shell, "j-1")
   const files: Array<_File_Copy_> = [{ given: givenOf(shell, "moves.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_After) }]
@@ -294,7 +294,7 @@ test("a move's issues, each said: its sides in two proposals; an edit in it in t
   expect(unlike.checked.issues).toEqual(["what change 2 puts in isn't mostly what change 1 takes out, starting as it does, so move 1 to 2 can't be drawn as a move: say them apart"])
   expect(twice.checked.issues).toEqual(["change 1 is in more than one move, or both sides of one", "change 2 is in more than one move, or both sides of one", "move 9 to 1 takes its text from change 9, but there's no change 9", "change 1 isn't only text put in, so move 9 to 1 can't put its text there"])
   const shell = shellMade()
-  shell.handle({ kind: "OPEN_DOCUMENT", path: "moves.js", text: textOf(FUNCTIONS.join("\n")), isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "moves.js", text: textOf(FUNCTIONS.join("\n")), isPresent: true })
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell, givens } = takenOf(shell, "j-1")
   const files: Array<_File_Copy_> = [{ given: givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("const ATTEMPTS = 5;\n", "")) }, { given: givenOf(shell, "moves.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(FUNCTIONS.join("\n") + "const ATTEMPTS = 5;\n") }]

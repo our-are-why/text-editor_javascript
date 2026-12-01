@@ -92,6 +92,7 @@ function carriedOf__Model({
     },
     command: {
       kind: "OPEN",
+      ending: "LF",
       path: path_Carried,
       text: model_TextEditor.document,
       isPresent: true

@@ -46,6 +46,7 @@ import {
   type _Lines_Frame_,
   type _Changes_Source_,
   type _Text_Model_,
+  type _Ending_File_,
   type _Transaction_Model_,
   type _Way_Settle_
 } from "../documents/index.ts"
@@ -217,6 +218,7 @@ class _Shell_ {
         path: document.path,
         version: document.version,
         text: document.text,
+        ending: document.ending,
         isPresent: document.isPresent
       })),
       jobs: this.model_Shell.jobs,
@@ -463,6 +465,7 @@ class _Shell_ {
         path,
         version: document.version,
         text_Document: document.text,
+        ending: document.ending,
         proposed,
         sources,
         text,
@@ -988,6 +991,7 @@ class _Shell_ {
         path: proposal.path,
         path_To: effect.path_To,
         text: this.documentOf(proposal.path).text,
+        ending: this.documentOf(proposal.path).ending,
         from: {
           kind: "APPLIED",
           id_Task
@@ -1096,6 +1100,7 @@ interface _Document_Shell_ {
   path: string
   version: string
   text: _Text_Model_
+  ending: _Ending_File_
   isPresent: boolean
 }
 
@@ -1244,6 +1249,7 @@ interface __BASE_Command_Shell_<Kind extends string> {
 interface _OPEN_DOCUMENT__Command_Shell_ extends __BASE_Command_Shell_<"OPEN_DOCUMENT"> {
   path: string
   text: _Text_Model_
+  ending: _Ending_File_
   isPresent: boolean
 }
 
@@ -1381,11 +1387,13 @@ interface _MOVE_FILE__Command_Shell_ extends __BASE_Command_Shell_<"MOVE_FILE"> 
   path: string
   path_To: string
   text: _Text_Model_
+  ending: _Ending_File_
 }
 
 interface _READ_FILE__Command_Shell_ extends __BASE_Command_Shell_<"READ_FILE"> {
   path: string
   text: _Text_Model_
+  ending: _Ending_File_
 }
 
 interface _DELETE_FILE__Command_Shell_ extends __BASE_Command_Shell_<"DELETE_FILE"> {
@@ -1476,6 +1484,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       kind: "OPEN",
       path: command_Shell.path,
       text: command_Shell.text,
+      ending: command_Shell.ending,
       isPresent: command_Shell.isPresent
     })
     return RESULT_DONE
@@ -2111,6 +2120,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       path: command_Shell.path,
       path_To: command_Shell.path_To,
       text: command_Shell.text,
+      ending: command_Shell.ending,
       from: {
         kind: "OUTSIDE"
       }
@@ -2142,6 +2152,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       kind: "READ",
       path: command_Shell.path,
       text: command_Shell.text,
+      ending: command_Shell.ending,
       from: {
         kind: "OUTSIDE"
       }

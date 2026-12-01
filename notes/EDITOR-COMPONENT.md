@@ -99,11 +99,14 @@ The heart of it is a model, plain code with no screen in it, of any text:
 code, Markdown, an essay, a report.
 
 - **a document:** its text, as lines of characters, each proven to hold no
-  line break; and over each line's text an overlay, marks over ranges of it,
-  how it looks and what it links to, as the prototype's text has, a dimension
-  of its own, usually empty for code and Markdown, whose look comes from their
-  syntax. What kind of text it is, code in some language, Markdown, prose,
-  isn't the model's to say; to the model, it's text.
+  line break, a line ending only at `\r\n`, `\n` or `\r`, the other characters
+  Unicode names separators kept in it as text, as VS Code keeps them, so a
+  file's written back as it was read; and over each line's text an overlay,
+  marks over ranges of it, how it looks and what it links to, as the
+  prototype's text has, a dimension of its own, usually empty for code and
+  Markdown, whose look comes from their syntax. What kind of text it is, code
+  in some language, Markdown, prose, isn't the model's to say; to the model,
+  it's text.
 - **regions:** parts of the text given a kind by a module, and with it how
   they look and what editing means in them: a block of code in Markdown, a
   heading, a function, a quoted reply; or the whole document, as a file of

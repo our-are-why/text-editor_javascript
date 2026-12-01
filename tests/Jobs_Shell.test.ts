@@ -137,7 +137,7 @@ const shellMade = () => {
     clock: () => Date.now(),
     observers: [{ changed: () => {}, effected: (effect_Shell) => { if (effect_Shell.kind === "STARTED") told.started.push(effect_Shell.job_Shell.id); if (effect_Shell.kind === "STOPPED") told.stopped.push(effect_Shell.stop_Shell); if (effect_Shell.kind === "LANDED") told.landed.push(effect_Shell.landing_Job) } }]
   })
-  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   return { shell, told }
 }
 const madeOf = (notes: string) => ({ id: `r-${notes}`, notes, aim: { kind: "DOCUMENT" as const, path: "README.md", words: { kind: "ALL" as const } } })
@@ -184,7 +184,7 @@ test("the shell's state one value, each command done whole or not at all: one de
     return { shell, told }
   }
   const commands: Array<_Command_Shell_> = [
-    { kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true },
+    { kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true },
     { kind: "DRAFT", request: { id: "r-1", notes: "Say what it retries.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" },
     { kind: "START", id_Task: "T-9", scope: { kind: "TASK" }, path: "README.md" },
     { kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "README.md" },

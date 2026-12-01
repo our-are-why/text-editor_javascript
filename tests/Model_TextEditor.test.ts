@@ -2,14 +2,19 @@ import { expect, test } from "bun:test"
 import fc from "fast-check"
 import { parseTexts_Line, type _Changes_Host_, type _Model_TextEditor_, parseModel_TextEditor, type _Range_Text_, textWith__Sources, piecesWith__Sources, type _Step_Transaction_, applied__Transaction, rebasedOf__Changes, type _Position_Text_, carried__Position, comparisonOf__Texts } from "../source/core/documents/Model_TextEditor.ts"
 
-// every line break a text can hold: each ends a line, "\r\n" as one
-const lineBreaks = ["\r\n", "\n", "\r", "\v", "\f", "\u0085", "\u2028", "\u2029"]
+// every way a line can end: each ends a line, "\r\n" as one
+const lineBreaks = ["\r\n", "\n", "\r"]
 
-// a text, as the pieces it's made of: runs of anything but a line break, and
-// line breaks, in any order
+// the other characters Unicode names separators, kept in a line as any other
+// text is, as VS Code keeps them, so a file's written back as it was read
+const separatorsKept = ["\v", "\f", "\u0085", "\u2028", "\u2029"]
+
+// a text, as the pieces it's made of: runs of anything but a line break,
+// the separators kept, and line breaks, in any order
 const pieces = fc.array(
   fc.oneof(
     fc.string({ minLength: 1, unit: "grapheme" }).filter((run) => !lineBreaks.some((lineBreak) => run.includes(lineBreak))),
+    fc.constantFrom(...separatorsKept),
     fc.constantFrom(...lineBreaks)
   ),
   { maxLength: 30 }
@@ -29,7 +34,7 @@ function linesOf(
   return lines
 }
 
-test("a text parses into its lines, each without its line break, and nothing else lost", () => {
+test("a text parses into its lines, each without its line break, the other separators kept in it, and nothing else lost", () => {
   fc.assert(
     fc.property(pieces, (pieces) => {
       const texts: Array<string> = parseTexts_Line(pieces.join(""))

@@ -21,6 +21,7 @@ import {
   checkedOf__Model_Documents,
   checkedOf__Changes_Source,
   checkedOf__Text_Model,
+  checkedOf__Ending_File,
   checkedOf__Frame_Head,
   isInside__Range,
   type _Text_Model_,
@@ -208,6 +209,7 @@ function checkedOf__Given_Job({
     path: CHECK_STRING,
     version: CHECK_STRING,
     text_Document: checkedOf__Text_Model,
+    ending: checkedOf__Ending_File,
     proposed: checkOf__Array(checkedOf__Changes_Source),
     sources: checkOf__Array(CHECK_STRING),
     text: checkedOf__Text_Model,
@@ -339,4 +341,4 @@ function issuesOf__Outside({
   }))
 }
 
-const FORMAT_SAVED__SHELL = 4
+const FORMAT_SAVED__SHELL = 5

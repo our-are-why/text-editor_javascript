@@ -36,6 +36,7 @@ import type {
   _RESHAPED_Frame_Head_,
   _Lines_Frame_
 } from "./Model_Documents.ts"
+import type { _Ending_File_ } from "./File_Documents.ts"
 import {
   type _Text_Model_,
   reasonsOf__Marks,
@@ -65,6 +66,7 @@ import {
 export {
   checkedOf__Model_Documents,
   checkedOf__Document_Documents,
+  checkedOf__Ending_File,
   checkedOf__Text_Model,
   checkedOf__Text_Line,
   checkedOf__Mark_Text,
@@ -114,6 +116,7 @@ function checkedOf__Document_Documents({
     path: CHECK_STRING,
     version: CHECK_STRING,
     text: checkedOf__Text_Model,
+    ending: checkedOf__Ending_File,
     isPresent: CHECK_BOOLEAN,
     edits: checkOf__Array(checkedOf__Edit_Documents)
   })({
@@ -207,6 +210,20 @@ function checkedOf__Position_Text({
     line: CHECK_INDEX,
     offset: CHECK_INDEX
   })({
+    value,
+    path
+  })
+}
+
+function checkedOf__Ending_File({
+  value,
+  path
+}: _Api___check_): _Checked_<_Ending_File_> {
+  return checkOf__Literals<_Ending_File_>([
+    "LF",
+    "CRLF",
+    "CR"
+  ])({
     value,
     path
   })

@@ -21,7 +21,7 @@ const wired = () => {
     observers: [{ changed: () => {}, effected: () => {} }]
   })
   agent = new _Agent_({ modelOf: () => shell.model_Shell, observers: [{ sent: (command_Shell) => shell.handle(command_Shell) }] })
-  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   return { shell, agent }
 }
 const madeOf = (notes: string) => ({ id: `r-${notes}`, notes, aim: { kind: "DOCUMENT" as const, path: "README.md", words: { kind: "ALL" as const } } })
@@ -171,13 +171,13 @@ test("a hand back's notes read from its file, \"notes\" a list of each request's
 test("asked what it changed with its moves said, each change says its part in a move, the edits in the text one moves numbered after the rest; a move that can't be, said why; and every answer of what it changed telling the agent to say its moves", () => {
   const { shell, agent } = wired()
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
-  shell.handle({ kind: "OPEN_DOCUMENT", path: "retry.js", text: textOf("function attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n\nfunction sleep(ms) {\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n"), isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("function attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n\nfunction sleep(ms) {\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
   offered(agent, ANY, 0)
   const called = (kind_Call: "CHECK" | "CHANGES", said: object, copy: _Copy_Agent_) => agent.called({ kind_Call, id_Job: "j-1", note: "", said, copy, clashesOf: () => [], at: 10, command_Agent: COMMAND })
   called("CHECK", {}, COPY_EMPTY)
   const document = shell.documentOf("retry.js")
-  const copy: _Copy_Agent_ = { path: "/copy", files: [{ given: { path: "retry.js", version: document.version, text_Document: document.text, proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }, effect: { kind: "CHANGE" as const }, text_Copy: textOf("function sleep(ms) { // moved\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n\nfunction attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n") }], unplaceables: [] }
+  const copy: _Copy_Agent_ = { path: "/copy", files: [{ given: { path: "retry.js", version: document.version, text_Document: document.text, ending: document.ending, proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }, effect: { kind: "CHANGE" as const }, text_Copy: textOf("function sleep(ms) { // moved\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n\nfunction attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n") }], unplaceables: [] }
   const plain = called("CHANGES", {}, copy)
   const moved = called("CHANGES", { moves: [{ from: 2, to: 1 }] }, copy)
   const wrong = called("CHANGES", { moves: [{ from: 1, to: 1 }, { to: 2 }] }, copy)
@@ -204,7 +204,7 @@ test("the agent's side reads the core's state as it acts, never a copy told it, 
       return isDeclining ? { kind: "DECLINED", reasons: ["the core said no"] } : shell.handle(command_Shell)
     } }]
   })
-  shell.handle({ kind: "OPEN_DOCUMENT", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
   shell.handle({ kind: "DRAFT", request: madeOf("a"), isStarting: true, path: "README.md" })
   isDeclining = true
   const offer_Declined = offered(agent, ANY, 0)
