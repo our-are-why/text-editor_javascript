@@ -214,6 +214,17 @@ const drawnOf = () => frame_Page.evaluate(() => {
 await frame_Page.waitForFunction(() => document.body.style.getPropertyValue("--view-ground") !== "")
 const drawn_Dark = await drawnOf()
 const asks_Opened = [...asks_Extension]
+// a line selected, in the editor as it's made, and again once it's made
+// anew; the page's highlight of selected words holding, each time, the
+// words selected, as it then holds them
+const selectedOf = async () => {
+  await frame_Page.click(".htmlView_editor .line_htmlView >> nth=3")
+  await frame_Page.press(".htmlView_editor .input_htmlView", "Home")
+  await frame_Page.press(".htmlView_editor .input_htmlView", "Shift+End")
+  await frame_Page.evaluate(() => window.settled())
+  return await frame_Page.evaluate(() => [...(CSS.highlights.get("words_Selected_htmlView") ?? [])].map((range) => range instanceof Range ? range.toString() : "").join(""))
+}
+const selected_Dark = await selectedOf()
 // the theme changed in VS Code: its colours and kind on the panel, and the
 // extension telling the page the theme its grammars colour by
 theme_VsCode = "light"
@@ -228,6 +239,7 @@ await frame_Page.waitForFunction(() => {
   return element !== undefined && getComputedStyle(element).color === "rgb(0, 0, 255)" && getComputedStyle(document.body).colorScheme === "light"
 }, undefined, { timeout: 5000 })
 const drawn_Light = await drawnOf()
+const selected_Light = await selectedOf()
 await tab.evaluate(() => window.postMessage({ kind: "NOT_THE_PAGES" }, "*"))
 await frame_Page.click(".htmlView_editor .line_htmlView")
 await tab.keyboard.press("Control+Home")
@@ -310,6 +322,11 @@ test("the theme changed to a light one: all of it again, light, what the dark th
   expect(drawn_Light.ink_Text).not.toBe("rgb(0, 0, 0)")
   expect(text_Typed.startsWith("// typed\n// Retries a flaky async call")).toBe(true)
   expect(errors).toEqual([])
+})
+
+test("the page's highlight of selected words holding a line selected, and once the theme's made the editor anew, that line alone, none of the editor that's gone", () => {
+  expect(selected_Dark).toBe("const ATTEMPTS = 5;")
+  expect(selected_Light).toBe(selected_Dark)
 })
 
 test("VS Code's theme changed to high contrast: the page asks its views for more contrast, doctor's high contrast", () => {

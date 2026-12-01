@@ -1980,7 +1980,8 @@
    browser's highlight of them drawn over their own colours, focused or
    not, as VS Code's are; given none, their own colours through the
    selection, as ever. One highlight for every view on the page, each
-   giving it the words it selects */
+   giving it the words it selects, and taking back those it gave before and
+   any of a view no longer there, as a page makes its view anew */
 .htmlView_editor .text_htmlView::highlight(words_Selected_htmlView) {
   color: var(--view-selection-ink);
 }

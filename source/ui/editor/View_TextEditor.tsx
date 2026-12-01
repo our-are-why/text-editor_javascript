@@ -6203,7 +6203,9 @@ function highlighted__Selection({
   range$_After
 }: _Api___highlighted__Selection_): Array<Range> {
   const highlight = CSS.highlights.get(NAME_HIGHLIGHT_SELECTED) ?? new Highlight()
-  for (const range of range$_Before) highlight.delete(range)
+  for (const range of [...highlight]) {
+    if (range instanceof Range && (range$_Before.includes(range) || !range.startContainer.isConnected)) highlight.delete(range)
+  }
   for (const range of range$_After) highlight.add(range)
   CSS.highlights.set(
     NAME_HIGHLIGHT_SELECTED,
