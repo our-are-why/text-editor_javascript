@@ -39,7 +39,9 @@ sample in a scene's template literal, is content: leave it as written.
   board's host, their asks made into the core's commands and the core's state
   into what they draw, each editor's file and mode its own; `ui/languages/`,
   the language modules a host gives an editor, made from TextMate grammars,
-  the engine, the grammars and the theme the host's to give; and `ui/page/`,
+  the engine, the grammars and the theme the host's to give; `ui/palette/`,
+  doctor's palette, a colour for each thing doctor says, a point a host
+  sets, a stylesheet the editor and the board opt into; and `ui/page/`,
   the page doctor's program serves, an editor and the board, through a host,
   talking to the core over its socket. `agent/`, an agent's adapter over the
   core: `agent/protocol/`, the jobs offered it, its waits, and the answers

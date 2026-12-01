@@ -151,8 +151,10 @@ reads it, JSON with comments, its includes followed, token colours a
 editor made again in it. The engine one of the page's files, the
 program's to serve. The adapter's messages from the page, once its own
 two, the page's protocol, imported from its index. Not yet: VS Code's
-theme's colours on the page's own chrome, the editor's `--view-*`
-variables; the board in a tab of its own, each file's tab showing it
+theme's colours on the page's own chrome, its neutrals, the editor's
+`--view-*` variables, and doctor's palette's seven points given as VS
+Code's theme colours, `doctor.proposals` and the rest, a theme's or yours
+to set; the board in a tab of its own, each file's tab showing it
 under its editor for now; the `doctor` command on the terminals' path.
 
 ## what's to decide

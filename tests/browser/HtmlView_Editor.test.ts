@@ -49,7 +49,7 @@ describe("beside it: what can't live in one document", () => {
         children: [...containerElement.children].map((element) => element.className)
       }
     })
-    expect(drawn).toEqual({ container: ["class=host"], children: ["htmlView_editor"] })
+    expect(drawn).toEqual({ container: ["class=host"], children: ["htmlView_editor palette_htmlView"] })
   })
 
   test("drawing again replaces what was drawn", async () => {
@@ -333,11 +333,11 @@ describe("beside it: what can't live in one document", () => {
     await opened.page.evaluate(() => document.getElementById("pointing-rows")?.remove())
   })
 
-  test("each state's item has its icon beside it, its status word after its title, the two in the proposals' indigo, decided by you, or their plum, a revision requested or under way, or a grey, withdrawn by the agent, never the item's words', an open one's other actions on their grey, their words the colour of the state each leads to, one's with revisions staged or under way too, still to be decided, none of its the main one, neutral once it's decided, so colour keeps its meaning in the rings, or in a host's colour for its state, if it gives one; an open one no icon; a revising one's word shimmering as its icon goes round, no dots after it, the word plain and the icon still where motion's asked to be reduced; its title the same whatever its state", async () => {
+  test("each state's item has its icon beside it, its status word after its title, the two in the proposals' indigo, decided by you, or their plum, a revision requested or under way, or a grey, withdrawn by the agent, never the item's words', an open one's other actions on their grey, their words the colour of the state each leads to, one's with revisions staged or under way too, still to be decided, none of its the main one, neutral once it's decided, so colour keeps its meaning in the rings, or in a host's colour for its meaning, if it gives one, every state of the meaning taking it; an open one no icon; a revising one's word shimmering as its icon goes round, no dots after it, the word plain and the icon still where motion's asked to be reduced; its title the same whatever its state", async () => {
     const inksOf = () => opened.page.evaluate(async () => {
       const containerElement = document.createElement("div")
       containerElement.dataset["look"] = "changes"
-      containerElement.style.setProperty("--view-state-rejected", "rgb(1, 2, 3)")
+      containerElement.style.setProperty("--view-proposals-accent", "rgb(1, 2, 3)")
       document.body.append(containerElement)
       const itemOf = (state: "OPEN" | "REQUESTED" | "REVISING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN") => ({ source: state, title: state, state, status: state === "OPEN" ? "" : state, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
       new window._View_TextEditor_({
@@ -424,7 +424,8 @@ describe("beside it: what can't live in one document", () => {
       REJECTED: { title, icon: "rgb(1, 2, 3)", word: "rgb(1, 2, 3)" },
       WITHDRAWN: { title, icon: moving.inks["WITHDRAWN"]?.icon, word: withdrawn }
     })
-    expect(muted).not.toBe("rgb(1, 2, 3)")
+    expect(muted).toBe("rgb(1, 2, 3)")
+    expect(revision).not.toBe("rgb(1, 2, 3)")
     expect(muted).not.toBe(moving.words)
     expect(revision).not.toBe(muted)
     expect(revision).not.toBe(moving.words)

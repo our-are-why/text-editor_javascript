@@ -1,4 +1,5 @@
 import "./View_Board.css"
+import { CLASS_PALETTE } from "../palette/index.ts"
 import {
   draw__Node_Jsx,
   type JSX,
@@ -59,7 +60,7 @@ function Board_Html({
   viewModel_Board
 }: _Api___Board_Html_): JSX.Element {
   return (
-    <div class="htmlView_board">
+    <div class={`htmlView_board ${CLASS_PALETTE}`}>
       <div class="head_Board_htmlView">
         <h2 class="title_Board_htmlView">{viewModel_Board.label}</h2>
         <span class="count_Board_htmlView">{viewModel_Board.label_Count}</span>

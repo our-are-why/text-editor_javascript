@@ -1,0 +1,43 @@
+/* doctor's palette: a colour for each thing doctor says, seven, each one
+   point a host sets, --view-<meaning>-accent, in VS Code its theme's, and
+   every use of it worked out from it here or where it's used, never a
+   point of its own: its text, its rings and their labels the colour
+   itself, a button filled with it the colour brought dark enough for its
+   white words. Each falls back to doctor's own, light or dark by the
+   colour scheme, each read as text on every theme VS Code ships, 4.5:1 on
+   its ground. A view drawn in it says so by its class, palette_htmlView */
+.palette_htmlView {
+  /* the proposals' own colour, an indigo, for where each stands and what's
+     to do with it: a hue the rings never use, nor the syntax, between its
+     blue and its violet, saying nothing good or bad, each state told by its
+     icon's shape; enough colour in it to read as live, never as greyed
+     out, light enough in the dark, and dark enough in the light, to be read
+     on the list's band */
+  --accent_proposals_htmlView: var(--view-proposals-accent, light-dark(#4b48c8, #aaa8ff));
+  /* and a plum for a revision, asked for or under way, a proposal still
+     going back and forth with the agent, apart from one decided: redder
+     than the indigo, plainly another colour beside it, and bluer than the
+     rings' red for removed, so it says nothing bad */
+  --accent_revision_htmlView: var(--view-revision-accent, light-dark(#8e3591, #e39be6));
+  /* and a teal for the file: its own words, beside a change written before
+     them, a colour no change has; and what the file did to a change, said
+     on it, stale or a conflict, the word the colour of what it's about, the
+     file's lines and words in the text, so red is only ever taken out */
+  --accent_file_htmlView: var(--view-file-accent, light-dark(#0e7490, #3eb6dc));
+  /* and a change's own, as its ring and its label say it: red for what's
+     taken out, amber for what's changed, green for what's put in, brown
+     for what's moved, VS Code's diff's hues, each brought to read as text */
+  --accent_removed_htmlView: var(--view-removed-accent, light-dark(#e10900, #f95453));
+  --accent_changed_htmlView: var(--view-changed-accent, light-dark(#9a6500, #cca700));
+  --accent_inserted_htmlView: var(--view-inserted-accent, light-dark(#2d802a, #89d185));
+  --accent_moved_htmlView: var(--view-moved-accent, light-dark(#956733, #ac8667));
+  /* a button filled with a colour: the colour at most as light as leaves
+     its white words 4.5:1 and, in the dark, stands it off the ground, its
+     own in the light, where it's darker; brought down, given back the
+     vividness a pale tint lacks, as much more as it's darker, so it's the
+     colour still, never a grey; pointed at, a step darker */
+  --fill_proposals_htmlView: oklch(from var(--accent_proposals_htmlView) min(l, 0.58) calc(c + max(0, l - 0.58) * 0.35) h);
+  --fill_revision_htmlView: oklch(from var(--accent_revision_htmlView) min(l, 0.58) calc(c + max(0, l - 0.58) * 0.35) h);
+  --fillHover_proposals_htmlView: oklch(from var(--fill_proposals_htmlView) calc(l - 0.04) c h);
+  --fillHover_revision_htmlView: oklch(from var(--fill_revision_htmlView) calc(l - 0.04) c h);
+}

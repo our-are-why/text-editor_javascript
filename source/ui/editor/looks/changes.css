@@ -42,7 +42,7 @@
    both. A change written before your edits isn't dashed: dashes say only
    its look changes, and where a ring's cut */
 [data-look~="changes"] :is(.underlay_htmlView, .seam_htmlView)[data-file] {
-  --edge: var(--view-file-edge, light-dark(#0e7490, #3eb6dc));
+  --edge: var(--accent_file_htmlView);
   stroke: var(--edge);
   stroke-width: 1px;
   stroke-linejoin: round;
@@ -61,16 +61,16 @@
 }
 
 [data-look~="changes"] :is(.area_htmlView, .underlay_htmlView, .seam_htmlView, .lap_htmlView)[data-change="removed"] {
-  --edge: var(--view-removed-edge, light-dark(#e51400, #f14c4c));
+  --edge: var(--accent_removed_htmlView);
 }
 
 [data-look~="changes"] :is(.area_htmlView, .underlay_htmlView, .seam_htmlView, .lap_htmlView)[data-change^="replaced"],
 [data-look~="changes"] :is(.area_htmlView, .underlay_htmlView, .seam_htmlView, .lap_htmlView)[data-change="restyled"] {
-  --edge: var(--view-changed-edge, light-dark(#bf8803, #cca700));
+  --edge: var(--accent_changed_htmlView);
 }
 
 [data-look~="changes"] :is(.area_htmlView, .underlay_htmlView, .seam_htmlView, .lap_htmlView)[data-change="inserted"] {
-  --edge: var(--view-inserted-edge, light-dark(#388a34, #89d185));
+  --edge: var(--accent_inserted_htmlView);
 }
 
 /* moved: neither lost nor new, so neither red nor green, but both, as
@@ -80,7 +80,7 @@
    the text's ink and syntax's browns; at both its ends; what it changes on
    the way, rings of their own inside it */
 [data-look~="changes"] :is(.area_htmlView, .underlay_htmlView, .seam_htmlView, .lap_htmlView)[data-change="moved"] {
-  --edge: var(--view-moved-edge, light-dark(#a2733f, #977254));
+  --edge: var(--accent_moved_htmlView);
 }
 
 /* every dashed path, a ring's or a cut side's, whatever its dash, its
@@ -144,22 +144,22 @@
    brown → where it's moved in. Every line, changed or not, on its section's
    one band; the rings say which words. */
 [data-look~="changes"] .line_htmlView[data-marker="removed"] .label_htmlView {
-  color: var(--view-removed-label, light-dark(#ad0707, #c74e39));
+  color: var(--accent_removed_htmlView);
 }
 
 [data-look~="changes"] .line_htmlView[data-marker="changed"] .label_htmlView {
-  color: var(--view-changed-label, light-dark(#9a6700, #cca700));
+  color: var(--accent_changed_htmlView);
 }
 
 [data-look~="changes"] .line_htmlView[data-marker="inserted"] .label_htmlView {
-  color: var(--view-inserted-label, light-dark(#388a34, #89d185));
+  color: var(--accent_inserted_htmlView);
 }
 
 /* a moved line: its number where it leaves, its → where it lands, and the
    note on its first line going to its other end, in the move's brown */
 [data-look~="changes"] .line_htmlView[data-marker="moved"] .label_htmlView,
 [data-look~="changes"] .line_htmlView[data-marker="moved"] .note_htmlView {
-  color: var(--view-moved-label, light-dark(#a2733f, #977254));
+  color: var(--accent_moved_htmlView);
 }
 
 /* a proposal being revised, the agent at it, so it's seen to be on its

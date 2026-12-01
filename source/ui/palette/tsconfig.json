@@ -1,0 +1,12 @@
+{
+  // source/ui/palette/, doctor's palette: a colour for each thing doctor
+  // says, a point a host sets, and what's worked out from it, a stylesheet
+  // a view opts into by its class; nothing drawn, no DOM, and what source/
+  // declares for the stylesheets it imports
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": []
+  },
+  "include": ["./**/*", "../../stylesheets.d.ts"]
+}

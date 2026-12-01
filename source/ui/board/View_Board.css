@@ -24,12 +24,9 @@
   font-family: var(--view-ui-font, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
   font-size: var(--view-ui-font-size, 13px);
   line-height: 1.45;
-  --accent_proposals_htmlView: var(--view-proposals-accent, light-dark(#4b48c8, #aaa8ff));
-  --accent_revision_htmlView: var(--view-revision-accent, light-dark(#8e3591, #e39be6));
   --ink_Muted_htmlView: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
   --edge_Board_htmlView: var(--view-menu-edge, color-mix(in srgb, CanvasText 16%, transparent));
   --ground_Chip_htmlView: color-mix(in srgb, CanvasText 8%, transparent);
-  --file_Board_htmlView: var(--view-file-accent, light-dark(#0e7490, #3eb6dc));
 }
 
 .htmlView_board :is(h2, h3, p, ul) {
@@ -389,7 +386,7 @@
 }
 
 .htmlView_board .part_Tile_htmlView[data-kind="CONFLICT"] {
-  color: color-mix(in srgb, var(--file_Board_htmlView) 85%, CanvasText);
+  color: color-mix(in srgb, var(--accent_file_htmlView) 85%, CanvasText);
 }
 
 .htmlView_board .inView_Tile_htmlView {

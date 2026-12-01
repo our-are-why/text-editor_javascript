@@ -1,4 +1,5 @@
 import "./View_TextEditor.css"
+import { CLASS_PALETTE } from "../palette/index.ts"
 import {
   draw__Node_Jsx,
   type JSX,
@@ -695,7 +696,7 @@ function TextEditor_Html({
   const Component_Request = componentMap_View.request
   return (
     <div
-      class="htmlView_editor"
+      class={`htmlView_editor ${CLASS_PALETTE}`}
       style={`--labelWidth_htmlView: ${viewModel_TextEditor.charCount_Max__Label_Gutter}ch`}
     >
       <div

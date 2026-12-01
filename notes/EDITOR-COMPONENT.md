@@ -717,8 +717,26 @@ use, green, red, yellow and brown each keeping its one meaning there, nor
 the syntax, between its blue and its violet, saturated enough to read as
 live, as a slate blue, greyed, read as disabled; yours, once it's built, to
 be told some other way than a purple, the indigo and the plum either side of
-one, each state told by its icon's shape; a host's own colour for a state if
-it gives one, `--view-state-accepted` and the rest. A revising one's status
+one, each state told by its icon's shape; a host's own colour for a meaning,
+not a state, every state of it following, as doctor's palette, below, has
+it. **Built 2026-12-01: doctor's palette,** `source/ui/palette/`, a
+stylesheet a view opts into by its class, `CLASS_PALETTE`, the editor and
+the board both: a colour for each thing doctor says, seven, each one point
+a host sets, `--view-<meaning>-accent`, the proposals' indigo, the
+revision's plum, the file's teal, and a change's red, amber, green and
+brown, taken out, changed, put in and moved; every use of one worked out
+from it, never a point of its own, where there had been a point for each
+use, `--view-state-*`, `--view-status-ink`, a ring's edge and its label
+each a colour of their own, the buttons' grounds and their hovers, the
+start's: its text, its rings and their labels the colour itself, a button
+filled with it the colour brought dark enough for its white words and, in
+the dark, light enough to stand off the ground, given back the vividness a
+pale tint lacks as it's darkened, CSS's relative colours, `oklch(from …)`.
+Each falls back to doctor's own, light or dark by the colour scheme, each
+read as text, 4.5:1, on the ground of every theme VS Code ships, as
+measured on code-server's fourteen, where the dark red label, the cream
+grounds' amber and the dark buttons had fallen short; the palette's test
+holding it to those grounds. A revising one's status
 word has three dots after it, the view's, the host's word without them,
 always there, brightening in turn, a wave along them, a third of a pass
 apart, as its arc goes round once a wave, one rhythm, the word itself still,
@@ -1355,9 +1373,9 @@ document after the frame; the keyboard on one of its actions lights it too,
 so it's seen whose they are, though it doesn't point at its proposal yet,
 pointing being the mouse's till the current proposal's built. An action
 hovered goes a step deeper, its grey darker, the main one's indigo deeper,
-`--view-action-hover-ground` and `--view-action-main-hover-ground`, as a
-click shows nothing else yet; and the keyboard's on one ringed in the page's
-ink, `--view-focus-ring`, no colour, as each colour there says where a
+`--view-action-hover-ground`, and the main one's worked out from its indigo,
+as a click shows nothing else yet; and the keyboard's on one ringed in the
+page's ink, `--view-focus-ring`, no colour, as each colour there says where a
 proposal stands. In a narrow list, under 40rem, an item's actions go under
 its words, not beside them, still on the right, wrapping if even that's too
 narrow, so its words keep room to be read. Revise, an open or requested
@@ -1419,8 +1437,8 @@ is yours. Start is also under a proposal's queued requests, below them,
 so starting needs no form, `START` the command and what's asked. Every
 Start is set apart from every other action, as nothing's revised till one's
 pressed, though it's not the main one, Add is, in a form: its words bold,
-in the revision's plum, on a ground tinted with that plum,
-`--view-action-start-ground`, a play mark before them tried and dropped; a host
+in the revision's plum, on a ground tinted with that plum, worked out
+from it, a play mark before them tried and dropped; a host
 can place one in its own interface too, as the queue can span documents,
 the prototype's in its task bar. The menu's requests aimed at a selection or
 the document still go at once, Send, as only the host has a place to show
@@ -1612,8 +1630,8 @@ proposals' own colours meaning the same here: the agent at work, the
 revision's plum; your turn, or done, decided, the proposals' indigo; a
 draft, or canceled, nothing under way, the grey a withdrawn proposal's
 in, canceled's cross fainter than its word, as withdrawn's is;
-`--ink_Mark_htmlView`, a host's own `--view-state-*` colours taken where
-it gives them.
+`--ink_Mark_htmlView`, from the palette's points, a host's colour for
+their meaning taken where it gives one.
 
 **the document's requests in the header, and the task's files in its card,
 decided 2026-11-18:** the requests aimed at this document, or at some words

@@ -20,23 +20,6 @@
   --gutterGap_htmlView: 0.5rem;
   --laneWidth_htmlView: 3px;
   --gutterEnd_htmlView: 0.75rem;
-  /* the proposals' own colour, an indigo, for where each stands and what's
-     to do with it: a hue the rings never use, nor the syntax, between its
-     blue and its violet, saying nothing good or bad, each state told by its
-     icon's shape; enough colour in it to read as live, never as greyed
-     out, light enough in the dark, and dark enough in the light, to be read
-     on the list's band */
-  --accent_proposals_htmlView: var(--view-proposals-accent, light-dark(#4b48c8, #aaa8ff));
-  /* and a plum for a revision, asked for or under way, a proposal still
-     going back and forth with the agent, apart from one decided: redder
-     than the indigo, plainly another colour beside it, and bluer than the
-     rings' red for removed, so it says nothing bad */
-  --accent_revision_htmlView: var(--view-revision-accent, light-dark(#8e3591, #e39be6));
-  /* and a teal for the file: its own words, beside a change written before
-     them, a colour no change has; and what the file did to a change, said
-     on it, stale or a conflict, the word the colour of what it's about, the
-     file's lines and words in the text, so red is only ever taken out */
-  --accent_file_htmlView: var(--view-file-accent, light-dark(#0e7490, #3eb6dc));
 }
 
 /* A run of lines, one after another, and behind them one svg, as big as
@@ -497,7 +480,7 @@
    and the rings on it stay clear, over the ground, so the back hatch isn't
    seen through it; its gutter too, unnumbered, so the pair reads as one */
 .htmlView_editor .line_htmlView[data-layer="MOVED_SINCE"] {
-  --stripe_file_htmlView: var(--view-file-stripe, color-mix(in srgb, var(--accent_file_htmlView) 8%, transparent));
+  --stripe_file_htmlView: color-mix(in srgb, var(--accent_file_htmlView) 8%, transparent);
   background: linear-gradient(-45deg, var(--stripe_file_htmlView) 25%, transparent 25% 50%, var(--stripe_file_htmlView) 50% 75%, transparent 75%) 0 0 / 0.5lh 0.5lh, var(--view-ground, Canvas);
 }
 
@@ -1401,12 +1384,12 @@
 }
 
 .htmlView_editor .actions_Edit_htmlView > :is([data-edit-action="SAVE"], [data-answer-action="ANSWER"]) {
-  background: var(--view-action-revision-ground, light-dark(#8e3591, #a2449f));
+  background: var(--fill_revision_htmlView);
   color: var(--view-action-main-ink, #ffffff);
 }
 
 .htmlView_editor .actions_Edit_htmlView > :is([data-edit-action="SAVE"], [data-answer-action="ANSWER"]):hover:not(:disabled) {
-  background: var(--view-action-revision-hover-ground, light-dark(#782b7b, #b252af));
+  background: var(--fillHover_revision_htmlView);
 }
 
 /* Add's new request, the list's last, as an edited one is: its box and
@@ -1624,14 +1607,13 @@
    in the proposals' indigo, decided, or their plum, being revised, or a
    grey, withdrawn, its status word in it too, so where it stands is found
    at a glance, read before the item's words, and nothing says good or
-   bad, each colour the rings use keeping its one meaning; a host's
-   own colour for a state, if it gives one: --view-state-accepted,
-   --view-state-requested, --view-state-revising, --view-state-rejected,
-   --view-state-withdrawn. Being revised, its arc goes round, and its word
-   shimmers, below */
+   bad, each colour the rings use keeping its one meaning; a host changing
+   a state's colour by its meaning's, the palette's indigo or plum, so
+   every use of the meaning changes with it. Being revised, its arc goes
+   round, and its word shimmers, below */
 .htmlView_editor .item_htmlView {
   position: relative;
-  --ink_state_htmlView: var(--view-status-ink, var(--accent_proposals_htmlView));
+  --ink_state_htmlView: var(--accent_proposals_htmlView);
 }
 
 .htmlView_editor .item_htmlView:not([data-state="OPEN"])::before {
@@ -1656,23 +1638,23 @@
    not yours, neutral, the grey of where an item is, lighter than its
    words, as a state's word is apart from them */
 .htmlView_editor :is(.item_htmlView[data-state="ACCEPTED"], .action_htmlView[data-state-after="ACCEPTED"]) {
-  --ink_state_htmlView: var(--view-state-accepted, var(--view-status-ink, var(--accent_proposals_htmlView)));
+  --ink_state_htmlView: var(--accent_proposals_htmlView);
 }
 
 .htmlView_editor :is(.item_htmlView[data-state="REJECTED"], .action_htmlView[data-state-after="REJECTED"]) {
-  --ink_state_htmlView: var(--view-state-rejected, var(--view-status-ink, var(--accent_proposals_htmlView)));
+  --ink_state_htmlView: var(--accent_proposals_htmlView);
 }
 
 .htmlView_editor :is(.item_htmlView[data-state="REVISING"], .action_htmlView[data-state-after="REVISING"]) {
-  --ink_state_htmlView: var(--view-state-revising, var(--view-status-ink, var(--accent_revision_htmlView)));
+  --ink_state_htmlView: var(--accent_revision_htmlView);
 }
 
 .htmlView_editor :is(.item_htmlView[data-state="REQUESTED"], .action_htmlView[data-state-after="REQUESTED"]) {
-  --ink_state_htmlView: var(--view-state-requested, var(--view-status-ink, var(--accent_revision_htmlView)));
+  --ink_state_htmlView: var(--accent_revision_htmlView);
 }
 
 .htmlView_editor :is(.item_htmlView[data-state="WITHDRAWN"], .action_htmlView[data-state-after="WITHDRAWN"]) {
-  --ink_state_htmlView: var(--view-state-withdrawn, var(--view-status-ink, color-mix(in srgb, CanvasText 60%, transparent)));
+  --ink_state_htmlView: color-mix(in srgb, CanvasText 60%, transparent);
 }
 
 .htmlView_editor .item_htmlView[data-state="ACCEPTED"] {
@@ -1809,12 +1791,12 @@
 }
 
 .htmlView_editor .item_htmlView[data-state="OPEN"] .action_htmlView:first-child {
-  background: var(--view-action-main-ground, light-dark(#4b48c8, #5654d6));
+  background: var(--fill_proposals_htmlView);
   color: var(--view-action-main-ink, #ffffff);
 }
 
 .htmlView_editor .item_htmlView[data-state="OPEN"] .action_htmlView:first-child:hover {
-  background: var(--view-action-main-hover-ground, light-dark(#3c39ad, #6866e2));
+  background: var(--fillHover_proposals_htmlView);
 }
 
 /* while you write what should change, asking for its revision: under its
@@ -1890,12 +1872,12 @@
 }
 
 .htmlView_editor .item_htmlView[data-drafting] .action_htmlView[data-draft="ADD"] {
-  background: var(--view-action-revision-ground, light-dark(#8e3591, #a2449f));
+  background: var(--fill_revision_htmlView);
   color: var(--view-action-main-ink, #ffffff);
 }
 
 .htmlView_editor .item_htmlView[data-drafting] .action_htmlView[data-draft="ADD"]:hover {
-  background: var(--view-action-revision-hover-ground, light-dark(#782b7b, #b252af));
+  background: var(--fillHover_revision_htmlView);
 }
 
 /* every Cancel neutral, wherever it is, a proposal's form, a card's, a
@@ -1912,12 +1894,12 @@
    step deeper hovered, no mark before them, tried and dropped; a host's
    own grounds for it, if it gives them */
 .htmlView_editor .start_htmlView {
-  background: var(--view-action-start-ground, color-mix(in srgb, var(--ink_state_htmlView) 15%, var(--view-action-ground, light-dark(#e5e5e5, #313131))));
+  background: color-mix(in srgb, var(--ink_state_htmlView) 15%, var(--view-action-ground, light-dark(#e5e5e5, #313131)));
   font-weight: 600;
 }
 
 .htmlView_editor .start_htmlView:hover:not(:disabled) {
-  background: var(--view-action-start-hover-ground, color-mix(in srgb, var(--ink_state_htmlView) 26%, var(--view-action-ground, light-dark(#e5e5e5, #313131))));
+  background: color-mix(in srgb, var(--ink_state_htmlView) 26%, var(--view-action-ground, light-dark(#e5e5e5, #313131)));
 }
 
 /* an action that would drop what's staged, asked first, in its place: the
@@ -2212,19 +2194,19 @@
    indigo; a draft, or canceled,
    nothing under way, the grey a withdrawn proposal's in */
 .htmlView_editor :is(.mark_Task_htmlView, .state_Card_htmlView) {
-  --ink_Mark_htmlView: var(--view-state-withdrawn, var(--view-status-ink, color-mix(in srgb, CanvasText 60%, transparent)));
+  --ink_Mark_htmlView: color-mix(in srgb, CanvasText 60%, transparent);
 }
 
 .htmlView_editor :is(.mark_Task_htmlView, .state_Card_htmlView)[data-state="WORKING"] {
-  --ink_Mark_htmlView: var(--view-state-revising, var(--view-status-ink, var(--accent_revision_htmlView)));
+  --ink_Mark_htmlView: var(--accent_revision_htmlView);
 }
 
 .htmlView_editor :is(.mark_Task_htmlView, .state_Card_htmlView)[data-state="WAITING"] {
-  --ink_Mark_htmlView: color-mix(in srgb, var(--view-state-revising, var(--view-status-ink, var(--accent_revision_htmlView))) 60%, transparent);
+  --ink_Mark_htmlView: color-mix(in srgb, var(--accent_revision_htmlView) 60%, transparent);
 }
 
 .htmlView_editor :is(.mark_Task_htmlView, .state_Card_htmlView):is([data-state="YOUR_TURN"], [data-state="DONE"], [data-state="APPLIED"]) {
-  --ink_Mark_htmlView: var(--view-status-ink, var(--accent_proposals_htmlView));
+  --ink_Mark_htmlView: var(--accent_proposals_htmlView);
 }
 
 .htmlView_editor .mark_Task_htmlView[data-state="DRAFT"]::before {
@@ -2393,7 +2375,7 @@
   content: "";
   width: 0.85em;
   height: 0.85em;
-  background: var(--view-state-withdrawn, var(--view-status-ink, color-mix(in srgb, CanvasText 60%, transparent)));
+  background: color-mix(in srgb, CanvasText 60%, transparent);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.8 2.6l2.6 2.6-7.9 7.9-3.2.6.6-3.2z'/%3E%3Cpath d='M9.3 4.1l2.6 2.6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
@@ -2691,7 +2673,7 @@
 }
 
 .htmlView_editor .count_Footer_htmlView {
-  --ink_Count_htmlView: var(--view-state-withdrawn, var(--view-status-ink, color-mix(in srgb, CanvasText 60%, transparent)));
+  --ink_Count_htmlView: color-mix(in srgb, CanvasText 60%, transparent);
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -2699,7 +2681,7 @@
 }
 
 .htmlView_editor .count_Footer_htmlView[data-kind="YOURS"] {
-  --ink_Count_htmlView: var(--view-status-ink, var(--accent_proposals_htmlView));
+  --ink_Count_htmlView: var(--accent_proposals_htmlView);
 }
 
 .htmlView_editor .count_Footer_htmlView[data-kind="CONFLICTS"] {
@@ -2707,11 +2689,11 @@
 }
 
 .htmlView_editor .count_Footer_htmlView[data-kind="WORKING"] {
-  --ink_Count_htmlView: var(--view-state-revising, var(--view-status-ink, var(--accent_revision_htmlView)));
+  --ink_Count_htmlView: var(--accent_revision_htmlView);
 }
 
 .htmlView_editor .count_Footer_htmlView[data-kind="WAITING"] {
-  --ink_Count_htmlView: color-mix(in srgb, var(--view-state-revising, var(--view-status-ink, var(--accent_revision_htmlView))) 60%, transparent);
+  --ink_Count_htmlView: color-mix(in srgb, var(--accent_revision_htmlView) 60%, transparent);
 }
 
 .htmlView_editor .mark_Count_htmlView {
@@ -3544,19 +3526,19 @@
 }
 
 .htmlView_editor .asking_htmlView .action_htmlView[data-request="SEND"] {
-  background: var(--view-action-main-ground, light-dark(#4b48c8, #5654d6));
+  background: var(--fill_proposals_htmlView);
   color: var(--view-action-main-ink, #ffffff);
 }
 
 .htmlView_editor .asking_htmlView .action_htmlView[data-request="SEND"]:hover {
-  background: var(--view-action-main-hover-ground, light-dark(#3c39ad, #6866e2));
+  background: var(--fillHover_proposals_htmlView);
 }
 
 .htmlView_editor .asking_htmlView .action_htmlView[data-request="ADD"] {
-  background: var(--view-action-revision-ground, light-dark(#8e3591, #a2449f));
+  background: var(--fill_revision_htmlView);
   color: var(--view-action-main-ink, #ffffff);
 }
 
 .htmlView_editor .asking_htmlView .action_htmlView[data-request="ADD"]:hover {
-  background: var(--view-action-revision-hover-ground, light-dark(#782b7b, #b252af));
+  background: var(--fillHover_revision_htmlView);
 }
