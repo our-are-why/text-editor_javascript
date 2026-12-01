@@ -2625,6 +2625,75 @@ Then typing, the second of editing:
   wrapped line's own rows' ends for Home and End; dragging past the
   editor's edge, and scrolling as it goes.
 
+**Fuzzed 2026-12-01: the keyboard's module and the mouse's,** from the
+user's: can you fuzz the input modules... keyboard and mouse/pointer modules
+i guess. `tests/browser/fuzz.ts` is run by hand: `bun tests/browser/fuzz.ts
+<example> <first seed> <seeds> <steps> <shrink|keep> [kinds left out…]`.
+
+It drives seeded runs of the browser's own input on the JavaScript and
+Markdown examples:
+
+- keys with every modifier;
+- text, typed key by key and put in whole;
+- an input method's compositions, through Chromium's own input method
+  events;
+- clicks, double, triple and with Shift;
+- drags, and the wheel.
+
+After each step it checks:
+
+- nothing is thrown;
+- everything settles;
+- there's one caret;
+- the caret is in view once the keyboard has moved it or edited;
+- the EditContext holds the text drawn at the caret;
+- what's typed lands just before the caret;
+- a click on a line's text puts the caret on that row.
+
+At a run's end, every edit is undone, which must give back the document as
+proposed that the run began with; then every edit is redone, which must give
+back what it was at the top. A failure is shrunk to its fewest steps. The
+grammar example is left out: its viewers have no host, so nothing typed
+there is kept or undone.
+
+About 15,000 steps were run, with compositions left out once they were
+found to fail. Three bugs were found. None is fixed yet; each is for the
+user to decide.
+
+- **A composition keeps only its first update.** The EditContext is told
+  only the stretch of one text the caret's in, and kept from it while
+  composing. Each update is a range of that stretch, but the first update's
+  edit can put the composed text into another text, yours. After that, a
+  later update's range spans two texts and is refused. In the Markdown
+  example it lands one character on instead: ´ then é, on "the", gave
+  "´éhe". macOS's dead keys and its press-and-hold accents compose, so é
+  typed there comes out as ´; a Japanese input method's 日本 comes out as
+  n. This also answers half of what EditContext announces for an input
+  method, as asked under "still to find out": compositionstart; a
+  textupdate for each update, each replacing what's composed so far; the
+  commit's textupdate; then compositionend. No test had composed before.
+- **An edit across texts throws where yours meets an applied move.** In
+  the Markdown example: type 漢字 at the start of "## Options", select from
+  inside that heading up into the table above, then type or delete. The
+  edit is lost, and `TypeError: Reduce of empty array` is thrown, from
+  `yoursOf__Edit` in `Editing_TextEditor.ts`. The selection's stretch
+  holds your change and the document after it, but `isTouching__Yours`
+  rules your change as not touching it, because an applied proposal's
+  move meets it there. So `placedOf` finds the change among none of those
+  touching, and joins an empty list. The JavaScript example hit the same
+  thing at another move.
+- **An edit on a proposal's own words isn't kept.** It shows, but the
+  shell's `changeOf__Edit` keeps from an edit only the changes of sources
+  that aren't the task's proposals, against "the proposal's next round,
+  yours" in `TASKS.md`. So the next time the host shows the editor again,
+  after anything asked, the proposal's words come back. That includes an
+  Accept of another proposal and a frame cut from the gutter. Meanwhile the
+  editor reads the proposal as changed from outside, and drops every undo
+  entry from the first that touched it back, so what was typed or deleted
+  there can't be undone either. In the JavaScript example: type XYZ into
+  frame 13's words as proposed, Accept the header's proposal, and XYZ is
+  gone.
+
 ## asking, from a menu
 
 A right-click in the editor, or the menu key, or Shift+F10, at the caret,
