@@ -191,8 +191,10 @@ Modern with `doctor.proposals` customised, and in Default High Contrast,
 which found the palette's text unread in the bundled extension, a
 stylesheet imported both as itself and as text, and high contrast's
 selection washing its words out, both fixed, the selection then by
-doctor's own, and since by VS Code's own, its words in its ink. Not yet:
-high contrast drawn any way of its own, its kind told the page; the
+doctor's own, and since by VS Code's own, its words in its ink. Since,
+high contrast drawn doctor's way, its kind telling the page to ask its
+views for more contrast, `CONTRASTMAP__KIND_SCHEME`, and a page nothing
+frames asking as the system asks, `contrastedBy__System`. Not yet: the
 board in a tab of its own, each file's tab showing it under its editor
 for now; the `doctor` command on the terminals' path.
 

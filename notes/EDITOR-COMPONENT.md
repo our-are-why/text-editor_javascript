@@ -736,7 +736,30 @@ Each falls back to doctor's own, light or dark by the colour scheme, each
 read as text, 4.5:1, on the ground of every theme VS Code ships, as
 measured on code-server's fourteen, where the dark red label, the cream
 grounds' amber and the dark buttons had fallen short; the palette's test
-holding it to those grounds. A revising one's status
+holding it to those grounds. **Built the same day: doctor's high
+contrast,** asked for by a host, `data-contrast="more"` on a view's
+container or anywhere above it, as doctor's page asks in VS Code's high
+contrast themes, or, nothing framing it, where the system asks for more
+contrast or forces its colours: the grammar kept, its means changed, as VS
+Code's own high contrast draws edges where it fills. Every colour still
+says what it said, an action's words the colour of where it leads, the
+main ones keeping their fills; a fill or a tint of a meaning an edge in
+it, Start among buttons in its plum, an ellipsis ringed in its meaning,
+the card's open document edged in indigo, a column's count in its
+column's colour. What's neutral stays neutral, its bands and washes gone,
+its edges the ink mixed with the ground, never a host's high contrast
+edge, VS Code's light blue being the file's teal by another name. The
+lines as they are a rule beside the frame's bar, a stale change's file
+lines' in teal, not stripes, which at a strength high contrast shows took
+some of its themes' own syntax colours below 4.5:1; the lines as proposed
+between dashed edges; a hover a dashed edge in the thing's own colour; the
+keyboard's ring as it was. Every edge an outline or a border, which a
+system forcing its colours keeps, so its buttons keep their shape there;
+the bar, the rules, the state icons, the ellipses' dots and parts of the
+rings, all fills, don't, for a pass of their own. Selected words, too, in
+a host's ink for them, `--view-selection-ink`, the browser's highlight
+of them, as VS Code's high contrast selects black words on white. A
+revising one's status
 word has three dots after it, the view's, the host's word without them,
 always there, brightening in turn, a wave along them, a third of a pass
 apart, as its arc goes round once a wave, one rhythm, the word itself still,

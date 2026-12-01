@@ -41,3 +41,28 @@
   --fillHover_proposals_htmlView: oklch(from var(--fill_proposals_htmlView) calc(l - 0.04) c h);
   --fillHover_revision_htmlView: oklch(from var(--fill_revision_htmlView) calc(l - 0.04) c h);
 }
+
+/* high contrast, where a host asks for it, data-contrast="more" on the
+   view's container or anywhere above it, as doctor's page does in VS Code's
+   high contrast themes, or where the system asks for more contrast or
+   forces its colours: every colour still says what it said, a fill or a
+   tint of one an edge in it where the view draws it, the main buttons'
+   fills kept, as they make them the main ones; what's neutral stays
+   neutral, its bands and washes gone, the ground in their place, and its
+   edges the ink mixed with the ground, never a host's high contrast edge,
+   which may be one of the palette's own hues by another name, VS Code's
+   light blue the file's teal, its navy the proposals' indigo */
+[data-contrast="more"] .palette_htmlView {
+  --edge_htmlView: color-mix(in srgb, var(--view-ink, CanvasText) 70%, var(--view-ground, Canvas));
+  --view-proposals-shade: transparent;
+  --view-proposed: transparent;
+  --view-reference-ground: transparent;
+  --view-choice-lit: transparent;
+  --view-menu-divider: var(--edge_htmlView);
+  --view-menu-edge: var(--edge_htmlView);
+  --view-input-edge: var(--edge_htmlView);
+  --view-frame-bar: var(--edge_htmlView);
+  --view-action-ground: transparent;
+  --view-action-hover-ground: transparent;
+  --view-action-pressed-ground: transparent;
+}

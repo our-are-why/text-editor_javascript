@@ -3569,3 +3569,124 @@
 .htmlView_editor .asking_htmlView .action_htmlView[data-request="ADD"]:hover {
   background: var(--fillHover_revision_htmlView);
 }
+
+/* High contrast, where a host asks for it, data-contrast="more" on the
+   view's container or anywhere above it, the palette's points set for it
+   there: doctor's grammar kept, its means changed, as VS Code's own high
+   contrast draws edges where it fills. Every edge an outline or a border,
+   which a system forcing its colours keeps, its shadows and gradients
+   not; none where the keyboard's ring is, which stays as it is, the ink */
+
+/* the lines as they are in a frame: a rule in the neutral edge beside the
+   frame's bar, as wide as it, where they were hatched, nothing behind
+   their words, as stripes strong enough to see would take some of a
+   high contrast theme's own syntax colours below 4.5:1 */
+[data-contrast="more"] .htmlView_editor .current_htmlView {
+  background: linear-gradient(var(--edge_htmlView), var(--edge_htmlView)) calc(var(--view-padding-inline, 1rem) + var(--labelWidth_htmlView) + var(--gutterGap_htmlView) + var(--laneWidth_htmlView) + 2px) 0 / var(--laneWidth_htmlView) 100% no-repeat;
+}
+
+/* and under a stale change, the line as the file has it now: the rule in
+   the file's teal, where it was hatched in it */
+[data-contrast="more"] .htmlView_editor .line_htmlView[data-layer="MOVED_SINCE"] {
+  background:
+    linear-gradient(var(--accent_file_htmlView), var(--accent_file_htmlView)) calc(var(--view-padding-inline, 1rem) + var(--labelWidth_htmlView) + var(--gutterGap_htmlView) + var(--laneWidth_htmlView) + 2px) 0 / var(--laneWidth_htmlView) 100% no-repeat,
+    var(--view-ground, Canvas);
+}
+
+/* the lines as proposed: the neutral edge dashed above and below them,
+   where their band set them apart; none where there are none, a proposal
+   only taking lines out */
+[data-contrast="more"] .htmlView_editor .proposed_htmlView:has(.line_htmlView) {
+  border-block: 1px dashed var(--edge_htmlView);
+}
+
+/* a frame's list, and the frame: the neutral edge where the list starts,
+   under the lines, and where the frame ends, as its band did */
+[data-contrast="more"] .htmlView_editor .head_Proposals_htmlView {
+  border-block-start: 1px solid var(--edge_htmlView);
+}
+
+[data-contrast="more"] .htmlView_editor .frame_htmlView {
+  border-block-end: 1px solid var(--edge_htmlView);
+}
+
+/* what sat on the neutral grey, an action or a chip: an edge in its
+   place, the neutral one unless what it is says otherwise, its words as
+   they were, an open item's others still the colour of where each leads;
+   a card's actions and a fold's, words alone, as they are */
+[data-contrast="more"] .htmlView_editor {
+  --outline_htmlView: var(--edge_htmlView);
+}
+
+[data-contrast="more"] .htmlView_editor :is(.action_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView) > *), .value_Head_htmlView, .chip_Quote_htmlView, .figure_Option_htmlView, .reference_htmlView, .section_Card_htmlView[aria-label="Proposals"] :is(.value_Card_htmlView, .value_Document_Card_htmlView)):not(:focus-visible) {
+  outline: 1px solid var(--outline_htmlView);
+  outline-offset: -1px;
+}
+
+[data-contrast="more"] .htmlView_editor :is(.value_Head_htmlView, .chip_Quote_htmlView, .figure_Option_htmlView, .section_Card_htmlView[aria-label="Proposals"] :is(.value_Card_htmlView, .value_Document_Card_htmlView)) {
+  background: none;
+}
+
+/* the main ones keep their fill, their meaning's, which makes them the
+   main ones, an edge as clear as the ground, so one's still there where a
+   system forces its colours and drops the fill */
+[data-contrast="more"] .htmlView_editor :is(.item_htmlView[data-state="OPEN"] .action_htmlView:first-child, .asking_htmlView .action_htmlView:is([data-request="SEND"], [data-request="ADD"]), .actions_Edit_htmlView > :is([data-edit-action="SAVE"], [data-answer-action="ANSWER"]), .item_htmlView[data-drafting] .action_htmlView[data-draft="ADD"]) {
+  --outline_htmlView: transparent;
+}
+
+/* Start, where it sits among buttons, on a ground tinted with its state's
+   plum: an edge in that plum, its words bold in it, as they were */
+[data-contrast="more"] .htmlView_editor .start_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView) > *) {
+  --outline_htmlView: var(--ink_state_htmlView);
+  background: none;
+}
+
+/* an ellipsis, on a round tint of its meaning: a ring in it, its dots as
+   they were */
+[data-contrast="more"] .htmlView_editor .more_htmlView {
+  background-color: transparent;
+  outline: 1px solid var(--ink_More_htmlView);
+  outline-offset: -1px;
+}
+
+/* the card's document this editor has open, on a wash of the proposals'
+   indigo: an edge in it */
+[data-contrast="more"] .htmlView_editor .document_Card_htmlView[aria-current] {
+  background: none;
+  outline: 1px solid var(--accent_proposals_htmlView);
+  outline-offset: -1px;
+}
+
+/* the switcher's and the picker's current choice, on a neutral wash: the
+   neutral edge */
+[data-contrast="more"] .htmlView_editor :is(.choice_Switcher_htmlView, .choice_Picker_htmlView)[aria-current]:not(:focus-visible) {
+  background: none;
+  outline: 1px solid var(--edge_htmlView);
+  outline-offset: -1px;
+}
+
+/* hovered, where a step deeper was: a dashed edge in its own colour, its
+   words', Reject's indigo, a neutral one's ink; the main ones a step
+   deeper still, as they were. Never where the keyboard's ring is */
+[data-contrast="more"] .htmlView_editor :is(.action_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView) > *), .neighbor_htmlView, .choice_htmlView, .drop_Quote_htmlView, .choice_Switcher_htmlView, .choice_Picker_htmlView, .tasks_Footer_htmlView, .trigger_Switcher_htmlView, .trigger_Picker_htmlView):hover:not(:disabled, :focus-visible) {
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
+}
+
+[data-contrast="more"] .htmlView_editor :is(.start_htmlView, .neighbor_htmlView, .choice_Switcher_htmlView, .choice_Picker_htmlView, .tasks_Footer_htmlView):hover,
+[data-contrast="more"] .htmlView_editor :is(.switcher_Header_htmlView, .picker_Header_htmlView):is(:hover, :focus-within) > :is(.trigger_Switcher_htmlView, .trigger_Picker_htmlView) {
+  background: none;
+}
+
+/* the menu's choice the keyboard's on, lit where it's drawn without a
+   ring: a solid edge in its own colour */
+[data-contrast="more"] .htmlView_editor .menu_htmlView[data-focus-shown] > .choice_htmlView:focus {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+/* the quote's peek: no shadow, the neutral edge */
+[data-contrast="more"] .htmlView_editor .peek_Quote_htmlView {
+  box-shadow: none;
+  outline: 1px solid var(--edge_htmlView);
+}

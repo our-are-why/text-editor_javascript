@@ -22,6 +22,7 @@ import type {
   _Asked_Frame_,
   __BASE_Told_Frame_
 } from "./Message_Frame.ts"
+import { CONTRASTMAP__KIND_SCHEME } from "./Contrast_Page.ts"
 
 export {
   _Frame_Page_,
@@ -42,7 +43,8 @@ export {
 // then, the engine the page's own, its host's to fetch; and its scheme,
 // asked once and told again as it changes, light or dark, and the page's
 // points as the frame's theme colours them, set where the page says, those
-// it set before and leaves out now taken away
+// it set before and leaves out now taken away, and the contrast its kind
+// asks of the page's views
 class _Frame_Page_ {
   window_Frame: Window
   engine: Promise<_Engine_Grammar_>
@@ -190,6 +192,7 @@ class _Frame_Page_ {
       )
     }
     this.element_Scheme.style.colorScheme = COLORSCHEMEMAP__KIND_SCHEME[scheme.kind]
+    this.element_Scheme.dataset["contrast"] = CONTRASTMAP__KIND_SCHEME[scheme.kind]
     this.names_Scheme = variables.map(([name]) => name)
   }
 

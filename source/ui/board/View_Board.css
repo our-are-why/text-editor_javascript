@@ -697,3 +697,50 @@
 .htmlView_board [data-kind="AGENT"] .tile_htmlView {
   --ink_Mark_htmlView: var(--accent_revision_htmlView);
 }
+
+/* High contrast, where a host asks for it, data-contrast="more" on the
+   board's container or anywhere above it, the palette's points set for it
+   there, as the editor draws it: each colour still saying what it said, a
+   tint of one an edge in it, what's neutral an edge in the neutral, every
+   edge an outline, which a system forcing its colours keeps; none where
+   the keyboard's ring is */
+
+/* New, on a neutral chip: the neutral edge */
+[data-contrast="more"] .htmlView_board {
+  --ground_Chip_htmlView: transparent;
+}
+
+[data-contrast="more"] .htmlView_board .new_Board_htmlView:not(:focus-visible) {
+  outline: 1px solid var(--edge_htmlView);
+  outline-offset: -1px;
+}
+
+/* a column's count, on a tint of its column's colour: an edge in it */
+[data-contrast="more"] .htmlView_board .count_Column_htmlView {
+  background: none;
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+
+/* a task's ⋮, and the board's ellipsis, on a round tint of their ink: a
+   ring in it */
+[data-contrast="more"] .htmlView_board :is(.trigger_More_htmlView, .more_Board_htmlView):not(:focus-visible) {
+  background-color: transparent;
+  outline: 1px solid var(--ink_More_htmlView);
+  outline-offset: -1px;
+}
+
+/* hovered, where a wash was: a dashed edge in its own colour; the menu's
+   choice the keyboard's on, lit where it's drawn without a ring, a solid
+   one */
+[data-contrast="more"] .htmlView_board :is(.new_Board_htmlView, .tile_htmlView:not(:has(:focus-visible)), .menu_Tile_htmlView > .action_Tile_htmlView):hover:not(:focus-visible) {
+  background: none;
+  outline: 1px dashed currentColor;
+  outline-offset: -1px;
+}
+
+[data-contrast="more"] .htmlView_board .menu_Tile_htmlView > .action_Tile_htmlView:focus-visible {
+  background: none;
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}

@@ -10,6 +10,10 @@ import { engineOf__Oniguruma } from "../languages/index.ts"
 import { openedOf__Page } from "./Page.ts"
 import { _Frame_Page_ } from "./Frame_Page.ts"
 import { languagesOf__Plain } from "./Languages_Page.ts"
+import {
+  contrastedBy__System,
+  QUERY_CONTRAST_MORE
+} from "./Contrast_Page.ts"
 
 declare global {
   interface Window {
@@ -35,6 +39,13 @@ document.body.append(
   containerElement_Board
 )
 const params = new URLSearchParams(location.search)
+const isFramed = params.get("frame") === "answers"
+if (!isFramed) {
+  contrastedBy__System({
+    element_Contrast: document.body,
+    mediaQueryList: matchMedia(QUERY_CONTRAST_MORE)
+  })
+}
 const url_Socket = new URL(
   "socket",
   location.href
@@ -61,7 +72,7 @@ const page = await openedOf__Page({
       PERSPECTIVE_CHANGES
     ]
   },
-  languages: params.get("frame") === "answers"
+  languages: isFramed
     ? new _Frame_Page_({
       window_Frame: window.parent,
       engine: fetch(new URL(

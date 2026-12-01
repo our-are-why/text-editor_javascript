@@ -184,8 +184,9 @@ const frame_Page = await (await tab.waitForSelector("iframe")).contentFrame()
 if (frame_Page === null) throw new Error("no page in the panel")
 await frame_Page.waitForSelector(".htmlView_editor [data-ink]")
 // how the page's drawn: a word's ink, the editor's ground and font, the
-// proposals' indigo, the colour scheme, the variables the frame set, and
-// the text's ink, and its selected words', as their highlight's drawn
+// proposals' indigo, the colour scheme, the variables the frame set, the
+// text's ink, and its selected words', as their highlight's drawn, and the
+// contrast the page asks of its views
 const drawnOf = () => frame_Page.evaluate(() => {
   const inkOf = (word: string) => {
     const element = [...document.querySelectorAll(".htmlView_editor [data-ink]")].find((each) => each.textContent === word)
@@ -204,7 +205,8 @@ const drawnOf = () => frame_Page.evaluate(() => {
     scheme: getComputedStyle(document.body).colorScheme,
     variables: [...document.body.style].filter((name) => name.startsWith("--view-")).toSorted(),
     ink_Text: text === null ? null : getComputedStyle(text).color,
-    ink_Selected: text === null ? null : getComputedStyle(text, "::highlight(words_Selected_htmlView)").color
+    ink_Selected: text === null ? null : getComputedStyle(text, "::highlight(words_Selected_htmlView)").color,
+    contrast: document.body.dataset["contrast"] ?? null
   }
   probe.remove()
   return drawn
@@ -233,10 +235,35 @@ await tab.keyboard.type("// typed\n")
 await frame_Page.evaluate(() => window.settled())
 await program.settled()
 const text_Typed = await Bun.file(join(dir_Demo, "retry.js")).text()
+// VS Code's theme changed to high contrast, its kind on the panel
+await tab.evaluate(() => {
+  document.body.dataset["vscodeThemeKind"] = "vscode-high-contrast"
+})
+await frame_Page.waitForFunction(() => document.body.dataset["contrast"] === "more", undefined, { timeout: 5000 }).catch(() => {})
+const contrast_High = await frame_Page.evaluate(() => document.body.dataset["contrast"] ?? null)
 const tab_Alone = await browser.newPage()
 await tab_Alone.goto(`${addresses.page}&path=retry.js`)
 await tab_Alone.waitForSelector(".htmlView_editor .line_htmlView")
 const count_Inked_Alone = await tab_Alone.evaluate(() => document.querySelectorAll(".htmlView_editor [data-ink]").length)
+// the contrast a page nothing frames asks of its views, as the system asks:
+// for none, for more contrast, and forcing its colours
+const contrastOf__Alone = async (contrast: "more" | "no-preference") => {
+  await tab_Alone.waitForFunction((contrast) => document.body.dataset["contrast"] === contrast, contrast, { timeout: 5000 }).catch(() => {})
+  return await tab_Alone.evaluate(() => document.body.dataset["contrast"] ?? null)
+}
+const contrast_Alone = await contrastOf__Alone("no-preference")
+await tab_Alone.emulateMedia({
+  contrast: "more"
+})
+const contrast_Alone_More = await contrastOf__Alone("more")
+await tab_Alone.emulateMedia({
+  contrast: "no-preference"
+})
+const contrast_Alone_Less = await contrastOf__Alone("no-preference")
+await tab_Alone.emulateMedia({
+  forcedColors: "active"
+})
+const contrast_Alone_Forced = await contrastOf__Alone("more")
 await browser.close()
 await server_Panel.stop(true)
 await program.stop()
@@ -262,7 +289,8 @@ test("drawn as VS Code's dark theme colours it: the file's syntax in its inks, t
     scheme: "dark",
     variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-input-edge", "--view-proposals-accent", "--view-selection"],
     ink_Text: drawn_Dark.ink_Text,
-    ink_Selected: drawn_Dark.ink_Text
+    ink_Selected: drawn_Dark.ink_Text,
+    contrast: "no-preference"
   })
   expect(drawn_Dark.ink_Text).not.toBeNull()
 })
@@ -276,11 +304,30 @@ test("the theme changed to a light one: all of it again, light, what the dark th
     scheme: "light",
     variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-proposals-accent", "--view-selection", "--view-selection-ink"],
     ink_Text: drawn_Light.ink_Text,
-    ink_Selected: "rgb(0, 0, 0)"
+    ink_Selected: "rgb(0, 0, 0)",
+    contrast: "no-preference"
   })
   expect(drawn_Light.ink_Text).not.toBe("rgb(0, 0, 0)")
   expect(text_Typed.startsWith("// typed\n// Retries a flaky async call")).toBe(true)
   expect(errors).toEqual([])
+})
+
+test("VS Code's theme changed to high contrast: the page asks its views for more contrast, doctor's high contrast", () => {
+  expect(contrast_High).toBe("more")
+})
+
+test("a page nothing frames asks its views for the contrast the system asks for: none, more where it asks for more contrast, none again as it stops, more where it forces its colours", () => {
+  expect([
+    contrast_Alone,
+    contrast_Alone_More,
+    contrast_Alone_Less,
+    contrast_Alone_Forced
+  ]).toEqual([
+    "no-preference",
+    "more",
+    "no-preference",
+    "more"
+  ])
 })
 
 test("a page nothing frames draws its file as plain text, as before", () => {
