@@ -14,7 +14,13 @@ import { openExample } from "./harness.ts"
 // after it, moved as it opened, nothing wrapped, and, frames later, it's
 // still open, the pointer on its actions, as the fold kept their room
 // folded; where the room it opened into had been the line's next, its
-// actions jumped away from the pointer and the fold shut again
+// actions jumped away from the pointer and the fold shut again. And an
+// action pressed with the pointer, Start all, in a frame's head: the fold
+// shut at once, though the pointer's still on it, its ellipsis back under
+// it, so a second click there does nothing, not Stop all, which took Start
+// all's place; the keyboard on its action opening it, as ever; and, once
+// the pointer's left the folds and come back, open again, Stop all under
+// it
 
 const opened = await openExample(
   "javascript",
@@ -107,6 +113,51 @@ await opened.page.setViewportSize({
   height: 900
 })
 await opened.settled()
+const selector_Scope = ".scope_Head_htmlView > .fold_Action_htmlView:has(.start_htmlView)"
+await opened.page.evaluate((selector) => document.querySelector(selector)?.scrollIntoView({ block: "center" }), selector_Scope)
+await opened.settled()
+const ellipsis_Scope = await opened.page.locator(`${selector_Scope} > .more_htmlView`).first().boundingBox()
+if (ellipsis_Scope === null) throw new Error("no Start all behind an ellipsis")
+const point_Scope = {
+  x: ellipsis_Scope.x + ellipsis_Scope.width / 2,
+  y: ellipsis_Scope.y + ellipsis_Scope.height / 2
+}
+// what's under the pointer, the ellipsis or an action's words, and whether
+// the fold there shows its actions
+const foldAt = () => opened.page.evaluate((point) => {
+  const under = document.elementFromPoint(point.x, point.y)
+  const actions = under?.closest(".fold_Action_htmlView")?.querySelector(":scope > .folded_htmlView")
+  return {
+    under: under?.matches(".more_htmlView") === true ? "ellipsis" : under?.closest("button")?.textContent ?? "nothing",
+    isShown: actions !== null && actions !== undefined && getComputedStyle(actions).opacity !== "0"
+  }
+}, point_Scope)
+const clickedAt = async () => {
+  await opened.page.mouse.down()
+  await opened.page.mouse.up()
+  await opened.settled()
+}
+await opened.page.mouse.move(point_Scope.x, point_Scope.y)
+const fold_Opened = await foldAt()
+const count_Opened = (await opened.logged()).length
+await clickedAt()
+const count_Pressed = (await opened.logged()).length
+const fold_Pressed = await foldAt()
+await clickedAt()
+const count_Again = (await opened.logged()).length
+const fold_Again = await foldAt()
+const isShown_Keyboard = await opened.page.evaluate((selector) => {
+  const action = document.querySelector(`${selector} .folded_htmlView > button`)
+  if (!(action instanceof HTMLElement)) return false
+  action.focus({ focusVisible: true } as FocusOptions)
+  const isShown = getComputedStyle(action.closest(".folded_htmlView") ?? action).opacity !== "0"
+  action.blur()
+  return isShown
+}, ".scope_Head_htmlView > .fold_Action_htmlView:has(.stop_htmlView)")
+await opened.page.mouse.move(2, 2)
+await opened.page.mouse.move(point_Scope.x, point_Scope.y)
+const fold_Back = await foldAt()
+await opened.page.mouse.move(2, 2)
 await opened.page.evaluate(() => document.querySelector(".document_htmlView")?.scrollTo(0, 0))
 await opened.page.click(".trigger_Task_htmlView")
 await opened.settled()
@@ -127,6 +178,16 @@ test("in the document, at the example's width, every fold in a frame's head, its
 test("narrow enough that a head's words fill its line, the same: nothing wraps as a fold opens", () => {
   expect(openings_Narrow.length).toBe(openings_Wide.length)
   expect(openings_Narrow.filter((opening) => !isWell(opening))).toEqual([])
+})
+
+test("an action pressed with the pointer, Start all, the fold shut at once though the pointer's still on it, its ellipsis back under it, so a second click there does nothing; the keyboard on its action opening it; once the pointer's left the folds and come back, open again, Stop all, which took Start all's place, under it", () => {
+  expect(fold_Opened).toEqual({ under: "Start all (2)", isShown: true })
+  expect(count_Pressed).toBeGreaterThan(count_Opened)
+  expect(fold_Pressed).toEqual({ under: "ellipsis", isShown: false })
+  expect(count_Again).toBe(count_Pressed)
+  expect(fold_Again).toEqual({ under: "ellipsis", isShown: false })
+  expect(isShown_Keyboard).toBe(true)
+  expect(fold_Back).toEqual({ under: "Stop all (2)", isShown: true })
 })
 
 test("in the task's card, its head's fold, a document row's and a line's, the same", () => {

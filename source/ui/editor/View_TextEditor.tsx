@@ -126,6 +126,7 @@ class _View_TextEditor_ {
   heightKept_Card: number
   key$_Option_Switcher: Array<string>
   isShut_Switcher: boolean
+  isShut_Fold$: boolean
 
   constructor({
     containerElement,
@@ -168,6 +169,7 @@ class _View_TextEditor_ {
     this.heightKept_Card = window.innerHeight
     this.key$_Option_Switcher = []
     this.isShut_Switcher = false
+    this.isShut_Fold$ = false
     this.containerElement.addEventListener(
       "transitionend",
       (event) => {
@@ -194,6 +196,20 @@ class _View_TextEditor_ {
       (event) => {
         if (!this.isShut_Switcher || !(event.target instanceof Element) || !event.target.matches(".trigger_Switcher_htmlView")) return
         this.released_Switcher()
+      }
+    )
+    this.containerElement.addEventListener(
+      "click",
+      (event) => {
+        if (event.detail === 0 || !(event.target instanceof Element) || event.target.closest(".fold_Action_htmlView > .folded_htmlView") === null) return
+        this.pressed_Fold$()
+      }
+    )
+    this.containerElement.addEventListener(
+      "pointerout",
+      (event) => {
+        if (!this.isShut_Fold$ || (event.relatedTarget instanceof Element && event.relatedTarget.closest(".fold_Action_htmlView") !== null)) return
+        this.released_Fold$()
       }
     )
     this.containerElement.addEventListener(
@@ -273,6 +289,10 @@ class _View_TextEditor_ {
     drawShut__Switcher({
       containerElement_View: this.containerElement,
       isShut_Switcher: this.isShut_Switcher
+    })
+    drawShut__Fold$({
+      containerElement_View: this.containerElement,
+      isShut_Fold$: this.isShut_Fold$
     })
     placed__Grip$_Frame({
       containerElement_View: this.containerElement
@@ -594,6 +614,22 @@ class _View_TextEditor_ {
     drawShut__Switcher({
       containerElement_View: this.containerElement,
       isShut_Switcher: this.isShut_Switcher
+    })
+  }
+
+  pressed_Fold$(): void {
+    this.isShut_Fold$ = true
+    drawShut__Fold$({
+      containerElement_View: this.containerElement,
+      isShut_Fold$: this.isShut_Fold$
+    })
+  }
+
+  released_Fold$(): void {
+    this.isShut_Fold$ = false
+    drawShut__Fold$({
+      containerElement_View: this.containerElement,
+      isShut_Fold$: this.isShut_Fold$
     })
   }
 }
@@ -6627,6 +6663,21 @@ function drawShut__Switcher({
   containerElement_View.querySelector(".switcher_Header_htmlView")?.classList.toggle(
     "shut_Switcher_htmlView",
     isShut_Switcher
+  )
+}
+
+interface _Api___drawShut__Fold$_ {
+  containerElement_View: HTMLElement
+  isShut_Fold$: boolean
+}
+
+function drawShut__Fold$({
+  containerElement_View,
+  isShut_Fold$
+}: _Api___drawShut__Fold$_): void {
+  containerElement_View.querySelector(".htmlView_editor")?.toggleAttribute(
+    "data-shut-folds",
+    isShut_Fold$
   )
 }
 

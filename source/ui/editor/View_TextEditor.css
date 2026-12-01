@@ -970,6 +970,24 @@
   display: none;
 }
 
+/* an action pressed with the pointer, every fold shut again, though the
+   pointer's still on one, as a menu shuts on a choice, as the switcher's
+   card does: a second click lands on the ellipsis, which does nothing, not
+   on the action that's taken the pressed one's place, Stop for Start, nor
+   on a fold the document's brought under the pointer; each opening again
+   once the pointer's left the folds and come back; the keyboard's, its
+   every press meant, as ever. Where nothing can point, they stay open */
+@media (hover: hover) {
+  .htmlView_editor[data-shut-folds] .fold_Action_htmlView:hover:not(:has(:focus-visible)) > .folded_htmlView {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .htmlView_editor[data-shut-folds] .fold_Action_htmlView:hover:not(:has(:focus-visible)) > .more_htmlView {
+    visibility: visible;
+  }
+}
+
 /* a request's ellipsis, one of a list of them, in a card or in the
    document, shown only while its request's pointed at or the keyboard's
    in it, its room kept, so a list of requests isn't a column of

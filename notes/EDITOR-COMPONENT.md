@@ -3033,7 +3033,25 @@ where they end, at the edge; either way the pointer's on them. Tested by
 every fold in the JavaScript example's frame heads, its request groups
 and its task's card opened on its ellipsis' disc, at its width and at a
 narrow one: nothing on its line or after it moved, and frames later it's
-open, the pointer on its actions.
+open, the pointer on its actions. Left as it is for now: folded, unseen
+actions shape their line, so one whose words grow while folded, Accept all
+(9) to (10), can wrap or unwrap a line at its edge with nothing seen
+changing. **Built the same day: an action pressed shuts its fold,** as
+the switcher's card shuts on a choice: pressed with the pointer, every
+fold shut again though the pointer's still on one, `isShut_Fold$`, drawn
+as `data-shut-folds` on the view's element after each draw, a data
+attribute, as a class it wasn't drawn with would make the drawing take the
+element for another; released once the pointer's gone onto anything that
+isn't a fold, as the switcher's is. So a second click lands on the
+ellipsis, which does nothing, not on what took the pressed action's
+place, Stop all for Start all, or, at a line's end, where the pointer
+opens on the last action, Start all (11) for Stop all (3); nor on a fold
+the document's brought under the pointer. The keyboard's every press
+meant, a focused action's fold open as ever; where nothing can point, as
+open as ever. No two of a fold's actions are pressed one after another in
+the normal run of things, its actions alternatives, opposites, or ways
+somewhere else, Add, Edit, Open here; the next fold, a row down, is
+reached across its row, which releases them.
 
 Decided 2026-11-23: an ellipsis repeated down a list is shown only while
 its row's pointed at or the keyboard's in it, its room kept, so nothing

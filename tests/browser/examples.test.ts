@@ -747,6 +747,10 @@ const pressedAt = async (control: ReturnType<typeof opened_JavaScript.page.locat
   if (await fold.count() > 0) {
     await fold.scrollIntoViewIfNeeded()
     const box = await fold.locator(":scope > .more_htmlView").boundingBox()
+    // onto the fold from its line, off every fold first, as a person reaches
+    // one, so a fold an earlier press shut opens again
+    const box_Line = await fold.locator("xpath=..").boundingBox()
+    if (box !== null && box_Line !== null) await opened_JavaScript.page.mouse.move(box_Line.x + 2, box.y + box.height / 2)
     if (box !== null) await opened_JavaScript.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     const box_Control = await control.boundingBox()
     if (box !== null && box_Control !== null && box_Control.width > 1) {
