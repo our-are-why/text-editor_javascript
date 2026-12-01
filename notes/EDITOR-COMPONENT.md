@@ -1063,21 +1063,25 @@ the document or its changes changing:
   colours. Setting the attribute restyles all of it, the browser's doing,
   the text underlays measured again, as a look can move the text, making
   room: the view watches its container's attributes, as it watches its
-  size. The editor offers one, "changes", `LOOK_CHANGES`, the prototype's
-  look, in `source/editor/looks/changes.css`, which a perspective names or
-  names its own in its place: a ring round a change's words, red
-  where they go, yellow where they're replaced, green where they're new,
-  dashed where only their look changes; a line in a frame saying what it
-  becomes in its gutter, its label in the same colours, a number red taken
-  out, yellow changed in place, a sign green put in, yellow changed, never
-  with a band across its text, which the prototype has, so the code stays
-  even, and the gutter's where to look for which lines change. Never the
-  text's own colour, a strike or an underline: those are the text's, its
-  marks' and its syntax's, which show through every change. One could mute
-  every change but replacements and split those by what kind of replacement
-  each is, from a `data-detail`; which is on, and how it's turned on, is the
-  host's. A look needing other elements, not only other styles, is drawn again
-  from the overlays by another mapping: rarer, and later.
+  size, and the size of a probe of its text, ten characters in its font
+  never seen, which changes as anything the text's laid out by does, set
+  anywhere above the view, as VS Code's font is on the page's body, or a
+  font loading late. The editor offers one, "changes", `LOOK_CHANGES`, the
+  prototype's look, in `source/editor/looks/changes.css`, which a
+  perspective names or names its own in its place: a ring round a change's
+  words, red where they go, yellow where they're replaced, green where
+  they're new, dashed where only their look changes; a line in a frame
+  saying what it becomes in its gutter, its label in the same colours, a
+  number red taken out, yellow changed in place, a sign green put in, yellow
+  changed, never with a band across its text, which the prototype has, so
+  the code stays even, and the gutter's where to look for which lines
+  change. Never the text's own colour, a strike or an underline: those are
+  the text's, its marks' and its syntax's, which show through every change.
+  One could mute every change but replacements and split those by what kind
+  of replacement each is, from a `data-detail`; which is on, and how it's
+  turned on, is the host's. A look needing other elements, not only other
+  styles, is drawn again from the overlays by another mapping: rarer, and
+  later.
 - **a reading** is what a change means, the host's to choose, as a
   look is how it looks: no kind of change is the editor's own. The
   model's comparison says only which characters are kept and which

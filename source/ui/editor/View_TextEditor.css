@@ -22,6 +22,21 @@
   --gutterEnd_htmlView: 0.75rem;
 }
 
+/* ten of the text's characters, never seen, in its font, its size and its
+   line's height, as every line's text is: the view watches its size, which
+   changes as anything the text's laid out by does, a font or its size set
+   anywhere above the view, as VS Code's are on the page's body, or a font
+   loading late, and measures where the words are drawn again, as when its
+   container's resized */
+.htmlView_editor > .probe_htmlView {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre;
+}
+
 /* A run of lines, one after another, and behind them one svg, as big as
    the run, holding its text underlays: a group for each thing they're of,
    a proposal, and in it a path for each, tracing every row it covers, on

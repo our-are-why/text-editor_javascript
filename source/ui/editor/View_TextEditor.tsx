@@ -114,7 +114,7 @@ class _View_TextEditor_ {
   selection: _Selection_Drawn_ | null
   ink$_Glyph: Map<string, _Ink_Glyph_>
   id: string
-  resizeObserver_containerElement: ResizeObserver
+  resizeObserver: ResizeObserver
   mutationObserver_containerElement: MutationObserver
   room: _Room_View_
   isJumping: boolean
@@ -136,8 +136,8 @@ class _View_TextEditor_ {
     this.selection = null
     this.ink$_Glyph = new Map()
     this.id = crypto.randomUUID()
-    this.resizeObserver_containerElement = new ResizeObserver(() => this.resized())
-    this.resizeObserver_containerElement.observe(this.containerElement)
+    this.resizeObserver = new ResizeObserver(() => this.resized())
+    this.resizeObserver.observe(this.containerElement)
     this.mutationObserver_containerElement = new MutationObserver(() => this.measure())
     this.mutationObserver_containerElement.observe(
       this.containerElement,
@@ -241,6 +241,10 @@ class _View_TextEditor_ {
       containerElement_View: this.containerElement,
       componentMap_View: this.componentMap,
       viewModel_TextEditor
+    })
+    observed__Probe({
+      containerElement_View: this.containerElement,
+      resizeObserver_View: this.resizeObserver
     })
     drawHeightKept__Card({
       containerElement_View: this.containerElement,
@@ -728,6 +732,12 @@ function TextEditor_Html({
       />
       {viewModel_TextEditor.menu !== null && <Component_Menu menu_ViewModel={viewModel_TextEditor.menu} />}
       {viewModel_TextEditor.request?.place.kind === "POINT" && <Component_Request form_Request={viewModel_TextEditor.request} />}
+      <span
+        class="probe_htmlView"
+        aria-hidden="true"
+      >
+        0000000000
+      </span>
     </div>
   )
 }
@@ -6438,6 +6448,20 @@ const SELECTORMAP__FOCUS_ASKING: _SelectorMap__Focus_Asking_ = {
   ASK_DOCUMENT: ".card_Document_htmlView [data-ask='DOCUMENT']",
   EDIT: ".text_Said_htmlView > .notes_Edit_htmlView",
   ANSWER: ".answering_Said_htmlView > .notes_Answer_htmlView"
+}
+
+interface _Api___observed__Probe_ {
+  containerElement_View: HTMLElement
+  resizeObserver_View: ResizeObserver
+}
+
+function observed__Probe({
+  containerElement_View,
+  resizeObserver_View
+}: _Api___observed__Probe_): void {
+  const probeElement = containerElement_View.querySelector(".htmlView_editor > .probe_htmlView")
+  if (probeElement === null) return
+  resizeObserver_View.observe(probeElement)
 }
 
 interface _Api___drawHeightKept__Card_ {

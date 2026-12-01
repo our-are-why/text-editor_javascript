@@ -333,6 +333,68 @@ describe("beside it: what can't live in one document", () => {
     await opened.page.evaluate(() => document.getElementById("pointing-rows")?.remove())
   })
 
+  test("a ring stays round its words as the text's font changes above the editor, not on its container, its size fixed, as a host sets VS Code's on the page's body, the page the window's height: the editor measures again, its rings drawn where the words are now", async () => {
+    const fits = await opened.page.evaluate(async () => {
+      const aboveElement = document.createElement("div")
+      aboveElement.style.setProperty("--view-font-size", "14px")
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "40rem"
+      containerElement.style.height = "12rem"
+      aboveElement.append(containerElement)
+      document.body.prepend(aboveElement)
+      const [line] = window.parseLines_ViewModel({ multilineText: "half the orders", module_Language: window.MODULE_PLAINTEXT })
+      const [segment] = line?.segments ?? []
+      if (line === undefined || segment === undefined) throw new Error("the line has no segment")
+      const change = { "data-change": "replaced", "data-side": "before", "data-source": "most" }
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(window.viewModelOf__Blocks([{
+        kind: "FRAME",
+        range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
+        parts: [
+          {
+            kind: "CURRENT_LINES",
+            run: {
+              id: "current",
+              lines: [{ ...line, segments: [{ ...segment, attributes: change }] }],
+              groups: [
+                { attributes: { "data-source": "most" }, underlays: [{ kind: "STRETCH" as const, from: { line: 0, offset: 0 }, to: { line: 0, offset: 4 }, attributes: change }] }
+              ]
+            }
+          }
+        ]
+      }]))
+      const framed = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      // the ring and the words it's round, "half", centred on each other,
+      // within a pixel and a half, and as wide, give or take its room
+      const fitOf = () => {
+        const ring = containerElement.querySelector(".underlay_htmlView")?.getBoundingClientRect()
+        const text = containerElement.querySelector(".text_htmlView [data-source=\"most\"]")?.firstChild
+        if (ring === undefined || text === undefined || text === null) throw new Error("no ring, or no words")
+        const range = document.createRange()
+        range.setStart(text, 0)
+        range.setEnd(text, 4)
+        const words = range.getBoundingClientRect()
+        const isCentred = Math.abs((ring.left + ring.right) / 2 - (words.left + words.right) / 2) < 1.5 && Math.abs((ring.top + ring.bottom) / 2 - (words.top + words.bottom) / 2) < 1.5
+        const ratio = ring.width / words.width
+        return `${isCentred ? "centred" : "off centre"}, ${ratio > 0.85 && ratio < 1.4 ? "as wide" : "not as wide"}`
+      }
+      await framed()
+      const fit_Before = fitOf()
+      aboveElement.style.setProperty("--view-font-size", "22px")
+      await framed()
+      const fit_After = fitOf()
+      aboveElement.remove()
+      return [fit_Before, fit_After]
+    })
+    expect(fits).toEqual([
+      "centred, as wide",
+      "centred, as wide"
+    ])
+  })
+
   test("each state's item has its icon beside it, its status word after its title, the two in the proposals' indigo, decided by you, or their plum, a revision requested or under way, or a grey, withdrawn by the agent, never the item's words', an open one's other actions on their grey, their words the colour of the state each leads to, one's with revisions staged or under way too, still to be decided, none of its the main one, neutral once it's decided, so colour keeps its meaning in the rings, or in a host's colour for its meaning, if it gives one, every state of the meaning taking it; an open one no icon; a revising one's word shimmering as its icon goes round, no dots after it, the word plain and the icon still where motion's asked to be reduced; its title the same whatever its state", async () => {
     const inksOf = () => opened.page.evaluate(async () => {
       const containerElement = document.createElement("div")
@@ -3234,7 +3296,7 @@ describe("beside it: what can't live in one document", () => {
     expect(rows.narrow.rows).toBe(rows.lines)
   })
 
-  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying nothing but that it's in manual, there being no tasks to switch to, and the document's name, its card offering Add a request, its document, empty, and its footer, empty, there being no tasks to count", async () => {
+  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying nothing but that it's in manual, there being no tasks to switch to, and the document's name, its card offering Add a request, its document, empty, and its footer, empty, there being no tasks to count; and the probe of its text's font, never seen", async () => {
     const children = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3244,7 +3306,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([]))
       return [...containerElement.querySelector(".htmlView_editor")?.childNodes ?? []].map((node) => node instanceof Element ? `${node.className} ${node.childNodes.length}` : "#text")
     })
-    expect(children).toEqual(["input_htmlView 0", "header_htmlView 3", "document_htmlView 0", "footer_htmlView 0"])
+    expect(children).toEqual(["input_htmlView 0", "header_htmlView 3", "document_htmlView 0", "footer_htmlView 0", "probe_htmlView 1"])
   })
 
   test("a task's card, in its Proposals, lists the documents it touches, their total the last row, every document's, tens of them scrolling in the list, not past the window: the one shown first, as it's given, each path's folder muted and cut from its start, its file's name whole, and the files with nothing left to decide muted", async () => {
