@@ -2685,9 +2685,9 @@ failing seeds run again.
   drawn, and each update is typed over what's drawn in its range, above;
   `tests/browser/compose.test.ts`. Told only the caret's line, a
   composition over a selection across lines still lost every update after
-  its first, as the fuzz found once compositions were back in. Still
-  failing: a composition on a line drawn split across a frame's edge,
-  found the same way, its own bug, below. This also answers half of what
+  its first, as the fuzz found once compositions were back in. A
+  composition on a line drawn split across a frame's edge failed the same
+  way, its own bug, fixed, below. This also answers half of what
   EditContext announces for an input
   method, as asked under "still to find out": compositionstart; a
   textupdate for each update, each replacing what's composed so far; the
@@ -2722,8 +2722,8 @@ failing seeds run again.
   round after it. `tests/Round.test.ts`, `tests/browser/round.test.ts`.
   Not done: a round landing after you've edited the round before still
   takes the place of your edit.
-- **A fourth, found once compositions were back in, open for the user:
-  a line drawn split across a frame's edge.** A change of yours that
+- **A fourth, found once compositions were back in: a line drawn split
+  across a frame's edge.** A change of yours that
   ends at a line's very start, its text running on to that line, is drawn
   with that text as a line of its own, the last of its frame, and the rest
   of the line after the frame, as the document's. In the Markdown example,
@@ -2732,9 +2732,33 @@ failing seeds run again.
   change. In the text it's "´Wrap the call…", one line, but it's drawn as
   "´" in the frame and "Wrap the call…" below it. A letter there joins the
   word after it, as the document's, and is drawn right, "XWrap the call…".
-  The frame should take in the line its change runs on to. Each line
-  drawn is consistent with itself, so only a composition there, whose
-  EditContext held the line as one, showed it.
+  Each line drawn is consistent with itself, so only a composition there,
+  whose EditContext held the line as one, showed it. **Fixed the same
+  day,** from the user's: yes fix the fourth one too. `linesOf__Span`, in
+  `Frames_TextEditor.ts`, left a change's last line out of its frame
+  wherever the change ended at a line's start, and its first line out
+  wherever it started at a line's end, whatever its words. Now a line's
+  left out only where the change puts nothing on it: at the end, its
+  words' last line empty, and, with no line break in them, nothing before
+  it on the line it starts on; at the start, the same the other way. A
+  whole line moved, or replaced up to its line break, keeps its frame as
+  before. `tests/Projection_TextEditor.test.ts`, both ends;
+  `tests/browser/joined.test.ts`. The shell's own `linesOf__Span`, which
+  checks an agent's frames, and the documents model's, which compares
+  stale text, draw nothing, and are as they were.
+- **A fifth and a sixth, found tracing the fourth, open for the user,
+  both an empty line beside a line of yours put in there.** A caret on an
+  empty line, directly above a line of yours put in at that line, types
+  into the end of that line of yours, not on the empty line. Your change
+  puts in a line break and then its words at the empty line's start, so
+  the document's place there comes after your words in the text, though
+  it's drawn above them. `placeIn__Line` looks for the line break of
+  yours that comes next only in its own run, and a frame's lines are a
+  run of their own. The JavaScript example's fuzz run 200 found it, as a
+  composition there. And Enter on an empty line, in a task, leaves no caret
+  drawn, so what's typed next goes nowhere: in the Markdown example, Enter
+  on the empty line after "## Install", then typing, and nothing's typed.
+  The fuzz misses that: a caret not drawn is a failure only after a click.
 
 ## asking, from a menu
 

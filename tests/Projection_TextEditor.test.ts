@@ -225,6 +225,30 @@ test("lines put in at a frame's first line's start, or at its last line's end, a
   expect(drawnWith(spanOf([2, 1], [2, 1], "\nz"))).toEqual(["frame-2-current b", "frame-2-proposed B", "frame-3-proposed z"])
 })
 
+test("a change ending at a line's very start, its words running on to that line, takes the line into its frame, drawn as one line, where its words had been drawn as a line of their own and the rest after the frame; and one starting at a line's very end, its words running on from it, takes that line in; ending, or starting, with a line break, the line's left out, as before", () => {
+  const text = "a\nb\nc\nd\ne"
+  const drawnWith = (change: _Change_Host_) => viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: modelOf(text, [{ source: "one", changes: [change] }]),
+    name_Document: "notes/digits.txt",
+    proposals: [proposalOf("one", "One", "")],
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  }).runs.map((run_Lines) => `${run_Lines.id} ${run_Lines.lines.map((line_Run) => line_Run.segments.map((segment) => segment.text).join("")).join("/")}`)
+  expect(drawnWith(spanOf([1, 0], [2, 0], "x"))).toEqual(["lines-1 a", "frame-2-current b/c", "frame-2-proposed xc", "lines-4 d/e"])
+  expect(drawnWith(spanOf([1, 0], [2, 0], "x\n"))).toEqual(["lines-1 a", "frame-2-current b", "frame-2-proposed x", "lines-3 c/d/e"])
+  expect(drawnWith(spanOf([1, 1], [2, 1], "y"))).toEqual(["lines-1 a", "frame-2-current b/c", "frame-2-proposed by", "lines-4 d/e"])
+  expect(drawnWith(spanOf([1, 1], [2, 1], "\ny"))).toEqual(["lines-1 a/b", "frame-3-current c", "frame-3-proposed y", "lines-4 d/e"])
+})
+
 test("a change inside another's span, where the other keeps its words, is no condition of it: on the lines as proposed it's in the other's text, ringed as its own, and its item says nothing of the other", () => {
   const line = "      if (n === attempts) break;"
   const viewModel = viewModelOf__Model({

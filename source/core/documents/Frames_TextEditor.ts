@@ -129,17 +129,22 @@ function linesOf__Span({
 }: _Api___linesOf__Span_): _Lines_End_ {
   const from = change.range.from
   const to = change.range.to
+  const text = change.kind === "REPLACE" ? change.next.lines.join("\n") : ""
   if (orderOf__Positions({
     position: from,
     position_Other: to
   }) === 0) return linesOf__Point({
     model_TextEditor,
     at: from,
-    text: change.kind === "REPLACE" ? change.next.lines.join("\n") : ""
+    text
   })
+  const lines_Text = text.split("\n")
+  const isBroken = lines_Text.length > 1
   const count_From = countOf__CodePoints(model_TextEditor.document.lines[from.line] ?? "")
-  const first = count_From > 0 && from.offset === count_From && to.line > from.line ? from.line + 1 : from.line
-  const last = to.offset === 0 && to.line > from.line ? to.line - 1 : to.line
+  const isUntouched_First = count_From > 0 && from.offset === count_From && to.line > from.line && lines_Text[0] === "" && (isBroken || to.offset === countOf__CodePoints(model_TextEditor.document.lines[to.line] ?? ""))
+  const isUntouched_Last = to.offset === 0 && to.line > from.line && lines_Text.at(-1) === "" && (isBroken || from.offset === 0)
+  const first = isUntouched_First ? from.line + 1 : from.line
+  const last = isUntouched_Last ? to.line - 1 : to.line
   return first > last
     ? {
       first: from.line,
