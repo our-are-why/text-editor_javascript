@@ -11,9 +11,10 @@ import type {
   _Language_Frame_,
   _Grammar_Frame_,
   _Scheme_Frame_,
-  _Kind_Scheme_,
+  _ColorScheme_Frame_,
   _Variables_Scheme_
 } from "./Message_Frame.ts"
+import type { _Contrast_Page_ } from "./Contrast_Page.ts"
 
 export {
   _Page_,
@@ -26,6 +27,7 @@ export {
   type _Language_Frame_,
   type _Grammar_Frame_,
   type _Scheme_Frame_,
-  type _Kind_Scheme_,
-  type _Variables_Scheme_
+  type _ColorScheme_Frame_,
+  type _Variables_Scheme_,
+  type _Contrast_Page_
 }

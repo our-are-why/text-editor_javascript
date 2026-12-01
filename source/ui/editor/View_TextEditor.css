@@ -25,7 +25,7 @@
 /* ten of the text's characters, never seen, in its font, its size and its
    line's height, as every line's text is: the view watches its size, which
    changes as anything the text's laid out by does, a font or its size set
-   anywhere above the view, as VS Code's are on the page's body, or a font
+   anywhere above the view, as a host's are on the page's body, or a font
    loading late, and measures where the words are drawn again, as when its
    container's resized */
 .htmlView_editor > .probe_htmlView {
@@ -1765,10 +1765,9 @@
    one, as what's next is yours to choose, adding, starting or deciding;
    once it's decided, its actions neutral, there but not asked for, the
    colour on its row its state's alone, and a confirmation's too, as it
-   asks, not leads, a host's neutral ink for its actions, as VS Code's
-   is, theirs alone, never a word that says where one leads. Hovered,
-   each a step deeper, its ground
-   darker on its grey, the main one's indigo deeper, as a click does
+   asks, not leads, a host's neutral ink for its actions theirs alone,
+   never a word that says where one leads. Hovered, each a step deeper,
+   its ground darker on its grey, the main one's indigo deeper, as a click does
    nothing else to show yet; and ringed in the page's ink when the
    keyboard's on it, no colour, as each colour here says where a proposal
    stands */
@@ -1975,11 +1974,10 @@
   background: var(--view-selection-unfocused, color-mix(in srgb, GrayText 25%, transparent));
 }
 
-/* the selected words in a host's ink for them, where it gives one, as VS
-   Code's high contrast does, black words on its white selection, the
+/* the selected words in a host's ink for them, where it gives one, as a
+   high contrast theme does, black words on a white selection, the
    browser's highlight of them drawn over their own colours, focused or
-   not, as VS Code's are; given none, their own colours through the
-   selection, as ever. One highlight for every view on the page, each
+   not; given none, their own colours through the selection, as ever. One highlight for every view on the page, each
    giving it the words it selects, and taking back those it gave before and
    any of a view no longer there, as a page makes its view anew */
 .htmlView_editor .text_htmlView::highlight(words_Selected_htmlView) {
@@ -3573,8 +3571,8 @@
 
 /* High contrast, where a host asks for it, data-contrast="more" on the
    view's container or anywhere above it, the palette's points set for it
-   there: doctor's grammar kept, its means changed, as VS Code's own high
-   contrast draws edges where it fills. Every edge an outline or a border,
+   there: doctor's grammar kept, its means changed, as a high contrast
+   theme draws edges where it fills. Every edge an outline or a border,
    which a system forcing its colours keeps, its shadows and gradients
    not; none where the keyboard's ring is, which stays as it is, the ink */
 

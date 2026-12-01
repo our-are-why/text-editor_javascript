@@ -17,18 +17,14 @@ import type {
   _Language_Frame_,
   _Grammar_Frame_,
   _Scheme_Frame_,
-  _Kind_Scheme_,
   _Told_Frame_,
   _Asked_Frame_,
   __BASE_Told_Frame_
 } from "./Message_Frame.ts"
-import { CONTRASTMAP__KIND_SCHEME } from "./Contrast_Page.ts"
 
 export {
   _Frame_Page_,
   type _Api__Frame_Page_,
-  type _ColorSchemeMap__Kind_Scheme_,
-  COLORSCHEMEMAP__KIND_SCHEME,
   type _Api___told__Frame_,
   isTold__Frame,
   told__Frame,
@@ -36,15 +32,15 @@ export {
   HANDLERMAP__TOLD_FRAME
 }
 
-// what frames the page, VS Code's panel, as it answers the page: its
+// what frames the page, the host embedding it, as it answers the page: its
 // languages, a file's language and each grammar asked of it as they're
 // needed, the grammars kept, and the theme its grammars are coloured by,
 // asked once and told again as it changes, the modules made again from it
 // then, the engine the page's own, its host's to fetch; and its scheme,
 // asked once and told again as it changes, light or dark, and the page's
 // points as the frame's theme colours them, set where the page says, those
-// it set before and leaves out now taken away, and the contrast its kind
-// asks of the page's views
+// it set before and leaves out now taken away, its colour scheme, and the
+// contrast the page asks of its views, as the frame says them
 class _Frame_Page_ {
   window_Frame: Window
   engine: Promise<_Engine_Grammar_>
@@ -191,8 +187,8 @@ class _Frame_Page_ {
         value
       )
     }
-    this.element_Scheme.style.colorScheme = COLORSCHEMEMAP__KIND_SCHEME[scheme.kind]
-    this.element_Scheme.dataset["contrast"] = CONTRASTMAP__KIND_SCHEME[scheme.kind]
+    this.element_Scheme.style.colorScheme = scheme.colorScheme
+    this.element_Scheme.dataset["contrast"] = scheme.contrast
     this.names_Scheme = variables.map(([name]) => name)
   }
 
@@ -219,19 +215,6 @@ interface _Api__Frame_Page_ {
   window_Frame: Window
   engine: Promise<_Engine_Grammar_>
   element_Scheme: HTMLElement
-}
-
-type _ColorSchemeMap__Kind_Scheme_ = {
-  [Kind in _Kind_Scheme_]: string
-}
-
-// the colour scheme each kind of scheme is drawn in, so the page's own
-// colours, and its palette's, take their light or dark shades by it
-const COLORSCHEMEMAP__KIND_SCHEME: _ColorSchemeMap__Kind_Scheme_ = {
-  LIGHT: "light",
-  DARK: "dark",
-  HIGH_CONTRAST_DARK: "dark",
-  HIGH_CONTRAST_LIGHT: "light"
 }
 
 interface _Api___told__Frame_<Kind extends _Told_Frame_["kind"]> {

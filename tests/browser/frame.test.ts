@@ -21,7 +21,8 @@ import {
   variablesOf__Scheme,
   meaningsOf__Manifest,
   colorsOf__Palette,
-  pointsOf__Palette
+  pointsOf__Palette,
+  SCHEMEMAP__KIND_WEBVIEW
 } from "../../vscode/Palette_VsCode.ts"
 import { STANDIN_VSCODE } from "../StandIn_VsCode.ts"
 
@@ -65,7 +66,7 @@ const addresses = addressesOf__Program({
   uri_Proxy: undefined
 })
 const dir_Modules = join(import.meta.dir, "..", "..", "node_modules")
-const url_Page = `${addresses.page}&editor=file:retry.js&path=retry.js&host=vscode&frame=answers`
+const url_Page = `${addresses.page}&editor=file:retry.js&path=retry.js&frame=answers`
 const server_Panel = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
@@ -85,7 +86,8 @@ const server_Panel = Bun.serve({
               }
             }
           })
-        })
+        }),
+        schemeMap_Kind: SCHEMEMAP__KIND_WEBVIEW
       }),
       {
         headers: {
@@ -247,12 +249,18 @@ await tab.keyboard.type("// typed\n")
 await frame_Page.evaluate(() => window.settled())
 await program.settled()
 const text_Typed = await Bun.file(join(dir_Demo, "retry.js")).text()
-// VS Code's theme changed to high contrast, its kind on the panel
-await tab.evaluate(() => {
-  document.body.dataset["vscodeThemeKind"] = "vscode-high-contrast"
-})
-await frame_Page.waitForFunction(() => document.body.dataset["contrast"] === "more", undefined, { timeout: 5000 }).catch(() => {})
-const contrast_High = await frame_Page.evaluate(() => document.body.dataset["contrast"] ?? null)
+// VS Code's theme changed to high contrast, and to its light one, its kind
+// on the panel; the page's colour scheme and contrast as the panel says
+// them for it
+const schemedOf = async (kind: string) => {
+  await tab.evaluate((kind) => {
+    document.body.dataset["vscodeThemeKind"] = kind
+  }, kind)
+  await frame_Page.waitForFunction((kind) => document.body.dataset["contrast"] === "more" && getComputedStyle(document.body).colorScheme === (kind === "vscode-high-contrast" ? "dark" : "light"), kind, { timeout: 5000 }).catch(() => {})
+  return await frame_Page.evaluate(() => `${getComputedStyle(document.body).colorScheme} ${document.body.dataset["contrast"] ?? null}`)
+}
+const scheme_High = await schemedOf("vscode-high-contrast")
+const scheme_High_Light = await schemedOf("vscode-high-contrast-light")
 const tab_Alone = await browser.newPage()
 await tab_Alone.goto(`${addresses.page}&path=retry.js`)
 await tab_Alone.waitForSelector(".htmlView_editor .line_htmlView")
@@ -329,8 +337,14 @@ test("the page's highlight of selected words holding a line selected, and once t
   expect(selected_Light).toBe(selected_Dark)
 })
 
-test("VS Code's theme changed to high contrast: the page asks its views for more contrast, doctor's high contrast", () => {
-  expect(contrast_High).toBe("more")
+test("VS Code's theme changed to high contrast, then to its light one: the page dark, then light, as the panel says, asking its views for more contrast both times, doctor's high contrast", () => {
+  expect([
+    scheme_High,
+    scheme_High_Light
+  ]).toEqual([
+    "dark more",
+    "light more"
+  ])
 })
 
 test("a page nothing frames asks its views for the contrast the system asks for: none, more where it asks for more contrast, none again as it stops, more where it forces its colours", () => {

@@ -1,3 +1,8 @@
+import type {
+  _ColorScheme_Frame_,
+  _Contrast_Page_
+} from "../source/ui/page/index.ts"
+
 export {
   pointsOf__Palette,
   type _Api___pointsOf__Palette_,
@@ -13,7 +18,11 @@ export {
   variablesOf__Scheme,
   type _Api___variablesOf__Scheme_,
   type _VariableMap__Scheme_,
-  VARIABLEMAP__NEUTRAL
+  VARIABLEMAP__NEUTRAL,
+  type _Kind_Webview_,
+  type _Scheme_Kind_,
+  type _SchemeMap__Kind_Webview_,
+  SCHEMEMAP__KIND_WEBVIEW
 }
 
 // doctor's palette in VS Code: each of its seven points one of VS Code's
@@ -161,4 +170,40 @@ const VARIABLEMAP__NEUTRAL: _VariableMap__Scheme_ = {
   "--view-font-size": "--vscode-editor-font-size",
   "--view-ui-font": "--vscode-font-family",
   "--view-ui-font-size": "--vscode-font-size"
+}
+
+// the kinds of VS Code's theme, as it marks a webview's body with one,
+// vscode-dark and the rest
+type _Kind_Webview_ = "vscode-light" | "vscode-dark" | "vscode-high-contrast" | "vscode-high-contrast-light"
+
+// the page's scheme as doctor's page takes it, in CSS's own words: its
+// colour scheme, and how much contrast it asks of its views
+interface _Scheme_Kind_ {
+  colorScheme: _ColorScheme_Frame_
+  contrast: _Contrast_Page_
+}
+
+type _SchemeMap__Kind_Webview_ = {
+  [Kind in _Kind_Webview_]: _Scheme_Kind_
+}
+
+// each kind of VS Code's theme as the page's scheme: light or dark, either
+// in high contrast asking for more contrast, doctor's high contrast
+const SCHEMEMAP__KIND_WEBVIEW: _SchemeMap__Kind_Webview_ = {
+  "vscode-light": {
+    colorScheme: "light",
+    contrast: "no-preference"
+  },
+  "vscode-dark": {
+    colorScheme: "dark",
+    contrast: "no-preference"
+  },
+  "vscode-high-contrast": {
+    colorScheme: "dark",
+    contrast: "more"
+  },
+  "vscode-high-contrast-light": {
+    colorScheme: "light",
+    contrast: "more"
+  }
 }

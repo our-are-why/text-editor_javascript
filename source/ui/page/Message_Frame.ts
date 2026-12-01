@@ -1,4 +1,5 @@
 import type { _ColorTheme_ } from "../languages/index.ts"
+import type { _Contrast_Page_ } from "./Contrast_Page.ts"
 
 export {
   type _Asked_Frame_,
@@ -24,12 +25,12 @@ export {
   type _THEME_Told_Frame_,
   type _SCHEME_Told_Frame_,
   type _Scheme_Frame_,
-  type _Kind_Scheme_,
+  type _ColorScheme_Frame_,
   type _Variables_Scheme_
 }
 
-// what the page asks of what frames it, VS Code's panel, each a message
-// posted to it: to open a file, the frame deciding where; to close the
+// what the page asks of what frames it, the host embedding it, each a
+// message posted to it: to open a file, the frame deciding where; to close the
 // page, its file gone; and, where the frame says it answers them, a file's
 // language, a grammar by its scope name, the theme its grammars are
 // coloured by, and the page's scheme
@@ -110,16 +111,20 @@ interface _SCHEME_Told_Frame_ extends __BASE_Told_Frame_<"SCHEME"> {
   scheme: _Scheme_Frame_
 }
 
-// the page's scheme, as its frame's theme has it: light or dark, or either
-// in high contrast; and the page's points as the theme colours them, each a
-// --view-* variable, its neutrals and its palette's seven, those the theme
-// leaves out left to the page's own
+// the page's scheme, as its frame's theme has it, in CSS's own words, the
+// frame working them out from its own: the colour scheme, light or dark,
+// the page's own colours taking their shades by it; how much contrast the
+// page asks of its views, more where the theme's a high contrast one; and
+// the page's points as the theme colours them, each a --view-* variable,
+// its neutrals and its palette's seven, those the theme leaves out left to
+// the page's own
 interface _Scheme_Frame_ {
-  kind: _Kind_Scheme_
+  colorScheme: _ColorScheme_Frame_
+  contrast: _Contrast_Page_
   variables: _Variables_Scheme_
 }
 
-type _Kind_Scheme_ = "LIGHT" | "DARK" | "HIGH_CONTRAST_DARK" | "HIGH_CONTRAST_LIGHT"
+type _ColorScheme_Frame_ = "light" | "dark"
 
 interface _Variables_Scheme_ {
   [name: string]: string

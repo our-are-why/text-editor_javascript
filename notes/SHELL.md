@@ -94,52 +94,55 @@ picker needs anyway.
 
 **Built 2026-11-27,** asked for as the demo's to be driven from VS Code
 too: `vscode/`, a host beside the playground, run in VS Code's Node
-extension host, code-server's, altering nothing of the core, its tabs each
-a page of its own. **doctor's VS Code's editor for a doctor project's
-files,** a custom editor, `doctor.file`, the default in a folder with
-`.doctor/`, by `workbench.editorAssociations`, and **breadcrumbs off**
-there, `breadcrumbs.enabled`, both set for the workspace, a single
-folder's `.vscode/settings.json`, as VS Code takes the association at no
-narrower scope, neither set if the workspace has it already; so VS Code
-opens doctor itself, from the Explorer, Quick Open, wherever, a file open
-already only brought forward, and doctor's header the one bar under a tab.
-Each tab its file's, as many open as you like, doctor's page framed in it
-through `asExternalUri`, code-server's proxy, as in a browser's tab, each
-its own editor, `file:` and its path, the page remembering its file and
-mode under it, so it comes back after a reload as it was; a file doctor
-doesn't list, binary, ignored or its own, reopened in VS Code's text
-editor, as the program's `GET /page/files`, behind the page's token, lists
-them; a file picked in doctor's editor opened in its tab, the page asking
-its host, as `host=vscode` tells it to. Found the way there the same day:
-one tab for the whole project, which read as a project's, not a file's;
-the custom editor, which read as doctor nested in VS Code's file view, VS
-Code's breadcrumbs over doctor's header; VS Code's status bar tried for
-the task and the counts, the editor's header and footer left out by the
-component map, a setting choosing, and dropped as awful, doctor's chrome
-its own, and no setting for it; then tabs of doctor's own, webview panels,
-a file opened in VS Code's text editor moved over to one, which flickered,
-and opened a tab and closed it again even for a file open already, as VS
-Code opens its own editor before any extension hears of it; so the custom
-editor again, breadcrumbs off. **doctor: Open This File,** from the
-palette, the Explorer's and a file's tab's menus, **Open in Text Editor,**
-the way back to VS Code's for a file, **Open,** and **Stop.** doctor found
-on a folder by `.doctor/endpoint.json`, if it answers, or started, `doctor
-open --json`, apart from the window, so a reload loses nothing, and, **built
-2026-11-29,** its one line read for how it went the moment it knows: open, or
-held by one already open, either with its endpoint, or refused, in doctor's
-own words, in place of polling for the endpoint for 15 seconds and guessing
-why it stopped. None of it in a folder you've not trusted, a new one's
-Restricted Mode, which turned the adapter off till it said it works there in
-part, files opening in VS Code's text editor, its commands saying to trust it
-first. Agents in VS Code's terminals find doctor by `.doctor/`, as in any.
-`bun run vscode` builds it, `scripts/buildExtension.ts`, the program's path
-baked in, packs a `.vsix` into `build/`, and installs it into the code-server
-running here, as the prototype's scripts did. **Built 2026-12-01: a file's
-language, in VS Code's theme's inks,** as VS Code colours its own editor:
-the panel's address telling the page it answers it, `frame=answers`,
-the page asks it, over the messages the panel relays
-both ways, its theme, its file's language and each grammar as one's
-needed, `_Asked_Frame_`, the page's, and the adapter answers,
+extension host, code-server's, altering nothing of the core, its tabs
+each a page of its own. **doctor's VS Code's editor for a doctor
+project's files,** a custom editor, `doctor.file`, the default in a
+folder with `.doctor/`, by `workbench.editorAssociations`, and
+**breadcrumbs off** there, `breadcrumbs.enabled`, both set for the
+workspace, a single folder's `.vscode/settings.json`, as VS Code takes
+the association at no narrower scope, neither set if the workspace has
+it already; so VS Code opens doctor itself, from the Explorer, Quick
+Open, wherever, a file open already only brought forward, and doctor's
+header the one bar under a tab. Each tab its file's, as many open as you
+like, doctor's page framed in it through `asExternalUri`, code-server's
+proxy, as in a browser's tab, each its own editor, `file:` and its path,
+the page remembering its file and mode under it, so it comes back after
+a reload as it was; a file doctor doesn't list, binary, ignored or its
+own, reopened in VS Code's text editor, as the program's `GET
+/page/files`, behind the page's token, lists them; a file picked in
+doctor's editor opened in its tab, the page asking its host, as being
+framed tells it to, `frame=answers` since, where it had been
+`host=vscode`, the page naming no host. Found the way there the same
+day: one tab for the whole project, which read as a project's, not a
+file's; the custom editor, which read as doctor nested in VS Code's file
+view, VS Code's breadcrumbs over doctor's header; VS Code's status bar
+tried for the task and the counts, the editor's header and footer left
+out by the component map, a setting choosing, and dropped as awful,
+doctor's chrome its own, and no setting for it; then tabs of doctor's
+own, webview panels, a file opened in VS Code's text editor moved over
+to one, which flickered, and opened a tab and closed it again even for a
+file open already, as VS Code opens its own editor before any extension
+hears of it; so the custom editor again, breadcrumbs off. **doctor: Open
+This File,** from the palette, the Explorer's and a file's tab's menus,
+**Open in Text Editor,** the way back to VS Code's for a file, **Open,**
+and **Stop.** doctor found on a folder by `.doctor/endpoint.json`, if it
+answers, or started, `doctor open --json`, apart from the window, so a
+reload loses nothing, and, **built 2026-11-29,** its one line read for
+how it went the moment it knows: open, or held by one already open,
+either with its endpoint, or refused, in doctor's own words, in place of
+polling for the endpoint for 15 seconds and guessing why it stopped.
+None of it in a folder you've not trusted, a new one's Restricted Mode,
+which turned the adapter off till it said it works there in part, files
+opening in VS Code's text editor, its commands saying to trust it first.
+Agents in VS Code's terminals find doctor by `.doctor/`, as in any. `bun
+run vscode` builds it, `scripts/buildExtension.ts`, the program's path
+baked in, packs a `.vsix` into `build/`, and installs it into the
+code-server running here, as the prototype's scripts did. **Built
+2026-12-01: a file's language, in VS Code's theme's inks,** as VS Code
+colours its own editor: the panel's address telling the page it answers
+it, `frame=answers`, the page asks it, over the messages the panel
+relays both ways, its theme, its file's language and each grammar as
+one's needed, `_Asked_Frame_`, the page's, and the adapter answers,
 `_Told_Frame_`, from the extensions installed, VS Code's own among them,
 `vscode/Languages_VsCode.ts`: the file's language as VS Code knows it,
 `openTextDocument`'s `languageId`, made the scope name of the grammar
@@ -163,15 +166,14 @@ doesn't fall back from, drawing the one it drew till it reloads, which
 no extension can ask it: a page opened then is drawn in the default. The
 engine one of the page's files, the program's to serve. The adapter's
 messages from the page, once its own two, the page's protocol, imported
-from its index. **Built the same day:
-the page in VS Code's theme's colours,** doctor's palette's seven points
-VS Code's theme colours, `doctor.proposals` and the rest, each
-described, its defaults the palette's own, light and dark, high contrast
-taking the same, written into the manifest from the palette's stylesheet
-as the extension's built, `vscode/Palette_VsCode.ts`, the extension
-reading them back from its own manifest as it runs, the stylesheet never
-in it; so a theme, or `workbench.colorCustomizations`, colours doctor as
-it colours VS Code;
+from its index. **Built the same day: the page in VS Code's theme's
+colours,** doctor's palette's seven points VS Code's theme colours,
+`doctor.proposals` and the rest, each described, its defaults the
+palette's own, light and dark, high contrast taking the same, written
+into the manifest from the palette's stylesheet as the extension's
+built, `vscode/Palette_VsCode.ts`, the extension reading them back from
+its own manifest as it runs, the stylesheet never in it; so a theme, or
+`workbench.colorCustomizations`, colours doctor as it colours VS Code;
 and the page's scheme, `SCHEME`, asked of the panel and answered by it,
 never the extension, as VS Code gives its colours to the panel alone, a
 webview's `--vscode-*` variables, and its theme's kind on its body: its
@@ -181,19 +183,22 @@ words on its white selection, which the editor draws by the browser's
 highlight of them, menus, inputs and grey buttons, and its fonts, the
 keyboard's ring left doctor's own ink, a neutral never taking the place
 of a colour that says something, as VS Code's button ink had taken an
-action's, and the palette's seven, each a `--view-*` variable, with
-light or dark, the page setting them, and its own colours taking their
-shade by the scheme, not the system's, those set before and left out now
-taken away; told again as VS Code changes them, the panel watching its
-own document. Checked in the code-server running here, the extension
-installed, a demo opened in it, its file drawn in Dark Modern, in Light
-Modern with `doctor.proposals` customised, and in Default High Contrast,
-which found the palette's text unread in the bundled extension, a
-stylesheet imported both as itself and as text, and high contrast's
-selection washing its words out, both fixed, the selection then by
-doctor's own, and since by VS Code's own, its words in its ink. Since,
-high contrast drawn doctor's way, its kind telling the page to ask its
-views for more contrast, `CONTRASTMAP__KIND_SCHEME`, and a page nothing
+action's, and the palette's seven, each a `--view-*` variable, with its
+colour scheme and the contrast the page asks of its views, in CSS's own
+words, light or dark and more contrast or none, the panel working them
+out from its theme's kind, `SCHEMEMAP__KIND_WEBVIEW`, so the page knows
+nothing of VS Code's kinds, the page setting them, and its own colours
+taking their shade by the scheme, not the system's, those set before and
+left out now taken away; told again as VS Code changes them, the panel
+watching its own document. Checked in the code-server running here, the
+extension installed, a demo opened in it, its file drawn in Dark Modern,
+in Light Modern with `doctor.proposals` customised, and in Default High
+Contrast, which found the palette's text unread in the bundled
+extension, a stylesheet imported both as itself and as text, and high
+contrast's selection washing its words out, both fixed, the selection
+then by doctor's own, and since by VS Code's own, its words in its ink.
+Since, high contrast drawn doctor's way, VS Code's high contrast themes
+telling the page to ask its views for more contrast, and a page nothing
 frames asking as the system asks, `contrastedBy__System`. Not yet: the
 board in a tab of its own, each file's tab showing it under its editor
 for now; the `doctor` command on the terminals' path.

@@ -24,7 +24,11 @@ import {
   themeOf__Name,
   customizedOf__Theme
 } from "./Languages_VsCode.ts"
-import type { _VariableMap__Scheme_ } from "./Palette_VsCode.ts"
+import {
+  type _VariableMap__Scheme_,
+  SCHEMEMAP__KIND_WEBVIEW,
+  type _SchemeMap__Kind_Webview_
+} from "./Palette_VsCode.ts"
 
 export {
   _Adapter_,
@@ -119,10 +123,6 @@ class _Adapter_ {
         path
       ],
       [
-        "host",
-        "vscode"
-      ],
-      [
         "frame",
         "answers"
       ]
@@ -132,7 +132,8 @@ class _Adapter_ {
     }
     panel.webview.html = htmlOf__Panel({
       url_Page: `${uri_Page.toString(true)}?${params}`,
-      variableMap_Scheme: this.variableMap_Scheme
+      variableMap_Scheme: this.variableMap_Scheme,
+      schemeMap_Kind: SCHEMEMAP__KIND_WEBVIEW
     })
     panel.webview.onDidReceiveMessage((asked_Frame: _Asked_Extension_) => askedOf__Frame({
       panel,
@@ -547,11 +548,13 @@ interface _OPEN_Answer_Open_ extends __BASE_Answer_Open_<"OPEN"> {
 interface _Api___htmlOf__Panel_ {
   url_Page: string
   variableMap_Scheme: _VariableMap__Scheme_
+  schemeMap_Kind: _SchemeMap__Kind_Webview_
 }
 
 function htmlOf__Panel({
   url_Page,
-  variableMap_Scheme
+  variableMap_Scheme,
+  schemeMap_Kind
 }: _Api___htmlOf__Panel_): string {
   const nonce = Array.from(
     crypto.getRandomValues(new Uint8Array(16)),
@@ -572,7 +575,7 @@ function htmlOf__Panel({
     "      const iframe = document.querySelector(\"iframe\")",
     `      const origin_Page = ${JSON.stringify(new URL(url_Page).origin)}`,
     `      const variableMap_Scheme = ${JSON.stringify(variableMap_Scheme)}`,
-    "      const kindMap_Scheme = { \"vscode-light\": \"LIGHT\", \"vscode-dark\": \"DARK\", \"vscode-high-contrast\": \"HIGH_CONTRAST_DARK\", \"vscode-high-contrast-light\": \"HIGH_CONTRAST_LIGHT\" }",
+    `      const schemeMap_Kind = ${JSON.stringify(schemeMap_Kind)}`,
     "      let isSchemed = false",
     "      const schemed = () => {",
     "        const style = getComputedStyle(document.documentElement)",
@@ -580,7 +583,7 @@ function htmlOf__Panel({
     "          const value = style.getPropertyValue(name_VsCode).trim()",
     "          return value === \"\" ? [] : [[name, value]]",
     "        }))",
-    "        iframe.contentWindow.postMessage({ kind: \"SCHEME\", scheme: { kind: kindMap_Scheme[document.body.dataset.vscodeThemeKind] ?? \"LIGHT\", variables } }, origin_Page)",
+    "        iframe.contentWindow.postMessage({ kind: \"SCHEME\", scheme: { ...(schemeMap_Kind[document.body.dataset.vscodeThemeKind] ?? schemeMap_Kind[\"vscode-light\"]), variables } }, origin_Page)",
     "      }",
     "      window.addEventListener(\"message\", (event) => {",
     "        if (event.source !== iframe.contentWindow) {",

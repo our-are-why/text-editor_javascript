@@ -43,15 +43,15 @@
 }
 
 /* high contrast, where a host asks for it, data-contrast="more" on the
-   view's container or anywhere above it, as doctor's page does in VS Code's
-   high contrast themes, or where the system asks for more contrast or
+   view's container or anywhere above it, as doctor's page does where what
+   frames it is in high contrast, or the system asks for more contrast or
    forces its colours: every colour still says what it said, a fill or a
    tint of one an edge in it where the view draws it, the main buttons'
    fills kept, as they make them the main ones; what's neutral stays
    neutral, its bands and washes gone, the ground in their place, and its
-   edges the ink mixed with the ground, never a host's high contrast edge,
-   which may be one of the palette's own hues by another name, VS Code's
-   light blue the file's teal, its navy the proposals' indigo */
+   edges the ink mixed with the ground, never a host's own high contrast
+   edge, a hue, which may well be one of the palette's by another name, a
+   light blue the file's teal, a navy the proposals' indigo */
 [data-contrast="more"] .palette_htmlView {
   --edge_htmlView: color-mix(in srgb, var(--view-ink, CanvasText) 70%, var(--view-ground, Canvas));
   --view-proposals-shade: transparent;

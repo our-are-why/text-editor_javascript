@@ -89,7 +89,7 @@ const page = await openedOf__Page({
   containerElement_Editor,
   containerElement_Board,
   containerElement_Status,
-  host_Page: params.get("host") === "vscode" ? "FRAMED" : "ALONE"
+  host_Page: isFramed ? "FRAMED" : "ALONE"
 }).catch((error: unknown) => {
   containerElement_Status.textContent = `doctor's page couldn't open: ${error instanceof Error ? error.message : String(error)}`
   containerElement_Status.hidden = false
