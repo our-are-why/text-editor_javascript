@@ -922,10 +922,12 @@ class _Program_ {
     effect_Shell: _Effect_Shell_
   ): void {
     if (effect_Shell.kind !== "ENDED") return
-    removedOf__Copy({
-      dir_Project: this.dir_Project,
-      dir_Copy: join(this.dir_Copies, effect_Shell.id_Task)
-    }).catch((error: unknown) => console.error(`doctor couldn't take away ${effect_Shell.id_Task}'s copy:`, error))
+    this.writing = this.writing
+      .then(() => removedOf__Copy({
+        dir_Project: this.dir_Project,
+        dir_Copy: join(this.dir_Copies, effect_Shell.id_Task)
+      }))
+      .catch((error: unknown) => console.error(`doctor couldn't take away ${effect_Shell.id_Task}'s copy:`, error))
   }
 
   sent({
@@ -1100,9 +1102,10 @@ class _Program_ {
   async settled(): Promise<void> {
     for (;;) {
       await this.watcher.idled()
+      await Promise.all(this.openings)
       const writing = this.writing
       await writing
-      if (writing === this.writing && this.watcher.isIdle()) return
+      if (writing === this.writing && this.watcher.isIdle() && this.openings.size === 0) return
     }
   }
 

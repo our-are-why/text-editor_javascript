@@ -44,6 +44,8 @@ import {
 export {
   hostedOf__Editor,
   handedBacksHosted,
+  holdBack,
+  letGo,
   editorsHosted,
   type _Editor_Hosted_,
   type _Other_Task_,
@@ -87,7 +89,8 @@ interface _Api___hostedOf__Editor_<State> {
 // two at once. Listening, the stand-in takes each job from the core the
 // moment it may, one at a time within a task, as any agent does, so it's
 // drawn running, and hands it back a moment after it was started, or,
-// seeded, after it took it, what's staged since left for the next; a job
+// seeded, after it took it, what's staged since left for the next; held,
+// as the browser tests open the page, not till they let it go; a job
 // behind another of its task's, the example's seeded at work and never
 // done, waiting its turn, drawn waiting till that's stopped. Not
 // listening, it takes nothing, and every job waits. A job's written on the
@@ -234,7 +237,7 @@ function hostedOf__Editor<State>({
                 note: ""
               })
               setTimeout(
-                () => {
+                () => handedBackOrHeld(() => {
                   const task = shell.taskOf(job_Shell.id_Task)
                   ids_Taken.delete(job_Shell.id)
                   shell.handle({
@@ -248,7 +251,7 @@ function hostedOf__Editor<State>({
                       })
                   })
                   handedBackChecked()
-                },
+                }),
                 Math.max(
                   0,
                   (ats_Done.get(job_Shell.id) ?? Date.now() + delayOf(job_Shell.id_Task)) - Date.now()
@@ -410,6 +413,61 @@ function hostedOf__Editor<State>({
 // each host's stand-in agent, as it says it's handed back every job it's
 // taken or could take
 const handedBacksHosted: Array<() => Promise<void>> = []
+
+// whether the stand-in agents hold back the jobs they're done with: free,
+// each handed back as its time comes; held, those done kept, in the order
+// they were done, till they're let go, for the browser tests to see a job
+// under way, or two at once, however long the page takes to start them
+type _Hold_StandIn_ = _FREE_Hold_StandIn_ | _HELD_Hold_StandIn_
+
+interface __BASE_Hold_StandIn_<Kind extends string> {
+  kind: Kind
+}
+
+interface _FREE_Hold_StandIn_ extends __BASE_Hold_StandIn_<"FREE"> {}
+
+interface _HELD_Hold_StandIn_ extends __BASE_Hold_StandIn_<"HELD"> {
+  handBacks: Array<() => void>
+}
+
+let hold_StandIn: _Hold_StandIn_ = {
+  kind: "FREE"
+}
+
+function handedBackOrHeld(
+  handBack: () => void
+): void {
+  if (hold_StandIn.kind === "FREE") {
+    handBack()
+    return
+  }
+  hold_StandIn = {
+    kind: "HELD",
+    handBacks: [
+      ...hold_StandIn.handBacks,
+      handBack
+    ]
+  }
+}
+
+function holdBack(): void {
+  if (hold_StandIn.kind === "HELD") return
+  hold_StandIn = {
+    kind: "HELD",
+    handBacks: []
+  }
+}
+
+// each job held handed back at once, in the order they were done; those not
+// yet done, as their time comes
+function letGo(): void {
+  if (hold_StandIn.kind === "FREE") return
+  const handBacks = hold_StandIn.handBacks
+  hold_StandIn = {
+    kind: "FREE"
+  }
+  for (const handBack of handBacks) handBack()
+}
 
 // each editor hosted, for the playground to wait on all of them coming to
 // rest or settling, and to say which hasn't

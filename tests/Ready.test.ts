@@ -93,10 +93,13 @@ const isAnsweredBy = async (answered: Promise<_Answered_Open_>, ms: number) => a
   answered.then(() => true),
   Bun.sleep(ms).then(() => false)
 ])
+// the moment the lock names the process, as the folder's watched; failing
+// in ten seconds if it never does, rather than holding the run up
 const claimedBy = async (dir: string, pid: number) => {
   const {
     promise,
-    resolve
+    resolve,
+    reject
   } = Promise.withResolvers<number>()
   const looked = async () => {
     const text_Lock = await readFile(join(dir, ".doctor", "lock"), "utf8").catch(() => "")
@@ -106,10 +109,17 @@ const claimedBy = async (dir: string, pid: number) => {
     join(dir, ".doctor"),
     () => looked()
   )
+  const timer = setTimeout(
+    () => reject(new Error(`process ${pid} never claimed ${dir}`)),
+    10_000
+  )
   await looked()
-  const at = await promise
-  watcher.close()
-  return at
+  try {
+    return await promise
+  } finally {
+    clearTimeout(timer)
+    watcher.close()
+  }
 }
 const dir_Demos = await mkdtemp(join(tmpdir(), "doctor-ready-"))
 const demoOf = async (name: string) => await madeOf__Demo({

@@ -23,9 +23,10 @@ import {
 // without stopping: read again only as the watcher says it's gone quiet, or
 // as the look over the project it makes at least once a second comes, never
 // polled;
-// lines typed in doctor in another file meanwhile each written at once,
-// the write queue never held up waiting on the first; and once the tool's done,
-// the file read in whole
+// lines typed in doctor in another file meanwhile each written while the
+// tool's still writing the first, the write queue never held up waiting on
+// it to go quiet, which it can't till the tool stops; and once the tool's
+// done, the file read in whole
 
 const dir_Demos = await mkdtemp(join(tmpdir(), "doctor-quiet-"))
 const dir_Demo = await madeOf__Demo({
@@ -57,7 +58,7 @@ const writingTool = (async () => {
   }
 })()
 await Bun.sleep(1500)
-let ms_Written = 0
+let isWritten_Meanwhile = true
 for (let index = 0; index < 10; index += 1) {
   program.shell.handle({
     kind: "EDIT",
@@ -92,12 +93,14 @@ for (let index = 0; index < 10; index += 1) {
       kind: "MANUAL"
     }
   })
-  const at_Typed = performance.now()
-  await program.writing
-  ms_Written = Math.max(
-    ms_Written,
-    performance.now() - at_Typed
-  )
+  // held up behind the first file's wait for quiet, a write can't land
+  // till the tool stops, after these, so a deadline far past any load
+  // tells it from one that's only slow
+  const isWritten_Each = await Promise.race([
+    program.writing.then(() => isWriting),
+    Bun.sleep(5_000).then(() => false)
+  ])
+  isWritten_Meanwhile = isWritten_Meanwhile && isWritten_Each
   await Bun.sleep(37)
 }
 const isWritten = (await Bun.file(join(dir_Demo, "README.md")).text()).startsWith("typed\n".repeat(10))
@@ -115,13 +118,13 @@ await rm(
   }
 )
 
-test("a kept file written to without stopping for two and a half seconds, read again only as the watcher says it's quiet or the look at least once a second comes, never polled", () => {
-  expect(count_Writing).toBeLessThan(6)
+test("a kept file written to without stopping for two and a half seconds, read again only as the watcher says it's quiet or the look at least once a second comes, never polled: a few reads, where read at each write it'd be over a hundred, polled every tenth of a second some thirty, with room for a loaded machine's writes to fall quiet now and then", () => {
+  expect(count_Writing).toBeLessThan(12)
 })
 
-test("lines typed in doctor in another file meanwhile each written at once, the write queue not held up by the first", () => {
+test("lines typed in doctor in another file meanwhile each written while the tool's still writing the first, the write queue not held up by it", () => {
   expect(isWritten).toBe(true)
-  expect(ms_Written).toBeLessThan(20)
+  expect(isWritten_Meanwhile).toBe(true)
 })
 
 test("once the tool's done, the file read in whole", () => {

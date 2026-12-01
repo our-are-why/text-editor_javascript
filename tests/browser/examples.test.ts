@@ -663,8 +663,8 @@ const ringsAt = (needle: string) => opened_JavaScript.page.evaluate(async (needl
   const element_Line = [...document.querySelectorAll(".run_htmlView[data-run$=\"-proposed\"] > .line_htmlView > .text_htmlView")].find((element) => (element.textContent ?? "").includes(needle))
   return [...element_Line?.querySelectorAll("[data-source]") ?? []].map((element) => `${element.textContent} ${element.getAttribute("data-source")}${element.hasAttribute("data-edit-source") ? `+${element.getAttribute("data-edit-source")}` : ""}`)
 }, needle)
-const point_Attempts = await opened_JavaScript.page.evaluate(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 300))
+await opened_JavaScript.settled()
+const point_Attempts = await opened_JavaScript.page.evaluate(() => {
   const element_Line = [...document.querySelectorAll(".run_htmlView[data-run$=\"-proposed\"] > .line_htmlView > .text_htmlView")].find((element) => (element.textContent ?? "").includes("round === attempts || signal"))
   if (!(element_Line instanceof HTMLElement)) throw new Error("no condition as proposed")
   element_Line.scrollIntoView({ block: "center" })
@@ -833,6 +833,7 @@ const items_Meanwhile = await itemsOf("hook")
 await revisedWith("cap", "Say why 30.", "ADD")
 await pressedAt(opened_JavaScript.page.locator(".item_htmlView[data-source=\"cap\"] .request_htmlView .start_Request_htmlView").first())
 const items_Capped = await itemsOf("cap")
+await opened_JavaScript.letGo()
 await opened_JavaScript.page.waitForFunction(() => [...document.querySelectorAll(".item_htmlView:is([data-source=\"hook\"], [data-source=\"cap\"])")].every((element) => element.getAttribute("data-state") !== "REVISING"))
 const items_Back_Hook = await itemsOf("hook")
 const items_Back_Cap = await itemsOf("cap")
@@ -901,6 +902,7 @@ const header_Stopped = await headerShown()
 await opened_JavaScript.page.hover(".trigger_Document_htmlView")
 await pressedAt(opened_JavaScript.page.locator(".card_Document_htmlView .start_htmlView"))
 const header_Started = await headerShown()
+await opened_JavaScript.letGo()
 await opened_JavaScript.page.waitForFunction(() => document.querySelector(".item_htmlView[data-state=\"REVISING\"], .item_htmlView[data-state=\"REQUESTED\"]") === null)
 const header_Done = await headerShown()
 const logged_Header = (await opened_JavaScript.logged()).filter((entry) => "stopped" in entry || "revising" in entry || "revised" in entry)
@@ -928,6 +930,7 @@ await opened_JavaScript.page.keyboard.press("Escape")
 await opened_JavaScript.page.mouse.move(5, 5)
 await opened_JavaScript.page.locator(".item_htmlView[data-source=\"header\"] .rerun_htmlView").first().click()
 const stale_Rerunning = await staleOf_Header()
+await opened_JavaScript.letGo()
 await opened_JavaScript.page.waitForFunction(() => document.querySelector(".item_htmlView[data-source=\"header\"]")?.getAttribute("data-state") === "OPEN")
 const stale_Again = await staleOf_Header()
 const logged_Rerun = (await opened_JavaScript.logged()).filter((entry) => "rerun" in entry || ("revising" in entry && entry["revising"] === "header"))
@@ -1185,6 +1188,7 @@ const isAskFocused_Document = await opened_JavaScript.page.evaluate(async () => 
 const requests_Added_Inline = await requestsOf_Document()
 await pressedIn(opened_JavaScript.page.locator(".card_Document_htmlView .said_htmlView", { hasText: "Name the module's exports." }), ".start_Said_htmlView")
 const requests_Started = await requestsOf_Document()
+await opened_JavaScript.letGo()
 await opened_JavaScript.page.waitForFunction(() => ![...document.querySelectorAll(".card_Document_htmlView .progress_Said_htmlView")].some((element) => element.textContent === "running"))
 const requests_Done = await requestsOf_Document()
 await pressedIn(opened_JavaScript.page.locator(".card_Document_htmlView .said_htmlView:has(.remove_htmlView)").first(), ".remove_htmlView")
@@ -1322,18 +1326,20 @@ const asked_Card = async (trigger: string, card: string, kind: string, notes: st
   await opened_JavaScript.page.keyboard.press("Escape")
   await opened_JavaScript.page.mouse.move(700, 700)
 }
-const shownOf_Starts = () => opened_JavaScript.page.evaluate(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 200))
-  const unfoldedOf = (element: Element | null) => element === null ? null : getComputedStyle(element).position !== "absolute"
-  const shownOf = (element: Element | null) => element === null ? null : getComputedStyle(element).opacity !== "0"
-  const said = document.querySelector(".card_Document_htmlView .said_htmlView:has(.start_Said_htmlView)")
-  const more = said?.querySelector(":scope > .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView") ?? null
-  return {
-    group: unfoldedOf(document.querySelector(".card_Document_htmlView .actions_Request_htmlView:has(> .start_Request_htmlView)")),
-    actions: shownOf(said?.querySelector(":scope > .row_Said_htmlView > .fold_Action_htmlView > .actions_Said_htmlView") ?? null),
-    more: more === null ? null : getComputedStyle(more).visibility === "hidden" ? "hidden" : getComputedStyle(more).display
-  }
-})
+const shownOf_Starts = async () => {
+  await opened_JavaScript.settled()
+  return opened_JavaScript.page.evaluate(() => {
+    const unfoldedOf = (element: Element | null) => element === null ? null : getComputedStyle(element).position !== "absolute"
+    const shownOf = (element: Element | null) => element === null ? null : getComputedStyle(element).opacity !== "0"
+    const said = document.querySelector(".card_Document_htmlView .said_htmlView:has(.start_Said_htmlView)")
+    const more = said?.querySelector(":scope > .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView") ?? null
+    return {
+      group: unfoldedOf(document.querySelector(".card_Document_htmlView .actions_Request_htmlView:has(> .start_Request_htmlView)")),
+      actions: shownOf(said?.querySelector(":scope > .row_Said_htmlView > .fold_Action_htmlView > .actions_Said_htmlView") ?? null),
+      more: more === null ? null : getComputedStyle(more).visibility === "hidden" ? "hidden" : getComputedStyle(more).display
+    }
+  })
+}
 const startedSince = async (count_Before: number) => (await opened_JavaScript.logged()).filter((entry) => "revising" in entry).slice(count_Before)
 await asked_Card(".trigger_Document_htmlView", ".card_Document_htmlView", "DOCUMENT", "Say what it retries.")
 await asked_Card(".trigger_Document_htmlView", ".card_Document_htmlView", "DOCUMENT", "Name its options.")
@@ -1366,6 +1372,9 @@ await asked_Card(".trigger_Task_htmlView", ".card_Task_htmlView", "TASK", "Say s
 await opened_JavaScript.page.hover(".trigger_Task_htmlView")
 await pressedAt(opened_JavaScript.page.locator(".card_Task_htmlView [data-scope=\"TASK\"][data-work=\"START\"]"))
 const started_All = await startedSince(count_Logged)
+// what each scope started done with, before the Stops, which stop only
+// what's started after
+await opened_JavaScript.letGo()
 
 test("each scope's Start: a request's own actions behind an ellipsis till the ellipsis is pointed at, not its words, the ellipsis becoming them, in its place, its group's behind theirs till theirs is, not its heading; the document's own requests started by their group's Start, its proposals' staged revision left; the task's own by theirs; the task's Start all starting everything staged in it, the proposal's too", () => {
   expect(starts_Resting).toEqual({ group: false, actions: false, more: "hidden" })
@@ -2156,9 +2165,11 @@ await opened_Tiers.page.mouse.click(rect_Editor_Tiers.right - 40, rect_Editor_Ti
 const scrolledWith_Menu = async (x: number, y: number) => {
   await opened_Tiers.page.mouse.move(x, y)
   const top_Before = await opened_Tiers.page.evaluate(() => document.querySelector(".document_htmlView")?.scrollTop ?? 0)
-  await opened_Tiers.page.mouse.wheel(0, -240)
-  return opened_Tiers.page.evaluate(async (top_Before) => {
-    await new Promise((resolve) => setTimeout(resolve, 400))
+  await opened_Tiers.wheeled(
+    0,
+    -240
+  )
+  return opened_Tiers.page.evaluate((top_Before) => {
     return { isOpen: document.querySelector(".menu_htmlView") !== null, isScrolled: (document.querySelector(".document_htmlView")?.scrollTop ?? 0) !== top_Before }
   }, top_Before)
 }
@@ -2785,7 +2796,7 @@ await opened_Board.page.click(".tile_htmlView[data-id=\"T-16\"] .trigger_More_ht
 await opened_Board.page.click(".tile_htmlView[data-id=\"T-16\"] .menu_Tile_htmlView [data-ask=\"START\"]")
 await opened_Board.settled()
 const board_Started = await boardShown()
-await opened_Board.handedBack()
+await opened_Board.letGo()
 const board_Answered = await boardShown()
 const figures_Answered = await opened_Board.page.evaluate(() => document.querySelector(".tile_htmlView[data-id=\"T-16\"] .part_Tile_htmlView")?.textContent ?? null)
 // Delete folded behind the ellipsis in Resolved's heading, the ellipsis
@@ -2855,7 +2866,6 @@ const opened_Discs = await openExample(
   1
 )
 await opened_Discs.page.waitForSelector(".note_htmlView")
-const pausedFor = (ms: number) => opened_Discs.page.waitForTimeout(ms)
 const openedAround = async (row: string | null, disc: string, opened: string) => {
   const isOpen = () => opened_Discs.page.evaluate((opened) => {
     const element = document.querySelector(opened)
@@ -2867,7 +2877,7 @@ const openedAround = async (row: string | null, disc: string, opened: string) =>
   if (row !== null) {
     const box_Row = await opened_Discs.page.locator(row).first().boundingBox()
     if (box_Row !== null) await opened_Discs.page.mouse.move(box_Row.x + 4, box_Row.y + 4)
-    await pausedFor(150)
+    await opened_Discs.settled()
   }
   const box = await opened_Discs.page.locator(disc).first().boundingBox()
   if (box === null) return "no disc"
@@ -2883,27 +2893,29 @@ const openedAround = async (row: string | null, disc: string, opened: string) =>
   const past: Array<boolean> = []
   for (const [x, y] of points_Past) {
     await opened_Discs.page.mouse.move(x, y)
-    await pausedFor(120)
+    await opened_Discs.settled()
     past.push(await isOpen())
   }
   await opened_Discs.page.mouse.move(x_Middle, y_Middle)
-  await pausedFor(150)
+  await opened_Discs.settled()
   const on: Array<boolean> = []
+  // read five times over a quarter second, as a flicker would show
+  // between them
   for (let index = 0; index < 5; index++) {
     on.push(await isOpen())
-    await pausedFor(50)
+    await opened_Discs.page.waitForTimeout(50)
   }
   const box_Opened = await opened_Discs.page.locator(opened).first().boundingBox()
   const across: Array<boolean> = []
   if (box_Opened !== null) {
     for (let step = 0; step <= 6; step++) {
       await opened_Discs.page.mouse.move(box_Opened.x + 1 + (box_Opened.width - 2) * step / 6, box_Opened.y + box_Opened.height / 2)
-      await pausedFor(60)
+      await opened_Discs.settled()
       across.push(await isOpen())
     }
   }
   await opened_Discs.page.mouse.move(5, 5)
-  await pausedFor(300)
+  await opened_Discs.settled()
   return [
     past.some(Boolean) ? `opened past it: ${past.map((open) => open ? 1 : 0).join("")}` : "shut past it",
     on.every(Boolean) ? "open on it" : `on it: ${on.map((open) => open ? 1 : 0).join("")}`,
@@ -2924,7 +2936,7 @@ const opened_Group_Card = await openedAround(null, ...fold(".card_Document_htmlV
 const opened_Request_Card = await openedAround(".card_Document_htmlView .said_htmlView > .row_Said_htmlView", ...fold(".card_Document_htmlView .said_htmlView > .row_Said_htmlView"))
 await opened_Discs.page.keyboard.press("Escape")
 await opened_Discs.page.click(".tasks_Footer_htmlView")
-await pausedFor(200)
+await opened_Discs.settled()
 const opened_Resolved = await openedAround(null, ".more_Board_htmlView", ".folded_Board_htmlView")
 const opened_Tile = await openedAround(".tile_htmlView[data-id=\"T-13\"]", ".tile_htmlView[data-id=\"T-13\"] .trigger_More_htmlView", ".tile_htmlView[data-id=\"T-13\"] .menu_Tile_htmlView")
 test("an ellipsis, or a board task's ⋮, opens only with the pointer on its disc: not just past it, nor in its square's corners, nor where a request's actions wait unseen; on it, steady; open across what it opened; shut once the pointer's gone", () => {
@@ -2959,7 +2971,7 @@ test("an ellipsis, or a board task's ⋮, opens only with the pointer on its dis
 await opened_Discs.page.click(".trigger_Document_htmlView")
 await opened_Discs.page.waitForSelector(".card_Document_htmlView .said_htmlView")
 await opened_Discs.page.mouse.move(5, 5)
-await pausedFor(300)
+await opened_Discs.settled()
 const card_Shorter = await opened_Discs.page.evaluate(() => {
   const card = document.querySelector(".card_Document_htmlView")!
   const rect_Card = card.getBoundingClientRect()
@@ -2976,9 +2988,12 @@ const card_Shorter = await opened_Discs.page.evaluate(() => {
 })
 const box_Said = await opened_Discs.page.locator(".card_Document_htmlView .said_htmlView .notes_Said_htmlView").nth(1).boundingBox()
 if (box_Said !== null) await opened_Discs.page.mouse.move(box_Said.x + 10, box_Said.y + box_Said.height / 2)
-await pausedFor(200)
-await opened_Discs.page.mouse.wheel(0, 60)
-await pausedFor(400)
+await opened_Discs.settled()
+await opened_Discs.wheeled(
+  0,
+  60
+)
+await opened_Discs.settled()
 const scrolled_Card = await opened_Discs.page.evaluate(() => Math.round(document.querySelector(".card_Document_htmlView")!.scrollTop))
 test("a header's card, the editor made shorter by the board shown under it, drawn over the footer, down to the editor's own bottom edge at most, scrolling inside", () => {
   expect(card_Shorter).toEqual({
@@ -2998,7 +3013,7 @@ test("a header's card, the editor made shorter by the board shown under it, draw
 // with the pointer, not kept open once the pointer's gone
 await opened_Discs.page.keyboard.press("Escape")
 await opened_Discs.page.mouse.move(5, 300)
-await pausedFor(300)
+await opened_Discs.settled()
 const shownOf_Menu = () => opened_Discs.page.evaluate(() => {
   const element = document.activeElement
   const tile = element?.closest(".tile_htmlView")?.getAttribute("data-id") ?? ""
@@ -3010,17 +3025,17 @@ const keys_Menu: Array<string> = []
 await opened_Discs.page.focus(".tile_htmlView[data-id=\"T-13\"] .switch_Tile_htmlView")
 for (const key of ["Tab", "ArrowDown", "ArrowDown", "ArrowDown", "End", "Escape", "ArrowUp", "Home", "Escape", "Enter", "Tab"]) {
   await opened_Discs.page.keyboard.press(key)
-  await pausedFor(300)
+  await opened_Discs.settled()
   keys_Menu.push(`${key}: ${await shownOf_Menu()}`)
 }
 await opened_Discs.page.hover(".tile_htmlView[data-id=\"T-16\"] .switch_Tile_htmlView")
 await opened_Discs.page.click(".tile_htmlView[data-id=\"T-16\"] .trigger_More_htmlView")
 await opened_Discs.page.mouse.move(5, 300)
-await pausedFor(300)
+await opened_Discs.settled()
 const pressed_Menu = await shownOf_Menu()
 const box_Drafts = await opened_Discs.page.locator(".column_Board_htmlView[data-kind=\"DRAFTS\"]").boundingBox()
 if (box_Drafts !== null) await opened_Discs.page.mouse.click(box_Drafts.x + box_Drafts.width / 2, box_Drafts.y + box_Drafts.height - 8)
-await pausedFor(300)
+await opened_Discs.settled()
 const elsewhere_Menu = await shownOf_Menu()
 test("a task's menu as a menu button's: Tab onto its ⋮ without opening it; ↓ or Enter opening it on its first choice, ↑ on its last; ↑, ↓, Home and End moving through it; Esc back to the ⋮; Tab out shutting it; pressed with the pointer, not kept open once the pointer's gone", () => {
   expect(keys_Menu).toEqual([
@@ -3047,7 +3062,7 @@ test("a task's menu as a menu button's: Tab onto its ⋮ without opening it; ↓
 // whose unseen ⋮ never takes the pointer from it, and shut once the
 // pointer's past its edge
 await opened_Discs.page.mouse.move(5, 300)
-await pausedFor(150)
+await opened_Discs.settled()
 const tile_Over = ".tile_htmlView[data-id=\"T-12\"]"
 const shownOf_Over = () => opened_Discs.page.evaluate((tile_Over) => {
   const open = [...document.querySelectorAll(".menu_Tile_htmlView")].filter((menu) => getComputedStyle(menu).visibility === "visible").map((menu) => menu.closest(".tile_htmlView")?.getAttribute("data-id")).join(" ")
@@ -3059,10 +3074,10 @@ const box_Over = await opened_Discs.page.locator(`${tile_Over} .trigger_More_htm
 const over_Menu: Array<string> = []
 if (box_Over !== null) {
   await opened_Discs.page.mouse.move(box_Over.x + box_Over.width / 2, box_Over.y + box_Over.height / 2)
-  await pausedFor(150)
+  await opened_Discs.settled()
   over_Menu.push(`on the ⋮: ${await shownOf_Over()}`)
   await opened_Discs.page.mouse.move(box_Over.x - 15, box_Over.y + box_Over.height / 2)
-  await pausedFor(100)
+  await opened_Discs.settled()
   over_Menu.push(`beside it: ${await shownOf_Over()}`)
   const box_Menu = await opened_Discs.page.evaluate((tile_Over) => {
     const rect = document.querySelector(`${tile_Over} .menu_Tile_htmlView`)!.getBoundingClientRect()
@@ -3077,13 +3092,13 @@ if (box_Over !== null) {
   }, tile_Over)
   const isOverNext = box_Menu.bottom > box_Menu.y_Next
   await opened_Discs.page.mouse.move(box_Menu.x_Next, box_Menu.bottom - 4, { steps: 4 })
-  await pausedFor(100)
+  await opened_Discs.settled()
   over_Menu.push(`in it, ${isOverNext ? "over the next task's ⋮" : "NOT over the next task"}: ${await shownOf_Over()}`)
   await opened_Discs.page.mouse.move(box_Menu.x_Next, box_Menu.y_Next)
-  await pausedFor(100)
+  await opened_Discs.settled()
   over_Menu.push(`on the next task's unseen ⋮: ${await shownOf_Over()}`)
   await opened_Discs.page.mouse.move(box_Menu.left + 4, box_Menu.bottom + 1)
-  await pausedFor(300)
+  await opened_Discs.settled()
   over_Menu.push(`past its edge: ${(await shownOf_Over()).split(",")[0]}`)
 }
 test("a task's menu pointed open: the ⋮ there while the pointer's on it, gone once it's left it; open wherever the pointer is inside it, over the task under it too, whose unseen ⋮ never takes the pointer; shut past its edge", () => {
@@ -3105,7 +3120,7 @@ await opened_Discs.page.mouse.move(5, 300)
 const footer_Before = await opened_Discs.page.evaluate(() => document.querySelector(".tasks_Footer_htmlView")?.textContent ?? null)
 await opened_Discs.page.locator(".item_htmlView .title_htmlView").first().scrollIntoViewIfNeeded()
 await opened_Discs.page.locator(".item_htmlView .title_htmlView").first().click()
-await pausedFor(300)
+await opened_Discs.settled()
 const footer_Pressed = await opened_Discs.page.evaluate(() => document.querySelector(".tasks_Footer_htmlView")?.textContent ?? null)
 await opened_Discs.close()
 test("the footer's counts of the project's tasks stay while a proposal's pointed at or focused, the editor redrawn from its blocks keeping its footer as it keeps its header", () => {
@@ -3249,9 +3264,26 @@ const switcher_Elsewhere = {
   order: await orderOf_Switcher(),
   visibility: await visibilityOf_Switcher()
 }
+// read as the switcher starts to fade, on its fade's own start, so before
+// it's sorted again as its fade ends, however long the page takes
+const fading_Switcher = await opened_Order.page.evaluateHandle(() => ({
+  order: new Promise<Array<string>>((resolve) => {
+    const card = document.querySelector(".card_Switcher_htmlView")
+    const started = (event: Event) => {
+      if (event.target !== card || !(event instanceof TransitionEvent) || event.propertyName !== "opacity") return
+      card?.removeEventListener("transitionstart", started)
+      resolve([...document.querySelectorAll(".choice_Switcher_htmlView")].map((choice) => `${choice.getAttribute("data-id") ?? "none"}${choice.hasAttribute("aria-current") ? " here" : ""}`))
+    }
+    card?.addEventListener("transitionstart", started)
+    setTimeout(
+      () => resolve(["never faded"]),
+      5000
+    )
+  })
+}))
 await opened_Order.page.mouse.move(5, 400)
-await opened_Order.page.waitForTimeout(150)
-const order_Fading = await orderOf_Switcher()
+const order_Fading = await fading_Switcher.evaluate((fading) => fading.order)
+await fading_Switcher.dispose()
 await opened_Order.settled()
 await opened_Order.page.hover(".trigger_Switcher_htmlView")
 await opened_Order.settled()
@@ -3341,7 +3373,7 @@ await opened_Draft.page.click(".card_Task_htmlView [aria-label=\"Scope Revisions
 await opened_Draft.settled()
 const draft_Started = await shownOf_Draft()
 await opened_Draft.page.mouse.move(700, 700)
-await opened_Draft.handedBack()
+await opened_Draft.letGo()
 const draft_Answered = await shownOf_Draft()
 await opened_Draft.close()
 test("a request sent with no task drafts a new one, named for it, the editor in it, its request staged; started, working; answered a moment later with nothing to change, your turn, applicable; the footer counting it each time", () => {
@@ -3546,7 +3578,7 @@ await pressedVia(opened_Agent.page, opened_Agent.page.locator(".card_Document_ht
 await opened_Agent.page.mouse.move(5, 5)
 await opened_Agent.settled()
 const said_Taken = await saidOf(opened_Agent.page)
-await opened_Agent.handedBack()
+await opened_Agent.letGo()
 const said_Done = await saidOf(opened_Agent.page)
 await opened_Agent.close()
 

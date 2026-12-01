@@ -1134,13 +1134,27 @@ describe("beside it: what can't live in one document", () => {
         focused: focused !== null && focused.matches("#visiting .neighbor_htmlView") ? `${frameOf(focused)} ${focused.getAttribute("data-way")}` : "elsewhere"
       }
     })
-    // where an item's arrow is in the window, once the scroll's done
+    // where an item's arrow is in the window, once the scroll's done, as
+    // the browser says: a scroll under way seen within two frames, then
+    // its end awaited; none seen, none under way
     const arrow = (first: number, way: string) => `${item(first, "round")} .neighbor_htmlView[data-way="${way}"]`
     const topOf = (selector: string) => opened.page.evaluate(async (selector) => {
-      for (let scrollY_Last = Number.NaN; scrollY_Last !== scrollY;) {
-        scrollY_Last = scrollY
-        await new Promise((resolve) => setTimeout(resolve, 120))
-      }
+      await new Promise<void>((resolve) => {
+        let isScrolling = false
+        const scrolled = () => {
+          isScrolling = true
+        }
+        const ended = () => {
+          removeEventListener("scroll", scrolled, true)
+          removeEventListener("scrollend", ended, true)
+          resolve()
+        }
+        addEventListener("scroll", scrolled, true)
+        addEventListener("scrollend", ended, true)
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (!isScrolling) ended()
+        }))
+      })
       return Math.round(document.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN)
     }, selector)
     expect((await looks()).arrows).toEqual([
@@ -2991,14 +3005,28 @@ describe("beside it: what can't live in one document", () => {
     expect(lap.expected).toBeGreaterThan(2000)
     expect(lapOf(second.laps).times).toEqual([2000])
     // the light moving along, a little at a time, not jumping from one end
-    // of its lap to the other
-    const offsets = () => opened.page.evaluate(() => [...document.querySelectorAll("#placing .lap_htmlView[data-pointed]")].map((light) => parseFloat(getComputedStyle(light).strokeDashoffset)))
-    const before = await offsets()
-    await opened.page.waitForTimeout(150)
-    const after = await offsets()
+    // of its lap to the other: each read at a time set in its lap, a
+    // hundred and fifty milliseconds apart, however long reading takes
+    const offsetsAt = (time: number) => opened.page.evaluate((time) => [...document.querySelectorAll("#placing .lap_htmlView[data-pointed]")].map((light) => {
+      const [animation] = light.getAnimations()
+      if (animation !== undefined) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      const offset = parseFloat(getComputedStyle(light).strokeDashoffset)
+      animation?.play()
+      return offset
+    }), time)
+    const before = await offsetsAt(500)
+    const after = await offsetsAt(650)
     expect(after.map((offset, index) => offset !== before[index] && Math.abs(offset - (before[index] ?? 0)) < 25)).toEqual([true, true])
+    // pointed at another, its rings' blink begun as it's pointed at, newer
+    // than the time since, by the page's own clock, however loaded
+    const at_Before = await opened.page.evaluate(() => Number(document.timeline.currentTime))
     await at("other", "1")
-    expect((await drawn()).breath).toBeLessThan(100)
+    const pointed_Other = await drawn()
+    const ms_Since = await opened.page.evaluate((at_Before) => Number(document.timeline.currentTime) - at_Before, at_Before)
+    expect(pointed_Other.breath).toBeLessThanOrEqual(ms_Since)
     await opened.page.emulateMedia({ reducedMotion: "reduce" })
     const still = await drawn()
     expect(still.rings.filter((ring) => ring.startsWith("other"))).toEqual(["other before 1: place 3px none, none", "other after 1: place 3px none, none"])

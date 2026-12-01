@@ -34,8 +34,10 @@ declare global {
     stilled: () => Promise<void>
     // what's kept it from settling, as said when it doesn't
     unsettled: () => Array<string>
-    // once every stand-in agent has handed back each job it's taken, or
-    // could take, for the browser tests to wait on in place of its delay
-    handedBack: () => Promise<void>
+    // the stand-in agents, held as the browser tests open the page, let go
+    // till they've handed back every job they've taken, or could take, then
+    // held again: a job taken stays under way till a test says it's done,
+    // however long the test takes to look at it, in place of their delay
+    letGo: () => Promise<void>
   }
 }

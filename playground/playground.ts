@@ -11,6 +11,8 @@ import {
   MODULE_WORDS_TEXT
 } from "../source/ui/editor/index.ts"
 import {
+  holdBack,
+  letGo,
   handedBacksHosted,
   editorsHosted
 } from "./host.ts"
@@ -29,8 +31,13 @@ const asked_Document = new URLSearchParams(location.search).get("document")
 const shown_Document = documents.find((each) => each.name === asked_Document)
 
 window.logged = []
-window.handedBack = async () => {
+// the stand-ins held from the start where the browser tests open the page
+// (?held), each job they take under way till a test lets them go
+if (new URLSearchParams(location.search).has("held")) holdBack()
+window.letGo = async () => {
+  letGo()
   await Promise.all(handedBacksHosted.map((handedBack) => handedBack()))
+  holdBack()
 }
 window.unsettled = () => [
   ...editorsHosted.flatMap((editor) => editor.unsettled().map((unsettled) => `the editor on ${editor.name_Document} ${unsettled}`)),

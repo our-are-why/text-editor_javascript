@@ -26,9 +26,18 @@ interface _Opened_Example_ {
   // once every editor's drawn and come to rest, nothing scrolling, though
   // what's drawn may still be animating
   stilled: () => Promise<void>
-  // once the example's stand-in agent has handed back every job it's taken,
-  // or could take, and everything drawn has settled after
-  handedBack: () => Promise<void>
+  // the example's stand-in agent, held from the moment the page opens, so a
+  // job it takes stays under way however long a test takes to look at it,
+  // let go till it's handed back every job it's taken, or could take, then
+  // held again, once everything drawn has settled after
+  letGo: () => Promise<void>
+  // the wheel turned where the pointer is, as the browser's own input, once
+  // the page has heard it and any scroll it set going has ended: none seen
+  // within two frames of it, none set going
+  wheeled: (
+    delta_X: number,
+    delta_Y: number
+  ) => Promise<void>
   // every error the page reports, in order, from the moment it was opened:
   // what it throws, and what the browser reports to it, as a resize
   // observer's loop
@@ -69,7 +78,7 @@ async function openExample(
       const errors: Array<string> = []
       await page.exposeFunction("reportError_Page", (message: string) => errors.push(message))
       await page.addInitScript(() => window.addEventListener("error", (event) => (window as unknown as { reportError_Page: (message: string) => void }).reportError_Page(event.message)))
-      await page.goto(`http://localhost:${server.port}/?example=${encodeURIComponent(name)}`)
+      await page.goto(`http://localhost:${server.port}/?example=${encodeURIComponent(name)}&held`)
       return {
         page,
         logged: () => page.evaluate(() => window.logged),
@@ -83,17 +92,91 @@ async function openExample(
             ))
           ]))
         },
-        handedBack: async () => {
+        letGo: async () => {
           const at_Caller = new Error().stack?.split("\n").find((line) => line.includes(".test.ts")) ?? ""
           const isHandedBack = await page.evaluate(() => Promise.race([
-            window.handedBack().then(() => true),
+            window.letGo().then(() => true),
             new Promise<boolean>((resolve) => setTimeout(
               () => resolve(false),
-              5000
+              20_000
             ))
           ]))
-          if (!isHandedBack) throw new Error(`the stand-in agent never handed back, waited on ${at_Caller.trim()}`)
+          if (!isHandedBack) throw new Error(`the stand-in agent never handed back, let go on ${at_Caller.trim()}`)
           await settledOn(page)
+        },
+        wheeled: async (
+          delta_X: number,
+          delta_Y: number
+        ) => {
+          const at_Caller = new Error().stack?.split("\n").find((line) => line.includes(".test.ts")) ?? ""
+          const heard = await page.evaluateHandle(() => {
+            let isScrolling = false
+            let isEnded = false
+            const scrolled = () => {
+              isScrolling = true
+            }
+            const ended = () => {
+              isEnded = true
+            }
+            addEventListener(
+              "scroll",
+              scrolled,
+              true
+            )
+            addEventListener(
+              "scrollend",
+              ended,
+              true
+            )
+            return {
+              done: new Promise<void>((resolve) => {
+                const finished = () => {
+                  removeEventListener(
+                    "scroll",
+                    scrolled,
+                    true
+                  )
+                  removeEventListener(
+                    "scrollend",
+                    ended,
+                    true
+                  )
+                  resolve()
+                }
+                addEventListener(
+                  "wheel",
+                  () => requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (!isScrolling || isEnded) {
+                      finished()
+                      return
+                    }
+                    addEventListener(
+                      "scrollend",
+                      finished,
+                      {
+                        capture: true,
+                        once: true
+                      }
+                    )
+                  })),
+                  {
+                    capture: true,
+                    once: true
+                  }
+                )
+              })
+            }
+          })
+          await page.mouse.wheel(
+            delta_X,
+            delta_Y
+          )
+          const isHeard = await Promise.race([
+            heard.evaluate((heard_Page) => heard_Page.done).then(() => true),
+            Bun.sleep(5000).then(() => false)
+          ])
+          await heard.dispose()
+          if (!isHeard) throw new Error(`the wheel was never heard, or its scroll never ended, turned on ${at_Caller.trim()}`)
         },
         errors,
         close
