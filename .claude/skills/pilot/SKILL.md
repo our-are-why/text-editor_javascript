@@ -59,16 +59,16 @@ split a variable holding it into words.
       node).
 - [ ] `doctor changes <job>`. Write the proposals file **outside the copy**,
       in `$P`. Frames are in the lines **as you were given them**, the lines
-      `changes` numbers its changes in, not your copy as it stands (2026-12-01:
-      the words say "your copy's lines"; see Findings). A line you put in is
-      anchored at the end of the line before it, so its frame holds that
-      line.
+      `changes` says its changes are on, not your copy as it stands, as
+      `changes` itself now says. A line you put in is anchored at the end of
+      the line before it, so its frame holds that line.
 - [ ] `doctor verify <job> $P/<file>` till it's clean; read its reports too.
       Every request of the job is answered by a proposal, with a note to it,
       or said under `"nothing"`, a revision's own request included; `done`
       refuses otherwise, and the job stays the agent's.
-- [ ] `doctor preview <job> $P/<file>`: read it as the reviewer will. Text
-      you reworded comes out as word swaps: say so if it's hard to follow.
+- [ ] `doctor preview <job> $P/<file>`: read it as the reviewer will. A
+      phrase you reworded is one change; if one still reads as a scatter of
+      swaps, that's a finding.
 - [ ] `doctor done <job> $P/<file>`, then `doctor wait --for 900` **in the
       background**, as an agent waits between jobs.
 
@@ -103,20 +103,24 @@ split a variable holding it into words.
 ## Findings so far
 
 The first pilot, 2026-12-01, the whole loop, a question and a revision
-round included, applied as reviewed. Check whether each still holds:
+round included, applied as reviewed. The first three fixed the same day;
+check they stay fixed, and whether the fourth still holds:
 
-1. **Frames' lines.** `changes`, `verify` and `preview` say frames are "in
+1. **Frames' lines, fixed.** `changes`, `verify` and `preview` say frames are "in
    your copy's lines"; they're checked in the lines as the copy was given,
    as `notes/AGENT.md` means, so an agent framing the copy it sees, after a
    line it put in above, is refused, told a change is on lines no frame
    holds. `source/agent/protocol/Protocol_Agent.ts`,
    `source/core/shell/Copy_Shell.ts`.
-2. **Reworded text drawn as word swaps.** A rewrapped comment showed as
+2. **Reworded text drawn as word swaps, fixed:** a stretch kept between
+   two replacements on one line, no longer than either, taken into them. A rewrapped comment showed as
    eight swaps, "and" becoming "doubling", "half" becoming "maxDelayMs,";
    a reworded phrase as seven, around a shared "the". Hard to review.
-3. **"retry.js is in no request of this job"** for a request on the whole
+3. **"retry.js is in no request of this job", fixed:** for a request on the whole
    task, which covers every file: noise an agent may stop on.
-4. **The card head's "…" lies over Cancel.** Its actions open back from
+4. **The card head's "…" lies over Cancel, open,** for the user to
+   decide; recorded as the artifact "Ellipsis over Cancel", every fold's
+   ellipsis, 16 of 16 in the JavaScript example, landing on an action. Its actions open back from
    the line's end, Cancel last, so the pointer on the ellipsis is on Cancel,
    unseen, and Cancel ends the task with no confirming: the first-click
    hazard, parked, at its most costly.

@@ -76,6 +76,8 @@ export {
   shiftedBy__Position,
   comparisonOf__Texts,
   type _Run_Comparison_,
+  cleanedOf__Comparison,
+  type _Api___cleanedOf__Comparison_,
   type _Kind_Run_,
   keysOf__Text,
   indexOf__Position,
@@ -3237,6 +3239,78 @@ function comparisonOf__Texts({
       })
     }
   }))
+}
+
+interface _Api___cleanedOf__Comparison_ {
+  runs: Array<_Run_Comparison_>
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+function cleanedOf__Comparison({
+  runs,
+  text_Before,
+  text_After
+}: _Api___cleanedOf__Comparison_): Array<_Run_Comparison_> {
+  const lengthsOf = (run: _Run_Comparison_) => [
+    indexOf__Position({
+      text_Model: text_Before,
+      position: run.range_Before.to
+    }) - indexOf__Position({
+      text_Model: text_Before,
+      position: run.range_Before.from
+    }),
+    indexOf__Position({
+      text_Model: text_After,
+      position: run.range_After.to
+    }) - indexOf__Position({
+      text_Model: text_After,
+      position: run.range_After.from
+    })
+  ]
+  const isReplacement = (run: _Run_Comparison_ | undefined) => run !== undefined && run.kind === "CHANGED" && lengthsOf(run).every((length) => length > 0)
+  const isAbsorbed = (run: _Run_Comparison_, run_Previous: _Run_Comparison_ | undefined, run_Next: _Run_Comparison_ | undefined) => run.kind === "KEPT"
+    && run_Previous !== undefined
+    && run_Next !== undefined
+    && isReplacement(run_Previous)
+    && isReplacement(run_Next)
+    && run_Previous.range_Before.to.line === run.range_Before.from.line
+    && run.range_Before.from.line === run.range_Before.to.line
+    && run.range_Before.to.line === run_Next.range_Before.from.line
+    && run_Previous.range_After.to.line === run.range_After.from.line
+    && run.range_After.from.line === run.range_After.to.line
+    && run.range_After.to.line === run_Next.range_After.from.line
+    && Math.max(...lengthsOf(run)) <= Math.max(...lengthsOf(run_Previous))
+    && Math.max(...lengthsOf(run)) <= Math.max(...lengthsOf(run_Next))
+  let runs_Cleaned = runs
+  for (;;) {
+    const index = runs_Cleaned.findIndex((run, index_Run) => isAbsorbed(
+      run,
+      runs_Cleaned[index_Run - 1],
+      runs_Cleaned[index_Run + 1]
+    ))
+    const run_Previous = runs_Cleaned[index - 1]
+    const run_Next = runs_Cleaned[index + 1]
+    if (index === -1 || run_Previous === undefined || run_Next === undefined) return runs_Cleaned
+    runs_Cleaned = [
+      ...runs_Cleaned.slice(
+        0,
+        index - 1
+      ),
+      {
+        kind: "CHANGED",
+        range_Before: {
+          from: run_Previous.range_Before.from,
+          to: run_Next.range_Before.to
+        },
+        range_After: {
+          from: run_Previous.range_After.from,
+          to: run_Next.range_After.to
+        }
+      },
+      ...runs_Cleaned.slice(index + 2)
+    ]
+  }
 }
 
 function keysOf__Text(

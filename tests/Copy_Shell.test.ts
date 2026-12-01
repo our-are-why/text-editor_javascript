@@ -3,7 +3,7 @@ import { parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sourc
 import { _Host_ } from "../source/ui/host/index.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
-import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, movedOf__Changes, framesOf__Copy, previewOf__Landing, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_ } from "../source/core/shell/index.ts"
+import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, movedOf__Changes, framesOf__Copy, previewOf__Landing, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_ } from "../source/core/shell/index.ts"
 
 // an agent's working copy as the core sees it: what it's given, each file
 // of its task as the task has it; what it changed, numbered, narrowed to
@@ -60,6 +60,26 @@ test("an agent's changes in its copy, numbered across its files, each narrowed t
   expect(changes.map((change) => [change.number, change.path, change.range.from.line + 1, change.before, change.after])).toEqual([[1, "retry.js", 1, "5", "3"], [2, "retry.js", 4, "", "attempt"]])
 })
 
+// a phrase reworded read as one change, as a person reads it, where the
+// words it happens to share, a "the", an "up to", had split it into a
+// scatter of swaps, as the first pilot found; a stretch kept between two
+// replacements on one line, no longer than either, taken into them; but a
+// word wrapped in asterisks still its asterisks put in, each a change, two
+// words swapped far apart two, and two lines changed never one change, so
+// each can still go in a proposal of its own
+test("a phrase reworded is one change, and a rewrapped comment's line one; a word wrapped in asterisks still two insertions, words swapped far apart still two, and two lines changed still two", () => {
+  const changesFor = (before: string, after: string) => {
+    const given: _Given_Job_ = { path: "notes.md", version: "v", text_Document: textOf(before), ending: "LF", proposed: [], sources: [], text: textOf(before), isPresent: true, frames: [] }
+    return changesOf__Copy({ files: [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(after) }] }).map((change) => [change.before, change.after])
+  }
+  expect(changesFor("> A call that keeps failing waits longer each round: by the tenth attempt, almost a minute.\n", "> A call that keeps failing waits longer each round, till the waits stop growing at `maxDelayMs`.\n")).toEqual([[": by the tenth attempt, almost a minute", ", till the waits stop growing at `maxDelayMs`"]])
+  expect(changesFor("// 100ms, 200ms, 400ms, ..., and up to half as long again at random, so that\n", "// 100ms, 200ms, 400ms, ..., doubling up to maxDelayMs, and up to half as long\n")).toEqual([["and up to half as long again at random, so that", "doubling up to maxDelayMs, and up to half as long"]])
+  expect(changesFor("try *5* times\n", "try **5** times\n")).toEqual([["", "*"], ["", "*"]])
+  expect(changesFor("const ATTEMPTS = 5; const DELAY_MS = 100;\n", "const ATTEMPTS = 3; const DELAY_MS = 50;\n")).toEqual([["5", "3"], ["100", "50"]])
+  expect(changesFor("const attempts = retries + 1;\nconst delay = base * 2;\n", "const attempts = retries + 2;\nconst delay = base * 3;\n")).toEqual([["1", "2"], ["2", "3"]])
+  expect(changesFor("pick one apple\npear or two\n", "pick one banana\ncherry or two\n")).toEqual([["apple", "banana"], ["pear", "cherry"]])
+})
+
 test("handed back grouped, a new proposal lands on the task's head, its changes placed on the file as given, its request answered by it; the file itself unchanged, for review", () => {
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
@@ -74,6 +94,28 @@ test("handed back grouped, a new proposal lands on the task's head, its changes 
   expect(task?.requests.map((request) => request.status)).toEqual([{ kind: "ADDRESSED", answer: { kind: "PROPOSALS", ids_Proposal: ["j-1.1"] } }])
   expect(flatOf__Text(textWith__Sources({ model_TextEditor: model, sources: ["j-1.1"] }))).toBe(TEXT.replace("= 5;", "= 3;"))
   expect(flatOf__Text(shell.documentOf("retry.js").text)).toBe(TEXT)
+})
+
+// what a job's requests reach: a request on the whole task, every file of
+// the project, though the task's touched none of them yet; so a change to a
+// file the task was drafted away from is said to be in no request only where
+// the job's requests are on other files, as the first pilot found it said
+// where its request was on the whole task
+test("a change to a file the task's never touched, its job drafted on another: in no request of a job whose requests are on that other file, reported; in a job with a request on the whole task, which reaches every file, not", () => {
+  const reportsFor = (aim: _Request_Made_["aim"]) => {
+    const shell = shellMade()
+    shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf("# retry\n"), isPresent: true })
+    shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim }, isStarting: true, path: "README.md" })
+    const { job_Shell, givens } = takenOf(shell, "j-1")
+    const document = shell.documentOf("retry.js")
+    const given_Retry: _Given_Job_ = { path: "retry.js", version: document.version, text_Document: document.text, ending: "LF", proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }
+    const files = [{ given: given_Retry, effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("= 5;", "= 3;")) }]
+    const stamp = stampOf__Changes({ changes: changesOf__Copy({ files }) })
+    const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp, moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "NEW" }, title: "Fewer attempts", why: "Five is too many.", numbers: [1], ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) } })
+    return { given: givens.map((given) => given.path), issues: checked.issues, reports: checked.reports }
+  }
+  expect(reportsFor({ kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } })).toEqual({ given: ["README.md"], issues: [], reports: ["retry.js is in no request of this job: its changes are proposed all the same, for review"] })
+  expect(reportsFor({ kind: "TASK", words: { kind: "ALL" } })).toEqual({ given: ["README.md"], issues: [], reports: [] })
 })
 
 test("a hand back's issues, each said: a stamp that's not the changes', a change in no proposal and one in two, a request unanswered and one that isn't, a proposal without its title or why, and a file it can't place; a request answered with nothing, its why; and reports, never refusals, of a request outside the job answered", () => {
@@ -309,7 +351,8 @@ test("a move's issues, each said: its sides in two proposals; an edit in it in t
 })
 
 // frames, lines read together, the task's: an agent framing what it changed
-// on lines no frame holds, in its copy's lines, past what you typed; landed
+// on lines no frame holds, in the lines as it was given them, past what you
+// typed, the same lines its changes are said to be on; landed
 // on the task's head, merged where they share lines, carried across edits,
 // and drawn whole by the editor
 const framedLanded = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string, edit: (text: string) => string, frames: Array<{ path: string, first: number, last: number, why: string }>) => {
@@ -323,7 +366,7 @@ const framedLanded = (shell: _Shell_, job_Shell: _Job_Shell_, id_Request: string
 }
 const framesOf = (shell: _Shell_) => shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")?.frames
 
-test("an agent's change on lines no frame holds refused till it frames it, in its copy's lines past the line you typed above it; its frame landed on the task's head in the file's lines; the next job given it in its copy's lines, a change in it needing no other, a frame reaching it making one frame with it; carried across your typing, growing with what's typed in it; and the editor drawing the change's frame whole", () => {
+test("an agent's change on lines no frame holds refused till it frames it, in the lines as it was given them, past the line you typed above it; its frame landed on the task's head in the file's lines; the next job given it in the lines as given it, a change in it needing no other, a frame reaching it making one frame with it; carried across your typing, growing with what's typed in it; and the editor drawing the change's frame whole", () => {
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: false, path: "retry.js" })
   yoursBy(shell, [replaceOf(0, 0, 0, "// top\n")])
@@ -340,7 +383,7 @@ test("an agent's change on lines no frame holds refused till it frames it, in it
   if (update_Host === undefined) throw new Error("nothing shown")
   const viewModel = viewModelOf__Model({ ...update_Host, source_Yours: "yours", module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
   expect(flatOf__Text(first.givens[0]!.text).startsWith("// top\nconst ATTEMPTS = 5;")).toBe(true)
-  expect(bare.checked.issues).toEqual(["change 1, on line 2 of retry.js, is on lines no frame holds: say the frame it's read in under \"frames\", {\"path\": \"retry.js\", \"first\": <line>, \"last\": <line>}, in your copy's lines, the narrowest whole unit holding it"])
+  expect(bare.checked.issues).toEqual(["change 1, on line 2 of retry.js, is on lines no frame holds: say the frame it's read in under \"frames\", {\"path\": \"retry.js\", \"first\": <line>, \"last\": <line>}, in the lines as you were given them, as this change's are said, not your copy's as it is now, the narrowest whole unit holding it"])
   expect(framed.checked.issues).toEqual([])
   expect(framed.checked.landing.frames.map((frame) => [frame.path, frame.first, frame.last])).toEqual([["retry.js", 0, 1]])
   expect(frames_First).toEqual([{ kind: "PROPOSED", first: 0, last: 1 }])
@@ -379,7 +422,7 @@ test("a frame you shaped is yours, listed to the agent as the person's; an agent
   expect(framesOf(shell)).toEqual(frames_Reshaped)
 })
 
-test("a preview, how a hand back will be drawn: each file's frames its proposals are in, in the copy's lines, each frame's proposals, the person's edits and the task's beside the agent's, and each change, what becomes what, what's put in or taken out, what moves where and lands from where, and whose change it's inside", () => {
+test("a preview, how a hand back will be drawn: each file's frames its proposals are in, in the lines as given, each frame's proposals, the person's edits and the task's beside the agent's, and each change, what becomes what, what's put in or taken out, what moves where and lands from where, and whose change it's inside", () => {
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: false, path: "retry.js" })
   yoursBy(shell, [replaceOf(0, 0, 0, "// top\n")])
@@ -503,7 +546,7 @@ test("an accepted move, in the copy where it lands: a change inside the text it 
   const across = handedOf(shell, job.job_Shell, "r-2", (text) => text.replace("retry() {}\nconst ATTEMPTS", "retryAttempts"))
   expect(flatOf__Text(job.givens[0]!.text).startsWith("export function retry() {}\nconst ATTEMPTS")).toBe(true)
   expect([inside.checked.issues, inside.clashes, inside.checked.landing.proposals[0]?.changes]).toEqual([[], [], [{ kind: "REPLACE", range: { from: { line: 3, offset: 22 }, to: { line: 3, offset: 22 } }, next: textOf("attempt") }]])
-  expect(across.checked.issues).toEqual(["change 2 reaches across the edge of a move, taking in text from two places: change what's moved and what's around it apart"])
+  expect(across.checked.issues).toEqual(["change 1 reaches across the edge of a move, taking in text from two places: change what's moved and what's around it apart"])
   const drawn = drawableAfter(shell, job.job_Shell, inside.checked.landing)
   expect([drawn.refusals, drawn.sources_Drawn]).toEqual([[], ["j-2.1", "m"]])
   expect(flatOf__Text(textWith__Sources({ model_TextEditor: { document: shell.documentOf("retry.js").text, proposed: drawn.head?.proposed ?? [] }, sources: ["m", "j-2.1"] })).startsWith("export function retry(attempt) {}\nconst ATTEMPTS")).toBe(true)

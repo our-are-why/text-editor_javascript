@@ -272,7 +272,12 @@ into proposals and into frames, which leans on what it reads, 5, and on
    words left only for a job that needs nothing changed, and the project's
    files are git's. The pipeline the core's, the shell's, plain: the copy
    compared with what was given, by the documents part's comparison narrowed
-   to the words that differ, numbered across files and stamped; each change
+   to the words that differ, a phrase reworded read as one change, **from
+   2026-12-01:** a stretch kept between two replacements on one line, no
+   longer than either, taken into them, diff-match-patch's semantic cleanup
+   kept to replacements on a line, so a word wrapped in asterisks is still
+   its two insertions and two lines changed are still two changes; numbered
+   across files and stamped; each change
    mapped back through the pieces of the text given onto the file's own
    text, past your edits and accepted changes; a revision's next version the
    file without its proposal compared with the file with the revision's
@@ -525,10 +530,11 @@ into proposals and into frames, which leans on what it reads, 5, and on
    whole lines in its version, carried across edits through the same steps
    as its changes, typing on a frame's first or last line staying in it, and
    merged where they share lines; a job given each file's frames as the task
-   has them, `changes` listing them in the copy's lines, past your edits and
-   accepted changes; the agent saying a frame for each change on lines no
-   frame holds, `"frames": [{"path": "retry.js", "first": 12, "last": 30}]`,
-   in its copy's lines, refused till it does, each change's lines said, and
+   has them, `changes` listing them in the copy's lines as it was given,
+   past your edits and accepted changes; the agent saying a frame for each
+   change on lines no frame holds, `"frames": [{"path": "retry.js", "first":
+   12, "last": 30}]`, in the same lines, its changes' lines, never its copy's
+   as its edits have moved them, so said since the pilot, refused till it does, each change's lines said, and
    a frame on a file it wasn't given or on lines not the file's; its frames
    mapped onto the file's lines and landed on the head with its proposals;
    the host giving the editor the head's frames on every update, as
@@ -1155,7 +1161,14 @@ before them. Decided 2026-11-26.
     reworded text drawn as a scatter of word swaps, hard to review; a
     request on the whole task reported as leaving a file "in no request of
     this job"; and the card head's ellipsis lying over Cancel, unconfirmed,
-    the first-click hazard at its most costly.
+    the first-click hazard at its most costly, every fold's ellipsis, 16 of
+    16 in the JavaScript example, landing on an action as it opens. **The
+    first three fixed the same day,** from the user's: we definetly need to
+    adderss 2, 3, and i guess 4 as welll: frames said to be in the lines as
+    given, the lines the changes are said to be on; a phrase reworded one
+    change, the pilot's rewrapped comment 10 changes where it was 20; a
+    request on the whole task reaching every file of the project; the
+    ellipsis over Cancel left for the user to decide.
 
 ## open
 

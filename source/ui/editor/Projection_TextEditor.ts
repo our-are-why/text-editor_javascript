@@ -13,6 +13,7 @@ import {
   mapped__NonEmpty,
   textIn__Range,
   comparisonOf__Texts,
+  cleanedOf__Comparison,
   shiftedBy__Position,
   landedOf__Move,
   piecesWith__Sources,
@@ -1530,7 +1531,11 @@ function placedOf__Changes({
         range: change.range
       })
       const runs_Comparison: Array<_Run_Comparison_> = isApplied && change.kind === "REPLACE"
-        ? comparisonOf__Texts({
+        ? cleanedOf__Comparison({
+          runs: comparisonOf__Texts({
+            text_Before,
+            text_After: change.next
+          }),
           text_Before,
           text_After: change.next
         })

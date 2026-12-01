@@ -1,5 +1,6 @@
 import {
   comparisonOf__Texts,
+  cleanedOf__Comparison,
   narrowedOf__Run,
   flatOf__Text,
   textIn__Range,
@@ -176,7 +177,11 @@ function changesOf__Copy({
           ]
           : []),
         ...(effect.kind === "CHANGE" || effect.kind === "RENAME"
-          ? comparisonOf__Texts({
+          ? cleanedOf__Comparison({
+            runs: comparisonOf__Texts({
+              text_Before: file.given.text,
+              text_After: file.text_Copy
+            }),
             text_Before: file.given.text,
             text_After: file.text_Copy
           })
@@ -426,7 +431,7 @@ function landingOf__Grouping({
     proposal,
     id: `${job_Shell.id}.${index + 1}`
   }))
-  const paths_Job = pathsOf__Job({
+  const reach_Job = reachOf__Job({
     task,
     job_Shell
   })
@@ -482,7 +487,12 @@ function landingOf__Grouping({
   ]
   const reports = [
     ...ids_Answered.flatMap((id) => ids_Task.includes(id) && !ids_Job.includes(id) ? [`request ${id} isn't this job's, so answering it here leaves it as it is`] : []),
-    ...[...new Set(changes.map((change) => change.path))].flatMap((path) => paths_Job.includes(path) ? [] : [`${path} is in no request of this job: its changes are proposed all the same, for review`])
+    ...[...new Set(changes.map((change) => change.path))].flatMap((path) => isReached__Path({
+      reach_Job,
+      path
+    })
+      ? []
+      : [`${path} is in no request of this job: its changes are proposed all the same, for review`])
   ]
   return {
     issues,
@@ -756,7 +766,7 @@ function unframedOf__Changes({
         last: lines.last
       })
         ? []
-        : [`change ${change.number}, on ${line_From === line_To ? `line ${line_From}` : `lines ${line_From}–${line_To}`} of ${given.path}, is on lines no frame holds: say the frame it's read in under "frames", {"path": "${given.path}", "first": <line>, "last": <line>}, in your copy's lines, the narrowest whole unit holding it`]
+        : [`change ${change.number}, on ${line_From === line_To ? `line ${line_From}` : `lines ${line_From}–${line_To}`} of ${given.path}, is on lines no frame holds: say the frame it's read in under "frames", {"path": "${given.path}", "first": <line>, "last": <line>}, in the lines as you were given them, as this change's are said, not your copy's as it is now, the narrowest whole unit holding it`]
     })
   })
 }
@@ -1224,7 +1234,11 @@ function shapeOf__Texts({
     lines: parseTexts_Line(text_To),
     marks: []
   }
-  const runs = comparisonOf__Texts({
+  const runs = cleanedOf__Comparison({
+    runs: comparisonOf__Texts({
+      text_Before: model_From,
+      text_After: model_To
+    }),
     text_Before: model_From,
     text_After: model_To
   }).flatMap((run) => narrowedOf__Run({
@@ -1373,33 +1387,80 @@ function issuesOf__Move({
   ]
 }
 
-interface _Api___pathsOf__Job_ {
+interface _Api___reachOf__Job_ {
   task: _Task_Tasks_
   job_Shell: _Job_Shell_
 }
 
-function pathsOf__Job({
+// what a job's requests reach: a request on the whole task, every file of
+// the project, whether the task's touched it yet or not; else the files its
+// requests are on
+function reachOf__Job({
   task,
   job_Shell
-}: _Api___pathsOf__Job_): Array<string> {
+}: _Api___reachOf__Job_): _Reach_Job_ {
   return job_Shell.requests.some((request) => request.aim.kind === "TASK")
-    ? [
-      ...new Set([
-        job_Shell.path,
-        ...task.proposals.map((proposal) => proposal.path),
-        ...task.heads.map((head) => head.path)
-      ])
-    ]
-    : [
-      ...new Set(job_Shell.requests.map((request) => {
+    ? {
+      kind: "PROJECT"
+    }
+    : {
+      kind: "FILES",
+      paths: [...new Set(job_Shell.requests.map((request) => {
         const aim = request.aim
         return aim.kind === "DOCUMENT"
           ? aim.path
           : aim.kind === "PROPOSAL"
             ? task.proposals.find((proposal) => proposal.id === aim.id_Proposal)?.path ?? job_Shell.path
             : job_Shell.path
-      }))
-    ]
+      }))]
+    }
+}
+
+type _Reach_Job_ = _PROJECT_Reach_Job_ | _FILES_Reach_Job_
+
+interface __BASE_Reach_Job_<Kind extends string> {
+  kind: Kind
+}
+
+interface _PROJECT_Reach_Job_ extends __BASE_Reach_Job_<"PROJECT"> {}
+
+interface _FILES_Reach_Job_ extends __BASE_Reach_Job_<"FILES"> {
+  paths: Array<string>
+}
+
+interface _Api___isReached__Path_ {
+  reach_Job: _Reach_Job_
+  path: string
+}
+
+function isReached__Path({
+  reach_Job,
+  path
+}: _Api___isReached__Path_): boolean {
+  return ISREACHEDMAP__KIND_REACH[reach_Job.kind]({
+    reach_Job,
+    path
+  } as never)
+}
+
+type _IsReachedMap__Kind_Reach_ = {
+  [Kind in _Reach_Job_["kind"]]: (api_Reached: _Api___isReached__Kind_Reach_<Kind>) => boolean
+}
+
+interface _Api___isReached__Kind_Reach_<Kind extends _Reach_Job_["kind"]> {
+  reach_Job: Extract<
+    _Reach_Job_,
+    __BASE_Reach_Job_<Kind>
+  >
+  path: string
+}
+
+const ISREACHEDMAP__KIND_REACH: _IsReachedMap__Kind_Reach_ = {
+  PROJECT: () => true,
+  FILES: ({
+    reach_Job,
+    path
+  }) => reach_Job.paths.includes(path)
 }
 
 interface _Api___handedOf__Proposal_ {
