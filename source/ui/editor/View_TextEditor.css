@@ -1975,6 +1975,16 @@
   background: var(--view-selection-unfocused, color-mix(in srgb, GrayText 25%, transparent));
 }
 
+/* the selected words in a host's ink for them, where it gives one, as VS
+   Code's high contrast does, black words on its white selection, the
+   browser's highlight of them drawn over their own colours, focused or
+   not, as VS Code's are; given none, their own colours through the
+   selection, as ever. One highlight for every view on the page, each
+   giving it the words it selects */
+.htmlView_editor .text_htmlView::highlight(words_Selected_htmlView) {
+  color: var(--view-selection-ink);
+}
+
 .htmlView_editor .caret_htmlView {
   position: absolute;
   z-index: 2;

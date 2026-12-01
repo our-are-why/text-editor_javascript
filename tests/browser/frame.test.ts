@@ -21,8 +21,7 @@ import {
   variablesOf__Scheme,
   meaningsOf__Manifest,
   colorsOf__Palette,
-  pointsOf__Palette,
-  VARIABLEMAP__WITHOUT
+  pointsOf__Palette
 } from "../../vscode/Palette_VsCode.ts"
 import { STANDIN_VSCODE } from "../StandIn_VsCode.ts"
 
@@ -86,8 +85,7 @@ const server_Panel = Bun.serve({
               }
             }
           })
-        }),
-        variableMap_Without: VARIABLEMAP__WITHOUT
+        })
       }),
       {
         headers: {
@@ -103,7 +101,7 @@ const server_Panel = Bun.serve({
 // Modern's, doctor's indigo given its own shade in the dark one, as a theme
 // may give it, and an input's edge the dark one alone has; a selection's
 // ground in each, the light one giving its selected words their own ink, as
-// high contrast does, so the page keeps its own selection there
+// high contrast does
 const colorThemeOf = async (name: string) => await Bun.file(join(dir_Modules, "tm-themes", "themes", `${name}.json`)).json()
 const THEMES_VSCODE = {
   dark: {
@@ -186,13 +184,15 @@ const frame_Page = await (await tab.waitForSelector("iframe")).contentFrame()
 if (frame_Page === null) throw new Error("no page in the panel")
 await frame_Page.waitForSelector(".htmlView_editor [data-ink]")
 // how the page's drawn: a word's ink, the editor's ground and font, the
-// proposals' indigo, the colour scheme, and the variables the frame set
+// proposals' indigo, the colour scheme, the variables the frame set, and
+// the text's ink, and its selected words', as their highlight's drawn
 const drawnOf = () => frame_Page.evaluate(() => {
   const inkOf = (word: string) => {
     const element = [...document.querySelectorAll(".htmlView_editor [data-ink]")].find((each) => each.textContent === word)
     return element === undefined ? null : getComputedStyle(element).color
   }
   const editor = document.querySelector(".htmlView_editor")
+  const text = document.querySelector(".htmlView_editor .text_htmlView")
   const probe = document.createElement("i")
   probe.style.color = "var(--accent_proposals_htmlView)"
   editor?.append(probe)
@@ -202,7 +202,9 @@ const drawnOf = () => frame_Page.evaluate(() => {
     font: editor === null ? null : getComputedStyle(editor).fontFamily,
     indigo: getComputedStyle(probe).color,
     scheme: getComputedStyle(document.body).colorScheme,
-    variables: [...document.body.style].filter((name) => name.startsWith("--view-")).toSorted()
+    variables: [...document.body.style].filter((name) => name.startsWith("--view-")).toSorted(),
+    ink_Text: text === null ? null : getComputedStyle(text).color,
+    ink_Selected: text === null ? null : getComputedStyle(text, "::highlight(words_Selected_htmlView)").color
   }
   probe.remove()
   return drawn
@@ -251,26 +253,32 @@ test("in VS Code's panel, the page's scheme answered by the panel itself, never 
   expect(asks_Extension.some((ask) => ask.startsWith("SCHEME"))).toBe(false)
 })
 
-test("drawn as VS Code's dark theme colours it: the file's syntax in its inks, the editor's ground and font, doctor's indigo the theme's own shade of it, dark", () => {
+test("drawn as VS Code's dark theme colours it: the file's syntax in its inks, the editor's ground and font, doctor's indigo the theme's own shade of it, dark; its selected words their own colours, as the theme gives them no ink", () => {
   expect(drawn_Dark).toEqual({
     inks: ["rgb(86, 156, 214)", "rgb(106, 153, 85)"],
     ground: "rgb(31, 31, 31)",
     font: "\"Fira Code\", monospace",
     indigo: "rgb(184, 181, 255)",
     scheme: "dark",
-    variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-input-edge", "--view-proposals-accent", "--view-selection"]
+    variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-input-edge", "--view-proposals-accent", "--view-selection"],
+    ink_Text: drawn_Dark.ink_Text,
+    ink_Selected: drawn_Dark.ink_Text
   })
+  expect(drawn_Dark.ink_Text).not.toBeNull()
 })
 
-test("the theme changed to a light one: all of it again, light, what the dark theme set and the light one doesn't taken away, its selection too, as the light one gives selected words their own ink; typed in then, what's typed kept; a message neither the page's nor asked for ignored", () => {
+test("the theme changed to a light one: all of it again, light, what the dark theme set and the light one doesn't taken away, its selection and its selected words' ink, black on its white selection, as the light one gives them, taken by the words' highlight; typed in then, what's typed kept; a message neither the page's nor asked for ignored", () => {
   expect(drawn_Light).toEqual({
     inks: ["rgb(0, 0, 255)", "rgb(0, 128, 0)"],
     ground: "rgb(255, 255, 255)",
     font: "\"Fira Code\", monospace",
     indigo: "rgb(75, 72, 200)",
     scheme: "light",
-    variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-proposals-accent"]
+    variables: ["--view-font", "--view-ground", "--view-gutter-ink", "--view-ink", "--view-proposals-accent", "--view-selection", "--view-selection-ink"],
+    ink_Text: drawn_Light.ink_Text,
+    ink_Selected: "rgb(0, 0, 0)"
   })
+  expect(drawn_Light.ink_Text).not.toBe("rgb(0, 0, 0)")
   expect(text_Typed.startsWith("// typed\n// Retries a flaky async call")).toBe(true)
   expect(errors).toEqual([])
 })

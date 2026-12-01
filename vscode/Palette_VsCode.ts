@@ -13,8 +13,7 @@ export {
   variablesOf__Scheme,
   type _Api___variablesOf__Scheme_,
   type _VariableMap__Scheme_,
-  VARIABLEMAP__NEUTRAL,
-  VARIABLEMAP__WITHOUT
+  VARIABLEMAP__NEUTRAL
 }
 
 // doctor's palette in VS Code: each of its seven points one of VS Code's
@@ -150,6 +149,7 @@ const VARIABLEMAP__NEUTRAL: _VariableMap__Scheme_ = {
   "--view-caret": "--vscode-editorCursor-foreground",
   "--view-selection": "--vscode-editor-selectionBackground",
   "--view-selection-unfocused": "--vscode-editor-inactiveSelectionBackground",
+  "--view-selection-ink": "--vscode-editor-selectionForeground",
   "--view-placeholder-ink": "--vscode-descriptionForeground",
   "--view-menu-edge": "--vscode-editorWidget-border",
   "--view-input-ground": "--vscode-input-background",
@@ -161,14 +161,4 @@ const VARIABLEMAP__NEUTRAL: _VariableMap__Scheme_ = {
   "--view-font-size": "--vscode-editor-font-size",
   "--view-ui-font": "--vscode-font-family",
   "--view-ui-font-size": "--vscode-font-size"
-}
-
-// the page's points not taken where VS Code sets a colour meant with them:
-// a selection's ground, where the theme gives the selected words their own
-// ink, as high contrast's white selection does, with black words on it,
-// which doctor doesn't draw, its own words staying as they are; there the
-// page keeps its own, see-through, selection
-const VARIABLEMAP__WITHOUT: _VariableMap__Scheme_ = {
-  "--view-selection": "--vscode-editor-selectionForeground",
-  "--view-selection-unfocused": "--vscode-editor-selectionForeground"
 }

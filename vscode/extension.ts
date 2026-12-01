@@ -6,8 +6,7 @@ import {
 } from "./Adapter.ts"
 import {
   variablesOf__Scheme,
-  meaningsOf__Manifest,
-  VARIABLEMAP__WITHOUT
+  meaningsOf__Manifest
 } from "./Palette_VsCode.ts"
 
 export {
@@ -31,8 +30,7 @@ function activate(
       meanings: meaningsOf__Manifest({
         manifest: context.extension.packageJSON
       })
-    }),
-    variableMap_Without: VARIABLEMAP__WITHOUT
+    })
   })
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(

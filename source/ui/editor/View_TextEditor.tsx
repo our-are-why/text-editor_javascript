@@ -112,6 +112,7 @@ class _View_TextEditor_ {
   componentMap: _ComponentMap__View_TextEditor_
   run$: Array<_Run_Lines_>
   selection: _Selection_Drawn_ | null
+  range$_Selected: Array<Range>
   ink$_Glyph: Map<string, _Ink_Glyph_>
   id: string
   resizeObserver: ResizeObserver
@@ -134,6 +135,7 @@ class _View_TextEditor_ {
     this.componentMap = componentMap
     this.run$ = []
     this.selection = null
+    this.range$_Selected = []
     this.ink$_Glyph = new Map()
     this.id = crypto.randomUUID()
     this.resizeObserver = new ResizeObserver(() => this.resized())
@@ -310,9 +312,12 @@ class _View_TextEditor_ {
       ink$_Glyph_View: this.ink$_Glyph,
       id_View: this.id
     })
-    drawSelection__View_TextEditor({
-      containerElement_View: this.containerElement,
-      selection_View: this.selection
+    this.range$_Selected = highlighted__Selection({
+      range$_Before: this.range$_Selected,
+      range$_After: drawSelection__View_TextEditor({
+        containerElement_View: this.containerElement,
+        selection_View: this.selection
+      })
     })
     inStep__Working({
       containerElement_View: this.containerElement
@@ -6032,13 +6037,14 @@ interface _Api___drawSelection__View_TextEditor_ {
 function drawSelection__View_TextEditor({
   containerElement_View,
   selection_View
-}: _Api___drawSelection__View_TextEditor_): void {
+}: _Api___drawSelection__View_TextEditor_): Array<Range> {
   for (const element_Layer of containerElement_View.querySelectorAll(".selection_htmlView")) element_Layer.replaceChildren()
-  if (selection_View === null) return
+  if (selection_View === null) return []
   const element$_Run = [...containerElement_View.querySelectorAll(".run_htmlView")]
   const index_Anchor = element$_Run.findIndex((element_Run) => element_Run.getAttribute("data-run") === selection_View.anchor.id_Run)
   const index_Head = element$_Run.findIndex((element_Run) => element_Run.getAttribute("data-run") === selection_View.head.id_Run)
-  if (index_Anchor === -1 || index_Head === -1) return
+  if (index_Anchor === -1 || index_Head === -1) return []
+  const range$_Selected: Array<Range> = []
   const isHeadFirst = index_Head < index_Anchor || (index_Head === index_Anchor && (selection_View.head.position.line < selection_View.anchor.position.line || (selection_View.head.position.line === selection_View.anchor.position.line && selection_View.head.position.offset < selection_View.anchor.position.offset)))
   const start = isHeadFirst ? selection_View.head.position : selection_View.anchor.position
   const end = isHeadFirst ? selection_View.anchor.position : selection_View.head.position
@@ -6077,11 +6083,13 @@ function drawSelection__View_TextEditor({
         top_Text: divElement_text.getBoundingClientRect().top + parseFloat(style_text.paddingTop) + parseFloat(style_text.borderTopWidth),
         height_Row: parseFloat(style_text.lineHeight)
       })
-      for (const rect of rowsOf__Rects(rectsOf__Offsets({
+      const range$_Line = rangesOf__Offsets({
         placed$_Text,
         from: index === index_Start && line === line_First ? start.offset : 0,
         to: isLast ? end.offset : length
-      }))) {
+      })
+      range$_Selected.push(...range$_Line)
+      for (const rect of rowsOf__Rects(rectsOf__Ranges(range$_Line))) {
         element$_Drawn.push(elementOf__Rect({
           className: "selected_htmlView",
           rect: rowOf(rect),
@@ -6124,6 +6132,7 @@ function drawSelection__View_TextEditor({
     }
     element_Layer.replaceChildren(...element$_Drawn)
   }
+  return range$_Selected
 }
 
 interface _Api___rectsOf__Offsets_ {
@@ -6137,6 +6146,30 @@ function rectsOf__Offsets({
   from,
   to
 }: _Api___rectsOf__Offsets_): Array<DOMRect> {
+  return rectsOf__Ranges(rangesOf__Offsets({
+    placed$_Text,
+    from,
+    to
+  }))
+}
+
+function rectsOf__Ranges(
+  range$: Array<Range>
+): Array<DOMRect> {
+  return range$.flatMap((range) => [...range.getClientRects()])
+}
+
+interface _Api___rangesOf__Offsets_ {
+  placed$_Text: Array<_Placed_Text_>
+  from: number
+  to: number
+}
+
+function rangesOf__Offsets({
+  placed$_Text,
+  from,
+  to
+}: _Api___rangesOf__Offsets_): Array<Range> {
   return placed$_Text.flatMap((placed_Text) => {
     const start = Math.max(
       from,
@@ -6156,9 +6189,30 @@ function rectsOf__Offsets({
       placed_Text.text,
       end
     )
-    return [...range.getClientRects()]
+    return [range]
   })
 }
+
+interface _Api___highlighted__Selection_ {
+  range$_Before: Array<Range>
+  range$_After: Array<Range>
+}
+
+function highlighted__Selection({
+  range$_Before,
+  range$_After
+}: _Api___highlighted__Selection_): Array<Range> {
+  const highlight = CSS.highlights.get(NAME_HIGHLIGHT_SELECTED) ?? new Highlight()
+  for (const range of range$_Before) highlight.delete(range)
+  for (const range of range$_After) highlight.add(range)
+  CSS.highlights.set(
+    NAME_HIGHLIGHT_SELECTED,
+    highlight
+  )
+  return range$_After
+}
+
+const NAME_HIGHLIGHT_SELECTED = "words_Selected_htmlView"
 
 function rowsOf__Rects(
   rects: Array<DOMRect>

@@ -91,7 +91,9 @@ const caretShown = () => opened.page.evaluate(async () => {
     focused: document.activeElement?.classList.contains("input_htmlView") ?? false,
     run: document.querySelector(".caret_htmlView")?.closest(".run_htmlView")?.getAttribute("data-run") ?? null,
     caret: caret === undefined ? null : { x: caret.left + caret.width / 2, top: caret.top },
-    selected: [...document.querySelectorAll(".selected_htmlView")].map((element) => element.getBoundingClientRect().width)
+    selected: [...document.querySelectorAll(".selected_htmlView")].map((element) => element.getBoundingClientRect().width),
+    // the words the page's highlight of selected words holds, in order
+    highlighted: [...(CSS.highlights.get("words_Selected_htmlView") ?? [])].map((range) => range instanceof Range ? range.toString() : "").join("")
   }
 })
 const shown_Placed = await caretShown()
@@ -107,15 +109,18 @@ describe("the Markdown example's caret and selection: placed by a click, extende
     expect(shown_Placed.run).toBe("frame-23-proposed")
     expect(shown_Placed.caret?.x).toBeCloseTo(placed.five.left, 0)
     expect(shown_Placed.selected).toEqual([])
+    expect(shown_Placed.highlighted).toBe("")
   })
-  test("Shift+End selects to the line's end, past the proposal's words, a box for each span it covers, the caret there", () => {
+  test("Shift+End selects to the line's end, past the proposal's words, a box for each span it covers, the caret there, and the words it covers highlighted, for a host's ink for them", () => {
     expect(shown_Extended.caret?.x).toBeCloseTo(placed.end, 0)
     expect(shown_Extended.selected.reduce((sum, width) => sum + width, 0)).toBeCloseTo(placed.end - placed.five.left, 0)
+    expect(shown_Extended.highlighted).toBe(placed.line.slice(39))
   })
-  test("Down moves the caret a row down, the selection collapsed, with no error reported", () => {
+  test("Down moves the caret a row down, the selection collapsed, nothing highlighted, with no error reported", () => {
     expect(shown_Down.run).toBe("frame-23-proposed")
     expect((shown_Down.caret?.top ?? 0) - (shown_Extended.caret?.top ?? 0)).toBeGreaterThan(10)
     expect(shown_Down.selected).toEqual([])
+    expect(shown_Down.highlighted).toBe("")
     expect(opened.errors).toEqual([])
   })
 })
