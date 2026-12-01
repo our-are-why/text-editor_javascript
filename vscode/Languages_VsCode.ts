@@ -185,19 +185,24 @@ async function grammarOf__Scope({
 interface _Api___settingsIdOf__Name_ {
   extensions: Array<_Extension_VsCode_>
   name: string
+  id_Fallback: string
 }
 
-// the settings id of the theme a setting names, as VS Code finds it: the
-// id VS Code renamed it to, where a theme has that id, as a setting written
-// before may still say Default Dark Modern for Dark Modern, and an older VS
-// Code's own themes keep the old ids; or the name as it's written
+// the settings id of the theme VS Code draws for a setting's name, as VS
+// Code finds it: the id VS Code renamed it to, where a theme has that id,
+// as a setting written before may still say Default Dark Modern for Dark
+// Modern, and an older VS Code's own themes keep the old ids; or the name
+// as it's written, where a theme has it; or, no theme installed having
+// either, the one VS Code falls back to
 function settingsIdOf__Name({
   extensions,
-  name
+  name,
+  id_Fallback
 }: _Api___settingsIdOf__Name_): string {
+  const isContributedOf = (id: string) => extensions.some((extension) => extension.contributes.themes.some((theme) => (theme.id ?? theme.label) === id))
   const name_Renamed = IDMAP__RENAMED[name]
-  const isContributed = name_Renamed !== undefined && extensions.some((extension) => extension.contributes.themes.some((theme) => (theme.id ?? theme.label) === name_Renamed))
-  return isContributed && name_Renamed !== undefined ? name_Renamed : name
+  if (name_Renamed !== undefined && isContributedOf(name_Renamed)) return name_Renamed
+  return isContributedOf(name) ? name : id_Fallback
 }
 
 interface _IdMap__Renamed_ {

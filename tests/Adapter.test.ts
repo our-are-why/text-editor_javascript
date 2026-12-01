@@ -14,6 +14,7 @@ import { join } from "node:path"
 import {
   STANDIN_VSCODE,
   configured,
+  defaulted,
   themeChanged
 } from "./StandIn_VsCode.ts"
 
@@ -23,7 +24,8 @@ import {
 // finds it by, with your token colour customizations after its own rules,
 // those for every theme and those for it by that id; told again as the
 // theme changes and as the customizations do, not as another setting does;
-// and no more once the panel's gone
+// no more once the panel's gone; and a setting naming a theme none
+// installed has, VS Code's own theme of the kind it draws, its default
 
 mock.module(
   "vscode",
@@ -50,6 +52,16 @@ await writeFile(join(dir_Extension, "themes", "fixture.json"), JSON.stringify({
     }
   ]
 }))
+await writeFile(join(dir_Extension, "themes", "light.json"), JSON.stringify({
+  tokenColors: [
+    {
+      scope: "comment",
+      settings: {
+        foreground: "#aa0000"
+      }
+    }
+  ]
+}))
 STANDIN_VSCODE.extensions.all = [
   {
     extensionPath: dir_Extension,
@@ -60,6 +72,11 @@ STANDIN_VSCODE.extensions.all = [
             id: "Dark Modern",
             label: "%fixture%",
             path: "./themes/fixture.json"
+          },
+          {
+            id: "Light Modern",
+            label: "%light%",
+            path: "./themes/light.json"
           }
         ]
       }
@@ -68,6 +85,8 @@ STANDIN_VSCODE.extensions.all = [
 ]
 configured("workbench.colorTheme", "Default Dark Modern")
 configured("window.autoDetectColorScheme", false)
+defaulted("workbench.preferredDarkColorTheme", "Dark Modern")
+defaulted("workbench.preferredLightColorTheme", "Light Modern")
 
 // a panel as the adapter has one: what's posted to its page kept, and its
 // disposal told to those waiting on it
@@ -153,6 +172,26 @@ for (const dispose of disposals) dispose()
 configured("editor.tokenColorCustomizations", {})
 themeChanged()
 const count_Disposed = count_Telling
+configured("workbench.colorTheme", "Nowhere Theme")
+configured("editor.tokenColorCustomizations", {
+  "[Dark Modern]": {
+    comments: "#ff0000"
+  }
+})
+const toldFallenBackOf = async () => {
+  await HANDLERMAP__ASKED_FRAME.THEME({
+    panel: panel as never,
+    folder: folder as never,
+    asked_Frame: {
+      kind: "THEME"
+    }
+  })
+  return toldOf()
+}
+const told_Dark = await toldFallenBackOf()
+STANDIN_VSCODE.window.activeColorTheme.kind = STANDIN_VSCODE.ColorThemeKind.Light
+const told_Light = await toldFallenBackOf()
+STANDIN_VSCODE.window.activeColorTheme.kind = STANDIN_VSCODE.ColorThemeKind.Dark
 await rm(
   dir_Extension,
   {
@@ -183,4 +222,15 @@ test("told again as the customizations change, not as another setting does; and 
 
 test("the panel gone, the page told nothing more", () => {
   expect(count_Disposed).toBe(count_Themed)
+})
+
+test("a setting naming a theme none installed has: VS Code's own theme of the kind it draws, as VS Code falls back to it, your customizations for that theme by its id; dark, then light", () => {
+  expect(told_Dark).toEqual([
+    { scope: "comment", settings: { foreground: "#00aa00" } },
+    { scope: "comment", settings: { foreground: "#ff0000" } },
+    { scope: "punctuation.definition.comment", settings: { foreground: "#ff0000" } }
+  ])
+  expect(told_Light).toEqual([
+    { scope: "comment", settings: { foreground: "#aa0000" } }
+  ])
 })

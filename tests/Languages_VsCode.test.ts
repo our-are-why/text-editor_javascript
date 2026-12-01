@@ -144,7 +144,7 @@ test("a theme with an id not found by its label, as VS Code finds it only by its
   expect(await themeOf__Name({ extensions, name: "%childLabel%", textOf })).toEqual({})
 })
 
-test("the theme a setting names by an id VS Code has renamed found by its new one where a theme has it, as in this VS Code; by its old one where none does, as in an older VS Code, its themes keeping theirs; any other name as it's written", () => {
+test("the theme a setting names by an id VS Code has renamed found by its new one where a theme has it, as in this VS Code; by its old one where none does, as in an older VS Code, its themes keeping theirs; any other name as it's written; a name no theme installed has, old or new, the theme VS Code falls back to", () => {
   const extensionOf = (id: string) => extensionOf__Manifest({
     path: "/ext/defaults",
     manifest: {
@@ -155,10 +155,12 @@ test("the theme a setting names by an id VS Code has renamed found by its new on
       }
     }
   })
-  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark Modern")], name: "Default Dark Modern" })).toBe("Dark Modern")
-  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark 2026")], name: "VS Code Dark" })).toBe("Dark 2026")
-  expect(settingsIdOf__Name({ extensions: [extensionOf("Default Dark Modern")], name: "Default Dark Modern" })).toBe("Default Dark Modern")
-  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark Modern")], name: "Child Theme" })).toBe("Child Theme")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark Modern")], name: "Default Dark Modern", id_Fallback: "Dark 2026" })).toBe("Dark Modern")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark 2026")], name: "VS Code Dark", id_Fallback: "Light 2026" })).toBe("Dark 2026")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Default Dark Modern")], name: "Default Dark Modern", id_Fallback: "Dark 2026" })).toBe("Default Dark Modern")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Monokai")], name: "Monokai", id_Fallback: "Dark 2026" })).toBe("Monokai")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark 2026")], name: "Nowhere", id_Fallback: "Dark 2026" })).toBe("Dark 2026")
+  expect(settingsIdOf__Name({ extensions: [extensionOf("Dark 2026")], name: "Default Dark Modern", id_Fallback: "Dark 2026" })).toBe("Dark 2026")
 })
 
 test("JSON with comments read as the JSON it holds: any value written with a comment on every line and a comma before every closing bracket, read back the same, its strings left as they are, slashes and brackets in them too", () => {

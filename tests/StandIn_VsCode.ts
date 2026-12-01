@@ -3,14 +3,15 @@ export {
   type _Listener_StandIn_,
   type _Extension_StandIn_,
   configured,
+  defaulted,
   themeChanged
 }
 
 // VS Code's own module as the tests stand it in, one for every test that
 // loads the adapter, as they share a process: what the adapter reads of it,
-// its theme's kinds, the window's theme and its changes, the settings and
-// their changes, and the extensions installed, each test setting what it
-// needs and telling of the changes it makes
+// its theme's kinds, the window's theme and its changes, the settings, their
+// defaults and their changes, and the extensions installed, each test
+// setting what it needs and telling of the changes it makes
 
 type _Listener_StandIn_ = (event: unknown) => void
 
@@ -20,6 +21,7 @@ interface _Extension_StandIn_ {
 }
 
 const settings = new Map<string, unknown>()
+const defaults = new Map<string, unknown>()
 const listeners_Theme = new Set<_Listener_StandIn_>()
 const listeners_Configuration = new Set<_Listener_StandIn_>()
 
@@ -45,7 +47,11 @@ const STANDIN_VSCODE = {
   },
   workspace: {
     getConfiguration: (section: string) => ({
-      get: (key: string) => settings.get(`${section}.${key}`)
+      get: (key: string) => settings.get(`${section}.${key}`) ?? defaults.get(`${section}.${key}`),
+      inspect: (key: string) => ({
+        key: `${section}.${key}`,
+        defaultValue: defaults.get(`${section}.${key}`)
+      })
     }),
     onDidChangeConfiguration: listenedOf(listeners_Configuration)
   },
@@ -69,6 +75,18 @@ function configured(
       affectsConfiguration: (section: string) => key === section || key.startsWith(`${section}.`)
     })
   }
+}
+
+// a setting's default, as VS Code's own schema for it gives it, what it
+// reads where nothing sets it
+function defaulted(
+  key: string,
+  value: unknown
+): void {
+  defaults.set(
+    key,
+    value
+  )
 }
 
 // the window's theme changed, and those listening told

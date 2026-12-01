@@ -364,11 +364,13 @@ async function textOf__Extension(
 async function themeOf__VsCode(): Promise<_ColorTheme_> {
   const settings_Workbench = vscode.workspace.getConfiguration("workbench")
   const isDetected = vscode.workspace.getConfiguration("window").get<boolean>("autoDetectColorScheme") === true
-  const key_Theme = isDetected ? KEYMAP__KIND_THEME[vscode.window.activeColorTheme.kind] : "colorTheme"
+  const key_Kind = KEYMAP__KIND_THEME[vscode.window.activeColorTheme.kind]
+  const key_Theme = isDetected ? key_Kind : "colorTheme"
   const extensions = extensionsOf__VsCode()
   const id_Theme = settingsIdOf__Name({
     extensions,
-    name: settings_Workbench.get<string>(key_Theme) ?? ""
+    name: settings_Workbench.get<string>(key_Theme) ?? "",
+    id_Fallback: settings_Workbench.inspect<string>(key_Kind)?.defaultValue ?? ""
   })
   return customizedOf__Theme({
     colorTheme: await themeOf__Name({
@@ -408,6 +410,10 @@ function listenedFor__Theme({
   })
 }
 
+// the setting naming the theme VS Code prefers for each kind of theme,
+// where it follows the system's light or dark; its default, VS Code's own
+// theme of that kind, what VS Code falls back to, drawing a theme of that
+// kind, where the theme its setting names isn't installed
 const KEYMAP__KIND_THEME: { [kind in vscode.ColorThemeKind]: string } = {
   [vscode.ColorThemeKind.Light]: "preferredLightColorTheme",
   [vscode.ColorThemeKind.Dark]: "preferredDarkColorTheme",
