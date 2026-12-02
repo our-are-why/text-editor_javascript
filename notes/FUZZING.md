@@ -64,9 +64,12 @@ its state kept here, the figures in the corners below.
 3. **Time:** offers lapsing, an agent falling quiet. Mostly done,
    `1fccc86`. Still: a wait for an answer timing out.
 4. **The agent's own path** through `doctor`'s endpoint. Partly, `dde284f`
-   (`tests/Handed.test.ts`) and `1fccc86` (the world's agent). Still: the
-   brief's diffs of what changed since the agent saw a file, a proposal
-   revised, files the agent makes or removes, more than one file.
+   (`tests/Handed.test.ts`) and `1fccc86` (the world's agent). The brief's
+   diffs held to what a unified diff means, `tests/Diffed.test.ts`: headers
+   counting their lines, lines where they say, applied giving the file
+   after; fifteen thousand inputs holding. Still: the brief itself, an agent
+   back at a task after its files changed, a proposal revised, files the
+   agent makes or removes.
 5. **Two things that should agree, held to each other.** Highlighting kept
    edit by edit and worked out afresh, done, `7bb9118`. The agent's preview
    and the editor's framing, known to differ at some edges: the preview runs

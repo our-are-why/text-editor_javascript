@@ -13,7 +13,7 @@ layer, starting a fuzz run or picking the next area to reach.
 - **Properties**, through `checkedFuzz` (`tests/fuzzing.ts`): a name, an
   arbitrary, a predicate, a budget. Each first replays every input kept in
   `tests/corpus/<name>/`, then draws its budget. They are `drawn`, `typed`,
-  `world`, `merged`, `handed`, `corrupted` and `highlighted`. Shared
+  `world`, `merged`, `handed`, `corrupted`, `highlighted` and `diffed`. Shared
   generators: the editor's steps in `tests/steps.ts`, the world's events in
   `tests/events.ts`, models in `tests/arbitraries.ts`.
 - **The world**, `tests/world.ts`: the real core, the program's real side of
