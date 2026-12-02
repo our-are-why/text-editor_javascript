@@ -44,6 +44,7 @@
         {
          "kind": "REPLACE",
          "reading": "EDITED",
+         "within": [],
          "range": {
           "from": {
            "line": 1,

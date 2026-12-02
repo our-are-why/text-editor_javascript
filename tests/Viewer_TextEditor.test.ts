@@ -21,7 +21,7 @@ import type {
 const result = parseModel_TextEditor({
   multilineText: "one two three\nfour\n\nfive 👍🏽 six",
   marks: [],
-  proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
+  proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
 })
 if (result.kind === "REFUSED") throw new Error("refused")
 const viewModel = viewModelOf__Model({
@@ -117,10 +117,10 @@ test("where a drawn position is in the model: the text its character's from, a c
   expect(textOf__Line(line_Run)).toBe("one 2 three")
   expect([2, 4, 5].map((offset) => placeIn__Line({ line_Run, line_Run_Next: null, offset, id_Text: null }))).toEqual([
     { id_Text: { kind: "DOCUMENT" }, position: { line: 0, offset: 2 } },
-    { id_Text: { kind: "CHANGE", source: "digit", index: 0 }, position: { line: 0, offset: 0 } },
+    { id_Text: { kind: "CHANGE", source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }, position: { line: 0, offset: 0 } },
     { id_Text: { kind: "DOCUMENT" }, position: { line: 0, offset: 7 } },
   ])
-  expect(placeIn__Line({ line_Run, line_Run_Next: null, offset: 5, id_Text: { kind: "CHANGE", source: "digit", index: 0 } })).toEqual({ id_Text: { kind: "CHANGE", source: "digit", index: 0 }, position: { line: 0, offset: 1 } })
+  expect(placeIn__Line({ line_Run, line_Run_Next: null, offset: 5, id_Text: { kind: "CHANGE", source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } } })).toEqual({ id_Text: { kind: "CHANGE", source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }, position: { line: 0, offset: 1 } })
   expect(positionIn__Run({ run_Lines: run_Proposed, place_Text: { id_Text: { kind: "DOCUMENT" }, position: { line: 0, offset: 7 } } })).toEqual({ line: 0, offset: 5 })
   expect(positionIn__Run({ run_Lines: run_Proposed, place_Text: { id_Text: { kind: "DOCUMENT" }, position: { line: 0, offset: 5 } } })).toBe(null)
 })
@@ -161,7 +161,7 @@ test("moving a line goes to the row above or below, whatever run it's in, keepin
 })
 
 test("extending moves the head alone, wherever it's drawn in the section the anchor's in: past a proposal's own words into the document's, across lines, out of the section stopping at its edge; moved by character without extending, a selection collapses to its start or its end", () => {
-  const in_Change: _Selection_TextEditor_ = { anchor: { id_Run: "frame-1-proposed", id_Text: { kind: "CHANGE", source: "digit", index: 0 }, position: { line: 0, offset: 0 } }, head: { id_Run: "frame-1-proposed", id_Text: { kind: "CHANGE", source: "digit", index: 0 }, position: { line: 0, offset: 0 } } }
+  const in_Change: _Selection_TextEditor_ = { anchor: { id_Run: "frame-1-proposed", id_Text: { kind: "CHANGE", source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }, position: { line: 0, offset: 0 } }, head: { id_Run: "frame-1-proposed", id_Text: { kind: "CHANGE", source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }, position: { line: 0, offset: 0 } } }
   expect(movedFrom(in_Change, [{ kind: "EXTEND", by: "EDGE", direction: "FORWARD" }])).toBe("frame-1-proposed digit#0 0:0 → frame-1-proposed document 0:13")
   expect(movedFrom(in_Change, [{ kind: "EXTEND", by: "CHARACTER", direction: "FORWARD" }])).toBe("frame-1-proposed digit#0 0:0 → frame-1-proposed digit#0 0:1")
   expect(movedFrom(caretOf("lines-2", 1, 2), [{ kind: "EXTEND", by: "LINE", direction: "BACKWARD" }])).toBe("lines-2 document 1:2 → lines-2 document 1:0")
@@ -199,7 +199,7 @@ function saidOfRequest(
 }
 
 const caretIn_Digit = (offset: number): _Selection_TextEditor_ => {
-  const end_Selection: _End_Selection_ = { id_Run: "frame-1-proposed", id_Text: { kind: "CHANGE", source: "digit", index: 0 }, position: { line: 0, offset } }
+  const end_Selection: _End_Selection_ = { id_Run: "frame-1-proposed", id_Text: { kind: "CHANGE", source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }, position: { line: 0, offset } }
   return { anchor: end_Selection, head: end_Selection }
 }
 
@@ -295,10 +295,10 @@ function viewModelWith(
   })
 }
 
-const yours_Text = { kind: "CHANGE" as const, source: "yours", index: 0 }
+const yours_Text = { kind: "CHANGE" as const, source: "yours", index: 0 , on: { kind: "DOCUMENT" as const } }
 
 test("at a line's end, where nothing on it comes after, a position's in the text whose line break comes next, the one going on at the next line's start", () => {
-  const viewModel_Break = viewModelWith("ab\ncd", [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 1 }, to: { line: 0, offset: 1 } }, multilineText: "\n", marks: [] }])
+  const viewModel_Break = viewModelWith("ab\ncd", [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 1 }, to: { line: 0, offset: 1 } }, multilineText: "\n", marks: [] }])
   const [line_First, line_Second] = viewModel_Break.runs.find((run_Lines) => run_Lines.id === "frame-1-proposed")?.lines ?? []
   if (line_First === undefined || line_Second === undefined) throw new Error("no lines as proposed")
   expect([textOf__Line(line_First), textOf__Line(line_Second)]).toEqual(["a", "b"])
@@ -316,7 +316,7 @@ function afterIn(
 }
 
 test("a caret's put where it's drawn back: after words of yours put in a blank line, where the blank line's place is drawn before them too, it's at their end, not the line's", () => {
-  const viewModel_Blank = viewModelWith("one\n\nthree", [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, multilineText: "x", marks: [] }])
+  const viewModel_Blank = viewModelWith("one\n\nthree", [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, multilineText: "x", marks: [] }])
   const before_X: _End_Selection_ = { id_Run: "frame-2-proposed", id_Text: yours_Text, position: { line: 0, offset: 0 } }
   expect(said(afterIn(viewModel_Blank, { anchor: before_X, head: before_X }, [{ kind: "MOVE", by: "CHARACTER", direction: "FORWARD" }]).selection)).toBe("frame-2-proposed yours#0 0:1")
 })
@@ -336,7 +336,7 @@ function requestedIn(
 }
 
 test("where words of yours took the document's out, deleting on takes the character before that spot, its range ending where the document's text before it does; typed at the spot, from the document's side, it goes in there", () => {
-  const viewModel_Deleted = viewModelWith("abcd efg\nh", [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 4 } }, multilineText: "", marks: [] }])
+  const viewModel_Deleted = viewModelWith("abcd efg\nh", [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 4 } }, multilineText: "", marks: [] }])
   const line_Run = viewModel_Deleted.runs.find((run_Lines) => run_Lines.id === "frame-1-proposed")?.lines[0]
   expect(line_Run === undefined ? "" : textOf__Line(line_Run)).toBe("abc efg")
   const in_Deletion: _End_Selection_ = { id_Run: "frame-1-proposed", id_Text: yours_Text, position: { line: 0, offset: 0 } }
@@ -347,7 +347,7 @@ test("where words of yours took the document's out, deleting on takes the charac
 
 test("typed at a caret where two texts meet, the request says what's drawn either side of it, for the editor to say whose word it joins; inside one text, nothing", () => {
   const between = requestedFrom(caretIn_Digit(1), { kind: "INSERT", text: "x", isTyping: true })
-  expect(between?.kind === "TEXT" ? between.places_Caret : "none").toEqual({ place_Before: { id_Text: { kind: "CHANGE", source: "digit", index: 0 }, position: { line: 0, offset: 1 } }, place_After: { id_Text: { kind: "DOCUMENT" }, position: { line: 0, offset: 7 } } })
+  expect(between?.kind === "TEXT" ? between.places_Caret : "none").toEqual({ place_Before: { id_Text: { kind: "CHANGE", source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }, position: { line: 0, offset: 1 } }, place_After: { id_Text: { kind: "DOCUMENT" }, position: { line: 0, offset: 7 } } })
   const inside = requestedFrom(caretOf("frame-1-proposed", 0, 2), { kind: "INSERT", text: "x", isTyping: true })
   expect(inside?.kind === "TEXT" ? inside.places_Caret : "none").toBe(null)
 })
@@ -409,7 +409,7 @@ test("a proposal's action pressed is asked of the host, its command, the viewer 
 
 test("a right-click's menu offers what can be asked there, in tiers, the narrowest first: on a proposal's words, the proposal's tier, its own actions, then a revision of it with the words, then the document's, a change to it with them; on the document's words, the document's tier alone, with them; with nothing selected, the document's tier alone, with nothing; a request chosen opens a form, the words quoted, and what's written there's asked of the host with them, never an empty one; sent, the selection let go, the caret where it was; put away, the selection kept", () => {
   const menuOf = (selection: _Selection_TextEditor_) => HANDLERMAP__TEXTEDITOR.OPEN_MENU({ state: stateOf(selection), command: { kind: "OPEN_MENU", point_Screen: { x: 40, y: 40 } }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View: () => {} })
-  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 }
+  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }
   const over_Digit: _Selection_TextEditor_ = { anchor: { id_Run: "frame-1-proposed", id_Text: digit_Text, position: { line: 0, offset: 0 } }, head: { id_Run: "frame-1-proposed", id_Text: digit_Text, position: { line: 0, offset: 1 } } }
   const over_One: _Selection_TextEditor_ = { anchor: caretOf("frame-1-proposed", 0, 0).anchor, head: caretOf("frame-1-proposed", 0, 3).head }
   expect(choicesOf(menuOf(over_Digit))).toEqual([
@@ -476,7 +476,7 @@ test("a right-click on a proposal, nothing selected, offers its tier and the doc
   const opened_Keyboard = HANDLERMAP__TEXTEDITOR.OPEN_MENU({ state: stateOf(caretOf("lines-2", 1, 2)), command: { kind: "OPEN_MENU", point_Screen: null }, ...handlerOf(layout_View) })
   const stepped = HANDLERMAP__TEXTEDITOR.STEP_MENU({ state: menuAt(caretOf("lines-2", 1, 2), layout_Pointed), command: { kind: "STEP_MENU", direction: "FORWARD" }, ...handlerOf(layout_View) })
   expect([menuAt(caretOf("lines-2", 1, 2), layout_Pointed).menu?.isFocusShown, opened_Keyboard.menu?.isFocusShown, stepped.menu?.isFocusShown, stepped.menu?.index_Focused]).toEqual([false, true, true, 3])
-  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 }
+  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }
   const over_Digit: _Selection_TextEditor_ = { anchor: { id_Run: "frame-1-proposed", id_Text: digit_Text, position: { line: 0, offset: 0 } }, head: { id_Run: "frame-1-proposed", id_Text: digit_Text, position: { line: 0, offset: 1 } } }
   const selected_Digit = { pieces: [{ id_Text: digit_Text, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } } }], text: "2", side: "PROPOSED" as const }
   const referring = choose(menuAt(over_Digit, layout_View), 2)
@@ -517,7 +517,7 @@ test("a right-click on a proposal, nothing selected, offers its tier and the doc
 })
 
 test("a listed request's words pointed at, by the pointer or the keyboard, lit where they are while it waits or is under way: only on the side they were selected on, as they are or as proposed, where they're underlined, not in a frame's other showing of the same words; once it's done with, not lit, what's there since perhaps not what was sent; pointed away from, nothing lit; pointed at again, nothing new; its lines pressed, the words shown, the document to scroll to them and the keyboard back on the text, and, a moment after, let go", () => {
-  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 }
+  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }
   const reference_Digit = { pieces: [{ id_Text: digit_Text, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } } }] as [_Piece_Text_, ...Array<_Piece_Text_>], text: "2", side: "PROPOSED" as const }
   const reference_One = { pieces: [{ id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }] as [_Piece_Text_, ...Array<_Piece_Text_>], text: "one", side: "CURRENT" as const }
   const reference_Four = { pieces: [{ id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } } }] as [_Piece_Text_, ...Array<_Piece_Text_>], text: "four", side: "CURRENT" as const }
@@ -580,7 +580,7 @@ test("revisions staged: a revision's notes added, asked of the host, its draft c
   expect(sent("", true).items_Drafted).toEqual([])
   expect(asked).toEqual([{ kind: "ACTION", source: "digit", command: "revise", notes: "Say it.", reference: null }, { kind: "START", scope: { kind: "PROPOSAL", source: "digit" } }, { kind: "START", scope: { kind: "PROPOSAL", source: "digit" } }])
   asked.length = 0
-  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 }
+  const digit_Text = { kind: "CHANGE" as const, source: "digit", index: 0 , on: { kind: "DOCUMENT" as const } }
   const over_Digit: _Selection_TextEditor_ = { anchor: { id_Run: "frame-1-proposed", id_Text: digit_Text, position: { line: 0, offset: 0 } }, head: { id_Run: "frame-1-proposed", id_Text: digit_Text, position: { line: 0, offset: 1 } } }
   const over_One: _Selection_TextEditor_ = { anchor: caretOf("frame-1-proposed", 0, 0).anchor, head: caretOf("frame-1-proposed", 0, 3).head }
   const formOf = (selection: _Selection_TextEditor_) => {

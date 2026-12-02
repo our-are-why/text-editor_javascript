@@ -153,7 +153,7 @@ function wordsIn(
   const line = lines.findIndex((text) => text.includes(quote))
   if (line === -1) throw new Error(`no "${quote}" in ${source}'s change`)
   const from = (lines[line] ?? "").indexOf(quote)
-  return { pieces: [{ id_Text: { kind: "CHANGE", source, index: 0 }, range: { from: { line, offset: from }, to: { line, offset: from + quote.length } } }], text: quote, side: "PROPOSED" }
+  return { pieces: [{ id_Text: { kind: "CHANGE", source, index: 0 , on: { kind: "DOCUMENT" as const } }, range: { from: { line, offset: from }, to: { line, offset: from + quote.length } } }], text: quote, side: "PROPOSED" }
 }
 
 // what a span becomes
@@ -161,7 +161,7 @@ function replacing(
   range: _Range_Text_,
   multilineText: string
 ): _Change_Host_ {
-  return { kind: "REPLACE", reading: "EDITED", range, multilineText, marks: [] }
+  return { kind: "REPLACE", reading: "EDITED", within: [], range, multilineText, marks: [] }
 }
 
 const condition = quoteOf(21, "n === attempts", 0)

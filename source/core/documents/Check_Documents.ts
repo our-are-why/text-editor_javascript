@@ -290,16 +290,30 @@ function checkedOf__Step_Transaction({
       range: checkedOf__Range_Text,
       next: checkedOf__Text_Model
     }),
-    CHANGE: checkOf__Record<_CHANGE_Step_Transaction_>({
+    CHANGE: ({
+      value: value_Change,
+      path: path_Change
+    }) => checkOf__Record<_CHANGE_Step_Transaction_>({
       kind: checkOf__Literal("CHANGE"),
+      on: checkedOf__Id_Text,
       source: CHECK_STRING,
       index: CHECK_INDEX,
       change: checkedOf__Change
+    })({
+      value: onOf__Unplaced(value_Change),
+      path: path_Change
     }),
-    SOURCE: checkOf__Record<_SOURCE_Step_Transaction_>({
+    SOURCE: ({
+      value: value_Source,
+      path: path_Source
+    }) => checkOf__Record<_SOURCE_Step_Transaction_>({
       kind: checkOf__Literal("SOURCE"),
+      on: checkedOf__Id_Text,
       source: CHECK_STRING,
       changes: checkOf__Array(checkedOf__Change)
+    })({
+      value: onOf__Unplaced(value_Source),
+      path: path_Source
     })
   })({
     value,
@@ -315,15 +329,37 @@ function checkedOf__Id_Text({
     DOCUMENT: checkOf__Record<_DOCUMENT_Id_Text_>({
       kind: checkOf__Literal("DOCUMENT")
     }),
-    CHANGE: checkOf__Record<_CHANGE_Id_Text_>({
+    CHANGE: ({
+      value: value_Change,
+      path: path_Change
+    }) => checkOf__Record<_CHANGE_Id_Text_>({
       kind: checkOf__Literal("CHANGE"),
       source: CHECK_STRING,
-      index: CHECK_INDEX
+      index: CHECK_INDEX,
+      on: checkedOf__Id_Text
+    })({
+      value: onOf__Unplaced(value_Change),
+      path: path_Change
     })
   })({
     value,
     path
   })
+}
+
+// a step or a text's id as doctor saved it before a change could be stated
+// on another's text: on the document, as every one was then
+function onOf__Unplaced(
+  value: unknown
+): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !("on" in value)
+    ? {
+      ...value,
+      on: {
+        kind: "DOCUMENT"
+      }
+    }
+    : value
 }
 
 function checkedOf__Change({
@@ -341,9 +377,10 @@ function checkedOf__Change({
       reading: checkOf__Literals<_Reading_Change_>([
         "EDITED",
         "REWRITTEN"
-      ])
+      ]),
+      within: checkOf__Array(checkedOf__Changes_Source)
     })({
-      value: readOf__Unread(value_Replace),
+      value: withinOf__Unthreaded(readOf__Unread(value_Replace)),
       path: path_Replace
     }),
     MOVE: checkOf__Record<_MOVE_Change_>({
@@ -366,6 +403,19 @@ function readOf__Unread(
     ? {
       ...value,
       reading: "EDITED"
+    }
+    : value
+}
+
+// a replacement as doctor saved it before a change could be stated on its
+// text: with nothing within it, as every one had then
+function withinOf__Unthreaded(
+  value: unknown
+): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !("within" in value)
+    ? {
+      ...value,
+      within: []
     }
     : value
 }

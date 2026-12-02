@@ -99,7 +99,10 @@ test("every place in an applied proposal's own words, each line of them, from it
             id_Text: {
               kind: "CHANGE" as const,
               source: changes_Source.source,
-              index
+              index,
+              on: {
+                kind: "DOCUMENT" as const
+              }
             },
             position: {
               line,

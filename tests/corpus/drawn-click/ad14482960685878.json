@@ -18,6 +18,7 @@
       {
        "kind": "REPLACE",
        "reading": "EDITED",
+       "within": [],
        "range": {
         "from": {
          "line": 2,

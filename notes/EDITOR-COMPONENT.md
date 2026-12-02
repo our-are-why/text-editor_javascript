@@ -239,9 +239,13 @@ interface __BASE_Change_<Kind extends string> {
 
 // a span and the whole of what it becomes, as the host gives it: an empty
 // span puts text in; one taken out becomes one empty line, as "" parses
-// to one
+// to one; how it reads, edited or rewritten; and what other sources state
+// on what it becomes, as on the document, applying only with it, a
+// proposal's idea threaded through another's
 interface _REPLACE_Change_ extends __BASE_Change_<"REPLACE"> {
   next: _Text_Model_
+  reading: _Reading_Change_
+  within: Array<_Changes_Source_>
 }
 
 // a span taken from where it is and put, as it is, at another position
@@ -260,8 +264,10 @@ interface _Position_Text_ {
   offset: number
 }
 
-// which text: the document's, or what one change proposes, by its source
-// and its index among that source's changes
+// which text: the document's, or what one change proposes, by its source,
+// its index among that source's changes, and the text it's stated on, the
+// document's or another change's, so a text within another is named through
+// it
 type _Id_Text_ = _DOCUMENT_Id_Text_ | _CHANGE_Id_Text_
 
 interface __BASE_Id_Text_<Kind extends string> {
@@ -273,6 +279,7 @@ interface _DOCUMENT_Id_Text_ extends __BASE_Id_Text_<"DOCUMENT"> {}
 interface _CHANGE_Id_Text_ extends __BASE_Id_Text_<"CHANGE"> {
   source: string
   index: number
+  on: _Id_Text_
 }
 
 // an edit, done and undone as one: its steps, in order, each on the model

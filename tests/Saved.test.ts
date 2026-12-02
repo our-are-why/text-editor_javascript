@@ -55,7 +55,7 @@ const openedNow = async () => await openedOf__Program({
   port: 0
 })
 const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
-const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", reading: "EDITED", range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
+const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
 
 const first = await openedNow()
 await first.kept("retry.js")
@@ -64,7 +64,7 @@ first.shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry longer."
 first.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
 first.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "", version: first.shell.documentOf("retry.js").version, changes: [replaceOf(4, 17, 20, "250")], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
 const changes_Yours: [_Change_] = [replaceOf(3, 17, 18, "7")]
-first.shell.handle({ kind: "EDIT", path: "retry.js", version: first.shell.documentOf("retry.js").version, id_After: "saved:1", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
+first.shell.handle({ kind: "EDIT", path: "retry.js", version: first.shell.documentOf("retry.js").version, id_After: "saved:1", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
 first.shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Log each retry.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
 first.shell.handle({ kind: "TAKE", id_Job: "j-2", note: "logging" })
 await first.settled()
@@ -163,7 +163,7 @@ const richOf = () => {
     () => ({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Twice." }),
     () => ({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "The README too?" }),
     () => ({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "Twice as long.", version: versionOf("retry.js"), changes: [replaceOf(1, 17, 20, "200")], ids_Request: ["r-1"] }, { id: "j-1.2", path: "notes.md", effect: { kind: "RENAME", path_To: "docs/notes.md" }, title: "Move the notes", rationale: "", version: versionOf("notes.md"), changes: [], ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "Doubled the delay." }], frames: [] } }),
-    () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:1", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: [replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }] }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: yoursOf([replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }]) } }),
+    () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:1", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: [replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }] }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: yoursOf([replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }]) } }),
     () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:2", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf_Rich("9") }] }, mode: { kind: "MANUAL" } }),
     () => ({ kind: "EDIT", path: "README.md", version: versionOf("README.md"), id_After: "rich:3", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 0 } }, next: textOf_Rich("It ") }] }, mode: { kind: "MANUAL" } }),
     () => ({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" }),
@@ -173,7 +173,7 @@ const richOf = () => {
     () => ({ kind: "STOP", id_Task: "T-2", scope: { kind: "TASK" } }),
     () => ({ kind: "DRAFT", request: { id: "r-3", notes: "Drop it.", aim: { kind: "TASK", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" }),
     () => ({ kind: "END", id_Task: "T-3", kind_End: "DISCARD" }),
-    () => ({ kind: "EDIT", path: "README.md", version: versionOf("README.md"), id_After: "rich:4", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes: [replaceOf(0, 2, 7, "Retry")] }] }, mode: { kind: "TASK", id_Task: "T-3", proposed_Before: [], proposed: yoursOf([replaceOf(0, 2, 7, "Retry")]) } }),
+    () => ({ kind: "EDIT", path: "README.md", version: versionOf("README.md"), id_After: "rich:4", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: [replaceOf(0, 2, 7, "Retry")] }] }, mode: { kind: "TASK", id_Task: "T-3", proposed_Before: [], proposed: yoursOf([replaceOf(0, 2, 7, "Retry")]) } }),
     () => ({ kind: "END", id_Task: "T-4", kind_End: "APPLY" }),
     () => ({ kind: "DRAFT", request: { id: "r-5", notes: "Cancel me.", aim: { kind: "TASK", words: { kind: "ALL" } } }, isStarting: true, path: "README.md" }),
     () => ({ kind: "END", id_Task: "T-5", kind_End: "CANCEL" }),
@@ -225,8 +225,16 @@ const damagedOf = (saved: unknown, keys: Array<string | number>, damage: (parent
   damage(parent, keys.at(-1) ?? "")
   return copy
 }
+// a field what was saved before lacks, read back as it was then: a
+// replacement's reading, what's within a replacement, and the text a step or
+// a text's id is on, a question's own `on` not among them
+const isUnsaved = (saved: unknown, keys: Array<string | number>) => {
+  const key = keys.at(-1)
+  const parent = keys.slice(0, -1).reduce<unknown>((value, key_Each) => (value as Record<string | number, unknown>)[key_Each], saved) as Record<string, unknown>
+  return key === "reading" || key === "within" || (key === "on" && (parent["kind"] === "CHANGE" || parent["kind"] === "SOURCE") && "source" in parent)
+}
 
-test("whatever's damaged in what's saved, a field missing, one of the wrong type, one it doesn't know, a line broken, it's refused, never read, the issue named at its place; but for a replacement's reading, which what was saved before replacements had one lacks, read as edited", () => {
+test("whatever's damaged in what's saved, a field missing, one of the wrong type, one it doesn't know, a line broken, it's refused, never read, the issue named at its place; but for what was saved before lacks, a replacement's reading, read as edited, what's within a replacement, read as nothing, and the text a step or a text's id is on, read as the document", () => {
   const saved = JSON.parse(text_Rich)
   const places = placesOf(saved, "saved", []).filter((place) => place.keys.length > 0 && !place.path.includes(".data"))
   const isAt = (issue: string, path: string) => issue === path || [" ", ".", "[", ":"].some((after) => issue.startsWith(`${path}${after}`))
@@ -241,7 +249,7 @@ test("whatever's damaged in what's saved, a field missing, one of the wrong type
         const isRecord = typeof place.value === "object" && place.value !== null && !Array.isArray(place.value)
         const isLine = typeof place.value === "string" && /\.lines\[\d+\]$/.test(place.path)
         if (kind_Damage === "MISSING" && !isField) return true
-        if (kind_Damage === "MISSING" && place.keys.at(-1) === "reading") return true
+        if (kind_Damage === "MISSING" && isUnsaved(saved, place.keys)) return true
         if (kind_Damage === "UNKNOWN" && !isRecord) return true
         if (kind_Damage === "BROKEN" && !isLine) return true
         const damaged = damagedOf(saved, place.keys, (parent, key) => {
@@ -272,6 +280,17 @@ test("what doctor saved before a replacement said how it reads, read back, each 
   expect(checked_Wrong.kind === "INVALID" && checked_Wrong.issues.some((issue) => issue.includes("reading isn't one of EDITED, REWRITTEN"))).toBe(true)
 })
 
+test("what doctor saved before a change could be stated on another's text, read back: every replacement with nothing within it, the same as what's saved now", () => {
+  const saved = JSON.parse(text_Rich)
+  const keys$_Unthreaded = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) !== "reading" && isUnsaved(saved, place.keys)).map((place) => place.keys)
+  const unthreaded = keys$_Unthreaded.toReversed().reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { delete parent[key] }), saved)
+  const checked = modelOf__Saved_Shell({ saved })
+  const checked_Unthreaded = modelOf__Saved_Shell({ saved: unthreaded })
+  expect(keys$_Unthreaded.some((keys) => keys.at(-1) === "within")).toBe(true)
+  expect(checked.kind).toBe("VALID")
+  expect(checked_Unthreaded).toEqual(checked)
+})
+
 test("what holds across what's saved, checked too, each at its place: two tasks of one id, a job of a task that isn't there, an open task's changes on a file doctor doesn't keep, or past the end of the file they're stated against, a range ending before it starts, a mark outside its text", () => {
   const saved = JSON.parse(text_Rich)
   const index_Open = saved.model_Tasks.tasks.findIndex((task: { kind: string, heads: Array<unknown> }) => task.kind === "OPEN" && task.heads.length > 0)
@@ -297,7 +316,7 @@ test("whatever a session does, in any order, the state doctor would save after e
     (task) => ({ kind: "STOP", id_Task: `T-${task}`, scope: { kind: "TASK" } }),
     (_task, job) => ({ kind: "TAKE", id_Job: `j-${job}`, note: "" }),
     (_task, job) => ({ kind: "CHECK_IN", id_Job: `j-${job}`, note: "going" }),
-    (_task, job, flag) => ({ kind: "HAND_BACK", id_Job: `j-${job}`, landing: flag ? { proposals: [{ id: `j-${job}.1`, path: "retry.js", effect: { kind: "CHANGE" }, title: "Tidy", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } }, next: textOf_Run("let") }], ids_Request: shell.jobOf(`j-${job}`)?.requests.map((request) => request.id) ?? [] }], nothings: [], notes: [], frames: [] } : LANDING_NONE }),
+    (_task, job, flag) => ({ kind: "HAND_BACK", id_Job: `j-${job}`, landing: flag ? { proposals: [{ id: `j-${job}.1`, path: "retry.js", effect: { kind: "CHANGE" }, title: "Tidy", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } }, next: textOf_Run("let") }], ids_Request: shell.jobOf(`j-${job}`)?.requests.map((request) => request.id) ?? [] }], nothings: [], notes: [], frames: [] } : LANDING_NONE }),
     (task, job) => ({ kind: "ASK", id_Job: `j-${job}`, id_Question: `q-${task}`, on: { kind: "TASK" }, text: "Sure?" }),
     (task) => ({ kind: "ANSWER", id_Task: `T-${task}`, id_Question: `q-${task}`, text: "Yes." }),
     (task, job, flag) => ({ kind: "DECIDE", id_Task: `T-${task}`, id_Proposal: `j-${job}.1`, decision: flag ? "ACCEPTED" : "REJECTED" }),
@@ -307,9 +326,9 @@ test("whatever a session does, in any order, the state doctor would save after e
     (task) => ({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: [`T-${task}`] } }),
     (_task, job) => ({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:${job}`, transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, next: textOf_Run(`// ${job} `) }] }, mode: { kind: "MANUAL" } }),
     (task) => {
-      const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 7 } }, next: textOf_Run(`N${task}`) }]
+      const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 7 } }, next: textOf_Run(`N${task}`) }]
       const head = shell.taskOf(`T-${task}`)?.heads.find((head_Each) => head_Each.path === "retry.js")
-      return { kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:yours:${task}`, transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: `T-${task}`, proposed_Before: head?.proposed ?? [], proposed: [...(head?.proposed ?? []).filter((changes_Source) => changes_Source.source !== "yours"), { source: "yours", changes }] } }
+      return { kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:yours:${task}`, transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes }] }, mode: { kind: "TASK", id_Task: `T-${task}`, proposed_Before: head?.proposed ?? [], proposed: [...(head?.proposed ?? []).filter((changes_Source) => changes_Source.source !== "yours"), { source: "yours", changes }] } }
     },
     (_task, job) => ({ kind: "READ_FILE", ending: (["LF", "CRLF", "CR"] as const)[job % 3] ?? "LF", path: "retry.js", text: textOf_Run(`const n = ${job};\nconst m = 2;\n// read\n`) }),
     (task) => ({ kind: "FRAME", id_Task: `T-${task}`, path: "retry.js", frames: [{ first: 0, last: 1 }], frames_Yours: [] })

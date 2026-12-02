@@ -260,7 +260,7 @@ const kinds: _Section_Document_ = {
         proposals: [
           proposalOf({ source: "names", title: "Say the cap, drop the unit comment", rationale: "MAX_ATTEMPTS says it's a cap, and DELAY_MS says its unit in its name." })
         ],
-        rounds_Landed: [{ source: "names", changes_Stale: [{ index: 1, over: { kind: "RANGE", version: "written", text: { lines: parseTexts_Line(" // in ms"), marks: [] }, written: { lines: { lines: parseTexts_Line("const DELAY_MS = 100; // in ms"), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 21 }, to: { line: 0, offset: 29 } }, next: { lines: parseTexts_Line(""), marks: [] } } } } }], count_Dropped: 0 }],
+        rounds_Landed: [{ source: "names", changes_Stale: [{ index: 1, over: { kind: "RANGE", version: "written", text: { lines: parseTexts_Line(" // in ms"), marks: [] }, written: { lines: { lines: parseTexts_Line("const DELAY_MS = 100; // in ms"), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 21 }, to: { line: 0, offset: 29 } }, next: { lines: parseTexts_Line(""), marks: [] } } } } }], count_Dropped: 0 }],
         ranges_Frame: [{ first: 1, last: 2 }]
       })
     },
@@ -1111,7 +1111,7 @@ const requests: _Section_Document_ = {
         proposals: [
           requestedOf({
             proposal: proposalOf({ source: "delay", title: "Start from a quarter of a second", rationale: "A tenth of a second is gone before most servers have noticed." }),
-            requests: [requestOf({ id: "why", notes: "Say why 250, in a comment.", pieces: [{ id_Text: { kind: "CHANGE", source: "delay", index: 0 }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }], text: "250", side: "PROPOSED" })]
+            requests: [requestOf({ id: "why", notes: "Say why 250, in a comment.", pieces: [{ id_Text: { kind: "CHANGE", source: "delay", index: 0 , on: { kind: "DOCUMENT" as const } }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }], text: "250", side: "PROPOSED" })]
           })
         ],
         rounds_Landed: [],
@@ -1164,7 +1164,7 @@ const requests: _Section_Document_ = {
         proposals: [
           requestedOf({
             proposal: proposalOf({ source: "errors", title: "Keep every error, not only the last", rationale: "The first is often the telling one." }),
-            requests: [requestOf({ id: "count", notes: "Count them too, for the message.", pieces: [{ id_Text: { kind: "CHANGE", source: "errors", index: 0 }, range: { from: { line: 0, offset: 7 }, to: { line: 0, offset: 18 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 23 }, to: { line: 0, offset: 24 } } }], text: "push(error);", side: "PROPOSED" })]
+            requests: [requestOf({ id: "count", notes: "Count them too, for the message.", pieces: [{ id_Text: { kind: "CHANGE", source: "errors", index: 0 , on: { kind: "DOCUMENT" as const } }, range: { from: { line: 0, offset: 7 }, to: { line: 0, offset: 18 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 23 }, to: { line: 0, offset: 24 } } }], text: "push(error);", side: "PROPOSED" })]
           })
         ],
         rounds_Landed: [],
@@ -1191,7 +1191,7 @@ const requests: _Section_Document_ = {
           proposalOf({ source: "order", title: "Ask about the error before the round", rationale: "An error that can't be retried ends the loop in any round." }),
           requestedOf({
             proposal: proposalOf({ source: "round", title: "Call the attempt counter round", rationale: "n says nothing; round says what it counts." }),
-            requests: [requestOf({ id: "which", notes: "Say which round it gives up at.", pieces: [{ id_Text: { kind: "CHANGE", source: "round", index: 0 }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 9 }, to: { line: 0, offset: 22 } } }], text: "round === attempts", side: "PROPOSED" })]
+            requests: [requestOf({ id: "which", notes: "Say which round it gives up at.", pieces: [{ id_Text: { kind: "CHANGE", source: "round", index: 0 , on: { kind: "DOCUMENT" as const } }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } } }, { id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 9 }, to: { line: 0, offset: 22 } } }], text: "round === attempts", side: "PROPOSED" })]
           })
         ],
         rounds_Landed: [],
@@ -1215,7 +1215,7 @@ function replacing(
   to: [number, number],
   multilineText: string
 ): _Change_Host_ {
-  return { kind: "REPLACE", reading: "EDITED", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [] }
+  return { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [] }
 }
 
 // a span of a case's lines and what it becomes, a line's words, marked whole
@@ -1226,7 +1226,7 @@ function restyling(
   multilineText: string,
   data: Record<string, string>
 ): _Change_Host_ {
-  return { kind: "REPLACE", reading: "EDITED", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: [...multilineText].length } }, data }] }
+  return { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: [...multilineText].length } }, data }] }
 }
 
 // an edit made to a case's lines since its changes were written: a span of

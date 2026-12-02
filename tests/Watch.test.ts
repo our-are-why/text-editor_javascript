@@ -53,6 +53,7 @@ const text_Retry = await Bun.file(join(dir_Demo, "retry.js")).text()
 const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({
   kind: "REPLACE",
   reading: "EDITED",
+  within: [],
   range: {
     from: {
       line,

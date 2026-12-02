@@ -769,7 +769,10 @@ function yoursOf__Edit({
     id_Text: {
       kind: "CHANGE",
       source: source_Yours,
-      index
+      index,
+      on: {
+        kind: "DOCUMENT"
+      }
     },
     range: {
       from: placed_From.position,
@@ -777,6 +780,9 @@ function yoursOf__Edit({
     },
     step_Before: {
       kind: "SOURCE",
+      on: {
+        kind: "DOCUMENT"
+      },
       source: source_Yours,
       changes: [
         ...changes_Apart.slice(
@@ -790,7 +796,8 @@ function yoursOf__Edit({
             to: ranges_Document.at(-1)?.to ?? to
           },
           next: joinedOf__Texts(texts),
-          reading: "EDITED"
+          reading: "EDITED",
+          within: []
         },
         ...changes_Apart.slice(index)
       ]
@@ -1412,6 +1419,9 @@ function settledOf__Edit({
       ...steps,
       {
         kind: "SOURCE",
+        on: {
+          kind: "DOCUMENT"
+        },
         source: source_Yours,
         changes: groups_Kept.map((group_Changes) => group_Changes.change)
       }
@@ -1436,7 +1446,10 @@ function settledOf__Edit({
           : {
             kind: "CHANGE" as const,
             source: source_Yours,
-            index: index_Group
+            index: index_Group,
+            on: {
+              kind: "DOCUMENT" as const
+            }
           },
         position: origin === undefined
           ? position
@@ -1702,7 +1715,8 @@ function groupsOf__Words({
         kind: "REPLACE",
         range: members_Group.span,
         next: joinedOf__Texts(texts),
-        reading: "EDITED"
+        reading: "EDITED",
+        within: []
       },
       indexes: members_Group.indexes,
       origins: changes.map((

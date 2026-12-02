@@ -2068,6 +2068,7 @@ function placedOf__Changes({
               to: positionOf(replace.span.to)
             },
             reading: replace.change.unit.reading,
+          within: [],
             next: {
               lines: parseTexts_Line(replace.change.after),
               marks: []

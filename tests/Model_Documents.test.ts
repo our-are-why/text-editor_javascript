@@ -6,7 +6,7 @@ import { parseTexts_Line, applied__Transaction, textWith__Sources, textIn__Range
 const textOf = (multilineText: string): _Text_Model_ => ({ lines: parseTexts_Line(multilineText), marks: [] })
 const on = (from: number, to: number): _Range_Text_ => ({ from: { line: 0, offset: from }, to: { line: 0, offset: to } })
 const editOf = (range: _Range_Text_, multilineText: string): _Transaction_Model_ => ({ steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range, next: textOf(multilineText) }] })
-const replacing = (source: string, range: _Range_Text_, multilineText: string): _Changes_Source_ => ({ source, changes: [{ kind: "REPLACE", reading: "EDITED", range, next: textOf(multilineText) }] })
+const replacing = (source: string, range: _Range_Text_, multilineText: string): _Changes_Source_ => ({ source, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range, next: textOf(multilineText) }] })
 const after = (model_Documents: _Model_Documents_, ...commands: Array<_Command_Documents_>) => commands.reduce((model, command) => modelAfter__Command_Documents({ model_Documents: model, command }), model_Documents)
 const documentIn = (model_Documents: _Model_Documents_, path: string): _Document_Documents_ => {
   const document = model_Documents.documents.find((each) => each.path === path)
@@ -46,7 +46,7 @@ test("an edit made on its version makes a new one: the copy edited, the edit rec
   const version = documentIn(opened, "retry.js").version
   const edited = documentIn(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: editOf(on(4, 5), "round") }), "retry.js")
   expect([edited.version, flatOf(edited.text), edited.edits]).toEqual([versionOf("let round = attempts"), "let round = attempts", [{ version_From: version, version_To: versionOf("let round = attempts"), transaction: editOf(on(4, 5), "round"), transaction_Inverse: editOf(on(4, 9), "n"), from: { kind: "YOURS" } }]])
-  const proposal: _Transaction_Model_ = { steps: [{ kind: "TEXT", id_Text: { kind: "CHANGE", source: "P-1", index: 0 }, range: on(0, 0), next: textOf("!") }, { kind: "SOURCE", source: "P-1", changes: [] }] }
+  const proposal: _Transaction_Model_ = { steps: [{ kind: "TEXT", id_Text: { kind: "CHANGE", source: "P-1", index: 0 , on: { kind: "DOCUMENT" as const } }, range: on(0, 0), next: textOf("!") }, { kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "P-1", changes: [] }] }
   expect(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: proposal })).toBe(opened)
   const mixed: _Transaction_Model_ = { steps: [proposal.steps[0], ...editOf(on(4, 5), "round").steps] }
   expect(documentIn(after(opened, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: mixed }), "retry.js").edits[0]?.transaction).toEqual(editOf(on(4, 5), "round"))
@@ -142,7 +142,7 @@ test("a change an edit cut into, or replaced, or took the place of, is stale, ca
 test("stale stays stale as it's carried further, a source's other changes carried as they are; a head already on the document as it is, as it was", () => {
   const model = after({ documents: [] }, { kind: "OPEN", ending: "LF", path: "retry.js", text: textOf("let n = attempts;"), isPresent: true })
   const version = versionOf("let n = attempts;")
-  const head: _Head_Document_ = { path: "retry.js", version, proposed: [{ source: "T-1", changes: [{ kind: "REPLACE", reading: "EDITED", range: on(4, 5), next: textOf("round") }, { kind: "REPLACE", reading: "EDITED", range: on(8, 16), next: textOf("tries") }] }], stale: [{ source: "T-1", changes_Stale: [{ index: 0, over: { kind: "RANGE", version: "v0", text: textOf("x"), written: { lines: textOf("x"), change: { kind: "REPLACE", reading: "EDITED", range: on(0, 1), next: textOf("round") } } } }], count_Dropped: 0 }], frames: [] }
+  const head: _Head_Document_ = { path: "retry.js", version, proposed: [{ source: "T-1", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(4, 5), next: textOf("round") }, { kind: "REPLACE", reading: "EDITED", within: [], range: on(8, 16), next: textOf("tries") }] }], stale: [{ source: "T-1", changes_Stale: [{ index: 0, over: { kind: "RANGE", version: "v0", text: textOf("x"), written: { lines: textOf("x"), change: { kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 1), next: textOf("round") } } } }], count_Dropped: 0 }], frames: [] }
   const edited = documentIn(after(model, { kind: "EDIT", from: { kind: "YOURS" }, path: "retry.js", version, transaction: editOf(on(0, 3), "const") }), "retry.js")
   const carried = carriedOf__Head({ document: edited, head })
   expect(carried.proposed[0]?.changes.map((change) => change.range)).toEqual([on(6, 7), on(10, 18)])
@@ -211,7 +211,7 @@ const changedOf = (document: _Document_Documents_, head: _Head_Document_) => {
 
 test("a stale change keeps the lines it was written on, whole, and itself as it was on them; paired with those lines as they are now, what the file did to them is what changed between, narrowed to the words that differ; settled, kept as written, over what the file did there, the file's taken, the change let go, or both, as it's carried; only its source's settled, and nothing of it left stale", () => {
   const replaced = carriedOn("let lastError;\nfor (;;) {}", [replacing("T-1", on(0, 13), "const errors = []"), replacing("T-2", { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, "while")], on(4, 14), "failures;")
-  expect(replaced.head.stale[0]?.changes_Stale[0]?.over.written).toEqual({ lines: textOf("let lastError;"), change: { kind: "REPLACE", reading: "EDITED", range: on(0, 13), next: textOf("const errors = []") } })
+  expect(replaced.head.stale[0]?.changes_Stale[0]?.over.written).toEqual({ lines: textOf("let lastError;"), change: { kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 13), next: textOf("const errors = []") } })
   expect(changedOf(replaced.document, replaced.head)).toEqual([["lastError", "failures"]])
   const settledBy = (way: "KEEP" | "TAKE" | "BOTH") => settledOf__Head({ document: replaced.document, head: replaced.head, source: "T-1", way })
   expect(textOfHead(replaced.document, settledBy("KEEP"))).toBe("const errors = [];\nwhile (;;) {}")

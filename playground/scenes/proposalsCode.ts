@@ -35,9 +35,9 @@ const proposalsCode: _Scene_ = {
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT,
     proposed: [
-      { source: "faster", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 11, offset: offset_230 }, to: { line: 11, offset: offset_230 + 3 } }, multilineText: "250", marks: [] }] },
-      { source: "check", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 12, offset: 0 }, to: { line: 15, offset: 0 } }, multilineText: "", marks: [] }] },
-      { source: "minutes", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 15, offset: 0 }, to: { line: 15, offset: (texts_readingTime[15] ?? "").length } }, multilineText: "  const minutes = countWords(text) / wordsPerMinute;\n  return Math.max(1, Math.round(minutes));", marks: [] }] }
+      { source: "faster", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 11, offset: offset_230 }, to: { line: 11, offset: offset_230 + 3 } }, multilineText: "250", marks: [] }] },
+      { source: "check", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 12, offset: 0 }, to: { line: 15, offset: 0 } }, multilineText: "", marks: [] }] },
+      { source: "minutes", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 15, offset: 0 }, to: { line: 15, offset: (texts_readingTime[15] ?? "").length } }, multilineText: "  const minutes = countWords(text) / wordsPerMinute;\n  return Math.max(1, Math.round(minutes));", marks: [] }] }
     ],
     proposals: [
       { source: "faster", title: "A faster reader: 250 words a minute", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "Adults read prose at about 250 words a minute; 230 makes every estimate a little long.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] },

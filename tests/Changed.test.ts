@@ -45,7 +45,7 @@ const shellMade = (landing_First: "NONE" | "PROPOSALS") => {
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("const ATTEMPTS = 5;\nconst DELAY_MS = 100;\n\nexport function retry() {}\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry longer.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: landing_First === "NONE" ? LANDING_NONE : { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 1, offset: 17 }, to: { line: 1, offset: 20 } }, next: textOf("200") }], ids_Request: ["r-1"] }, { id: "j-1.2", path: "retry.js", effect: { kind: "CHANGE" }, title: "Try more", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf("9") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: landing_First === "NONE" ? LANDING_NONE : { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 17 }, to: { line: 1, offset: 20 } }, next: textOf("200") }], ids_Request: ["r-1"] }, { id: "j-1.2", path: "retry.js", effect: { kind: "CHANGE" }, title: "Try more", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf("9") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   return shell
 }
 const typed = (shell: _Shell_, line: number, offset: number, text: string, id_After: string) => shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After, transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line, offset }, to: { line, offset } }, next: textOf(text) }] }, mode: { kind: "MANUAL" } })
@@ -54,8 +54,8 @@ const changedUnderneath = (shell: _Shell_) => {
   typed(shell, 1, 0, "export ", "page:2")
   shell.handle({ kind: "READ_FILE", ending: "LF", path: "retry.js", text: textOf("// tidy\nexport const ATTEMPTS = 5;\nconst DELAY_MS = 250;\n\nexport function retry() {}\n") })
   shell.handle({ kind: "DRAFT", request: { id: "r-2", notes: "Name it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
-  const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 4, offset: 16 }, to: { line: 4, offset: 21 } }, next: textOf("retryCall") }]
-  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "page:3", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-2", proposed_Before: [], proposed: [{ source: "yours", changes }] } })
+  const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 4, offset: 16 }, to: { line: 4, offset: 21 } }, next: textOf("retryCall") }]
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "page:3", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-2", proposed_Before: [], proposed: [{ source: "yours", changes }] } })
   shell.handle({ kind: "END", id_Task: "T-2", kind_End: "APPLY" })
 }
 const changedOf = (shell: _Shell_) => {
@@ -100,9 +100,9 @@ test("what changed in the task itself since, your edits in it and its proposals 
   const shell = shellMade("PROPOSALS")
   typed(shell, 3, 0, "// above\n", "page:1")
   shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" })
-  const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 14 } }, next: textOf("TRIES") }]
+  const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 14 } }, next: textOf("TRIES") }]
   const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
-  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "page:2", transaction: { steps: [{ kind: "SOURCE", source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: head?.proposed ?? [], proposed: [...(head?.proposed ?? []), { source: "yours", changes }] } })
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "page:2", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: head?.proposed ?? [], proposed: [...(head?.proposed ?? []), { source: "yours", changes }] } })
   const changed = changedOf(shell)
   const runs = changed[0]?.kind === "TOLD" ? changed[0].runs : []
   const task = shell.taskOf("T-1")

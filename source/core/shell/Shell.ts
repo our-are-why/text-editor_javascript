@@ -25,6 +25,8 @@ import {
 import {
   carriedOf__Head,
   mergedOf__Changes,
+  proposedWithout__Source,
+  sourcesOf__Proposed,
   stepsOf__Document,
   stepsSince__Version,
   rebasedOf__Steps,
@@ -462,12 +464,10 @@ class _Shell_ {
           head
         })
       const proposed = head_Carried?.proposed ?? []
-      const sources = proposed.flatMap((changes_Source) => isOwn__Source({
+      const sources = sourcesOf__Proposed(proposed).filter((source) => isOwn__Source({
         task,
-        source: changes_Source.source
-      }) || job_Shell.sources.includes(changes_Source.source)
-        ? [changes_Source.source]
-        : [])
+        source
+      }) || job_Shell.sources.includes(source))
       const text = textWith__Sources({
         model_TextEditor: {
           document: document.text,
@@ -758,12 +758,10 @@ class _Shell_ {
         ...head,
         proposed: changes_Round === undefined
           ? head.proposed
-          : head.proposed.some((changes_Source) => changes_Source.source === source)
-            ? head.proposed.map((changes_Source) => changes_Source.source === source ? changes_Round : changes_Source)
-            : [
-              ...head.proposed,
-              changes_Round
-            ],
+          : proposedWith__Round({
+            proposed: head.proposed,
+            changes_Round
+          }),
         stale: [
           ...head.stale.filter((stale_Source) => stale_Source.source !== source),
           ...head_Round.stale
@@ -967,12 +965,10 @@ class _Shell_ {
     for (const head of task.heads) {
       if (!this.isKept(head.path)) continue
       const document = this.documentOf(head.path)
-      const sources = head.proposed.flatMap((changes_Source) => isOwn__Source({
+      const sources = sourcesOf__Proposed(head.proposed).filter((source) => isOwn__Source({
         task,
-        source: changes_Source.source
-      })
-        ? [changes_Source.source]
-        : [])
+        source
+      }))
       this.documentsHandled({
         kind: "APPLY",
         path: head.path,
@@ -1049,6 +1045,35 @@ class _Shell_ {
       ids_Task: ids_Gone
     })
   }
+}
+
+interface _Api___proposedWith__Round_ {
+  proposed: Array<_Changes_Source_>
+  changes_Round: _Changes_Source_
+}
+
+function proposedWith__Round({
+  proposed,
+  changes_Round
+}: _Api___proposedWith__Round_): Array<_Changes_Source_> {
+  const index = proposed.findIndex((changes_Source) => changes_Source.source === changes_Round.source)
+  const proposed_Without = proposedWithout__Source({
+    proposed,
+    source: changes_Round.source
+  })
+  return index === -1
+    ? [
+      ...proposed_Without,
+      changes_Round
+    ]
+    : [
+      ...proposed_Without.slice(
+        0,
+        index
+      ),
+      changes_Round,
+      ...proposed_Without.slice(index)
+    ]
 }
 
 interface _Api__Shell_ {
@@ -1748,7 +1773,10 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       path: proposal.path,
       change: (head) => ({
         ...head,
-        proposed: head.proposed.filter((changes_Source) => changes_Source.source !== command_Shell.id_Proposal)
+        proposed: proposedWithout__Source({
+          proposed: head.proposed,
+          source: command_Shell.id_Proposal
+        })
       })
     })
     return resultOf__Changing({

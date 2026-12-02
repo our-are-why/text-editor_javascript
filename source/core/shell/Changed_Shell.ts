@@ -2,6 +2,7 @@ import {
   applied__Transaction,
   carriedOf__Head,
   textWith__Sources,
+  sourcesOf__Proposed,
   mergedOf__Texts,
   type _Model_Documents_,
   type _Document_Documents_,
@@ -254,12 +255,10 @@ function textInOf__Task({
       document: document.text,
       proposed
     },
-    sources: proposed.flatMap((changes_Source) => isOwn__Source({
+    sources: sourcesOf__Proposed(proposed).filter((source) => isOwn__Source({
       task,
-      source: changes_Source.source
-    })
-      ? [changes_Source.source]
-      : [])
+      source
+    }))
   })
 }
 

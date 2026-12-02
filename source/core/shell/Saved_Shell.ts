@@ -411,6 +411,13 @@ function issuesOf__Outside({
         }
       })
         ? [`${path_Change}.at isn't inside the text it's stated against`]
+        : [],
+      ...change.kind === "REPLACE"
+        ? issuesOf__Outside({
+          proposed: change.within,
+          text_Model: change.next,
+          path: `${path_Change}.within`
+        })
         : []
     ]
   }))

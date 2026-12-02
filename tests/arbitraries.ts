@@ -111,6 +111,7 @@ function changeOf__Lines({
     return {
       kind: "REPLACE",
       reading,
+      within: [],
       range: {
         from: isOrdered ? one : other,
         to: isOrdered ? other : one

@@ -489,6 +489,71 @@ into proposals and into frames, which leans on what it reads, 5, and on
    decision calls rare, the agent meanwhile keeping two ideas on the same
    characters in one proposal, which works as it is.
 
+   **How, decided 2026-12-02,** from the user's: i want you to work on
+   threading, the reading of changes having made it needed, as a line's
+   changes are one unit's, so a rename on a line a proposal rewrites can't
+   be a proposal of its own. The editor's model made recursive: a
+   replacement's new text a text as the document is, with what other
+   proposals state on it, `within`, as the document has `proposed`; every
+   replacement holds it, most empty, a move none. A text's id, and a
+   change's, a path: the document, or a change, its source and index, on
+   the text it's stated on, so a change within another is named through the
+   change it's within, as an edit inside it, yours, is. **Applied,** a
+   replacement gives its new text with what's within it of the sources
+   applied, the way the document gives what's proposed on it: a change
+   within applies only with the change it's within. A change stated on the
+   file inside another's span is carried into its new text where that keeps
+   it, as now; where that would overlap a change within, refused.
+   **Checked** as the document's are: each source within against the new
+   text, across each other, none within its own change or one it's itself
+   within. **An edit inside** a replacement's new text carries what's
+   within it as an edit of the document carries what's proposed. **A task
+   applied:** a change within one applied, its own source not, lifted to
+   the file, at the new text's place there; one within a change not
+   applied, its own source applied, dropped, said; a proposal left with no
+   change gone. **Decided** each on its own, as now, its item saying it
+   applies only with the one it's within. **Drawn,** on the lines as
+   proposed, inside the change it's within, as one carried through it is;
+   on the lines as they are, not, its text not there yet. **The agent
+   states it in steps,** a unit's `"steps"` in place of its `"as"`,
+   `[{"as": "rewritten", "text": "<its lines between>"}, {"as":
+   "edited"}]`, each step a change numbered after doctor's, the first from
+   the unit's lines on the file to its text, each next within the one
+   before, from its text to the next's, the last to the copy's lines; a
+   unit's steps in proposals apart, its order the agent's, what stands
+   alone first, as a rename the rewrite needs. **Not now:** revising a
+   proposal with changes within another's, or another's within it, refused,
+   saying so; a move within; a change within marked stale. **To build, in
+   order:** the model, held by a property, any sources applied giving what
+   the steps say, an edit inside carrying what's within; the core, a task
+   applied lifting and dropping; the landing, steps from the agent; the
+   drawing; telling the agent.
+   **The model built, the same day:** a replacement's `within`, checked as
+   the document's proposed are, `refusalsOf__Model`, a source within its
+   own change or one it's within refused, a move within, and a change
+   within overlapping one carried into the same text from the file; a
+   text's id, an edit's step and a piece applied each saying the text it's
+   on, `on`, so every step is applied to the model at its text,
+   `modelAt__Text`, an edit inside a replacement's text carrying what's
+   within it as an edit of the document carries what's proposed; applied, a
+   replacement's text given with what's within it of the sources applied,
+   the pieces of a change within saying the text they're on. What was saved
+   before reads back with nothing within each replacement, its steps and
+   ids on the document. A stale change settled lets go what's within it,
+   for now. Held by `threaded`, `tests/Threaded.test.ts`, and hand tests in
+   `tests/Model_TextEditor.test.ts`, the cap and the rename stated on its
+   text.
+   **And the core:** a task applied, or a text worked out with a task's own
+   proposals, takes its sources at every depth, `sourcesOf__Proposed`, so a
+   proposal wholly within another's change, landed with no change of its
+   own on the file, applies with it, and not without it, nothing to lift,
+   as the task ends with what it didn't apply; a proposal dismissed, or
+   replaced by its revision's next version, taken out at every depth,
+   `proposedWithout__Source`; what's saved checked inside the text it's
+   stated on. Found building it: a task applied had taken only its
+   top-level sources, so a proposal within another's was left out, the
+   rename lost; tested in `tests/Copy_Shell.test.ts`, failing without it.
+
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff
    pipeline is either a little too ambitious or not ambitous enough... maybe

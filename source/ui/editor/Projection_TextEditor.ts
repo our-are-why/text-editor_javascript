@@ -2692,7 +2692,8 @@ function proposedOf__Frame<State>({
         id_Text: {
           kind: "CHANGE",
           source: piece_Applied.source,
-          index: piece_Applied.index
+          index: piece_Applied.index,
+          on: piece_Applied.on
         },
         position: index === 0
           ? piece_Applied.range.from
@@ -2873,7 +2874,8 @@ function originsOf__Pieces({
       ? {
         kind: "CHANGE",
         source: piece_Applied.source,
-        index: piece_Applied.index
+        index: piece_Applied.index,
+        on: piece_Applied.on
       }
       : {
         kind: "DOCUMENT"

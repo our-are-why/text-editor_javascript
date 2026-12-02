@@ -512,6 +512,21 @@ lines and branches, above:
   diffs and its brief, and `Copy_Shell`, what an agent changes in its
   working copy made proposals: the world's agent hands the core proposals
   already made, so none of it runs. **Reached, 2026-12-02,**
+  `tests/Threaded.test.ts`, `threaded`, 2026-12-02, the editor's model made
+  recursive, a change stated on another's text: a document of a few short
+  lines and the replacements proposed on it, apart, each replacement's text
+  with replacements stated on it in turn by sources other than its own and
+  those it's within, two deep; about half the models drawn hold a change
+  within another, three in ten two deep. Holding that the check takes it;
+  that any sources applied give the text worked out apart, each replacement
+  its text with what's within it of those sources applied; and that an edit
+  inside any replacement's text, at any depth, undone gives back the model,
+  and, apart from every change within that text, leaves a model the check
+  takes, what's within replacing the same text as before. Its first runs
+  found edits cutting into a change within, which the editor keeps from
+  happening as it does on the document, its lock, the property's to hold
+  to, not the model's; held so, 300,000 runs on three seeds after, holding.
+
   `tests/Handed.test.ts`: a file and an agent's edits of it in its copy,
   words, lines put in or taken out, joined, broken, moved; `doctor
   changes` asked through the protocol's own answers, every line taken out

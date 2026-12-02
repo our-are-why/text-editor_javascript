@@ -119,7 +119,7 @@ function replacing(
   range: _Range_Text_,
   multilineText: string
 ): _Change_Host_ {
-  return { kind: "REPLACE", reading: "EDITED", range, multilineText, marks: [] }
+  return { kind: "REPLACE", reading: "EDITED", within: [], range, multilineText, marks: [] }
 }
 
 // each proposal's changes, as an agent writes them, keeping the README in

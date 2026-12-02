@@ -34,6 +34,8 @@ export {
   type _PARSED_Result_Parse_,
   type _REFUSED_Result_Parse_,
   type _Refusal_Parse_,
+  refusalsOf__Model,
+  type _Api___refusalsOf__Model_,
   refusalsIn__Source,
   type _Api___refusalsIn__Source_,
   refusalsAcross__Sources,
@@ -55,6 +57,11 @@ export {
   type _CHANGE_Step_Transaction_,
   type _SOURCE_Step_Transaction_,
   type _Applied_Transaction_,
+  proposedWithout__Source,
+  type _Api___proposedWithout__Source_,
+  sourcesOf__Proposed,
+  modelAt__Text,
+  type _Api___modelAt__Text_,
   mapped__NonEmpty,
   rebasedOf__Changes,
   type _Rebased_Changes_,
@@ -138,6 +145,7 @@ interface _Position_Text_ {
 interface _REPLACE_Change_ extends __BASE_Change_<"REPLACE"> {
   next: _Text_Model_
   reading: _Reading_Change_
+  within: Array<_Changes_Source_>
 }
 
 type _Reading_Change_ = "EDITED" | "REWRITTEN"
@@ -172,13 +180,13 @@ function parseModel_TextEditor({
   const [
     refusal_First,
     ...refusals_Rest
-  ] = [
-    ...changes_Proposed.flatMap((changes_Source) => refusalsIn__Source({
+  ] = refusalsOf__Model({
+    model_TextEditor: {
       document,
-      changes_Source
-    })),
-    ...refusalsAcross__Sources(changes_Proposed)
-  ]
+      proposed: changes_Proposed
+    },
+    sources_Around: []
+  })
   return refusal_First === undefined
     ? {
       kind: "PARSED",
@@ -212,6 +220,7 @@ interface _REPLACE_Change_Host_ extends __BASE_Change_Host_<"REPLACE"> {
   multilineText: string
   marks: Array<_Mark_Text_>
   reading: _Reading_Change_
+  within: Array<_Changes_Host_>
 }
 
 interface _MOVE_Change_Host_ extends __BASE_Change_Host_<"MOVE"> {
@@ -382,7 +391,8 @@ function changeOf__Host(
         lines: parseTexts_Line(change_Host.multilineText),
         marks: normalizedOf__Marks(change_Host.marks)
       },
-      reading: change_Host.reading
+      reading: change_Host.reading,
+      within: change_Host.within.flatMap((changes_Within) => changesOf__Host(changes_Within))
     }
     : {
       kind: "MOVE",
@@ -419,6 +429,122 @@ function orderOf__Positions({
   position_Other
 }: _Api___orderOf__Positions_): number {
   return position.line - position_Other.line || position.offset - position_Other.offset
+}
+
+interface _Api___refusalsOf__Model_ {
+  model_TextEditor: _Model_TextEditor_
+  sources_Around: Array<string>
+}
+
+function refusalsOf__Model({
+  model_TextEditor,
+  sources_Around
+}: _Api___refusalsOf__Model_): Array<_Refusal_Parse_> {
+  return [
+    ...model_TextEditor.proposed.flatMap((changes_Source) => refusalsIn__Source({
+      document: model_TextEditor.document,
+      changes_Source
+    })),
+    ...refusalsAcross__Sources(model_TextEditor.proposed),
+    ...model_TextEditor.proposed.flatMap((changes_Source) => changes_Source.changes.flatMap((
+      change,
+      index
+    ) => change.kind === "REPLACE" && change.within.length > 0
+      ? refusalsWithin__Change({
+        model_TextEditor,
+        source: changes_Source.source,
+        index,
+        change,
+        sources_Around
+      })
+      : []))
+  ]
+}
+
+interface _Api___refusalsWithin__Change_ {
+  model_TextEditor: _Model_TextEditor_
+  source: string
+  index: number
+  change: _REPLACE_Change_
+  sources_Around: Array<string>
+}
+
+function refusalsWithin__Change({
+  model_TextEditor,
+  source,
+  index,
+  change,
+  sources_Around
+}: _Api___refusalsWithin__Change_): Array<_Refusal_Parse_> {
+  const sources_Outer = [
+    ...sources_Around,
+    source
+  ]
+  const name = `within ${source}'s change at ${labelOf__Range(change.range)}`
+  const document = model_TextEditor.document
+  const codePoints = Array.from(flatOf__Text(document))
+  const changes_Flat = flatsOf__Model({
+    model_TextEditor,
+    sources: model_TextEditor.proposed.map((changes_Source) => changes_Source.source)
+  })
+  const change_Flat = changes_Flat.find((change_Each) => change_Each.source === source && change_Each.index === index)
+  const carried = change_Flat === undefined
+    ? []
+    : splicesCarried__Change_Flat({
+      change_Flat,
+      changes_Flat,
+      codePoints
+    })
+  return [
+    ...change.within.flatMap((changes_Source) => [
+      ...sources_Outer.includes(changes_Source.source)
+        ? [
+          {
+            source: changes_Source.source,
+            reason: `${name}, it states a change on text it's itself in`
+          }
+        ]
+        : [],
+      ...changes_Source.changes.flatMap((change_Within) => {
+        const from = indexOf__Position({
+          text_Model: change.next,
+          position: change_Within.range.from
+        })
+        const to = indexOf__Position({
+          text_Model: change.next,
+          position: change_Within.range.to
+        })
+        return [
+          ...change_Within.kind === "MOVE"
+            ? [
+              {
+                source: changes_Source.source,
+                reason: `${name}, its move at ${labelOf__Range(change_Within.range)} is within another's change, which a move can't be yet`
+              }
+            ]
+            : [],
+          ...carried.flatMap((splice) => !(to <= splice.from || splice.to <= from) || (from === to && splice.from === splice.to && from === splice.from)
+            ? [
+              {
+                source: changes_Source.source,
+                reason: `${name}, its change at ${labelOf__Range(change_Within.range)} overlaps ${splice.change_Child.source}'s change at ${labelOf__Range(splice.change_Child.change.range)}, carried into that text from the file`
+              }
+            ]
+            : [])
+        ]
+      })
+    ]),
+    ...refusalsOf__Model({
+      model_TextEditor: {
+        document: change.next,
+        proposed: change.within
+      },
+      sources_Around: sources_Outer
+    }).map((refusal) => ({
+      source: refusal.source,
+      reason: `${name}, ${refusal.reason}`
+    }))
+  ]
 }
 
 interface _Api___refusalsIn__Source_ {
@@ -779,6 +905,7 @@ interface _DOCUMENT_Id_Text_ extends __BASE_Id_Text_<"DOCUMENT"> {}
 interface _CHANGE_Id_Text_ extends __BASE_Id_Text_<"CHANGE"> {
   source: string
   index: number
+  on: _Id_Text_
 }
 
 interface _Selected_Text_ {
@@ -795,12 +922,14 @@ interface _Piece_Text_ {
 }
 
 interface _CHANGE_Step_Transaction_ extends __BASE_Step_Transaction_<"CHANGE"> {
+  on: _Id_Text_
   source: string
   index: number
   change: _Change_
 }
 
 interface _SOURCE_Step_Transaction_ extends __BASE_Step_Transaction_<"SOURCE"> {
+  on: _Id_Text_
   source: string
   changes: Array<_Change_>
 }
@@ -875,33 +1004,108 @@ function appliedOf__Step_Text({
   model_TextEditor,
   step_Text
 }: _Api___appliedOf__Step_Text_): _Applied_Step_ {
-  const id_Text = step_Text.id_Text
-  return id_Text.kind === "DOCUMENT"
-    ? appliedTo__Document({
+  const applied = appliedTo__Text({
+    model_TextEditor: modelAt__Text({
       model_TextEditor,
-      step_Text
-    })
-    : appliedTo__Change({
+      id_Text: step_Text.id_Text
+    }),
+    step_Text
+  })
+  return {
+    model_TextEditor: modelWith__Text({
       model_TextEditor,
-      step_Text,
-      id_Text
-    })
+      id_Text: step_Text.id_Text,
+      model_Text: applied.model_TextEditor
+    }),
+    steps_Inverse: applied.steps_Inverse
+  }
 }
 
-interface _Api___appliedTo__Document_ {
+interface _Api___modelAt__Text_ {
+  model_TextEditor: _Model_TextEditor_
+  id_Text: _Id_Text_
+}
+
+function modelAt__Text({
+  model_TextEditor,
+  id_Text
+}: _Api___modelAt__Text_): _Model_TextEditor_ {
+  if (id_Text.kind === "DOCUMENT") return model_TextEditor
+  const model_On = modelAt__Text({
+    model_TextEditor,
+    id_Text: id_Text.on
+  })
+  const change = model_On.proposed.find((changes_Each) => changes_Each.source === id_Text.source)?.changes[id_Text.index]
+  if (change === undefined || change.kind !== "REPLACE") throw new Error(`there's no text ${id_Text.source} proposes in its change ${id_Text.index}`)
+  return {
+    document: change.next,
+    proposed: change.within
+  }
+}
+
+interface _Api___modelWith__Text_ {
+  model_TextEditor: _Model_TextEditor_
+  id_Text: _Id_Text_
+  model_Text: _Model_TextEditor_
+}
+
+function modelWith__Text({
+  model_TextEditor,
+  id_Text,
+  model_Text
+}: _Api___modelWith__Text_): _Model_TextEditor_ {
+  if (id_Text.kind === "DOCUMENT") return model_Text
+  const model_On = modelAt__Text({
+    model_TextEditor,
+    id_Text: id_Text.on
+  })
+  const changes_Source = model_On.proposed.find((changes_Each) => changes_Each.source === id_Text.source)
+  const change = changes_Source?.changes[id_Text.index]
+  if (changes_Source === undefined || change === undefined || change.kind !== "REPLACE") throw new Error(`there's no text ${id_Text.source} proposes in its change ${id_Text.index}`)
+  return modelWith__Text({
+    model_TextEditor,
+    id_Text: id_Text.on,
+    model_Text: {
+      document: model_On.document,
+      proposed: proposedWith__Change({
+        model_TextEditor: model_On,
+        changes_Source,
+        change,
+        change_Next: {
+          ...change,
+          next: model_Text.document,
+          within: model_Text.proposed
+        }
+      })
+    }
+  })
+}
+
+function sourcesOf__Id_Text(
+  id_Text: _Id_Text_
+): Array<string> {
+  return id_Text.kind === "DOCUMENT"
+    ? []
+    : [
+      ...sourcesOf__Id_Text(id_Text.on),
+      id_Text.source
+    ]
+}
+
+interface _Api___appliedTo__Text_ {
   model_TextEditor: _Model_TextEditor_
   step_Text: _TEXT_Step_Transaction_
 }
 
-function appliedTo__Document({
+function appliedTo__Text({
   model_TextEditor,
   step_Text
-}: _Api___appliedTo__Document_): _Applied_Step_ {
+}: _Api___appliedTo__Text_): _Applied_Step_ {
   const document = model_TextEditor.document
   if (!isInside__Range({
     text_Model: document,
     range: step_Text.range
-  })) throw new Error(`a step at ${labelOf__Range(step_Text.range)} isn't inside the document`)
+  })) throw new Error(`a step at ${labelOf__Range(step_Text.range)} isn't inside its text`)
   return {
     model_TextEditor: {
       document: replacedIn__Text({
@@ -928,7 +1132,8 @@ function appliedTo__Document({
       }),
       ...restoresOf__Step({
         model_TextEditor,
-        range: step_Text.range
+        range: step_Text.range,
+        on: step_Text.id_Text
       })
     ]
   }
@@ -1255,7 +1460,8 @@ function carriedOf__Change({
       kind: "REPLACE",
       range: range_Carried,
       next: change.next,
-      reading: change.reading
+      reading: change.reading,
+      within: change.within
     }
     : {
       kind: "MOVE",
@@ -1595,11 +1801,13 @@ function relativeTo__Position({
 interface _Api___restoresOf__Step_ {
   model_TextEditor: _Model_TextEditor_
   range: _Range_Text_
+  on: _Id_Text_
 }
 
 function restoresOf__Step({
   model_TextEditor,
-  range
+  range,
+  on
 }: _Api___restoresOf__Step_): Array<_CHANGE_Step_Transaction_> {
   return orderOf__Positions({
     position: range.from,
@@ -1616,6 +1824,7 @@ function restoresOf__Step({
       ? [
         {
           kind: "CHANGE",
+          on,
           source: changes_Source.source,
           index,
           change
@@ -1657,49 +1866,47 @@ function isAt__Range({
   }) <= 0
 }
 
-interface _Api___appliedTo__Change_ {
-  model_TextEditor: _Model_TextEditor_
-  step_Text: _TEXT_Step_Transaction_
-  id_Text: _CHANGE_Id_Text_
+interface _Api___proposedWithout__Source_ {
+  proposed: Array<_Changes_Source_>
+  source: string
 }
 
-function appliedTo__Change({
-  model_TextEditor,
-  step_Text,
-  id_Text
-}: _Api___appliedTo__Change_): _Applied_Step_ {
-  const changes_Source = model_TextEditor.proposed.find((changes_Each) => changes_Each.source === id_Text.source)
-  const change = changes_Source?.changes[id_Text.index]
-  if (changes_Source === undefined || change === undefined || change.kind !== "REPLACE" || !isInside__Range({
-    text_Model: change.next,
-    range: step_Text.range
-  })) throw new Error(`a step at ${labelOf__Range(step_Text.range)} isn't inside the text ${id_Text.source} proposes in its change ${id_Text.index}`)
-  return {
-    model_TextEditor: {
-      document: model_TextEditor.document,
-      proposed: proposedWith__Change({
-        model_TextEditor,
-        changes_Source,
-        change,
-        change_Next: {
-          kind: "REPLACE",
-          range: change.range,
-          next: replacedIn__Text({
-            text_Model: change.next,
-            range: step_Text.range,
-            next: step_Text.next
-          }),
-          reading: change.reading
-        }
-      })
-    },
-    steps_Inverse: [
-      inverseOf__Step({
-        text_Model: change.next,
-        step_Text
-      })
-    ]
-  }
+function proposedWithout__Source({
+  proposed,
+  source
+}: _Api___proposedWithout__Source_): Array<_Changes_Source_> {
+  return proposed.flatMap((changes_Source) => changes_Source.source === source
+    ? []
+    : [
+      {
+        source: changes_Source.source,
+        changes: mapped__NonEmpty({
+          items: changes_Source.changes,
+          map: (change) => change.kind === "REPLACE"
+            ? {
+              ...change,
+              within: proposedWithout__Source({
+                proposed: change.within,
+                source
+              })
+            }
+            : change
+        })
+      }
+    ])
+}
+
+function sourcesOf__Proposed(
+  proposed: Array<_Changes_Source_>
+): Array<string> {
+  return [
+    ...new Set(proposed.flatMap((changes_Source) => [
+      changes_Source.source,
+      ...changes_Source.changes.flatMap((change) => change.kind === "REPLACE"
+        ? sourcesOf__Proposed(change.within)
+        : [])
+    ]))
+  ]
 }
 
 interface _Api___proposedWith__Change_ {
@@ -1735,25 +1942,34 @@ function appliedOf__Step_Change({
   model_TextEditor,
   step_Change
 }: _Api___appliedOf__Step_Change_): _Applied_Step_ {
-  const changes_Source = model_TextEditor.proposed.find((changes_Each) => changes_Each.source === step_Change.source)
+  const model_On = modelAt__Text({
+    model_TextEditor,
+    id_Text: step_Change.on
+  })
+  const changes_Source = model_On.proposed.find((changes_Each) => changes_Each.source === step_Change.source)
   const change = changes_Source?.changes[step_Change.index]
   if (changes_Source === undefined || change === undefined || reasonsOf__Change({
-    document: model_TextEditor.document,
+    document: model_On.document,
     change: step_Change.change
   }).length > 0) throw new Error(`a step can't set ${step_Change.source}'s change ${step_Change.index} to one at ${labelOf__Range(step_Change.change.range)}`)
   return {
-    model_TextEditor: {
-      document: model_TextEditor.document,
-      proposed: proposedWith__Change({
-        model_TextEditor,
-        changes_Source,
-        change,
-        change_Next: step_Change.change
-      })
-    },
+    model_TextEditor: modelWith__Text({
+      model_TextEditor,
+      id_Text: step_Change.on,
+      model_Text: {
+        document: model_On.document,
+        proposed: proposedWith__Change({
+          model_TextEditor: model_On,
+          changes_Source,
+          change,
+          change_Next: step_Change.change
+        })
+      }
+    }),
     steps_Inverse: [
       {
         kind: "CHANGE",
+        on: step_Change.on,
         source: step_Change.source,
         index: step_Change.index,
         change
@@ -1771,7 +1987,11 @@ function appliedOf__Step_Source({
   model_TextEditor,
   step_Source
 }: _Api___appliedOf__Step_Source_): _Applied_Step_ {
-  const changes_Before = model_TextEditor.proposed.find((changes_Each) => changes_Each.source === step_Source.source)?.changes ?? []
+  const model_On = modelAt__Text({
+    model_TextEditor,
+    id_Text: step_Source.on
+  })
+  const changes_Before = model_On.proposed.find((changes_Each) => changes_Each.source === step_Source.source)?.changes ?? []
   const [change_First, ...changes_Rest] = step_Source.changes
   const changes_Source: _Changes_Source_ | null = change_First === undefined
     ? null
@@ -1783,31 +2003,34 @@ function appliedOf__Step_Source({
       ]
     }
   const proposed = changes_Source === null
-    ? model_TextEditor.proposed.filter((changes_Each) => changes_Each.source !== step_Source.source)
-    : model_TextEditor.proposed.some((changes_Each) => changes_Each.source === step_Source.source)
-      ? model_TextEditor.proposed.map((changes_Each) => changes_Each.source === step_Source.source ? changes_Source : changes_Each)
+    ? model_On.proposed.filter((changes_Each) => changes_Each.source !== step_Source.source)
+    : model_On.proposed.some((changes_Each) => changes_Each.source === step_Source.source)
+      ? model_On.proposed.map((changes_Each) => changes_Each.source === step_Source.source ? changes_Source : changes_Each)
       : [
-        ...model_TextEditor.proposed,
+        ...model_On.proposed,
         changes_Source
       ]
-  const refusals = [
-    ...(changes_Source === null
-      ? []
-      : refusalsIn__Source({
-        document: model_TextEditor.document,
-        changes_Source
-      })),
-    ...refusalsAcross__Sources(proposed)
-  ]
-  if (refusals.length > 0) throw new Error(`a step can't set ${step_Source.source}'s changes: ${refusals.map((refusal) => `${refusal.source}: ${refusal.reason}`).join("; ")}`)
-  return {
+  const refusals = refusalsOf__Model({
     model_TextEditor: {
-      document: model_TextEditor.document,
+      document: model_On.document,
       proposed
     },
+    sources_Around: sourcesOf__Id_Text(step_Source.on)
+  })
+  if (refusals.length > 0) throw new Error(`a step can't set ${step_Source.source}'s changes: ${refusals.map((refusal) => `${refusal.source}: ${refusal.reason}`).join("; ")}`)
+  return {
+    model_TextEditor: modelWith__Text({
+      model_TextEditor,
+      id_Text: step_Source.on,
+      model_Text: {
+        document: model_On.document,
+        proposed
+      }
+    }),
     steps_Inverse: [
       {
         kind: "SOURCE",
+        on: step_Source.on,
         source: step_Source.source,
         changes: changes_Before
       }
@@ -1911,6 +2134,7 @@ interface _DOCUMENT_Piece_Applied_ extends __BASE_Piece_Applied_<"DOCUMENT"> {}
 interface _CHANGE_Piece_Applied_ extends __BASE_Piece_Applied_<"CHANGE"> {
   source: string
   index: number
+  on: _Id_Text_
 }
 
 function piecesWith__Sources({
@@ -1930,17 +2154,10 @@ function piecesWith__Sources({
     text_Model: document,
     position: range.to
   })
-  const changes_Flat = model_TextEditor.proposed
-    .filter((changes_Source) => sources.includes(changes_Source.source))
-    .flatMap((changes_Source) => changes_Source.changes.map((
-      change,
-      index
-    ) => flatOf__Change({
-      text_Model: document,
-      source: changes_Source.source,
-      index,
-      change
-    })))
+  const changes_Flat = flatsOf__Model({
+    model_TextEditor,
+    sources
+  })
   const changes_Top = changes_Flat.filter((change_Flat) => parentOf__Change_Flat({
     change_Flat,
     changes_Flat
@@ -1974,7 +2191,8 @@ function piecesWith__Sources({
                 text_Model: document,
                 change_Flat,
                 changes_Flat,
-                codePoints
+                codePoints,
+                sources
               })
             }
           ]
@@ -1988,11 +2206,37 @@ function piecesWith__Sources({
             text_Model: document,
             change_Flat,
             changes_Flat,
-            codePoints
+            codePoints,
+            id_Text: {
+              kind: "DOCUMENT"
+            },
+            sources
           })
         }))
     ]
   })
+}
+
+interface _Api___flatsOf__Model_ {
+  model_TextEditor: _Model_TextEditor_
+  sources: Array<string>
+}
+
+function flatsOf__Model({
+  model_TextEditor,
+  sources
+}: _Api___flatsOf__Model_): Array<_Flat_Change_> {
+  return model_TextEditor.proposed
+    .filter((changes_Source) => sources.includes(changes_Source.source))
+    .flatMap((changes_Source) => changes_Source.changes.map((
+      change,
+      index
+    ) => flatOf__Change({
+      text_Model: model_TextEditor.document,
+      source: changes_Source.source,
+      index,
+      change
+    })))
 }
 
 function flatOf__Text(
@@ -2211,13 +2455,15 @@ interface _Api___landingOf__Change_Flat_ {
   change_Flat: _Flat_Change_
   changes_Flat: Array<_Flat_Change_>
   codePoints: Array<string>
+  sources: Array<string>
 }
 
 function landingOf__Change_Flat({
   text_Model,
   change_Flat,
   changes_Flat,
-  codePoints
+  codePoints,
+  sources
 }: _Api___landingOf__Change_Flat_): Array<_Piece_Applied_> {
   const change = change_Flat.change
   const rotation = change.kind === "MOVE"
@@ -2260,7 +2506,11 @@ function landingOf__Change_Flat({
           text_Model,
           change_Flat: change_Child,
           changes_Flat,
-          codePoints
+          codePoints,
+          id_Text: {
+            kind: "DOCUMENT"
+          },
+          sources
         })
       }))
     }),
@@ -2357,24 +2607,27 @@ interface _Api___outputOf__Change_Flat_ {
   change_Flat: _Flat_Change_
   changes_Flat: Array<_Flat_Change_>
   codePoints: Array<string>
+  id_Text: _Id_Text_
+  sources: Array<string>
 }
 
 function outputOf__Change_Flat({
   text_Model,
   change_Flat,
   changes_Flat,
-  codePoints
+  codePoints,
+  id_Text,
+  sources
 }: _Api___outputOf__Change_Flat_): Array<_Piece_Applied_> {
   const change = change_Flat.change
   if (change.kind === "MOVE") return []
   const codePoints_Next = Array.from(flatOf__Text(change.next))
-  const runs = runsBetween__Flat({
-    text_Before: codePoints.slice(
-      change_Flat.from,
-      change_Flat.to
-    ).join(""),
-    text_After: codePoints_Next.join("")
-  })
+  const id_Change: _Id_Text_ = {
+    kind: "CHANGE",
+    source: change_Flat.source,
+    index: change_Flat.index,
+    on: id_Text
+  }
   const pieceOf = (
     piece_From: number,
     piece_To: number
@@ -2402,34 +2655,55 @@ function outputOf__Change_Flat({
       }),
       source: change_Flat.source,
       index: change_Flat.index,
+      on: id_Text,
       move: null
     }
   }
+  const changes_Within = flatsOf__Model({
+    model_TextEditor: {
+      document: change.next,
+      proposed: change.within
+    },
+    sources
+  })
   const pieces = spliced({
     length: codePoints_Next.length,
     pieceOf,
-    splices: childrenOf__Change_Flat({
-      change_Flat,
-      changes_Flat
-    }).flatMap((change_Child) => {
-      const from = change_Child.from - change_Flat.from
-      const to = change_Child.to - change_Flat.from
-      const run = runs.find((run_Each) => run_Each.kind === "KEPT" && run_Each.from_Before <= from && to <= run_Each.to_Before)
-      return run === undefined
-        ? []
-        : [
-          {
-            from: run.from_After + from - run.from_Before,
-            to: run.from_After + to - run.from_Before,
-            pieces: outputOf__Change_Flat({
-              text_Model,
-              change_Flat: change_Child,
-              changes_Flat,
-              codePoints
-            })
-          }
-        ]
-    })
+    splices: [
+      ...splicesCarried__Change_Flat({
+        change_Flat,
+        changes_Flat,
+        codePoints
+      }).map((splice) => ({
+        from: splice.from,
+        to: splice.to,
+        pieces: outputOf__Change_Flat({
+          text_Model,
+          change_Flat: splice.change_Child,
+          changes_Flat,
+          codePoints,
+          id_Text,
+          sources
+        })
+      })),
+      ...changes_Within
+        .filter((change_Within) => parentOf__Change_Flat({
+          change_Flat: change_Within,
+          changes_Flat: changes_Within
+        }) === null)
+        .map((change_Within) => ({
+          from: change_Within.from,
+          to: change_Within.to,
+          pieces: outputOf__Change_Flat({
+            text_Model: change.next,
+            change_Flat: change_Within,
+            changes_Flat: changes_Within,
+            codePoints: codePoints_Next,
+            id_Text: id_Change,
+            sources
+          })
+        }))
+    ]
   })
   return pieces.length === 0
     ? [
@@ -2439,6 +2713,51 @@ function outputOf__Change_Flat({
       )
     ]
     : pieces
+}
+
+interface _Api___splicesCarried__Change_Flat_ {
+  change_Flat: _Flat_Change_
+  changes_Flat: Array<_Flat_Change_>
+  codePoints: Array<string>
+}
+
+interface _Splice_Carried_ {
+  from: number
+  to: number
+  change_Child: _Flat_Change_
+}
+
+function splicesCarried__Change_Flat({
+  change_Flat,
+  changes_Flat,
+  codePoints
+}: _Api___splicesCarried__Change_Flat_): Array<_Splice_Carried_> {
+  const change = change_Flat.change
+  if (change.kind === "MOVE") return []
+  const runs = runsBetween__Flat({
+    text_Before: codePoints.slice(
+      change_Flat.from,
+      change_Flat.to
+    ).join(""),
+    text_After: flatOf__Text(change.next)
+  })
+  return childrenOf__Change_Flat({
+    change_Flat,
+    changes_Flat
+  }).flatMap((change_Child) => {
+    const from = change_Child.from - change_Flat.from
+    const to = change_Child.to - change_Flat.from
+    const run = runs.find((run_Each) => run_Each.kind === "KEPT" && run_Each.from_Before <= from && to <= run_Each.to_Before)
+    return run === undefined
+      ? []
+      : [
+        {
+          from: run.from_After + from - run.from_Before,
+          to: run.from_After + to - run.from_Before,
+          change_Child
+        }
+      ]
+  })
 }
 
 interface _Api___shiftedBy__Position_ {

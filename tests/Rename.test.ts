@@ -191,6 +191,7 @@ program.shell.handle({
 const change_Yours: _Change_ = {
   kind: "REPLACE",
   reading: "EDITED",
+  within: [],
   range: {
     from: {
       line: 0,
@@ -215,6 +216,9 @@ program.shell.handle({
     steps: [
       {
         kind: "SOURCE",
+        on: {
+          kind: "DOCUMENT"
+        },
         source: "yours",
         changes: [
           change_Yours

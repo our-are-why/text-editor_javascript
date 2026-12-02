@@ -442,6 +442,7 @@ const character_First = Array.from(document_Drafted?.text.lines[0] ?? "")[0] ?? 
 const change_Gone: _Change_ = {
   kind: "REPLACE",
   reading: "EDITED",
+  within: [],
   range: {
     from: {
       line: 0,
@@ -468,6 +469,9 @@ sent(page_A, {
       steps: [
         {
           kind: "SOURCE",
+          on: {
+            kind: "DOCUMENT"
+          },
           source: "yours",
           changes: []
         }
