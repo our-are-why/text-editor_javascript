@@ -632,7 +632,14 @@ into proposals and into frames, which leans on what it reads, 5, and on
    one after it, go in one proposal, as which comes first is only known
    with both, found fuzzing. Held by `handed`, its agent reading its
    changes its own way at times, and each change landing read as it read
-   it. Next: telling the agent, `changes` and `help`.
+   it. **Then telling the agent:** what `changes` says next says changes
+   are by lines, a line's changes one, how each reads, edited by its number
+   alone or `{"change": 3, "as": "rewritten"}`, and, where doctor's changes
+   aren't what the agent did, how to read its own units, numbered after
+   doctor's, a moved function edited at its edge among them; `help` that
+   `changes` is by lines and numbers the agent's units given its file; the
+   pilot's steps the same. Next, and last: one proposal threaded through
+   another's, a line's changes in more than one.
 
    **Decided 2026-11-26,** for frames: a task's, built up over its life,
    established rather than final. **Fixed:** a file's lines are divided into

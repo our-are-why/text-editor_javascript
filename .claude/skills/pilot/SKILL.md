@@ -60,15 +60,20 @@ split a variable holding it into words.
 - [ ] `doctor changes <job>`. Write the proposals file **outside the copy**,
       in `$P`. Frames are in the lines **as you were given them**, the lines
       `changes` says its changes are on, not your copy as it stands, as
-      `changes` itself now says. A line you put in is anchored at the end of
-      the line before it, so its frame holds that line.
+      `changes` itself now says. A line you put in is anchored at a line
+      beside it, the one `changes` says it's on, so its frame holds that
+      line. Changes are by lines, each a run of lines changed between lines
+      kept: say a rewrite `{"change": n, "as": "rewritten"}`, and where
+      doctor's blocks aren't what you did, a new function's body matched
+      to a line you took out, read your own `"units"`, as `changes` says.
 - [ ] `doctor verify <job> $P/<file>` till it's clean; read its reports too.
       Every request of the job is answered by a proposal, with a note to it,
       or said under `"nothing"`, a revision's own request included; `done`
       refuses otherwise, and the job stays the agent's.
 - [ ] `doctor preview <job> $P/<file>`: read it as the reviewer will. A
-      phrase you reworded is one change; if one still reads as a scatter of
-      swaps, that's a finding.
+      change is drawn as you read it, an edited one its words marked inside
+      it, a rewritten one whole each side; one that still reads wrong after
+      that is a finding.
 - [ ] `doctor done <job> $P/<file>`, then `doctor wait --for 900` **in the
       background**, as an agent waits between jobs.
 
