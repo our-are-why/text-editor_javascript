@@ -2865,6 +2865,72 @@ The hand-drawn snapshots are as they were. The agent's preview, which draws
 nothing, frames as before, with nothing grown. `stateOf__ViewModel` gives the
 viewer's state before anything's done, the viewer's own and the tests'.
 
+**Typing, found by the editor's own fuzz, 2026-12-02,** the second layer of
+`FUZZING.md`, `tests/Typed.test.ts`: the editor without a page,
+`tests/simulated.ts`, its viewer's own handlers on a layout faked as a
+grid, a model drawn at random and a run of keys, clicks and compositions
+over it, checked after every step. The editor as a host shows it: in a
+task, your proposal listed first, open, with changes or none; by hand, the
+document alone, as a host gives no proposals outside a task; your changes
+only ever replacements. What it found, and how each is now:
+
+- **a caret whose run is renamed by an edit is drawn where the text is as
+  proposed,** `drawnOf__End` trying a frame's lines as they are last: it
+  had fallen into a frame's current lines, which can't be edited, as the
+  first character typed on a line where a rejected proposal put lines in
+  made a frame of it, so the next went nowhere, a composition's second
+  update too;
+- **a change of yours widened past another's of the same span stays apart
+  from every other change, either side, or the edit's refused:** deleting
+  the character a withdrawn proposal deletes too, beside an open one's
+  change, had taken yours over the open one's, its words and your caret
+  drawn nowhere; where the same span is a proposal's not applied, its words
+  drawn nowhere, an insertion may widen either side, as which side yours
+  goes doesn't show; and a widening onto another change's very span isn't
+  tried, as the model refuses it;
+- **what's typed at a moved line's start rides with the move,** its widening
+  into the move done before it joins a touching change of yours, so a
+  change of yours taking out the lines above, ending where the move starts,
+  isn't joined: what was typed had gone where those lines were; only an
+  applied move's widened into, a withdrawn one carrying nothing;
+- **a change of yours and an edit meeting at a move's landing join where
+  they're on its same side,** an insertion there drawn after the landed
+  lines as the edit is, kept apart only where one ends there, before them:
+  a word pasted after your line break put in where a move lands had made a
+  second insertion at one point, which the model refuses;
+- **the stretch after a leading line break of a frame with no lines is
+  drawn at the start of the line after,** not with the one before at the
+  end of the line before, where Enter, with your change taking whole lines
+  out, had drawn the caret;
+- **a point frame shares with a frame wherever any of its ends is,**
+  `linesOf__Ends`, not its first end alone, which made two frames one or
+  not as the changes came in order; and **a frame joined with a point frame
+  spans the lines to the point's gap,** where a point after the frame's
+  next line had drawn that line in the frame and after it;
+- **a point frame holding only the line break its span runs over draws
+  nothing,** where a rejected proposal's line breaks at one line's end and
+  the next's start had drawn an empty line;
+- **where every text at a point is empty, a click or a move takes the last,**
+  the start of what follows, `placeIn__Line`, not the first, the end of
+  what came before: at the start of the line after landed lines, a moved
+  stretch's empty tail, named where it came from, had taken what was typed
+  back there;
+- **a delete whose step doesn't move does nothing,** where a delete to an
+  empty line's end had made an edit of nothing.
+
+**Refused, noted, from the user's: leave it refused and noted for now.**
+Typing where a change of yours would have the same span as another's,
+which the model refuses, alternatives being refused now: in an empty
+document where another proposal, even a rejected one, puts words in at its
+start, there being no character to take in; on a moved empty line, or at
+the start of what a move carries where that's a character at most, the
+character taken in being all the move's range; and in a few degenerate
+spots where every neighbour is another's change. Letting the model hold a
+change of yours of the same span as one not applied would let all of them
+type. Still loose in the fuzz: typing over a selection, and a delete, may
+change nothing anywhere; and its model draws the editor in manual mode's
+view, a task's cards not drawn.
+
 ## asking, from a menu
 
 A right-click in the editor, or the menu key, or Shift+F10, at the caret,

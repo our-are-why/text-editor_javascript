@@ -426,11 +426,49 @@ function yoursOf__Edit({
     position: range_Places.from,
     position_Other: range_Places.to
   }) > 0) return null
+  const isAt = (
+    position: _Position_Text_,
+    position_Other: _Position_Text_
+  ) => orderOf__Positions({
+    position,
+    position_Other
+  }) === 0
+  const isEmpty_Places = isAt(
+    range_Places.from,
+    range_Places.to
+  )
+  const moves_Applied = model_TextEditor.proposed.flatMap((changes_Source) => changes_Source.source !== source_Yours && isApplied__Source({
+    proposals,
+    source: changes_Source.source
+  })
+    ? changes_Source.changes.filter((change) => change.kind === "MOVE")
+    : [])
+  const isMove_Before = isEmpty_Places && side === "BEFORE" && moves_Applied.some((change) => isAt(
+    change.range.to,
+    range_Places.from
+  ))
+  const isMove_After = !isMove_Before && isEmpty_Places && side !== "BEFORE" && moves_Applied.some((change) => isAt(
+    change.range.from,
+    range_Places.from
+  ))
   const range = widenedOver__Yours({
     model_TextEditor,
     proposals,
     source_Yours,
-    range: range_Places
+    range: {
+      from: isMove_Before
+        ? beforeOf__Position({
+          model_TextEditor,
+          position: range_Places.from
+        })
+        : range_Places.from,
+      to: isMove_After
+        ? afterOf__Position({
+          model_TextEditor,
+          position: range_Places.to
+        })
+        : range_Places.to
+    }
   })
   if (!isApart__Others({
     model_TextEditor,
@@ -474,46 +512,78 @@ function yoursOf__Edit({
     position: from,
     position_Other: to
   }) === 0
-  const isAt = (
-    position: _Position_Text_,
-    position_Other: _Position_Text_
-  ) => orderOf__Positions({
-    position,
-    position_Other
-  }) === 0
-  const changes_Other = model_TextEditor.proposed.flatMap((changes_Source) => changes_Source.source === source_Yours ? [] : changes_Source.changes)
-  const isSame_Other = changes_Other.some((change) => isAt(
+  const sources_Same = model_TextEditor.proposed.filter((changes_Source) => changes_Source.source !== source_Yours && changes_Source.changes.some((change) => isAt(
     change.range.from,
     from
   ) && isAt(
     change.range.to,
     to
-  ))
-  const isEdge_Before = isEmpty && side === "BEFORE" && (isSame_Other || changes_Other.some((change) => change.kind === "MOVE" && isAt(
-    change.range.to,
-    from
-  )))
-  const isEdge_After = !isEdge_Before && (isSame_Other || isEmpty && side !== "BEFORE" && changes_Other.some((change) => change.kind === "MOVE" && isAt(
-    change.range.from,
-    from
-  )))
-  const ranges_Document = [
-    isEdge_Before
+  ))).map((changes_Source) => changes_Source.source)
+  const isSame_Other = sources_Same.length > 0
+  const isSame_Applied = sources_Same.some((source) => isApplied__Source({
+    proposals,
+    source
+  }))
+  const isEdge_Before = isEmpty && side === "BEFORE" && isSame_Other
+  const isEdge_After = !isEdge_Before && isSame_Other
+  const rangeOf__Edges = (
+    isBefore: boolean,
+    isAfter: boolean
+  ) => ({
+    from: isBefore
       ? beforeOf__Position({
         model_TextEditor,
         position: from
       })
       : from,
-    ...changes_Touching.flatMap((change) => [
-      change.range.from,
-      change.range.to
-    ]),
-    isEdge_After
+    to: isAfter
       ? afterOf__Position({
         model_TextEditor,
         position: to
       })
       : to
+  })
+  const range_Edged = [
+    rangeOf__Edges(
+      isEdge_Before,
+      isEdge_After
+    ),
+    ...(isEdge_After && (!isEmpty || !isSame_Applied)
+      ? [
+        rangeOf__Edges(
+          true,
+          false
+        )
+      ]
+      : []),
+    ...(isEdge_Before && !isSame_Applied
+      ? [
+        rangeOf__Edges(
+          false,
+          true
+        )
+      ]
+      : [])
+  ].find((range_Each) => !isEdge_Before && !isEdge_After || !model_TextEditor.proposed.some((changes_Source) => changes_Source.source !== source_Yours && changes_Source.changes.some((change) => isAt(
+    change.range.from,
+    range_Each.from
+  ) && isAt(
+    change.range.to,
+    range_Each.to
+  ))) && isApart__Others({
+    model_TextEditor,
+    proposals,
+    source_Yours,
+    range: range_Each
+  }))
+  if (range_Edged === undefined) return null
+  const ranges_Document = [
+    range_Edged.from,
+    ...changes_Touching.flatMap((change) => [
+      change.range.from,
+      change.range.to
+    ]),
+    range_Edged.to
   ].flatMap((
     position,
     index,
@@ -779,7 +849,13 @@ function isTouching__Yours({
     ? isAt(
       change_Other.at,
       position_Met
-    ) || ([
+    ) && orderOf__Positions({
+      position: change.range.from,
+      position_Other: change_Other.at
+    }) < 0 !== orderOf__Positions({
+      position: range.from,
+      position_Other: change_Other.at
+    }) < 0 || ([
       change_Other.range.from,
       change_Other.range.to
     ].some((position) => isAt(

@@ -40,20 +40,32 @@ length by hand, `bun run fuzz`, its failures grouped and kept.
    proposals in any decision and yours, replacements anywhere, across line
    breaks, of nothing, and whole lines moved; only what the editor can come
    to hold, two sources' replacements never overlapping but inside what a
-   move carries, a change of nothing only yours. Holding: the lines drawn
-   as proposed are the text with the applied proposals' changes, line for
-   line; every place in an applied change's words is drawn; a click on any
-   place drawn puts the caret just there. No browser, 1,100 models a run in
-   130ms. **Built 2026-12-02,** and on its first runs every property failed
-   within a hundred models: the frame boundary bugs in
-   `EDITOR-COMPONENT.md`, fixed, after which 25 seeds of 500 models each
-   hold.
-2. **The editor's own logic,** without a browser: the viewer's commands
-   lowered over a layout faked as a grid, moves, extends, typing,
-   compositions, deletes, undo and redo, at random, in swarm, against a
-   plain string of what the text should be; the caret drawn after every
-   edit, the EditContext told the lines it's on, what's typed where the
-   caret was, and undoing all of it giving back the start. Not built yet.
+   move carries, a change of nothing only yours, yours only replacements,
+   and yours listed first, as a host lists it in a task. Holding: the
+   lines drawn as proposed are the text with the applied proposals'
+   changes, line for line; every place in an applied change's words is
+   drawn; a click on any place drawn puts the caret just there. No
+   browser, 1,100 models a run in 130ms. **Built 2026-12-02,** and on its
+   first runs every property failed within a hundred models: the frame
+   boundary bugs in `EDITOR-COMPONENT.md`, fixed, after which 25 seeds of
+   500 models each hold.
+2. **The editor's own logic,** without a browser, `tests/Typed.test.ts`
+   over `tests/simulated.ts`, the editor's model, history and proposals
+   held as the editor holds them and its viewer's own handlers lowering
+   each command on a layout faked as a grid: a model drawn at random, in a
+   task or by hand, and up to thirty steps, moves and extends, typing, a
+   line break, a paste, deletes, undo and redo, clicks, compositions as the
+   EditContext sends them, each run drawing from a few kinds only, a swarm.
+   Holding after every step: what's drawn is the text as proposed; a
+   selection is drawn; a task's document doesn't change; what's typed is
+   just where the caret was, the caret just after it, or nothing changes
+   only where typing's refused, and said why; a move by a character moves;
+   a delete takes out a stretch beside the caret, a character's by a
+   character; and at the end, all undone gives back the start, all redone
+   the end. 300 runs in 200ms. **Built 2026-12-02;** what it found, in
+   `EDITOR-COMPONENT.md`, fixed, after which a hundred seeds of 500 runs
+   each hold; what's refused by the model's same span, noted there, left
+   refused.
 3. **The program behind the page,** as a deterministic simulation: edits
    from pages, decisions, starts, an agent's rounds, frame cuts, delivered
    in an order the scheduler draws, faults among them, an ack delayed, a

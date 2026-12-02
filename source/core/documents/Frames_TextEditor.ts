@@ -272,17 +272,17 @@ function isSharing__Frames<Placed extends _Sourced_Change_>({
   const isPoint = frame_Model.last < frame_Model.first
   const isPoint_Other = frame_Other.last < frame_Other.first
   if (isPoint && isPoint_Other) return frame_Model.first === frame_Other.first
-  if (isPoint) return isAt__Frame({
-    line: lineOf__Point(frame_Model),
+  if (isPoint) return linesOf__Ends(frame_Model).some((line) => isAt__Frame({
+    line,
     frame_Model: frame_Other
-  }) || isMeeting__Point({
+  })) || isMeeting__Point({
     frame_Point: frame_Model,
     frame_Other
   })
-  if (isPoint_Other) return isAt__Frame({
-    line: lineOf__Point(frame_Other),
+  if (isPoint_Other) return linesOf__Ends(frame_Other).some((line) => isAt__Frame({
+    line,
     frame_Model
-  }) || isMeeting__Point({
+  })) || isMeeting__Point({
     frame_Point: frame_Other,
     frame_Other: frame_Model
   })
@@ -362,6 +362,21 @@ function lineOf__Point<Placed extends _Sourced_Change_>(
       : change.range.from.line
 }
 
+function linesOf__Ends<Placed extends _Sourced_Change_>(
+  frame_Model: _Frame_Drawn_<Placed>
+): Array<number> {
+  return frame_Model.ends.length === 0
+    ? [
+      frame_Model.first
+    ]
+    : frame_Model.ends.map((end_Change) => {
+      const change = end_Change.change_Placed.change
+      return end_Change.kind === "LANDING" && change.kind === "MOVE"
+        ? change.at.line
+        : change.range.from.line
+    })
+}
+
 interface _Api___isAt__Frame_<Placed extends _Sourced_Change_> {
   line: number
   frame_Model: _Frame_Drawn_<Placed>
@@ -427,13 +442,25 @@ function joinedOf__Frames<Placed extends _Sourced_Change_>({
     ...frame_Other.ends
   ]
   if (frame_Model.last < frame_Model.first) return {
-    first: frame_Other.first,
-    last: frame_Other.last,
+    first: Math.min(
+      frame_Other.first,
+      frame_Model.first
+    ),
+    last: Math.max(
+      frame_Other.last,
+      frame_Model.first - 1
+    ),
     ends
   }
   if (frame_Other.last < frame_Other.first) return {
-    first: frame_Model.first,
-    last: frame_Model.last,
+    first: Math.min(
+      frame_Model.first,
+      frame_Other.first
+    ),
+    last: Math.max(
+      frame_Model.last,
+      frame_Other.first - 1
+    ),
     ends
   }
   return {

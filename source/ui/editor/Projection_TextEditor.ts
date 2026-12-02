@@ -2762,7 +2762,7 @@ function proposedOf__Frame<State>({
     )
     : text_Inner
   const isNone = isPoint
-    ? text === ""
+    ? text === "" || (isBreak_Leading && text_Inner === "" && to.line > from.line)
     : isEnd_Document
       ? from.line < frame_Model.first && text === ""
       : text_Inner === ""
@@ -2810,7 +2810,7 @@ function proposedOf__Frame<State>({
       }
     }))
   })
-  const isLeading_None = texts.length === 0 && from.line < frame_Model.first
+  const isLeading_None = texts.length === 0 && from.line < frame_Model.first && !isBreak_Leading
   const places_Edge: _Places_Edge_ = {
     leading: places_Off.filter((place_Off) => place_Off.line < 0 || (isLeading_None && place_Off.line >= texts.length)).map((place_Off) => place_Off.place_Text),
     trailing: places_Off.filter((place_Off) => place_Off.line >= texts.length && !isLeading_None).map((place_Off) => place_Off.place_Text)

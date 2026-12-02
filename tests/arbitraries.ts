@@ -37,7 +37,9 @@ export {
 // none is ever written into another's words, though one may sit inside
 // what a move carries; nor a change of nothing to nothing but yours, as
 // only a change of yours goes back to what the document says, drawn as
-// nothing while the caret's in it
+// nothing while the caret's in it; nor a move of yours, as what you type
+// only ever replaces. Yours is listed first among the proposals, open, with
+// changes or none, as a host lists it in a task
 
 const SOURCE_YOURS = "yours"
 
@@ -196,7 +198,7 @@ function isWritable__Changes({
         isNothing: change.multilineText === "" && indexOf(change.range.from) === indexOf(change.range.to)
       }
     ]))
-  return replaced.every((one) => (!one.isNothing || one.source === SOURCE_YOURS) && replaced.every((other) => one.source === other.source || !isOverlapping__Ranges(
+  return proposed.every((changes_Source) => changes_Source.source !== SOURCE_YOURS || changes_Source.changes.every((change) => change.kind === "REPLACE")) && replaced.every((one) => (!one.isNothing || one.source === SOURCE_YOURS) && replaced.every((other) => one.source === other.source || !isOverlapping__Ranges(
     one.range,
     other.range
   )))
@@ -264,10 +266,16 @@ const modelsProposed: fc.Arbitrary<_Proposed_Model_> = fc.array(
     ? null
     : {
       model_TextEditor: result.model_TextEditor,
-      proposals: sources_Unique.map(([source, decision]) => ({
+      proposals: [
+        [
+          SOURCE_YOURS,
+          "OPEN" as const
+        ] as const,
+        ...sources_Unique.filter(([source]) => source !== SOURCE_YOURS)
+      ].map(([source, decision]) => ({
         source,
         title: source,
-        state: source === SOURCE_YOURS ? "OPEN" : decision,
+        state: decision,
         effect: {
           kind: "CHANGE" as const
         },

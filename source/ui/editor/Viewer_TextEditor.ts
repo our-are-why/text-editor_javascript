@@ -98,6 +98,8 @@ export {
   type _Adapter_Event_,
   type _State__Viewer_TextEditor_,
   stateOf__ViewModel,
+  viewModelOf__State,
+  bufferOf__ViewModel,
   type _Command_TextEditor_,
   type __BASE_Command_,
   type _POINT_Command_,
@@ -3171,7 +3173,7 @@ function DELETE_stateAfter__Command({
     layout_View,
     module_Words
   })
-  if (position_Stepped === null || position_Stepped.id_Run !== selection_Drawn.head.id_Run) return state
+  if (position_Stepped === null || position_Stepped.id_Run !== selection_Drawn.head.id_Run || (position_Stepped.position.line === selection_Drawn.head.position.line && position_Stepped.position.offset === selection_Drawn.head.position.offset)) return state
   const isForward = command.direction === "FORWARD"
   const request_Edit = requestOf__Drawn({
     viewModel_TextEditor,

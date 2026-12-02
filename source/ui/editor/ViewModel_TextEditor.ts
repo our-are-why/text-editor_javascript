@@ -2354,9 +2354,14 @@ function drawnOf__End({
   viewModel_TextEditor,
   end_Selection
 }: _Api___drawnOf__End_): _Position_Drawn_ | null {
+  const isCurrent = (run_Lines: _Run_Lines_) => sectionOf__Run({
+    viewModel_TextEditor,
+    id_Run: run_Lines.id
+  }) === "CURRENT_LINES"
   const runs_Shown = [
     ...viewModel_TextEditor.runs.filter((run_Lines) => run_Lines.id === end_Selection.id_Run),
-    ...viewModel_TextEditor.runs.filter((run_Lines) => run_Lines.id !== end_Selection.id_Run)
+    ...viewModel_TextEditor.runs.filter((run_Lines) => run_Lines.id !== end_Selection.id_Run && !isCurrent(run_Lines)),
+    ...viewModel_TextEditor.runs.filter((run_Lines) => run_Lines.id !== end_Selection.id_Run && isCurrent(run_Lines))
   ]
   for (const run_Lines of runs_Shown) {
     const position = positionIn__Run({
@@ -2488,7 +2493,7 @@ function placeIn__Line({
       id_Text_Other: id_Text_Break
     }))
     ?? origins_Offset.find((origin_Each) => origin_Each.from < origin_Each.to)
-    ?? origins_Offset[0]
+    ?? origins_Offset.at(-1)
   return origin_Line === undefined
     ? null
     : {
