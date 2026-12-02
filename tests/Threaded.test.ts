@@ -1,7 +1,6 @@
 import { test } from "bun:test"
 import fc from "fast-check"
 import {
-  parseTexts_Line,
   flatOf__Text,
   indexOf__Position,
   positionOf__Index,
@@ -11,12 +10,15 @@ import {
   modelAt__Text,
   textIn__Range,
   type _Model_TextEditor_,
-  type _Text_Model_,
-  type _Changes_Source_,
   type _Id_Text_
 } from "../source/core/documents/index.ts"
-import type { _REPLACE_Change_ } from "../source/core/documents/Model_TextEditor.ts"
 import { checkedFuzz } from "./fuzzing.ts"
+import {
+  textDrawn,
+  plansAt,
+  textOf,
+  proposedOf
+} from "./threads.ts"
 
 // the editor's model made recursive, a change stated on another's text, as
 // one proposal's idea is threaded through another's: drawn at random, a
@@ -32,49 +34,6 @@ import { checkedFuzz } from "./fuzzing.ts"
 // an edit from cutting into another's change, as it does on the document,
 // leaves a model the check takes, what's within replacing the same text as
 // before
-
-interface _Plan_Change_ {
-  at: number
-  length: number
-  source: number
-  text: string
-  within: Array<_Plan_Change_>
-}
-
-const textDrawn = fc.array(
-  fc.constantFrom(
-    "a",
-    "bb",
-    "é",
-    " ",
-    "\n",
-    "👍🏽"
-  ),
-  {
-    maxLength: 5
-  }
-).map((parts) => parts.join(""))
-
-const plansAt = (depth: number): fc.Arbitrary<Array<_Plan_Change_>> => fc.array(
-  fc.record({
-    at: fc.nat({
-      max: 30
-    }),
-    length: fc.nat({
-      max: 4
-    }),
-    source: fc.nat({
-      max: 3
-    }),
-    text: textDrawn,
-    within: depth === 0
-      ? fc.constant([])
-      : plansAt(depth - 1)
-  }),
-  {
-    maxLength: 3
-  }
-)
 
 interface _Edit_Drawn_ {
   path: number
@@ -95,96 +54,6 @@ const editDrawn = fc.record({
   }),
   text: textDrawn
 })
-
-// a text as the model holds it
-function textOf(
-  text: string
-): _Text_Model_ {
-  return {
-    lines: parseTexts_Line(text),
-    marks: []
-  }
-}
-
-interface _Api___proposedOf_ {
-  text: string
-  plans: Array<_Plan_Change_>
-  sources_Around: Array<string>
-}
-
-// the replacements a plan draws on a text, those overlapping one before them
-// left out, and those of a source the text's within, each source's in order
-function proposedOf({
-  text,
-  plans,
-  sources_Around
-}: _Api___proposedOf_): Array<_Changes_Source_> {
-  const text_Model = textOf(text)
-  const count = Array.from(text).length
-  const placed: Array<{
-    source: string
-    from: number
-    to: number
-    change: _REPLACE_Change_
-  }> = []
-  for (const plan of plans) {
-    const source = `s${plan.source}`
-    const from = plan.at % (count + 1)
-    const to = Math.min(
-      count,
-      from + plan.length
-    )
-    if (sources_Around.includes(source) || placed.some((other) => !(to < other.from || other.to < from))) continue
-    placed.push({
-      source,
-      from,
-      to,
-      change: {
-        kind: "REPLACE",
-        range: {
-          from: positionOf__Index({
-            text_Model,
-            index: from
-          }),
-          to: positionOf__Index({
-            text_Model,
-            index: to
-          })
-        },
-        next: textOf(plan.text),
-        reading: "EDITED",
-        within: proposedOf({
-          text: plan.text,
-          plans: plan.within,
-          sources_Around: [
-            ...sources_Around,
-            source
-          ]
-        })
-      }
-    })
-  }
-  return [...new Set(placed.map((each) => each.source))].flatMap((source) => {
-    const [
-      change_First,
-      ...changes_Rest
-    ] = placed
-      .filter((each) => each.source === source)
-      .toSorted((each, other) => each.from - other.from)
-      .map((each) => each.change)
-    return change_First === undefined
-      ? []
-      : [
-        {
-          source,
-          changes: [
-            change_First,
-            ...changes_Rest
-          ]
-        }
-      ]
-  })
-}
 
 interface _Api___appliedOf_ {
   model_TextEditor: _Model_TextEditor_

@@ -12,6 +12,7 @@ import {
   _Shell_,
   type _Command_Shell_
 } from "../source/core/shell/index.ts"
+import { onFile } from "./threads.ts"
 
 // an edit on a proposal's own words, in a task, is the proposal's next
 // round, yours, kept in the task's head as the shell's own: so what the
@@ -37,7 +38,7 @@ const shellMade = () => {
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("const ATTEMPTS = 5;\nconst DELAY_MS = 100;\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry longer.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 17 }, to: { line: 1, offset: 20 } }, next: textOf("200") }], ids_Request: ["r-1"] }, { id: "j-1.2", path: "retry.js", effect: { kind: "CHANGE" }, title: "Try more", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf("9") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 17 }, to: { line: 1, offset: 20 } }, next: textOf("200") }]), ids_Request: ["r-1"] }, { id: "j-1.2", path: "retry.js", effect: { kind: "CHANGE" }, title: "Try more", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf("9") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   return shell
 }
 

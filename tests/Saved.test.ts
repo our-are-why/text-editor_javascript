@@ -29,6 +29,7 @@ import {
   filesOf__Project,
   openedOf__Program
 } from "../source/program/index.ts"
+import { onFile } from "./threads.ts"
 
 // what doctor keeps across a restart: the core's state written out as it
 // changes, a task with your change and an agent's proposal on a file, a job
@@ -62,7 +63,7 @@ await first.kept("retry.js")
 const text_Retry = await Bun.file(join(dir_Demo, "retry.js")).text()
 first.shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry longer.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
 first.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-first.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "", version: first.shell.documentOf("retry.js").version, changes: [replaceOf(4, 17, 20, "250")], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+first.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "", version: first.shell.documentOf("retry.js").version, changes: onFile([replaceOf(4, 17, 20, "250")]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
 const changes_Yours: [_Change_] = [replaceOf(3, 17, 18, "7")]
 first.shell.handle({ kind: "EDIT", path: "retry.js", version: first.shell.documentOf("retry.js").version, id_After: "saved:1", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
 first.shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Log each retry.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
@@ -162,7 +163,7 @@ const richOf = () => {
     () => ({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request: "r-1" }, text: "How long?" }),
     () => ({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Twice." }),
     () => ({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "The README too?" }),
-    () => ({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "Twice as long.", version: versionOf("retry.js"), changes: [replaceOf(1, 17, 20, "200")], ids_Request: ["r-1"] }, { id: "j-1.2", path: "notes.md", effect: { kind: "RENAME", path_To: "docs/notes.md" }, title: "Move the notes", rationale: "", version: versionOf("notes.md"), changes: [], ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "Doubled the delay." }], frames: [] } }),
+    () => ({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "Twice as long.", version: versionOf("retry.js"), changes: onFile([replaceOf(1, 17, 20, "200")]), ids_Request: ["r-1"] }, { id: "j-1.2", path: "notes.md", effect: { kind: "RENAME", path_To: "docs/notes.md" }, title: "Move the notes", rationale: "", version: versionOf("notes.md"), changes: onFile([]), ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "Doubled the delay." }], frames: [] } }),
     () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:1", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: [replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }] }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: yoursOf([replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }]) } }),
     () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:2", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf_Rich("9") }] }, mode: { kind: "MANUAL" } }),
     () => ({ kind: "EDIT", path: "README.md", version: versionOf("README.md"), id_After: "rich:3", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 0 } }, next: textOf_Rich("It ") }] }, mode: { kind: "MANUAL" } }),
@@ -202,7 +203,7 @@ test("a state as a session leaves one, made by the core's own commands, every ki
   expect(rich.results.filter((result) => result.kind !== "DONE")).toEqual([{ kind: "KEPT", id_Task_Ended: "T-3", id_Task: "T-4" }])
   expect(new Set(kindsIn(JSON.parse(text_Rich), ""))).toEqual(new Set([
     "tasks:OPEN", "tasks:RESOLVED", "from:ASKED", "from:KEPT", "from:YOURS", "from:OUTSIDE", "from:APPLIED", "seen:NONE", "seen:TAKEN", "decision:OPEN", "decision:ACCEPTED", "dismissal:NONE", "aim:DOCUMENT", "aim:TASK", "aim:PROPOSAL", "words:ALL", "words:QUOTED", "id_Text:DOCUMENT",
-    "status:STAGED", "status:WITH_AGENT", "status:ADDRESSED", "answer:PROPOSALS", "answer:NOTHING", "turns:NOTE", "on:REQUEST", "on:TASK", "state:OPEN", "state:ANSWERED", "state:LAPSED",
+    "status:STAGED", "status:WITH_AGENT", "status:ADDRESSED", "answer:PROPOSALS", "answer:NOTHING", "turns:NOTE", "on:REQUEST", "on:TASK", "on:DOCUMENT", "state:OPEN", "state:ANSWERED", "state:LAPSED",
     "effect:CHANGE", "effect:RENAME", "round:NONE", "round:ASKED", "start:UNSTARTED", "start:STARTED", "changes:REPLACE", "changes:MOVE", "over:RANGE", "frames:PROPOSED",
     "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE"
   ]))
@@ -231,7 +232,7 @@ const damagedOf = (saved: unknown, keys: Array<string | number>, damage: (parent
 const isUnsaved = (saved: unknown, keys: Array<string | number>) => {
   const key = keys.at(-1)
   const parent = keys.slice(0, -1).reduce<unknown>((value, key_Each) => (value as Record<string | number, unknown>)[key_Each], saved) as Record<string, unknown>
-  return key === "reading" || key === "within" || (key === "on" && (parent["kind"] === "CHANGE" || parent["kind"] === "SOURCE") && "source" in parent)
+  return key === "reading" || key === "within" || (key === "on" && (((parent["kind"] === "CHANGE" || parent["kind"] === "SOURCE") && "source" in parent) || ("index" in parent && "over" in parent)))
 }
 
 test("whatever's damaged in what's saved, a field missing, one of the wrong type, one it doesn't know, a line broken, it's refused, never read, the issue named at its place; but for what was saved before lacks, a replacement's reading, read as edited, what's within a replacement, read as nothing, and the text a step or a text's id is on, read as the document", () => {
@@ -316,7 +317,7 @@ test("whatever a session does, in any order, the state doctor would save after e
     (task) => ({ kind: "STOP", id_Task: `T-${task}`, scope: { kind: "TASK" } }),
     (_task, job) => ({ kind: "TAKE", id_Job: `j-${job}`, note: "" }),
     (_task, job) => ({ kind: "CHECK_IN", id_Job: `j-${job}`, note: "going" }),
-    (_task, job, flag) => ({ kind: "HAND_BACK", id_Job: `j-${job}`, landing: flag ? { proposals: [{ id: `j-${job}.1`, path: "retry.js", effect: { kind: "CHANGE" }, title: "Tidy", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } }, next: textOf_Run("let") }], ids_Request: shell.jobOf(`j-${job}`)?.requests.map((request) => request.id) ?? [] }], nothings: [], notes: [], frames: [] } : LANDING_NONE }),
+    (_task, job, flag) => ({ kind: "HAND_BACK", id_Job: `j-${job}`, landing: flag ? { proposals: [{ id: `j-${job}.1`, path: "retry.js", effect: { kind: "CHANGE" }, title: "Tidy", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } }, next: textOf_Run("let") }]), ids_Request: shell.jobOf(`j-${job}`)?.requests.map((request) => request.id) ?? [] }], nothings: [], notes: [], frames: [] } : LANDING_NONE }),
     (task, job) => ({ kind: "ASK", id_Job: `j-${job}`, id_Question: `q-${task}`, on: { kind: "TASK" }, text: "Sure?" }),
     (task) => ({ kind: "ANSWER", id_Task: `T-${task}`, id_Question: `q-${task}`, text: "Yes." }),
     (task, job, flag) => ({ kind: "DECIDE", id_Task: `T-${task}`, id_Proposal: `j-${job}.1`, decision: flag ? "ACCEPTED" : "REJECTED" }),

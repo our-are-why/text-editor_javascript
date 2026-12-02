@@ -559,6 +559,19 @@ lines and branches, above:
   changed there; held to what can, 15,000 runs on three seeds after,
   holding.
 
+  `tests/Restated.test.ts`, `restated`, 2026-12-02, threads as a tree: a
+  source's changes on one text replaced, as a revision's next version or a
+  settle replaces them, `restatedAt__Text`; drawn at random, a document
+  and replacements on it and on their words, three deep, any text in it,
+  any source with changes there, those changes kept, their words edited,
+  or dropped. Holding that every change stated on the old changes' words
+  is placed where its words now fall, whole, or counted dropped; one the
+  edit didn't touch on the same words, not stale; one it touched stale,
+  over the words it was written on; and the check takes the tree as it
+  took the one before. 60,000 runs on three seeds building it; carrying
+  made by characters after, `transactionOf__Characters`, 20,000 runs on
+  three seeds, holding.
+
   `tests/Handed.test.ts`: a file and an agent's edits of it in its copy,
   words, lines put in or taken out, joined, broken, moved; `doctor
   changes` asked through the protocol's own answers, every line taken out
@@ -752,4 +765,18 @@ user says, each with its repro:
 - **the EditContext's caret a character past the drawn one,** javascript,
   after a composition put away, a click and an é typed: once in a sweep
   under coverage, 2026-12-02, seed 935783, never again on its own, so
-  noted, not chased.
+  noted, not chased;
+- **a proposal carried across an edit of its line, not of its words, made
+  stale and its line doubled,** `carriedOf__Head`: carrying a proposal onto
+  the file as read since compares the two versions with
+  `transactionOf__Texts`, the comparison made for drawing, by lines and
+  then words, short kept stretches taken into what changed, so an edit
+  anywhere on a line reads as the line replaced; a proposal changing `7`
+  to `3` in `const MAX_ATTEMPTS = 7;`, the file read again as `const
+  THE_MAX_ATTEMPTS = 7;`, comes out stale, and applied gives `const
+  THE_MAX_ATTEMPTS = 7;3const THE_MAX_ATTEMPTS = 7;`. Found building the
+  landing onto a tree, 2026-12-02, which carries a change onto what it
+  was stated on by characters, `transactionOf__Characters`, as the merge
+  does; there since before the reading of changes, at 66cf647~1 too. Its
+  repro: a shell, a proposal landed on that line, `READ_FILE` with the
+  new line, then the text with the proposal applied.

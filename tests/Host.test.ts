@@ -10,6 +10,7 @@ import {
 } from "../source/ui/host/Projection_Host.ts"
 import type { _Update_Host_ } from "../source/ui/editor/index.ts"
 import type { _Update_Board_ } from "../source/ui/board/index.ts"
+import { onFile } from "./threads.ts"
 
 // the editor's host over a real core: what it tells the editor and the
 // board of a request with the agent, waiting while its job's queued and
@@ -210,7 +211,7 @@ test("the rest of a page's commands declined too, each with why, changing nothin
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Keep every error.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: true, path: "README.md" })
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Say so in the README.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   const model_Before = shell.model_Shell.model_Tasks
   const results = [
     shell.handle({ kind: "TASKS", command_Tasks: { kind: "EDIT", id_Task: "T-1", id_Request: "r-1", notes: "Keep them all." } }),
@@ -758,7 +759,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     shell.handle({ kind: "TAKE", id_Job, note: "" })
     const document = shell.documentOf(path)
     const lines = document.text.lines
-    shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: `${id_Job}.1`, path, effect, title: effect.kind, rationale: "", version: document.version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: lines.length - 1, offset: (lines.at(-1) ?? "").length } }, next: textOf(next) }], ids_Request: [`r-${id_Job}`] }], nothings: [], notes: [], frames: [] } })
+    shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: `${id_Job}.1`, path, effect, title: effect.kind, rationale: "", version: document.version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: lines.length - 1, offset: (lines.at(-1) ?? "").length } }, next: textOf(next) }]), ids_Request: [`r-${id_Job}`] }], nothings: [], notes: [], frames: [] } })
     return shell.taskOf(`T-${id_Job.slice(2)}`)?.id ?? ""
   }
   host.asked({ kind: "OPEN_FILE", path: "retry.js" })
@@ -839,7 +840,7 @@ test("an editor showing a file an applied task renamed follows it to its new pat
   })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Move it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "RENAME", path_To: "source/retry.js" }, title: "Move it", rationale: "It belongs with the rest.", version: shell.documentOf("retry.js").version, changes: [], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "RENAME", path_To: "source/retry.js" }, title: "Move it", rationale: "It belongs with the rest.", version: shell.documentOf("retry.js").version, changes: onFile([]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" })
   const shown_Accepted = host.name_Document
   shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })
@@ -961,7 +962,7 @@ test("what you type while the agent's proposal lands on the same file is merged,
   const pages = pagesOn("let n = 1\nlet m = 2\n", 1)
   pages.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   pages.typed(0, 0, "let n = 5")
-  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   const results = pages.delivered(0)
   const head = pages.shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
   expect(results).toEqual([{ kind: "DONE" }])
@@ -1006,7 +1007,7 @@ test("an agent's round that lands while a page's edit is on its way is shown to 
   pages.hosts[0]?.observers.push({ sent: () => {}, opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} })
   pages.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   pages.typed(0, 0, "let n = 5")
-  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   const sources_Ahead = shown.at(-1)?.model_TextEditor.proposed.map((changes_Source) => changes_Source.source)
   pages.delivered(0)
   expect(sources_Ahead).toEqual(["yours"])
@@ -1074,7 +1075,7 @@ test("a proposal rerun by a page that hasn't heard its file's been renamed: the 
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   shell.handle({ kind: "MOVE_FILE", path: "retry.js", path_To: "tries.js", text: textOf("let n = 1\n"), ending: "LF" })
   const rerun = shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" })
   const job = shell.jobOf("j-2")
@@ -1093,7 +1094,7 @@ test("a file renamed back onto its old path, where a task still has changes stat
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "MOVE_FILE", path: "retry.js", path_To: "tries.js", text: textOf("let n = 1\n"), ending: "LF" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Say so", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("// gone\n") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Say so", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("// gone\n") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   shell.handle({ kind: "MOVE_FILE", path: "tries.js", path_To: "retry.js", text: textOf("let n = 1\n"), ending: "LF" })
   const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
   expect(head?.version).toBe(shell.documentOf("retry.js").version)
@@ -1111,7 +1112,7 @@ test("a task started from a page on another of its files, with a proposal's reru
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf("# retry\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" })
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   const started = shell.handle({ kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "README.md" })

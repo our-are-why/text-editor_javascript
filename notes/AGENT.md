@@ -521,9 +521,8 @@ into proposals and into frames, which leans on what it reads, 5, and on
    the unit's lines on the file to its text, each next within the one
    before, from its text to the next's, the last to the copy's lines; a
    unit's steps in proposals apart, its order the agent's, what stands
-   alone first, as a rename the rewrite needs. **Not now:** revising a
-   proposal with changes within another's, or another's within it, refused,
-   saying so; a move within; a change within marked stale. **To build, in
+   alone first, as a rename the rewrite needs. **Not now:** a move within
+   another's change. **To build, in
    order:** the model, held by a property, any sources applied giving what
    the steps say, an edit inside carrying what's within; the core, a task
    applied lifting and dropping; the landing, steps from the agent; the
@@ -591,6 +590,74 @@ into proposals and into frames, which leans on what it reads, 5, and on
    apart applying only with the one before, what stands alone first; `help`
    that `changes` numbers each step; the pilot's steps the same. Threading
    built, the last of the reading of changes.
+
+   **Threads as a tree, decided 2026-12-02,** from the user's, of revising
+   and staleness having been refused for threads: how could it not be...
+   thats a first class feature... these are orthongal concepts; then: can
+   we stay more generic... outer and inner might be too narrow of a
+   concept... it doesnt really look at things in more complex more than 2
+   relationships... like one can be interposed; and, of a new proposal's
+   words falling inside another open proposal's: yes place it within...
+   same rule. Revising and staleness are first-class, threads or not:
+   refusing them for threads was a cut, said as if a decision, and it's
+   undone. The model's a tree: the document a text, each change stated on a
+   text, each change's words a text in turn; every change has a path, the
+   text it's on and that text's, down to the document. Every relation is
+   read from paths: a change's ancestors, the changes on its path; its
+   descendants, those stated on its words at any depth; siblings, on one
+   text; interposed, a change with both; and unrelated, on other branches.
+   A proposal is a set of changes anywhere in the tree, at any depths,
+   interposed in one place, on the file in another. Every operation is a
+   change's, against the text it's on and what's stated on its words, so
+   they compose for any shape, no case by role. **Revised,** a proposal's
+   changes are replaced by its next version; what's stated on their old
+   words is carried onto the new, through what changed from old words to
+   new, each placed where its words now fall, and marked stale where the
+   revision touched them, over the words it was written on; where its words
+   are no longer any of the proposal's, gone back to the file's own, it's
+   placed on the file, stale. **Stale,** a change is stale against the text
+   it's on, whichever that is, its stale entry saying which, and checked
+   and settled against it, keep, take, both or run again, at any depth; a
+   change settled carries what's stated on its words as a revision does.
+   **Landed,** every change an agent hands back is placed where its words
+   fall in its copy, on the deepest text holding them: the file's, or a
+   change's words at any depth; so a revision of a proposal whose changes
+   are stated on others' lands back on their words, and a new proposal's
+   change falling in an open proposal's words is stated on them, not
+   refused. A job's copy holds, as now, the file with what's accepted, your
+   edits and the proposals it revises, and with them every proposal those
+   are stated on, at every depth, as a change applies only with what it's
+   stated on. Held by properties drawing random trees, depth, branching,
+   siblings, interposed changes, proposals across levels, and any revision
+   or settle on them.
+
+   **Built, the same day, the core and the landing:** a stale entry says
+   the text it's on, `on`, beside its change's index there; restating a
+   source's changes on any text, `restatedAt__Text`, places what's stated
+   on their old words where those words fall in the new, by what changed
+   character by character, `transactionOf__Characters`, stale over the
+   old words where touched, dropped and counted where they're gone; a
+   settle at any depth through it. A hand back gives each change with the
+   text it's on, `{on, change}`; the core lands every proposal's changes,
+   text by text, the deepest first, `landedOf__Head`, so what's stated on
+   a revised change's words lands on its old words before the restate
+   carries it onto the new; a nested change's text found through the tree
+   the job was given, as you may have typed since, and carried onto its
+   words now, stale where they changed. The copy places each change on the
+   deepest text holding its words, `groupsOf__Texts`; a revision keeps its
+   old changes it left alone, but those its steps restate; a job's copy
+   holds every proposal its sources are stated on,
+   `sourcesAround__Sources`. Taken away: the refusals of revising a
+   proposal threaded with another's and of a step in a revision; and a
+   change inside your edits, or an open proposal's words, refused before,
+   is stated on them. A move inside another's words is refused: a move is
+   made on the file. Found building it, each fixed and tested, failing
+   without: a landing's stale marks pointed at copies the restate replaced,
+   so they were lost; and a nested change named what it's on by its place
+   in the list, so a new edit of yours before it moved it onto that one.
+   Held by `restated`, `tests/Restated.test.ts`. Next, the editor:
+   stale changes at any depth drawn, listed and settled; then properties
+   revising and settling any proposal on trees through the protocol.
 
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff

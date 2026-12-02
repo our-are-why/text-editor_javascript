@@ -2,6 +2,7 @@ import {
   mergedOf__Frames,
   grownOf__Frames,
   sourcesOf__Proposed,
+  landedOf__Proposed,
   linesOf__Span,
   linesOf__Landing,
   indexOf__Position,
@@ -123,42 +124,16 @@ function previewOf__Landing({
     const proposals_Path = landing.proposals.filter((proposal) => proposal.path === given.path)
     if (proposals_Path.length === 0) return []
     const ids_Landing = proposals_Path.map((proposal) => proposal.id)
-    const proposed: Array<_Changes_Source_> = [
-      ...given.proposed.map((changes_Source): _Changes_Source_ => {
-        const [
-          change_First,
-          ...changes_Rest
-        ] = proposals_Path.find((proposal_Each) => proposal_Each.id === changes_Source.source)?.changes ?? []
-        return change_First === undefined
-          ? changes_Source
-          : {
-            source: changes_Source.source,
-            changes: [
-              change_First,
-              ...changes_Rest
-            ]
-          }
-      }),
-      ...proposals_Path
-        .filter((proposal) => !given.proposed.some((changes_Source) => changes_Source.source === proposal.id))
-        .flatMap((proposal): Array<_Changes_Source_> => {
-          const [
-            change_First,
-            ...changes_Rest
-          ] = proposal.changes
-          return change_First === undefined
-            ? []
-            : [
-              {
-                source: proposal.id,
-                changes: [
-                  change_First,
-                  ...changes_Rest
-                ]
-              }
-            ]
-        })
-    ]
+    const proposed: Array<_Changes_Source_> = landedOf__Proposed({
+      proposed: given.proposed,
+      resolved: [],
+      text_Document: given.text_Document,
+      landings: proposals_Path.map((proposal) => ({
+        source: proposal.id,
+        changes: proposal.changes,
+        changes_Stale: []
+      }))
+    }).proposed
     const model_TextEditor: _Model_TextEditor_ = {
       document: given.text_Document,
       proposed

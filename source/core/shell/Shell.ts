@@ -27,7 +27,8 @@ import {
   mergedOf__Changes,
   proposedWithout__Source,
   sourcesOf__Proposed,
-  mapped__NonEmpty,
+  sourcesAround__Sources,
+  landedOf__Head,
   stepsOf__Document,
   stepsSince__Version,
   rebasedOf__Steps,
@@ -93,7 +94,6 @@ export {
   type _Api___requestsOf__Rerun__Shell_,
   type _Api___restated__Shell_,
   type _Api___carried__Shell_,
-  type _Api___landedOn__Shell_,
   type _Api___freshened__Shell_,
   type _Api___started__Shell_,
   type _Api___stopped__Shell_,
@@ -374,7 +374,7 @@ class _Shell_ {
       const [
         change_First,
         ...changes_Rest
-      ] = proposal.changes
+      ] = proposal.changes.flatMap((change_Landed) => change_Landed.on.kind === "DOCUMENT" ? [change_Landed.change] : [])
       return change_First === undefined || !this.isKept(proposal.path)
         ? []
         : carriedOf__Head({
@@ -465,10 +465,14 @@ class _Shell_ {
           head
         })
       const proposed = head_Carried?.proposed ?? []
+      const sources_Around = sourcesAround__Sources({
+        proposed,
+        sources: job_Shell.sources
+      })
       const sources = sourcesOf__Proposed(proposed).filter((source) => isOwn__Source({
         task,
         source
-      }) || job_Shell.sources.includes(source))
+      }) || job_Shell.sources.includes(source) || sources_Around.includes(source))
       const text = textWith__Sources({
         model_TextEditor: {
           document: document.text,
@@ -522,24 +526,6 @@ class _Shell_ {
       task: this.taskOf(id_Task)
     }).includes(id)
     const ids_Current = job_Shell.requests.flatMap((request) => isCurrent(request.id) ? [request.id] : [])
-    const task_Landing = this.taskOf(id_Task)
-    for (const path of [...new Set(landing.proposals.map((proposal) => proposal.path))]) {
-      if (task_Landing === undefined || this.headOf({
-        task: task_Landing,
-        path
-      }) === undefined) continue
-      this.restated({
-        id_Task,
-        path,
-        change: (head) => ({
-          ...head,
-          proposed: withinWithout__Sources({
-            proposed: head.proposed,
-            sources: landing.proposals.map((proposal) => proposal.id)
-          })
-        })
-      })
-    }
     for (const proposal of landing.proposals) {
       this.tasksHandled({
         kind: "PROPOSE",
@@ -556,25 +542,28 @@ class _Shell_ {
           at: this.at
         })
       })
-      const [
-        change_First,
-        ...changes_Rest
-      ] = proposal.changes
-      if (change_First === undefined) continue
-      this.landedOn({
+    }
+    const task_Landed = this.taskOf(id_Task)
+    for (const path of [...new Set(landing.proposals.map((proposal) => proposal.path))]) {
+      const proposals_Path = landing.proposals.filter((proposal) => proposal.path === path)
+      if (task_Landed === undefined || proposals_Path.every((proposal) => proposal.changes.length === 0) && this.headOf({
+        task: task_Landed,
+        path
+      }) === undefined) continue
+      const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens.find((given_Each) => given_Each.path === path) : undefined
+      this.restated({
         id_Task,
-        source: proposal.id,
-        path: proposal.path,
-        version: proposal.version,
-        proposed: [
-          {
+        path,
+        change: (head) => landedOf__Head({
+          document: this.documentOf(path),
+          head,
+          proposed_Given: given?.proposed ?? (path === job_Shell.path ? job_Shell.proposed : head.proposed),
+          landings: proposals_Path.map((proposal) => ({
             source: proposal.id,
-            changes: [
-              change_First,
-              ...changes_Rest
-            ]
-          }
-        ]
+            version: proposal.version,
+            changes: proposal.changes
+          }))
+        })
       })
     }
     for (const path of [...new Set(landing.frames.map((frame) => frame.path))]) {
@@ -748,47 +737,6 @@ class _Shell_ {
       ...this.model_Shell,
       bases_Edit
     }
-  }
-
-  landedOn({
-    id_Task,
-    source,
-    path,
-    version,
-    proposed
-  }: _Api___landedOn__Shell_): void {
-    const head_Round = carriedOf__Head({
-      document: this.documentOf(path),
-      head: {
-        path,
-        version,
-        proposed,
-        stale: [],
-        frames: []
-      }
-    })
-    const [
-      changes_Round
-    ] = head_Round.proposed
-    this.restated({
-      id_Task,
-      path,
-      change: (head) => ({
-        ...head,
-        proposed: changes_Round === undefined
-          ? head.proposed
-          : head.proposed.some((changes_Source) => changes_Source.source === source)
-            ? head.proposed.map((changes_Source) => changes_Source.source === source ? changes_Round : changes_Source)
-            : [
-              ...head.proposed,
-              changes_Round
-            ],
-        stale: [
-          ...head.stale.filter((stale_Source) => stale_Source.source !== source),
-          ...head_Round.stale
-        ]
-      })
-    })
   }
 
   freshened({
@@ -1068,35 +1016,6 @@ class _Shell_ {
   }
 }
 
-interface _Api___withinWithout__Sources_ {
-  proposed: Array<_Changes_Source_>
-  sources: Array<string>
-}
-
-function withinWithout__Sources({
-  proposed,
-  sources
-}: _Api___withinWithout__Sources_): Array<_Changes_Source_> {
-  return proposed.map((changes_Source) => ({
-    source: changes_Source.source,
-    changes: mapped__NonEmpty({
-      items: changes_Source.changes,
-      map: (change) => change.kind === "REPLACE"
-        ? {
-          ...change,
-          within: sources.reduce(
-            (within, source) => proposedWithout__Source({
-              proposed: within,
-              source
-            }),
-            change.within
-          )
-        }
-        : change
-    })
-  }))
-}
-
 interface _Api__Shell_ {
   model_Shell: _Model_Shell_
   clock: () => number
@@ -1236,14 +1155,6 @@ interface _Api___restated__Shell_ {
 interface _Api___carried__Shell_ {
   path: string
   ids_Except: Array<string>
-}
-
-interface _Api___landedOn__Shell_ {
-  id_Task: string
-  source: string
-  path: string
-  version: string
-  proposed: Array<_Changes_Source_>
 }
 
 interface _Api___freshened__Shell_ {

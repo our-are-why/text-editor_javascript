@@ -13,6 +13,8 @@ import {
   type _Range_Text_,
   type _Change_,
   type _Changes_Source_,
+  type _Change_Landed_,
+  type _Id_Text_,
   type _NonEmpty_,
   type _Piece_Applied_,
   type _Position_Text_,
@@ -27,6 +29,9 @@ import {
   aloneOf__Units,
   sharedOf__Ends,
   sourcesOf__Proposed,
+  landedOf__Source,
+  textAt__Id,
+  proposedAt__Text,
   rootOf__Id_Text,
   nameOf__Lines_Unit,
   type _Unit_Reading_,
@@ -459,7 +464,7 @@ interface _Proposal_Handed_ {
   title: string
   rationale: string
   version: string
-  changes: Array<_Change_>
+  changes: Array<_Change_Landed_>
   ids_Request: Array<string>
 }
 
@@ -1940,12 +1945,7 @@ function issuesOf__Steps({
             `changes ${step_Outer.number} and ${step.number} are steps of one unit, the second within the first, in one proposal: give them to proposals apart, or read them as one step`
           ]
           : []
-      }),
-      ...chain.flatMap((step) => proposalOf(step.number)?.aim.kind === "REVISION"
-        ? [
-          `change ${step.number} is a step of a unit read in steps, in a revision: steps go in new proposals, for now`
-        ]
-        : [])
+      })
     ]
   })
 }
@@ -2096,10 +2096,6 @@ function handedOf__Proposal({
     ...proposal_Task !== undefined && proposal_Task.decision.kind !== "OPEN" ? [`proposal ${proposal_Task.id} is ${proposal_Task.decision.kind.toLowerCase()}: only an open one's revised`] : [],
     ...proposal.aim.kind === "REVISION" && proposal_Task !== undefined && !job_Shell.sources.includes(proposal_Task.id) ? [`proposal ${proposal_Task.id} isn't one this job revises, so it isn't in your copy`] : [],
     ...changes_Own.length + steps_Own.length === 0 && numbers.length === 0 ? [`${name} has no changes`] : [],
-    ...aim.kind === "REVISION" && isThreaded__Source({
-      proposed: files.find((file_Each) => file_Each.given.path === proposal_Task?.path)?.given.proposed ?? [],
-      source: id_Revised
-    }) ? [`proposal ${id_Revised} is threaded with another's, one stated on the other's text, so it can't be revised yet: hand back a new proposal in its place`] : [],
     ...paths.length > 1 ? [`${name} changes more than one file, ${paths.join(", ")}: make one proposal a file, for now`] : [],
     ...proposal_Task !== undefined && path !== undefined && proposal_Task.path !== path ? [`proposal ${proposal_Task.id} is on ${proposal_Task.path}, but its revision's changes are on ${path}`] : [],
     ...changes_Own.some((change) => change.effect.kind === "RENAME") && changes_Own.length > 1 ? [`${name} has a rename and other changes: a rename goes in a proposal of its own`] : [],
@@ -2112,25 +2108,6 @@ function handedOf__Proposal({
     }
   }
   const [change_Own] = changes_Own
-  if (change_Own === undefined && steps_Own.length > 0) {
-    return {
-      issues: [],
-      proposal: [
-        {
-          id,
-          path,
-          effect: {
-            kind: "CHANGE"
-          },
-          title: proposal.title,
-          rationale: proposal.why,
-          version: file.given.version,
-          changes: [],
-          ids_Request: proposal.ids_Request
-        }
-      ]
-    }
-  }
   if (change_Own?.effect.kind === "RENAME") {
     return {
       issues: [],
@@ -2148,28 +2125,100 @@ function handedOf__Proposal({
       ]
     }
   }
-  const placed = aim.kind === "REVISION"
-    ? revisedOf__Changes({
-      task,
-      job_Shell,
+  const segments_Given = segmentsOf__Given({
+    given: file.given
+  })
+  const sources_Transparent = aim.kind === "REVISION" ? [id_Revised] : []
+  const groups = groupsOf__Texts({
+    given: file.given,
+    segments: segments_Given,
+    changes: changes_Own,
+    sources_Transparent
+  })
+  const numbers_Nested = groups.flatMap((group) => group.on.kind === "DOCUMENT" ? [] : group.changes.map((change) => change.number))
+  const issues_Moved = moves.flatMap((move) => numbers_Nested.includes(move.change_From.number) || numbers_Nested.includes(move.change_To.number)
+    ? [
+      `move ${move.change_From.number} to ${move.change_To.number} is in the words another proposal put in: a move is made on the file, apart from them`
+    ]
+    : [])
+  const placeds = groups.map((group) => {
+    const given_Text = givenAt__Text({
       given: file.given,
-      source: id_Revised,
-      changes: changes_Own,
-      idOf
+      segments: segments_Given,
+      on: group.on
     })
-    : placedOf__Changes({
-      task,
-      job_Shell,
-      given: file.given,
-      changes: changes_Own,
-      moves: moves.filter((move) => numbers.includes(move.change_From.number) && numbers.includes(move.change_To.number)),
-      idOf
+    const placed_Group = given_Text === undefined
+      ? {
+        issues: group.changes.map((change) => `change ${change.number} is in text that isn't there to place it on`),
+        changes: []
+      }
+      : aim.kind === "REVISION"
+        ? revisedOf__Changes({
+          task,
+          job_Shell,
+          given: given_Text.given,
+          source: id_Revised,
+          changes: group.changes.map((change) => shiftedOf__Change_Copy({
+            change,
+            given: file.given,
+            given_Text: given_Text.given,
+            from_Region: given_Text.from
+          })),
+          idOf
+        })
+        : placedOf__Changes({
+          task,
+          job_Shell,
+          given: given_Text.given,
+          changes: group.changes.map((change) => shiftedOf__Change_Copy({
+            change,
+            given: file.given,
+            given_Text: given_Text.given,
+            from_Region: given_Text.from
+          })),
+          moves: group.on.kind === "DOCUMENT" ? moves.filter((move) => numbers.includes(move.change_From.number) && numbers.includes(move.change_To.number) && !numbers_Nested.includes(move.change_From.number) && !numbers_Nested.includes(move.change_To.number)) : [],
+          idOf
+        })
+    return {
+      issues: placed_Group.issues,
+      changes: placed_Group.changes.map((change) => ({
+        on: group.on,
+        change
+      }))
+    }
+  })
+  const spans_Stepped = changes.filter((change) => change.steps.some((step) => numbers.includes(step.number))).map((change) => ({
+    from: indexOf__Position({
+      text_Model: file.given.text,
+      position: change.range.from
+    }),
+    to: indexOf__Position({
+      text_Model: file.given.text,
+      position: change.range.to
     })
+  }))
+  const placed = {
+    issues: [
+      ...issues_Moved,
+      ...placeds.flatMap((placed_Group) => placed_Group.issues)
+    ],
+    changes: [
+      ...placeds.flatMap((placed_Group) => placed_Group.changes),
+      ...aim.kind === "REVISION"
+        ? keptOf__Revised({
+          given: file.given,
+          segments: segments_Given,
+          source: id_Revised,
+          ons_Placed: groups.map((group) => group.on),
+          spans_Stepped
+        })
+        : []
+    ]
+  }
   const [
-    change_First,
-    ...changes_Rest
+    change_First
   ] = placed.changes
-  if (placed.issues.length > 0 || change_First === undefined) {
+  if (placed.issues.length > 0 || change_First === undefined && steps_Own.length === 0) {
     return {
       issues: placed.issues.length > 0 ? placed.issues : [`${name} leaves its proposal changing nothing`],
       proposal: []
@@ -2181,14 +2230,15 @@ function handedOf__Proposal({
       {
         id: proposal_Task?.id ?? id,
         path,
-        effect: proposal_Task?.effect ?? change_Own?.effect ?? file.effect,
+        effect: proposal_Task?.effect ?? change_Own?.effect ?? (steps_Own.length > 0
+          ? {
+            kind: "CHANGE"
+          }
+          : file.effect),
         title: proposal.title.trim() === "" ? proposal_Task?.title ?? "" : proposal.title,
         rationale: proposal.why.trim() === "" ? proposal_Task?.rationale ?? "" : proposal.why,
         version: file.given.version,
-        changes: [
-          change_First,
-          ...changes_Rest
-        ],
+        changes: placed.changes,
         ids_Request: proposal.ids_Request
       }
     ]
@@ -2428,16 +2478,342 @@ function withinOf__Steps({
     ]
 }
 
-interface _Api___isThreaded__Source_ {
-  proposed: Array<_Changes_Source_>
+interface _Api___keptOf__Revised_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
   source: string
+  ons_Placed: Array<_Id_Text_>
+  spans_Stepped: Array<_Span_Given_>
 }
 
-function isThreaded__Source({
+interface _Span_Given_ {
+  from: number
+  to: number
+}
+
+function keptOf__Revised({
+  given,
+  segments,
+  source,
+  ons_Placed,
+  spans_Stepped
+}: _Api___keptOf__Revised_): Array<_Change_Landed_> {
+  const keyOf = (id_Text: _Id_Text_) => JSON.stringify(id_Text)
+  return placesOf__Source({
+    proposed: given.proposed,
+    source,
+    on: {
+      kind: "DOCUMENT"
+    }
+  }).flatMap((place) => {
+    if (ons_Placed.some((on) => keyOf(on) === keyOf(place.on))) return []
+    const span = spanOf__Place({
+      given,
+      segments,
+      place
+    })
+    return span !== undefined && spans_Stepped.some((span_Stepped) => span_Stepped.from <= span.from && span.to <= span_Stepped.to)
+      ? []
+      : [
+        {
+          on: place.on,
+          change: place.change
+        }
+      ]
+  })
+}
+
+interface _Api___placesOf__Source_ {
+  proposed: Array<_Changes_Source_>
+  source: string
+  on: _Id_Text_
+}
+
+interface _Place_Source_ {
+  on: _Id_Text_
+  source: string
+  index: number
+  change: _Change_
+}
+
+function placesOf__Source({
   proposed,
-  source
-}: _Api___isThreaded__Source_): boolean {
-  return proposed.some((changes_Source) => changes_Source.changes.some((change) => change.kind === "REPLACE" && change.within.length > 0 && (changes_Source.source === source || sourcesOf__Proposed(change.within).includes(source))))
+  source,
+  on
+}: _Api___placesOf__Source_): Array<_Place_Source_> {
+  return proposed.flatMap((changes_Source) => changes_Source.changes.flatMap((change, index) => [
+    ...changes_Source.source === source
+      ? [
+        {
+          on,
+          source,
+          index,
+          change
+        }
+      ]
+      : [],
+    ...change.kind === "REPLACE"
+      ? placesOf__Source({
+        proposed: change.within,
+        source,
+        on: {
+          kind: "CHANGE",
+          source: changes_Source.source,
+          index,
+          on
+        }
+      })
+      : []
+  ]))
+}
+
+interface _Api___spanOf__Place_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  place: _Place_Source_
+}
+
+function spanOf__Place({
+  given,
+  segments,
+  place
+}: _Api___spanOf__Place_): _Span_Given_ | undefined {
+  const keyOf = (id_Text: _Id_Text_) => JSON.stringify(id_Text)
+  const id_Place = keyOf({
+    kind: "CHANGE",
+    source: place.source,
+    index: place.index,
+    on: place.on
+  })
+  const isUnder = (id_Text: _Id_Text_): boolean => id_Text.kind === "CHANGE" && (keyOf(id_Text) === id_Place || isUnder(id_Text.on))
+  const segments_Under = segments.filter((segment) => isUnder(segment.id_Text))
+  const [
+    segment_First
+  ] = segments_Under
+  if (segment_First !== undefined) {
+    return {
+      from: segment_First.from,
+      to: segments_Under.reduce(
+        (to, segment) => Math.max(
+          to,
+          segment.to
+        ),
+        segment_First.to
+      )
+    }
+  }
+  const text_On = textAt__Id({
+    proposed: given.proposed,
+    on: place.on,
+    text_Document: given.text_Document
+  })
+  if (text_On === undefined) return undefined
+  const at = indexOf__Position({
+    text_Model: text_On,
+    position: place.change.range.from
+  })
+  const segment_At = segments.find((segment) => keyOf(segment.id_Text) === keyOf(place.on) && indexOf__Position({
+    text_Model: text_On,
+    position: segment.piece.range.from
+  }) <= at && at <= indexOf__Position({
+    text_Model: text_On,
+    position: segment.piece.range.to
+  }))
+  if (segment_At === undefined) return undefined
+  const index = segment_At.from + at - indexOf__Position({
+    text_Model: text_On,
+    position: segment_At.piece.range.from
+  })
+  return {
+    from: index,
+    to: index
+  }
+}
+
+interface _Api___groupsOf__Texts_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  changes: Array<_Change_Copy_>
+  sources_Transparent: Array<string>
+}
+
+interface _Group_Text_ {
+  on: _Id_Text_
+  changes: Array<_Change_Copy_>
+}
+
+function groupsOf__Texts({
+  given,
+  segments,
+  changes,
+  sources_Transparent
+}: _Api___groupsOf__Texts_): Array<_Group_Text_> {
+  const groups: Array<_Group_Text_> = []
+  for (const change of changes) {
+    const on = textOf__Change_Copy({
+      given,
+      segments,
+      change,
+      sources_Transparent
+    })
+    const group = groups.find((group_Each) => JSON.stringify(group_Each.on) === JSON.stringify(on))
+    if (group === undefined) {
+      groups.push({
+        on,
+        changes: [
+          change
+        ]
+      })
+      continue
+    }
+    group.changes.push(change)
+  }
+  return groups
+}
+
+interface _Api___textOf__Change_Copy_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  change: _Change_Copy_
+  sources_Transparent: Array<string>
+}
+
+function textOf__Change_Copy({
+  given,
+  segments,
+  change,
+  sources_Transparent
+}: _Api___textOf__Change_Copy_): _Id_Text_ {
+  const from = indexOf__Position({
+    text_Model: given.text,
+    position: change.range.from
+  })
+  const to = indexOf__Position({
+    text_Model: given.text,
+    position: change.range.to
+  })
+  const pathOf = (id_Text: _Id_Text_): Array<_Id_Text_> => id_Text.kind === "DOCUMENT"
+    ? [
+      id_Text
+    ]
+    : sources_Transparent.includes(id_Text.source)
+      ? pathOf(id_Text.on)
+      : [
+        ...pathOf(id_Text.on),
+        id_Text
+      ]
+  const paths = from === to
+    ? segments.filter((segment) => segment.from <= from && from <= segment.to).map((segment) => pathOf(segment.id_Text)).toSorted((path, path_Other) => path.length - path_Other.length).slice(
+      0,
+      1
+    )
+    : segments.filter((segment) => segment.from < to && from < segment.to).map((segment) => pathOf(segment.id_Text))
+  const [
+    path_First,
+    ...paths_Rest
+  ] = paths
+  if (path_First === undefined) {
+    return {
+      kind: "DOCUMENT"
+    }
+  }
+  let depth = path_First.length
+  for (const path_Other of paths_Rest) {
+    let depth_Shared = 0
+    while (depth_Shared < Math.min(depth, path_Other.length) && JSON.stringify(path_First[depth_Shared]) === JSON.stringify(path_Other[depth_Shared])) depth_Shared = depth_Shared + 1
+    depth = depth_Shared
+  }
+  return path_First[Math.max(
+    0,
+    depth - 1
+  )] ?? {
+    kind: "DOCUMENT"
+  }
+}
+
+interface _Api___givenAt__Text_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  on: _Id_Text_
+}
+
+interface _Given_Text_ {
+  given: _Given_Job_
+  from: number
+}
+
+function givenAt__Text({
+  given,
+  segments,
+  on
+}: _Api___givenAt__Text_): _Given_Text_ | undefined {
+  if (on.kind === "DOCUMENT") {
+    return {
+      given,
+      from: 0
+    }
+  }
+  const isUnder = (id_Text: _Id_Text_): boolean => id_Text.kind === "CHANGE" && (JSON.stringify(id_Text) === JSON.stringify(on) || isUnder(id_Text.on))
+  const segments_Region = segments.filter((segment) => isUnder(segment.id_Text))
+  const [
+    segment_First
+  ] = segments_Region
+  const text_On = textAt__Id({
+    proposed: given.proposed,
+    on,
+    text_Document: given.text_Document
+  })
+  const proposed_On = proposedAt__Text({
+    proposed: given.proposed,
+    on
+  })
+  if (segment_First === undefined || text_On === undefined || proposed_On === undefined) return undefined
+  return {
+    given: {
+      ...given,
+      text_Document: text_On,
+      proposed: proposed_On,
+      text: textWith__Sources({
+        model_TextEditor: {
+          document: text_On,
+          proposed: proposed_On
+        },
+        sources: given.sources
+      }),
+      frames: []
+    },
+    from: segment_First.from
+  }
+}
+
+interface _Api___shiftedOf__Change_Copy_ {
+  change: _Change_Copy_
+  given: _Given_Job_
+  given_Text: _Given_Job_
+  from_Region: number
+}
+
+function shiftedOf__Change_Copy({
+  change,
+  given,
+  given_Text,
+  from_Region
+}: _Api___shiftedOf__Change_Copy_): _Change_Copy_ {
+  if (from_Region === 0 && given_Text === given) return change
+  const shifted = (position: _Position_Text_) => positionOf__Index({
+    text_Model: given_Text.text,
+    index: indexOf__Position({
+      text_Model: given.text,
+      position
+    }) - from_Region
+  })
+  return {
+    ...change,
+    range: {
+      from: shifted(change.range.from),
+      to: shifted(change.range.to)
+    }
+  }
 }
 
 interface _Api___spanOf__Change_ {
@@ -2561,6 +2937,7 @@ interface _Api___segmentsOf__Given_ {
 
 interface _Segment_Given_ {
   piece: _Piece_Applied_
+  id_Text: _Id_Text_
   from: number
   to: number
 }
@@ -2599,6 +2976,16 @@ function segmentsOf__Given({
           ...rootOf__Id_Text(piece.on)
         }
         : piece,
+      id_Text: piece.kind === "CHANGE"
+        ? {
+          kind: "CHANGE",
+          source: piece.source,
+          index: piece.index,
+          on: piece.on
+        }
+        : {
+          kind: "DOCUMENT"
+        },
       from,
       to: index
     }
@@ -2676,8 +3063,14 @@ function landingOf__Base({
   return {
     proposals: job_Shell.sources.flatMap((source) => {
       const proposal = task.proposals.find((each) => each.id === source)
-      const changes = job_Shell.proposed.find((changes_Source) => changes_Source.source === source)?.changes
-      return proposal === undefined || changes === undefined
+      const changes = landedOf__Source({
+        proposed: job_Shell.proposed,
+        source,
+        on: {
+          kind: "DOCUMENT"
+        }
+      })
+      return proposal === undefined || changes.length === 0
         ? []
         : [
           {

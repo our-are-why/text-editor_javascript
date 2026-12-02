@@ -555,7 +555,7 @@ test("a round that landed after your edits: open, it's stale, said under its tit
     name_Document: "retry.js",
     proposals: [{ source: "errors", title: "Keep every error", state, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: status === null ? [] : [{ id: "again", notes: "Again.", reference: null, status, minutes_Quiet: 0, isBehind_Question: false, isAwaited: false, turns: [] }], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],
     source_Yours: "yours",
-    rounds_Landed: [{ source: "errors", changes_Stale: indexes_Stale.map((index) => ({ index, over })), count_Dropped }],
+    rounds_Landed: [{ source: "errors", changes_Stale: indexes_Stale.map((index) => ({ on: { kind: "DOCUMENT" as const }, index, over })), count_Dropped }],
     mode: { kind: "MANUAL" },
     tasks: [],
     files: [],

@@ -19,6 +19,11 @@ import {
   carried__Position,
   parseTexts_Line,
   rebasedOf__Steps,
+  piecesWith__Sources,
+  refusalsOf__Model,
+  mapped__NonEmpty,
+  type _Id_Text_,
+  type _CHANGE_Id_Text_,
   type _TEXT_Step_Transaction_
 } from "./Model_TextEditor.ts"
 import type { _Ending_File_ } from "./File_Documents.ts"
@@ -101,6 +106,30 @@ export {
   type _Ends_Shared_,
   settledOf__Head,
   type _Api___settledOf__Head_,
+  landedOf__Head,
+  type _Api___landedOf__Head_,
+  type _Landing_Head_,
+  landedOf__Proposed,
+  type _Api___landedOf__Proposed_,
+  landedOf__Source,
+  sourcesAround__Sources,
+  type _Landing_Proposed_,
+  type _Change_Landed_,
+  restatedAt__Text,
+  type _Api___restatedAt__Text_,
+  type _Restated_Text_,
+  proposedAt__Text,
+  changeAt__Id,
+  textAt__Id,
+  proposedWith__Text,
+  placeOf__Change,
+  type _Place_Change_,
+  resolvedOf__Stale,
+  type _Resolved_Source_,
+  type _Resolved_Change_,
+  staleOf__Resolved,
+  mergedOf__Stale,
+  carriedOf__Resolved,
   type _Way_Settle_
 }
 
@@ -1213,6 +1242,7 @@ interface _Stale_Source_ {
 }
 
 interface _Stale_Change_ {
+  on: _Id_Text_
   index: number
   over: _Over_Change_
 }
@@ -1248,6 +1278,14 @@ function carriedOf__Head({
     document,
     version: head.version
   })
+  const resolved_Within = resolvedOf__Stale({
+    proposed: head.proposed,
+    stale: head.stale.map((stale_Source) => ({
+      ...stale_Source,
+      changes_Stale: stale_Source.changes_Stale.filter((stale_Change) => stale_Change.on.kind === "CHANGE"),
+      count_Dropped: 0
+    }))
+  })
   const carried = head.proposed.map((changes_Source) => carriedOf__Source({
     changes_Source,
     stale_Source: head.stale.find((stale_Each) => stale_Each.source === changes_Source.source),
@@ -1256,11 +1294,30 @@ function carriedOf__Head({
     text_Head,
     document
   }))
+  const proposed = carried.flatMap((carried_Source) => carried_Source.changes_Source === null ? [] : [carried_Source.changes_Source])
+  const stale_File = [
+    ...carried.flatMap((carried_Source) => carried_Source.stale_Source === null ? [] : [carried_Source.stale_Source]),
+    ...head.stale.flatMap((stale_Source) => stale_Source.count_Dropped > 0 && !head.proposed.some((changes_Source) => changes_Source.source === stale_Source.source)
+      ? [
+        {
+          source: stale_Source.source,
+          changes_Stale: [],
+          count_Dropped: stale_Source.count_Dropped
+        }
+      ]
+      : [])
+  ]
   return {
     path: head.path,
     version: document.version,
-    proposed: carried.flatMap((carried_Source) => carried_Source.changes_Source === null ? [] : [carried_Source.changes_Source]),
-    stale: carried.flatMap((carried_Source) => carried_Source.stale_Source === null ? [] : [carried_Source.stale_Source]),
+    proposed,
+    stale: mergedOf__Stale([
+      ...stale_File,
+      ...staleOf__Resolved({
+        proposed,
+        resolved: resolved_Within
+      })
+    ]),
     frames: mergedOf__Frames(head.frames.map((frame) => carriedOf__Frame({
       frame,
       text_Head,
@@ -1457,7 +1514,7 @@ function carriedOf__Source({
       transactions
     })
     const change_Carried = rebased.changes[0]
-    const stale_Before = stale_Source?.changes_Stale.find((stale_Change) => stale_Change.index === index)
+    const stale_Before = stale_Source?.changes_Stale.find((stale_Change) => stale_Change.on.kind === "DOCUMENT" && stale_Change.index === index)
     const over = stale_Before?.over ?? overOf__Change({
       change,
       version: version_Head,
@@ -1499,6 +1556,9 @@ function carriedOf__Source({
   ): Array<_Stale_Change_> => kept_Change.isStale
     ? [
       {
+        on: {
+          kind: "DOCUMENT"
+        },
         index,
         over: kept_Change.over
       }
@@ -1715,6 +1775,29 @@ function isAsWritten__Document({
   }).lines.join("\n") === over.text.lines.join("\n")
 }
 
+interface _Api___isAsWritten__Text_ {
+  over: _Over_Change_
+  change: _Change_
+  text_Model: _Text_Model_
+}
+
+function isAsWritten__Text({
+  over,
+  change,
+  text_Model
+}: _Api___isAsWritten__Text_): boolean {
+  if (over.kind === "LINE") return false
+  const span = spanOf__Over({
+    kind: over.kind,
+    change,
+    text_Model
+  })
+  return textIn__Range({
+    text_Model,
+    range: span
+  }).lines.join("\n") === over.text.lines.join("\n")
+}
+
 interface _Kept_Change_ {
   change: _Change_
   isStale: boolean
@@ -1731,13 +1814,28 @@ function checkedOf__Head({
   head
 }: _Api___checkedOf__Head_): _Head_Document_ {
   const stale = head.stale.flatMap((stale_Source) => {
-    const changes = head.proposed.find((changes_Source) => changes_Source.source === stale_Source.source)?.changes ?? []
     const changes_Stale = stale_Source.changes_Stale.filter((stale_Change) => {
-      const change = changes[stale_Change.index]
-      return change === undefined || !isAsWritten__Document({
+      const change = proposedAt__Text({
+        proposed: head.proposed,
+        on: stale_Change.on
+      })?.find((changes_Source) => changes_Source.source === stale_Source.source)?.changes[stale_Change.index]
+      const on = stale_Change.on
+      if (change === undefined) return true
+      if (on.kind === "DOCUMENT") {
+        return !isAsWritten__Document({
+          over: stale_Change.over,
+          change,
+          document
+        })
+      }
+      const change_On = changeAt__Id({
+        proposed: head.proposed,
+        id_Text: on
+      })
+      return change_On?.kind !== "REPLACE" || !isAsWritten__Text({
         over: stale_Change.over,
         change,
-        document
+        text_Model: change_On.next
       })
     })
     return changes_Stale.length === stale_Source.changes_Stale.length
@@ -1986,27 +2084,1180 @@ function settledOf__Head({
   })
   const stale_Source = head_Carried.stale.find((stale_Each) => stale_Each.source === source)
   if (stale_Source === undefined) return head_Carried
+  const [
+    resolved_Settled
+  ] = resolvedOf__Stale({
+    proposed: head_Carried.proposed,
+    stale: [
+      stale_Source
+    ]
+  })
+  let proposed = head_Carried.proposed
+  let resolved = resolvedOf__Stale({
+    proposed,
+    stale: head_Carried.stale.filter((stale_Each) => stale_Each !== stale_Source)
+  })
+  for (const resolved_Change of resolved_Settled?.changes_Stale ?? []) {
+    const place = placeOf__Change({
+      proposed,
+      change: resolved_Change.change,
+      on: {
+        kind: "DOCUMENT"
+      }
+    })
+    if (place === undefined) continue
+    const text_On = textAt__Id({
+      proposed,
+      on: place.on,
+      text_Document: document.text
+    })
+    if (text_On === undefined) continue
+    const restated = restatedAt__Text({
+      proposed,
+      on: place.on,
+      text_On,
+      source,
+      changes_Old: [
+        resolved_Change.change
+      ],
+      changes_New: HANDLERMAP__WAY_SETTLE[way]({
+        change: resolved_Change.change,
+        over: resolved_Change.over,
+        text_Model: text_On
+      })
+    })
+    proposed = restated.proposed
+    resolved = [
+      ...carriedOf__Resolved({
+        resolved,
+        carried: restated.carried
+      }),
+      ...restated.stale
+    ]
+  }
   return {
     path: head_Carried.path,
     version: head_Carried.version,
-    proposed: head_Carried.proposed.flatMap((changes_Source): Array<_Changes_Source_> => {
-      if (changes_Source.source !== source) return [changes_Source]
+    proposed,
+    stale: mergedOf__Stale(staleOf__Resolved({
+      proposed,
+      resolved
+    })),
+    frames: head_Carried.frames
+  }
+}
+
+interface _Api___proposedAt__Text_ {
+  proposed: Array<_Changes_Source_>
+  on: _Id_Text_
+}
+
+function proposedAt__Text({
+  proposed,
+  on
+}: _Api___proposedAt__Text_): Array<_Changes_Source_> | undefined {
+  if (on.kind === "DOCUMENT") return proposed
+  const change = changeAt__Id({
+    proposed,
+    id_Text: on
+  })
+  return change?.kind === "REPLACE" ? change.within : undefined
+}
+
+interface _Api___changeAt__Id_ {
+  proposed: Array<_Changes_Source_>
+  id_Text: _CHANGE_Id_Text_
+}
+
+function changeAt__Id({
+  proposed,
+  id_Text
+}: _Api___changeAt__Id_): _Change_ | undefined {
+  return proposedAt__Text({
+    proposed,
+    on: id_Text.on
+  })?.find((changes_Source) => changes_Source.source === id_Text.source)?.changes[id_Text.index]
+}
+
+interface _Api___textAt__Id_ {
+  proposed: Array<_Changes_Source_>
+  on: _Id_Text_
+  text_Document: _Text_Model_
+}
+
+function textAt__Id({
+  proposed,
+  on,
+  text_Document
+}: _Api___textAt__Id_): _Text_Model_ | undefined {
+  if (on.kind === "DOCUMENT") return text_Document
+  const change = changeAt__Id({
+    proposed,
+    id_Text: on
+  })
+  return change?.kind === "REPLACE" ? change.next : undefined
+}
+
+interface _Api___proposedWith__Text_ {
+  proposed: Array<_Changes_Source_>
+  on: _Id_Text_
+  proposed_Text: Array<_Changes_Source_>
+}
+
+function proposedWith__Text({
+  proposed,
+  on,
+  proposed_Text
+}: _Api___proposedWith__Text_): Array<_Changes_Source_> {
+  if (on.kind === "DOCUMENT") return proposed_Text
+  const change = changeAt__Id({
+    proposed,
+    id_Text: on
+  })
+  if (change?.kind !== "REPLACE") throw new Error(`there's no text ${on.source} proposes in its change ${on.index}`)
+  return proposedWith__Text({
+    proposed,
+    on: on.on,
+    proposed_Text: (proposedAt__Text({
+      proposed,
+      on: on.on
+    }) ?? []).map((changes_Source) => changes_Source.source !== on.source
+      ? changes_Source
+      : {
+        source: changes_Source.source,
+        changes: mapped__NonEmpty({
+          items: changes_Source.changes,
+          map: (change_Each) => change_Each === change
+            ? {
+              ...change,
+              within: proposed_Text
+            }
+            : change_Each
+        })
+      })
+  })
+}
+
+interface _Api___placeOf__Change_ {
+  proposed: Array<_Changes_Source_>
+  change: _Change_
+  on: _Id_Text_
+}
+
+interface _Place_Change_ {
+  on: _Id_Text_
+  source: string
+  index: number
+}
+
+function placeOf__Change({
+  proposed,
+  change,
+  on
+}: _Api___placeOf__Change_): _Place_Change_ | undefined {
+  for (const changes_Source of proposed) {
+    for (const [
+      index,
+      change_Each
+    ] of changes_Source.changes.entries()) {
+      if (change_Each === change) {
+        return {
+          on,
+          source: changes_Source.source,
+          index
+        }
+      }
+      if (change_Each.kind !== "REPLACE") continue
+      const place = placeOf__Change({
+        proposed: change_Each.within,
+        change,
+        on: {
+          kind: "CHANGE",
+          source: changes_Source.source,
+          index,
+          on
+        }
+      })
+      if (place !== undefined) return place
+    }
+  }
+  return undefined
+}
+
+interface _Resolved_Source_ {
+  source: string
+  changes_Stale: Array<_Resolved_Change_>
+  count_Dropped: number
+}
+
+interface _Resolved_Change_ {
+  change: _Change_
+  over: _Over_Change_
+}
+
+interface _Api___resolvedOf__Stale_ {
+  proposed: Array<_Changes_Source_>
+  stale: Array<_Stale_Source_>
+}
+
+function resolvedOf__Stale({
+  proposed,
+  stale
+}: _Api___resolvedOf__Stale_): Array<_Resolved_Source_> {
+  return stale.map((stale_Source) => {
+    const changes_Stale = stale_Source.changes_Stale.flatMap((stale_Change): Array<_Resolved_Change_> => {
+      const change = proposedAt__Text({
+        proposed,
+        on: stale_Change.on
+      })?.find((changes_Source) => changes_Source.source === stale_Source.source)?.changes[stale_Change.index]
+      return change === undefined
+        ? []
+        : [
+          {
+            change,
+            over: stale_Change.over
+          }
+        ]
+    })
+    return {
+      source: stale_Source.source,
+      changes_Stale,
+      count_Dropped: stale_Source.count_Dropped + stale_Source.changes_Stale.length - changes_Stale.length
+    }
+  })
+}
+
+interface _Api___staleOf__Resolved_ {
+  proposed: Array<_Changes_Source_>
+  resolved: Array<_Resolved_Source_>
+}
+
+function staleOf__Resolved({
+  proposed,
+  resolved
+}: _Api___staleOf__Resolved_): Array<_Stale_Source_> {
+  return resolved.flatMap((resolved_Source) => {
+    const changes_Stale = resolved_Source.changes_Stale.flatMap((resolved_Change): Array<_Stale_Change_> => {
+      const place = placeOf__Change({
+        proposed,
+        change: resolved_Change.change,
+        on: {
+          kind: "DOCUMENT"
+        }
+      })
+      return place === undefined
+        ? []
+        : [
+          {
+            on: place.on,
+            index: place.index,
+            over: resolved_Change.over
+          }
+        ]
+    })
+    const count_Dropped = resolved_Source.count_Dropped + resolved_Source.changes_Stale.length - changes_Stale.length
+    return changes_Stale.length + count_Dropped === 0
+      ? []
+      : [
+        {
+          source: resolved_Source.source,
+          changes_Stale,
+          count_Dropped
+        }
+      ]
+  })
+}
+
+function mergedOf__Stale(
+  stale: Array<_Stale_Source_>
+): Array<_Stale_Source_> {
+  return [...new Set(stale.map((stale_Source) => stale_Source.source))].map((source) => {
+    const stale_Sources = stale.filter((stale_Source) => stale_Source.source === source)
+    return {
+      source,
+      changes_Stale: stale_Sources.flatMap((stale_Source) => stale_Source.changes_Stale),
+      count_Dropped: stale_Sources.reduce(
+        (count, stale_Source) => count + stale_Source.count_Dropped,
+        0
+      )
+    }
+  })
+}
+
+interface _Api___carriedOf__Resolved_ {
+  resolved: Array<_Resolved_Source_>
+  carried: Map<_Change_, _Change_>
+}
+
+function carriedOf__Resolved({
+  resolved,
+  carried
+}: _Api___carriedOf__Resolved_): Array<_Resolved_Source_> {
+  return resolved.map((resolved_Source) => ({
+    ...resolved_Source,
+    changes_Stale: resolved_Source.changes_Stale.map((resolved_Change) => ({
+      ...resolved_Change,
+      change: carried.get(resolved_Change.change) ?? resolved_Change.change
+    }))
+  }))
+}
+
+interface _Change_Landed_ {
+  on: _Id_Text_
+  change: _Change_
+}
+
+interface _Landing_Proposed_ {
+  source: string
+  changes: Array<_Change_Landed_>
+  changes_Stale: Array<_Resolved_Change_>
+}
+
+interface _Api___landedOf__Proposed_ {
+  proposed: Array<_Changes_Source_>
+  resolved: Array<_Resolved_Source_>
+  text_Document: _Text_Model_
+  landings: Array<_Landing_Proposed_>
+}
+
+interface _Landed_Proposed_ {
+  proposed: Array<_Changes_Source_>
+  resolved: Array<_Resolved_Source_>
+}
+
+type _Owner_Change_ = _DOCUMENT_Owner_Change_ | _CHANGE_Owner_Change_
+
+interface __BASE_Owner_Change_<Kind extends string> {
+  kind: Kind
+}
+
+interface _DOCUMENT_Owner_Change_ extends __BASE_Owner_Change_<"DOCUMENT"> {}
+
+interface _CHANGE_Owner_Change_ extends __BASE_Owner_Change_<"CHANGE"> {
+  change: _Change_
+}
+
+interface _Owned_Change_ {
+  owner: _Owner_Change_
+  change: _Change_
+}
+
+function landedOf__Proposed({
+  proposed,
+  resolved,
+  text_Document,
+  landings
+}: _Api___landedOf__Proposed_): _Landed_Proposed_ {
+  const sources = landings.map((landing) => landing.source)
+  const owned_Before = ownedOf__Proposed({
+    proposed,
+    owner: {
+      kind: "DOCUMENT"
+    }
+  })
+  const groups: Array<_Group_Landed_> = []
+  const groupOf = (source: string, owner: _Owner_Change_) => {
+    const group = groups.find((group_Each) => group_Each.source === source && (group_Each.owner.kind === "DOCUMENT" ? owner.kind === "DOCUMENT" : owner.kind === "CHANGE" && owner.change === group_Each.owner.change))
+    if (group !== undefined) return group
+    const place = owner.kind === "DOCUMENT"
+      ? undefined
+      : placeOf__Change({
+        proposed,
+        change: owner.change,
+        on: {
+          kind: "DOCUMENT"
+        }
+      })
+    const group_New: _Group_Landed_ = {
+      source,
+      owner,
+      depth: place === undefined ? 0 : depthOf__Id_Text(place.on) + 1,
+      changes_Old: [],
+      changes_New: []
+    }
+    groups.push(group_New)
+    return group_New
+  }
+  for (const landing of landings) {
+    for (const owned of owned_Before) {
+      if (owned.source === landing.source) groupOf(
+        landing.source,
+        owned.owner
+      ).changes_Old.push(owned.change)
+    }
+    for (const change_Landed of landing.changes) {
+      const on = change_Landed.on
+      const change_Owner = on.kind === "DOCUMENT"
+        ? undefined
+        : changeAt__Id({
+          proposed,
+          id_Text: on
+        })
+      if (on.kind === "CHANGE" && change_Owner === undefined) continue
+      groupOf(
+        landing.source,
+        change_Owner === undefined
+          ? {
+            kind: "DOCUMENT"
+          }
+          : {
+            kind: "CHANGE",
+            change: change_Owner
+          }
+      ).changes_New.push(change_Landed.change)
+    }
+  }
+  const replaced = new Map<_Change_, _Change_>()
+  const currentOf = (change: _Change_) => {
+    let change_Current = change
+    for (let next = replaced.get(change_Current); next !== undefined; next = replaced.get(change_Current)) change_Current = next
+    return change_Current
+  }
+  let proposed_Now = proposed
+  let resolved_Now = resolved.filter((resolved_Source) => !sources.includes(resolved_Source.source))
+  for (const group of groups.toSorted((group_One, group_Other) => group_Other.depth - group_One.depth)) {
+    const place_Owner = group.owner.kind === "DOCUMENT"
+      ? undefined
+      : placeOf__Change({
+        proposed: proposed_Now,
+        change: currentOf(group.owner.change),
+        on: {
+          kind: "DOCUMENT"
+        }
+      })
+    if (group.owner.kind === "CHANGE" && place_Owner === undefined) continue
+    const on: _Id_Text_ = place_Owner === undefined
+      ? {
+        kind: "DOCUMENT"
+      }
+      : {
+        kind: "CHANGE",
+        source: place_Owner.source,
+        index: place_Owner.index,
+        on: place_Owner.on
+      }
+    const text_On = textAt__Id({
+      proposed: proposed_Now,
+      on,
+      text_Document
+    })
+    if (text_On === undefined) continue
+    const changes_There: Array<_Change_> = (proposedAt__Text({
+      proposed: proposed_Now,
+      on
+    }) ?? []).find((changes_Source) => changes_Source.source === group.source)?.changes ?? []
+    const changes_Old = group.changes_Old.map(currentOf).filter((change) => changes_There.includes(change))
+    if (changes_Old.length + group.changes_New.length === 0) continue
+    const restated = restatedAt__Text({
+      proposed: proposed_Now,
+      on,
+      text_On,
+      source: group.source,
+      changes_Old,
+      changes_New: group.changes_New
+    })
+    const replaced_Group = new Map([
+      ...restated.carried,
+      ...restated.placed
+    ])
+    for (let id_Text: _Id_Text_ = on; id_Text.kind === "CHANGE"; id_Text = id_Text.on) {
+      const change_Before = changeAt__Id({
+        proposed: proposed_Now,
+        id_Text
+      })
+      const change_After = changeAt__Id({
+        proposed: restated.proposed,
+        id_Text
+      })
+      if (change_Before !== undefined && change_After !== undefined && change_Before !== change_After) replaced_Group.set(
+        change_Before,
+        change_After
+      )
+    }
+    for (const [
+      change_Before,
+      change_After
+    ] of replaced_Group) replaced.set(
+      change_Before,
+      change_After
+    )
+    proposed_Now = restated.proposed
+    resolved_Now = [
+      ...carriedOf__Resolved({
+        resolved: resolved_Now,
+        carried: replaced_Group
+      }),
+      ...restated.stale
+    ]
+  }
+  return {
+    proposed: proposed_Now,
+    resolved: [
+      ...resolved_Now,
+      ...landings.flatMap((landing) => landing.changes_Stale.length === 0
+        ? []
+        : [
+          {
+            source: landing.source,
+            changes_Stale: landing.changes_Stale.map((change_Stale) => ({
+              change: currentOf(change_Stale.change),
+              over: change_Stale.over
+            })),
+            count_Dropped: 0
+          }
+        ])
+    ]
+  }
+}
+
+interface _Group_Landed_ {
+  source: string
+  owner: _Owner_Change_
+  depth: number
+  changes_Old: Array<_Change_>
+  changes_New: Array<_Change_>
+}
+
+interface _Api___landedOf__Source_ {
+  proposed: Array<_Changes_Source_>
+  source: string
+  on: _Id_Text_
+}
+
+function landedOf__Source({
+  proposed,
+  source,
+  on
+}: _Api___landedOf__Source_): Array<_Change_Landed_> {
+  return proposed.flatMap((changes_Source) => changes_Source.changes.flatMap((change, index) => [
+    ...changes_Source.source === source
+      ? [
+        {
+          on,
+          change
+        }
+      ]
+      : [],
+    ...change.kind === "REPLACE"
+      ? landedOf__Source({
+        proposed: change.within,
+        source,
+        on: {
+          kind: "CHANGE",
+          source: changes_Source.source,
+          index,
+          on
+        }
+      })
+      : []
+  ]))
+}
+
+interface _Api___sourcesAround__Sources_ {
+  proposed: Array<_Changes_Source_>
+  sources: Array<string>
+}
+
+function sourcesAround__Sources({
+  proposed,
+  sources
+}: _Api___sourcesAround__Sources_): Array<string> {
+  const sourcesOf = (on: _Id_Text_): Array<string> => on.kind === "DOCUMENT"
+    ? []
+    : [
+      ...sourcesOf(on.on),
+      on.source
+    ]
+  return [
+    ...new Set(sources.flatMap((source) => landedOf__Source({
+      proposed,
+      source,
+      on: {
+        kind: "DOCUMENT"
+      }
+    }).flatMap((change_Landed) => sourcesOf(change_Landed.on))))
+  ]
+}
+
+function depthOf__Id_Text(
+  id_Text: _Id_Text_
+): number {
+  return id_Text.kind === "DOCUMENT" ? 0 : depthOf__Id_Text(id_Text.on) + 1
+}
+
+interface _Api___ownedOf__Proposed_ {
+  proposed: Array<_Changes_Source_>
+  owner: _Owner_Change_
+}
+
+interface _Owned_Source_ extends _Owned_Change_ {
+  source: string
+}
+
+function ownedOf__Proposed({
+  proposed,
+  owner
+}: _Api___ownedOf__Proposed_): Array<_Owned_Source_> {
+  return proposed.flatMap((changes_Source) => changes_Source.changes.flatMap((change) => [
+    {
+      source: changes_Source.source,
+      owner,
+      change
+    },
+    ...change.kind === "REPLACE"
+      ? ownedOf__Proposed({
+        proposed: change.within,
+        owner: {
+          kind: "CHANGE",
+          change
+        }
+      })
+      : []
+  ]))
+}
+
+interface _Api___landedOf__Head_ {
+  document: _Document_Documents_
+  head: _Head_Document_
+  proposed_Given: Array<_Changes_Source_>
+  landings: Array<_Landing_Head_>
+}
+
+interface _Landing_Head_ {
+  source: string
+  version: string
+  changes: Array<_Change_Landed_>
+}
+
+function landedOf__Head({
+  document,
+  head,
+  proposed_Given,
+  landings
+}: _Api___landedOf__Head_): _Head_Document_ {
+  const head_Now = carriedOf__Head({
+    document,
+    head
+  })
+  const rounds = landings.map((landing) => {
+    const carried = landing.changes.map((change_Landed) => {
+      if (change_Landed.on.kind === "CHANGE") {
+        return carriedOf__Landed({
+          proposed_Given,
+          proposed: head_Now.proposed,
+          on: change_Landed.on,
+          change: change_Landed.change
+        })
+      }
+      const head_Round = carriedOf__Head({
+        document,
+        head: {
+          path: head.path,
+          version: landing.version,
+          proposed: [
+            {
+              source: landing.source,
+              changes: [
+                change_Landed.change
+              ]
+            }
+          ],
+          stale: [],
+          frames: []
+        }
+      })
+      const [
+        change
+      ] = head_Round.proposed[0]?.changes ?? []
+      const stale_Round = head_Round.stale[0]
+      const over = stale_Round?.changes_Stale[0]?.over
+      return {
+        change_Landed: change === undefined
+          ? null
+          : {
+            on: change_Landed.on,
+            change
+          },
+        changes_Stale: change === undefined || over === undefined
+          ? []
+          : [
+            {
+              change,
+              over
+            }
+          ],
+        count_Dropped: stale_Round?.count_Dropped ?? 0
+      }
+    })
+    const changes = carried.flatMap((carried_Each) => carried_Each.change_Landed === null ? [] : [carried_Each.change_Landed])
+    return {
+      landing: {
+        source: landing.source,
+        changes,
+        changes_Stale: carried.flatMap((carried_Each) => carried_Each.changes_Stale)
+      },
+      isDropped: landing.changes.length > 0 && changes.length === 0,
+      count_Dropped: carried.reduce(
+        (count, carried_Each) => count + carried_Each.count_Dropped,
+        0
+      )
+    }
+  })
+  const landed = landedOf__Proposed({
+    proposed: head_Now.proposed,
+    resolved: resolvedOf__Stale({
+      proposed: head_Now.proposed,
+      stale: head_Now.stale
+    }),
+    text_Document: document.text,
+    landings: rounds.flatMap((round) => round.isDropped ? [] : [round.landing])
+  })
+  const sources_Dropped = rounds.flatMap((round) => round.isDropped || round.count_Dropped > 0 ? [round.landing.source] : [])
+  return {
+    path: head_Now.path,
+    version: head_Now.version,
+    proposed: landed.proposed,
+    stale: mergedOf__Stale([
+      ...staleOf__Resolved({
+        proposed: landed.proposed,
+        resolved: landed.resolved
+      }).filter((stale_Source) => !rounds.some((round) => round.isDropped && round.landing.source === stale_Source.source)),
+      ...rounds.flatMap((round) => sources_Dropped.includes(round.landing.source)
+        ? [
+          {
+            source: round.landing.source,
+            changes_Stale: [],
+            count_Dropped: round.count_Dropped
+          }
+        ]
+        : [])
+    ]),
+    frames: head_Now.frames
+  }
+}
+
+interface _Api___carriedOf__Landed_ {
+  proposed_Given: Array<_Changes_Source_>
+  proposed: Array<_Changes_Source_>
+  on: _CHANGE_Id_Text_
+  change: _Change_
+}
+
+interface _Carried_Landed_ {
+  change_Landed: _Change_Landed_ | null
+  changes_Stale: Array<_Resolved_Change_>
+  count_Dropped: number
+}
+
+function carriedOf__Landed({
+  proposed_Given,
+  proposed,
+  on,
+  change
+}: _Api___carriedOf__Landed_): _Carried_Landed_ {
+  const dropped = {
+    change_Landed: null,
+    changes_Stale: [],
+    count_Dropped: 1
+  }
+  const change_Given = changeAt__Id({
+    proposed: proposed_Given,
+    id_Text: on
+  })
+  const owner = ownerOf__Given({
+    proposed_Given,
+    proposed,
+    id_Text: on
+  })
+  if (change_Given?.kind !== "REPLACE" || owner?.kind !== "REPLACE") return dropped
+  const place = placeOf__Change({
+    proposed,
+    change: owner,
+    on: {
+      kind: "DOCUMENT"
+    }
+  })
+  if (place === undefined) return dropped
+  const on_Now: _Id_Text_ = {
+    kind: "CHANGE",
+    source: place.source,
+    index: place.index,
+    on: place.on
+  }
+  const transaction = transactionOf__Characters({
+    text_Before: change_Given.next,
+    text_After: owner.next
+  })
+  if (transaction === null) {
+    return {
+      change_Landed: {
+        on: on_Now,
+        change
+      },
+      changes_Stale: [],
+      count_Dropped: 0
+    }
+  }
+  const rebased = rebasedOf__Changes({
+    changes: [
+      change
+    ],
+    transactions: [
+      transaction
+    ]
+  })
+  const [
+    change_Rebased
+  ] = rebased.changes
+  if (change_Rebased === undefined) return dropped
+  return {
+    change_Landed: {
+      on: on_Now,
+      change: change_Rebased
+    },
+    changes_Stale: rebased.indexes_Stale.length === 0
+      ? []
+      : [
+        {
+          change: change_Rebased,
+          over: overOf__Change({
+            change,
+            version: "",
+            text_Model: change_Given.next
+          })
+        }
+      ],
+    count_Dropped: 0
+  }
+}
+
+interface _Api___transactionOf__Characters_ {
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+function transactionOf__Characters({
+  text_Before,
+  text_After
+}: _Api___transactionOf__Characters_): _Transaction_Model_ | null {
+  const [
+    step_First,
+    ...steps_Rest
+  ] = stepsOf__Characters({
+    text_Before,
+    text_After
+  })
+  return step_First === undefined
+    ? null
+    : {
+      steps: [
+        step_First,
+        ...steps_Rest
+      ]
+    }
+}
+
+interface _Api___ownerOf__Given_ {
+  proposed_Given: Array<_Changes_Source_>
+  proposed: Array<_Changes_Source_>
+  id_Text: _Id_Text_
+}
+
+function ownerOf__Given({
+  proposed_Given,
+  proposed,
+  id_Text
+}: _Api___ownerOf__Given_): _Change_ | undefined {
+  if (id_Text.kind === "DOCUMENT") return undefined
+  const change_Given = changeAt__Id({
+    proposed: proposed_Given,
+    id_Text
+  })
+  const owner_Parent = id_Text.on.kind === "DOCUMENT"
+    ? undefined
+    : ownerOf__Given({
+      proposed_Given,
+      proposed,
+      id_Text: id_Text.on
+    })
+  if (change_Given?.kind !== "REPLACE" || id_Text.on.kind === "CHANGE" && owner_Parent?.kind !== "REPLACE") return undefined
+  const proposed_Parent = owner_Parent?.kind === "REPLACE" ? owner_Parent.within : proposed
+  const changes = proposed_Parent.find((changes_Source) => changes_Source.source === id_Text.source)?.changes ?? []
+  const isSame = (change: _Change_ | undefined) => change?.kind === "REPLACE" && flatOf__Text(change.next).join("") === flatOf__Text(change_Given.next).join("")
+  const change_At = changes[id_Text.index]
+  return isSame(change_At)
+    ? change_At
+    : changes.find(isSame) ?? change_At
+}
+
+interface _Api___restatedAt__Text_ {
+  proposed: Array<_Changes_Source_>
+  on: _Id_Text_
+  text_On: _Text_Model_
+  source: string
+  changes_Old: Array<_Change_>
+  changes_New: Array<_Change_>
+}
+
+interface _Restated_Text_ {
+  proposed: Array<_Changes_Source_>
+  carried: Map<_Change_, _Change_>
+  placed: Map<_Change_, _Change_>
+  stale: Array<_Resolved_Source_>
+}
+
+interface _Descendant_Old_ {
+  source: string
+  change: _Change_
+  index_Outer: number
+  from: number
+  to: number
+}
+
+interface _Descendant_Placed_ {
+  source: string
+  change_Before: _Change_
+  change: _Change_
+  index_New: number | null
+  isStale: boolean
+  over: _Over_Change_
+}
+
+function restatedAt__Text({
+  proposed,
+  on,
+  text_On,
+  source,
+  changes_Old,
+  changes_New
+}: _Api___restatedAt__Text_): _Restated_Text_ {
+  const proposed_On = proposedAt__Text({
+    proposed,
+    on
+  }) ?? []
+  const appliedOf = (changes: Array<_Change_>) => {
+    const [
+      change_First,
+      ...changes_Rest
+    ] = changes.map((change) => change.kind === "REPLACE"
+      ? {
+        ...change,
+        within: []
+      }
+      : change)
+    const pieces = piecesWith__Sources({
+      model_TextEditor: {
+        document: text_On,
+        proposed: change_First === undefined
+          ? []
+          : [
+            {
+              source,
+              changes: [
+                change_First,
+                ...changes_Rest
+              ]
+            }
+          ]
+      },
+      sources: [
+        source
+      ],
+      isOpen_Start: false,
+      isOpen_End: false,
+      range: {
+        from: {
+          line: 0,
+          offset: 0
+        },
+        to: {
+          line: text_On.lines.length - 1,
+          offset: Array.from(text_On.lines.at(-1) ?? "").length
+        }
+      }
+    })
+    let index = 0
+    const starts = pieces.map((piece) => {
+      const start = index
+      index = index + Array.from(piece.text).length
+      return start
+    })
+    return {
+      pieces,
+      starts,
+      text: {
+        lines: parseTexts_Line(pieces.map((piece) => piece.text).join("")),
+        marks: []
+      }
+    }
+  }
+  const applied_Old = appliedOf(changes_Old)
+  const applied_New = appliedOf(changes_New)
+  const descendants: Array<_Descendant_Old_> = changes_Old.flatMap((change_Old, index_Outer) => {
+    if (change_Old.kind !== "REPLACE") return []
+    const index_Piece = applied_Old.pieces.findIndex((piece) => piece.kind === "CHANGE" && piece.source === source && piece.index === index_Outer)
+    const start = applied_Old.starts[index_Piece] ?? 0
+    return change_Old.within.flatMap((changes_Source) => changes_Source.changes.map((change) => ({
+      source: changes_Source.source,
+      change,
+      index_Outer,
+      from: start + indexOf__Position({
+        text_Model: change_Old.next,
+        position: change.range.from
+      }),
+      to: start + indexOf__Position({
+        text_Model: change_Old.next,
+        position: change.range.to
+      })
+    })))
+  })
+  const transaction = transactionOf__Characters({
+    text_Before: applied_Old.text,
+    text_After: applied_New.text
+  })
+  const placed: Array<_Descendant_Placed_> = descendants.flatMap((descendant): Array<_Descendant_Placed_> => {
+    const change_Outer = changes_Old[descendant.index_Outer]
+    if (change_Outer?.kind !== "REPLACE") return []
+    const over = overOf__Change({
+      change: descendant.change,
+      version: "",
+      text_Model: change_Outer.next
+    })
+    const rebased = rebasedOf__Changes({
+      changes: [
+        {
+          kind: "REPLACE",
+          range: {
+            from: positionOf__Index({
+              text_Model: applied_Old.text,
+              index: descendant.from
+            }),
+            to: positionOf__Index({
+              text_Model: applied_Old.text,
+              index: descendant.to
+            })
+          },
+          next: {
+            lines: parseTexts_Line(""),
+            marks: []
+          },
+          reading: "EDITED",
+          within: []
+        }
+      ],
+      transactions: transaction === null
+        ? []
+        : [
+          transaction
+        ]
+    })
+    const [
+      change_Carried
+    ] = rebased.changes
+    if (change_Carried === undefined) return []
+    const from = indexOf__Position({
+      text_Model: applied_New.text,
+      position: change_Carried.range.from
+    })
+    const to = Math.max(
+      from,
+      indexOf__Position({
+        text_Model: applied_New.text,
+        position: change_Carried.range.to
+      })
+    )
+    const isIn = (index_Piece: number) => {
+      const start = applied_New.starts[index_Piece] ?? 0
+      const end = start + Array.from(applied_New.pieces[index_Piece]?.text ?? "").length
+      return start <= from && to <= end
+    }
+    const indexes = applied_New.pieces.map((_piece, index_Piece) => index_Piece).filter(isIn)
+    const index_Piece = indexes.find((index_Each) => applied_New.pieces[index_Each]?.kind === "CHANGE") ?? indexes[0]
+    const piece = index_Piece === undefined ? undefined : applied_New.pieces[index_Piece]
+    if (piece === undefined || index_Piece === undefined) return []
+    const start = applied_New.starts[index_Piece] ?? 0
+    const text_Placed = piece.kind === "CHANGE"
+      ? changes_New[piece.index]
+      : undefined
+    const text_Model = text_Placed?.kind === "REPLACE" ? text_Placed.next : text_On
+    const offset = indexOf__Position({
+      text_Model,
+      position: piece.range.from
+    })
+    return [
+      {
+        source: descendant.source,
+        change_Before: descendant.change,
+        change: {
+          ...descendant.change,
+          range: {
+            from: positionOf__Index({
+              text_Model,
+              index: offset + from - start
+            }),
+            to: positionOf__Index({
+              text_Model,
+              index: offset + to - start
+            })
+          }
+        },
+        index_New: piece.kind === "CHANGE" ? piece.index : null,
+        isStale: rebased.indexes_Stale.length > 0,
+        over
+      }
+    ]
+  })
+  const countOf__Refused = (text_Model: _Text_Model_, proposed_Text: Array<_Changes_Source_>) => refusalsOf__Model({
+    model_TextEditor: {
+      document: text_Model,
+      proposed: proposed_Text
+    },
+    sources_Around: []
+  }).length
+  let proposed_Running = proposed_On.filter((changes_Source) => changes_Source.source !== source)
+  const within$_Running = changes_New.map((change_New) => change_New.kind === "REPLACE" ? change_New.within : [])
+  const placed_Kept: Array<_Descendant_Placed_> = []
+  for (const placed_Each of placed) {
+    const change_New = placed_Each.index_New === null ? undefined : changes_New[placed_Each.index_New]
+    const text_Model = change_New?.kind === "REPLACE" ? change_New.next : text_On
+    const proposed_Before = placed_Each.index_New === null ? proposed_Running : within$_Running[placed_Each.index_New] ?? []
+    const proposed_After = withSources__Changes({
+      proposed: proposed_Before,
+      placed: [
+        placed_Each
+      ]
+    })
+    if (countOf__Refused(text_Model, proposed_After) > countOf__Refused(text_Model, proposed_Before)) continue
+    if (placed_Each.index_New === null) proposed_Running = proposed_After
+    else within$_Running[placed_Each.index_New] = proposed_After
+    placed_Kept.push(placed_Each)
+  }
+  const carried = new Map(placed_Kept.map((placed_Each) => [
+    placed_Each.change_Before,
+    placed_Each.change
+  ] as const))
+  const changes_Placed = changes_New.map((change_New, index_New) => change_New.kind === "REPLACE"
+    ? {
+      ...change_New,
+      within: within$_Running[index_New] ?? []
+    }
+    : change_New)
+  const proposed_Text = [
+    ...proposed_On.flatMap((changes_Source): Array<_Changes_Source_> => {
+      if (changes_Source.source !== source) return proposed_Running.filter((changes_Running) => changes_Running.source === changes_Source.source)
       const [
         change_First,
         ...changes_Rest
-      ] = changes_Source.changes.flatMap((
-        change,
-        index
-      ) => {
-        const stale_Change = stale_Source.changes_Stale.find((stale_Each) => stale_Each.index === index)
-        return stale_Change === undefined
-          ? [change]
-          : HANDLERMAP__WAY_SETTLE[way]({
-            change,
-            over: stale_Change.over,
-            text_Model: document.text
-          })
-      })
+      ] = [
+        ...changes_Source.changes.filter((change) => !changes_Old.includes(change)),
+        ...changes_Placed
+      ].toSorted((change, change_Other) => orderOf__Positions({
+        position: change.range.from,
+        position_Other: change_Other.range.from
+      }) || orderOf__Positions({
+        position: change.range.to,
+        position_Other: change_Other.range.to
+      }))
       return change_First === undefined
         ? []
         : [
@@ -2019,9 +3270,117 @@ function settledOf__Head({
           }
         ]
     }),
-    stale: head_Carried.stale.filter((stale_Each) => stale_Each !== stale_Source),
-    frames: head_Carried.frames
+    ...proposed_On.some((changes_Source) => changes_Source.source === source)
+      ? []
+      : sourcesOf__Changes({
+        source,
+        changes: changes_Placed
+      }),
+    ...proposed_Running.filter((changes_Running) => !proposed_On.some((changes_Source) => changes_Source.source === changes_Running.source))
+  ]
+  const sources_Descendant = [...new Set(descendants.map((descendant) => descendant.source))]
+  return {
+    proposed: proposedWith__Text({
+      proposed,
+      on,
+      proposed_Text
+    }),
+    carried,
+    placed: new Map(changes_New.flatMap((change_New, index_New) => {
+      const change_Placed = changes_Placed[index_New]
+      return change_Placed === undefined
+        ? []
+        : [
+          [
+            change_New,
+            change_Placed
+          ] as const
+        ]
+    })),
+    stale: sources_Descendant.map((source_Descendant) => ({
+      source: source_Descendant,
+      changes_Stale: placed_Kept.filter((placed_Each) => placed_Each.source === source_Descendant && placed_Each.isStale).map((placed_Each) => ({
+        change: placed_Each.change,
+        over: placed_Each.over
+      })),
+      count_Dropped: descendants.filter((descendant) => descendant.source === source_Descendant).length - placed_Kept.filter((placed_Each) => placed_Each.source === source_Descendant).length
+    }))
   }
+}
+
+interface _Api___sourcesOf__Changes_ {
+  source: string
+  changes: Array<_Change_>
+}
+
+function sourcesOf__Changes({
+  source,
+  changes
+}: _Api___sourcesOf__Changes_): Array<_Changes_Source_> {
+  const [
+    change_First,
+    ...changes_Rest
+  ] = changes
+  return change_First === undefined
+    ? []
+    : [
+      {
+        source,
+        changes: [
+          change_First,
+          ...changes_Rest
+        ]
+      }
+    ]
+}
+
+interface _Api___withSources__Changes_ {
+  proposed: Array<_Changes_Source_>
+  placed: Array<_Descendant_Placed_>
+}
+
+function withSources__Changes({
+  proposed,
+  placed
+}: _Api___withSources__Changes_): Array<_Changes_Source_> {
+  const sources = [
+    ...new Set([
+      ...proposed.map((changes_Source) => changes_Source.source),
+      ...placed.map((placed_Each) => placed_Each.source)
+    ])
+  ]
+  return sources.flatMap((source): Array<_Changes_Source_> => {
+    const changes_Source_Kept = proposed.find((changes_Source) => changes_Source.source === source)
+    if (changes_Source_Kept !== undefined && !placed.some((placed_Each) => placed_Each.source === source)) {
+      return [
+        changes_Source_Kept
+      ]
+    }
+    const [
+      change_First,
+      ...changes_Rest
+    ] = [
+      ...changes_Source_Kept?.changes ?? [],
+      ...placed.filter((placed_Each) => placed_Each.source === source).map((placed_Each) => placed_Each.change)
+    ].toSorted((change, change_Other) => orderOf__Positions({
+      position: change.range.from,
+      position_Other: change_Other.range.from
+    }) || orderOf__Positions({
+      position: change.range.to,
+      position_Other: change_Other.range.to
+    }))
+    return change_First === undefined
+      ? []
+      : [
+        {
+          source,
+          changes: [
+            change_First,
+            ...changes_Rest
+          ]
+        }
+      ]
+  })
 }
 
 type _HandlerMap__Way_Settle_ = {

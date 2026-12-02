@@ -29,6 +29,7 @@ import { _Host_ } from "../source/ui/host/index.ts"
 import type { _Update_Host_ } from "../source/ui/editor/index.ts"
 import { heard__Message_Shell } from "../source/ui/page/Page.ts"
 import { _Editor_Simulated_ } from "./simulated.ts"
+import { onFile } from "./threads.ts"
 
 export {
   _World_Simulated_,
@@ -349,12 +350,12 @@ class _World_Simulated_ {
             title: `Change ${this.count_Proposals}`,
             rationale: "",
             version: document.version,
-            changes: [
+            changes: onFile([
               changeOf__Agent({
                 lines: document.text.lines.map((line) => `${line}`),
                 change_Agent
               })
-            ],
+            ]),
             ids_Request: job.requests.map((request) => request.id)
           }
         }),

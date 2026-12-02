@@ -468,10 +468,11 @@ function checkedOf__Stale_Change({
   path
 }: _Api___check_): _Checked_<_Stale_Change_> {
   return checkOf__Record<_Stale_Change_>({
+    on: checkedOf__Id_Text,
     index: CHECK_INDEX,
     over: checkedOf__Over_Change
   })({
-    value,
+    value: onOf__Unplaced(value),
     path
   })
 }

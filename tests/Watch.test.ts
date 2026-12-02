@@ -18,6 +18,7 @@ import {
   filesOf__Project,
   openedOf__Program
 } from "../source/program/index.ts"
+import { onFile } from "./threads.ts"
 
 // a file doctor keeps, edited by hand in the project while a task has two
 // proposals on it, one on the line you edit: noticed by doctor's watcher
@@ -104,9 +105,9 @@ program.shell.handle({
         title: "Fewer attempts",
         rationale: "Five is too many.",
         version: program.shell.documentOf("retry.js").version,
-        changes: [
+        changes: onFile([
           replaceOf(3, 17, 18, "3")
-        ],
+        ]),
         ids_Request: ["r-1"]
       },
       {
@@ -118,9 +119,9 @@ program.shell.handle({
         title: "Wait less",
         rationale: "A tenth of a second is long.",
         version: program.shell.documentOf("retry.js").version,
-        changes: [
+        changes: onFile([
           replaceOf(4, 17, 20, "50")
-        ],
+        ]),
         ids_Request: ["r-1"]
       }
     ],
