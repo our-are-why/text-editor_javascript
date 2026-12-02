@@ -1895,14 +1895,36 @@ interface _Done_Regions_ {
 
 function UNDO_editedOf__Request({
   model_TextEditor,
-  history
+  proposals,
+  source_Yours,
+  isHeld_Document,
+  module_Words,
+  history,
+  request_Edit
 }: _Api___edited__Kind_<"UNDO">): _Edited_Model_ | null {
   const entry_Last = history.undos.at(-1)
   if (entry_Last === undefined) return null
-  const applied = applied__Transaction({
+  const applied = appliedOrNull__Transaction({
     model_TextEditor,
     transaction: entry_Last.transaction_Undo
   })
+  if (applied === null) {
+    return UNDO_editedOf__Request({
+      model_TextEditor,
+      proposals,
+      source_Yours,
+      isHeld_Document,
+      module_Words,
+      history: {
+        undos: history.undos.slice(
+          0,
+          -1
+        ),
+        redos: history.redos
+      },
+      request_Edit
+    })
+  }
   return {
     model_TextEditor: applied.model_TextEditor,
     history: {
@@ -1926,14 +1948,36 @@ function UNDO_editedOf__Request({
 
 function REDO_editedOf__Request({
   model_TextEditor,
-  history
+  proposals,
+  source_Yours,
+  isHeld_Document,
+  module_Words,
+  history,
+  request_Edit
 }: _Api___edited__Kind_<"REDO">): _Edited_Model_ | null {
   const entry_Last = history.redos.at(-1)
   if (entry_Last === undefined) return null
-  const applied = applied__Transaction({
+  const applied = appliedOrNull__Transaction({
     model_TextEditor,
     transaction: entry_Last.transaction_Redo
   })
+  if (applied === null) {
+    return REDO_editedOf__Request({
+      model_TextEditor,
+      proposals,
+      source_Yours,
+      isHeld_Document,
+      module_Words,
+      history: {
+        redos: history.redos.slice(
+          0,
+          -1
+        ),
+        undos: history.undos
+      },
+      request_Edit
+    })
+  }
   return {
     model_TextEditor: applied.model_TextEditor,
     history: {

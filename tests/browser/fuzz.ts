@@ -9,6 +9,7 @@ export {
   actionsOf__Seed,
   type _Action_Fuzz_,
   runOf__Actions,
+  type _Kept_Browser_,
   type _Api___runOf__Actions_,
   type _Run_Fuzz_,
   type _Finding_Fuzz_,
@@ -38,7 +39,13 @@ export {
 // Markdown examples: the grammar example draws its viewers with no host,
 // so nothing typed into it is kept or undone
 //
+// Each run draws, from its seed, the few families of steps it draws from,
+// a swarm, and the page's width, a laptop's, a smaller window's or a
+// narrow one's; among its steps, bursts of keys pressed with the page's
+// frames held, so none is drawn between them, and Tab and Escape.
+//
 // bun tests/browser/fuzz.ts <example> <first seed> <seeds> <steps> <shrink|keep> [kinds left out…]
+// bun tests/browser/fuzz.ts <example> replay <a finding kept, tests/corpus/browser/…json>
 
 type _Action_Fuzz_ =
   | _KEY_Action_Fuzz_
@@ -47,6 +54,7 @@ type _Action_Fuzz_ =
   | _CLICK_Action_Fuzz_
   | _DRAG_Action_Fuzz_
   | _WHEEL_Action_Fuzz_
+  | _BURST_Action_Fuzz_
   | _REWIND_Action_Fuzz_
 
 interface _KEY_Action_Fuzz_ {
@@ -99,6 +107,13 @@ interface _WHEEL_Action_Fuzz_ {
   delta_Y: number
 }
 
+// keys pressed one after another with the page's frames held, so none is
+// drawn between them however fast a script presses, then let go
+interface _BURST_Action_Fuzz_ {
+  kind: "BURST"
+  keys: Array<string>
+}
+
 // every edit redone, undone, then redone, from the keyboard
 interface _REWIND_Action_Fuzz_ {
   kind: "REWIND"
@@ -111,13 +126,17 @@ interface _Api___actionsOf__Seed_ {
 }
 
 // a run's steps, drawn from its seed: a click on a line first, so the
-// keyboard's in the editor, and every edit undone and redone last
+// keyboard's in the editor, and every edit undone and redone last; between,
+// steps of the few families the run draws, a swarm, so a long run of one
+// family, many deletes, many bursts, happens at all
 function actionsOf__Seed({
   seed,
   count,
   kinds_Left
 }: _Api___actionsOf__Seed_): Array<_Action_Fuzz_> {
   const random = randomOf__Seed(seed)
+  const families_Drawn = families_Step.filter(() => random() < 0.6)
+  const families_Run = families_Drawn.length === 0 ? families_Step : families_Drawn
   return [
     {
       kind: "CLICK",
@@ -131,6 +150,7 @@ function actionsOf__Seed({
       },
       () => actionOf__Random({
         random,
+        families_Run,
         kinds_Left
       })
     ),
@@ -138,6 +158,28 @@ function actionsOf__Seed({
       kind: "REWIND"
     }
   ]
+}
+
+// the page's width for a run, drawn from its seed apart from its steps: a
+// laptop's most often, else a smaller window's, or a narrow one's
+function widthOf__Seed(
+  seed: number
+): number {
+  return pickOf__Random({
+    random: randomOf__Seed(seed ^ 0x5bd1e995),
+    items: [
+      1440,
+      1440,
+      1024,
+      640
+    ]
+  })
+}
+
+// a finding kept, as `bun run fuzz` keeps one, to run again
+interface _Kept_Browser_ {
+  width: number
+  actions: Array<_Action_Fuzz_>
 }
 
 type _Random_ = () => number
@@ -276,26 +318,51 @@ const compositions = [
 
 interface _Api___actionOf__Random_ {
   random: _Random_
+  families_Run: Array<_Family_Step_>
   kinds_Left: Array<_Action_Fuzz_["kind"]>
 }
 
-// a step drawn at random, drawn again while it's of a kind left out
+// a step drawn at random from the run's families, as each's weighed, drawn
+// again while it's of a kind left out, a few times, then a click
 function actionOf__Random({
   random,
+  families_Run,
   kinds_Left
 }: _Api___actionOf__Random_): _Action_Fuzz_ {
-  for (;;) {
-    const action = actionOf__Roll(random)
-    if (!kinds_Left.includes(action.kind)) return action
+  const weight_All = families_Run.reduce(
+    (weight, family) => weight + family.weight,
+    0
+  )
+  for (let count = 0; count < 100; count = count + 1) {
+    let roll = random() * weight_All
+    const family = families_Run.find((family_Each) => {
+      roll = roll - family_Each.weight
+      return roll < 0
+    }) ?? families_Step[0]
+    const action = family?.made(random)
+    if (action !== undefined && !kinds_Left.includes(action.kind)) return action
+  }
+  return {
+    kind: "CLICK",
+    point: pointOf__Random(random),
+    count: 1,
+    isShift: false
   }
 }
 
-function actionOf__Roll(
-  random: _Random_
-): _Action_Fuzz_ {
-  const roll = random()
-  if (roll < 0.34) {
-    return {
+// the families steps are drawn from, each weighed as often as it's drawn
+// where every family is, and how a step of it's made
+interface _Family_Step_ {
+  name: string
+  weight: number
+  made: (random: _Random_) => _Action_Fuzz_
+}
+
+const families_Step: Array<_Family_Step_> = [
+  {
+    name: "move",
+    weight: 34,
+    made: (random) => ({
       kind: "KEY",
       key: pickOf__Random({
         random,
@@ -304,79 +371,156 @@ function actionOf__Roll(
         random,
         items: keys_Move
       })
-    }
-  }
-  if (roll < 0.46) {
-    return {
+    })
+  },
+  {
+    name: "edit",
+    weight: 12,
+    made: (random) => ({
       kind: "KEY",
       key: pickOf__Random({
         random,
         items: keys_Edit
       })
-    }
-  }
-  if (roll < 0.53) {
-    return {
+    })
+  },
+  {
+    name: "history",
+    weight: 7,
+    made: (random) => ({
       kind: "KEY",
       key: pickOf__Random({
         random,
         items: keys_History
       })
-    }
-  }
-  if (roll < 0.57) {
-    return {
+    })
+  },
+  {
+    name: "clipboard",
+    weight: 4,
+    made: (random) => ({
       kind: "KEY",
       key: pickOf__Random({
         random,
         items: keys_Clipboard
       })
-    }
-  }
-  if (roll < 0.72) {
-    const text = pickOf__Random({
-      random,
-      items: texts_Typed
     })
-    return {
-      kind: "TYPE",
-      text,
-      isKeys: /^[\x20-\x7e\n]*$/.test(text) && random() < 0.5
-    }
-  }
-  if (roll < 0.75) {
-    const texts = pickOf__Random({
-      random,
-      items: compositions
+  },
+  {
+    name: "focus",
+    weight: 2,
+    made: (random) => ({
+      kind: "KEY",
+      key: pickOf__Random({
+        random,
+        items: keys_Focus
+      })
     })
-    return {
-      kind: "COMPOSE",
-      texts,
-      text_Committed: random() < 0.8 ? texts.at(-1) ?? null : null
+  },
+  {
+    name: "type",
+    weight: 15,
+    made: (random) => {
+      const text = pickOf__Random({
+        random,
+        items: texts_Typed
+      })
+      return {
+        kind: "TYPE",
+        text,
+        isKeys: /^[\x20-\x7e\n]*$/.test(text) && random() < 0.5
+      }
     }
-  }
-  if (roll < 0.88) {
-    const roll_Count = random()
-    return {
-      kind: "CLICK",
-      point: pointOf__Random(random),
-      count: roll_Count < 0.8 ? 1 : roll_Count < 0.92 ? 2 : 3,
-      isShift: random() < 0.2
+  },
+  {
+    name: "compose",
+    weight: 3,
+    made: (random) => {
+      const texts = pickOf__Random({
+        random,
+        items: compositions
+      })
+      return {
+        kind: "COMPOSE",
+        texts,
+        text_Committed: random() < 0.8 ? texts.at(-1) ?? null : null
+      }
     }
-  }
-  if (roll < 0.96) {
-    return {
+  },
+  {
+    name: "click",
+    weight: 13,
+    made: (random) => {
+      const roll_Count = random()
+      return {
+        kind: "CLICK",
+        point: pointOf__Random(random),
+        count: roll_Count < 0.8 ? 1 : roll_Count < 0.92 ? 2 : 3,
+        isShift: random() < 0.2
+      }
+    }
+  },
+  {
+    name: "drag",
+    weight: 8,
+    made: (random) => ({
       kind: "DRAG",
       from: pointOf__Random(random),
       to: pointOf__Random(random),
       steps: 1 + Math.floor(random() * 8)
-    }
+    })
+  },
+  {
+    name: "wheel",
+    weight: 4,
+    made: (random) => ({
+      kind: "WHEEL",
+      delta_Y: Math.round((random() - 0.5) * 1600)
+    })
+  },
+  {
+    name: "burst",
+    weight: 5,
+    made: (random) => ({
+      kind: "BURST",
+      keys: Array.from(
+        {
+          length: 2 + Math.floor(random() * 5)
+        },
+        () => pickOf__Random({
+          random,
+          items: keys_Burst
+        })
+      )
+    })
   }
-  return {
-    kind: "WHEEL",
-    delta_Y: Math.round((random() - 0.5) * 1600)
-  }
-}
+]
+
+// what a burst presses: moves, edits, and letters, as fast as a script can
+const keys_Burst = [
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "End",
+  "Home",
+  "Enter",
+  "Backspace",
+  "Delete",
+  "a",
+  "x",
+  "Space",
+  "Shift+ArrowLeft",
+  "Shift+ArrowDown"
+]
+
+// the keys that take the focus about: Tab out and back, and Escape, which
+// closes what's open
+const keys_Focus = [
+  "Tab",
+  "Shift+Tab",
+  "Escape"
+]
 
 function pointOf__Random(
   random: _Random_
@@ -406,6 +550,7 @@ const saidMap__Kind_Action: _SaidMap__Kind_Action_ = {
   CLICK: (action) => `CLICK${action.isShift ? " Shift" : ""}${action.count === 1 ? "" : ` ×${action.count}`} ${saidOf__Point(action.point)}`,
   DRAG: (action) => `DRAG ${saidOf__Point(action.from)} → ${saidOf__Point(action.to)} in ${action.steps}`,
   WHEEL: (action) => `WHEEL ${action.delta_Y}`,
+  BURST: (action) => `BURST ${action.keys.join(" ")}`,
   REWIND: () => "REWIND"
 }
 
@@ -441,7 +586,10 @@ interface _Api___runOf__Actions_ {
 }
 
 // a run of steps on the example opened again, as it was first opened,
-// stopped at the first that fails
+// stopped at the first that fails; the page kept on the example while its
+// steps go, a link's click, by the mouse or by Enter, not followed, as Tab
+// can take the focus to one of the playground's links, which are the
+// playground's, not the editor's
 async function runOf__Actions({
   opened,
   actions
@@ -450,6 +598,25 @@ async function runOf__Actions({
   await page.reload()
   await page.waitForSelector(".htmlView_editor .line_htmlView")
   await settledOn(page)
+  await page.evaluate(() => document.addEventListener(
+    "click",
+    (event) => {
+      if (event.target instanceof Element && event.target.closest("a[href]") !== null) event.preventDefault()
+    },
+    true
+  ))
+  return await stepsOf__Run({
+    opened,
+    actions
+  })
+}
+
+// the run's steps, each checked after it's done
+async function stepsOf__Run({
+  opened,
+  actions
+}: _Api___runOf__Actions_): Promise<_Run_Fuzz_> {
+  const page = opened.page
   await page.mouse.move(
     1,
     1
@@ -460,10 +627,22 @@ async function runOf__Actions({
   let caret_Before: _Rect_Caret_ | null = null
   for (const [index, action] of actions.entries()) {
     const count_Logged = (await opened.logged()).length
-    const point_Clicked = await performed__Action({
-      opened,
-      action
-    })
+    let point_Clicked: _Clicked_Point_ | null = null
+    try {
+      point_Clicked = await performed__Action({
+        opened,
+        action
+      })
+    } catch (error) {
+      return {
+        finding: {
+          kind: "STEP_THREW",
+          detail: error instanceof Error ? error.message : String(error),
+          index
+        },
+        count_Edited
+      }
+    }
     try {
       await settledOn(page)
     } catch (error) {
@@ -645,20 +824,34 @@ const performMap__Kind_Action: _PerformMap__Kind_Action_ = {
   // turned in the middle of the editor's document, till the scroll it set
   // going has ended, which settling doesn't wait on, so where a later step
   // lands is the same each run
+  // turned only where the editor can scroll that way: at its end, the wheel
+  // would scroll the page, where the playground stacks the editor below what
+  // it's about in a narrow window, which isn't the editor's; and where the
+  // harness can't say its scroll ended, left to the settling after every
+  // step, which fails a scroll that never ends
   WHEEL: async ({
     opened,
     page,
     action
   }) => {
-    const middle = await page.evaluate(() => {
-      const rect = document.querySelector(".htmlView_editor .document_htmlView")?.getBoundingClientRect()
-      return rect === undefined
-        ? null
-        : {
+    const middle = await page.evaluate((delta_Y) => {
+      const element = document.querySelector(".htmlView_editor .document_htmlView")
+      const rect = element?.getBoundingClientRect()
+      if (element === null || rect === undefined) return null
+      const isRoom = delta_Y < 0 ? element.scrollTop > 0 : element.scrollTop < element.scrollHeight - element.clientHeight - 1
+      return isRoom
+        ? {
           x: rect.left + rect.width / 2,
-          y: rect.top + rect.height / 2
+          y: Math.min(
+            rect.top + rect.height / 2,
+            (rect.top + Math.min(
+              rect.bottom,
+              innerHeight
+            )) / 2
+          )
         }
-    })
+        : null
+    }, action.delta_Y)
     if (middle === null) return null
     await page.mouse.move(
       middle.x,
@@ -667,11 +860,54 @@ const performMap__Kind_Action: _PerformMap__Kind_Action_ = {
     await opened.wheeled(
       0,
       action.delta_Y
-    )
+    ).catch(() => {})
+    return null
+  },
+  // the page's frames held, each asked for kept, not drawn, while the keys
+  // go, then let go, as tests/browser/fast.test.ts holds them
+  BURST: async ({
+    page,
+    action
+  }) => {
+    await page.evaluate(() => {
+      const window_Held = window as unknown as _Window_Held_ & Window
+      window_Held.frames_Held = []
+      window_Held.requestAnimationFrame_Real = window.requestAnimationFrame
+      window_Held.cancelAnimationFrame_Real = window.cancelAnimationFrame
+      window.requestAnimationFrame = (callback) => {
+        window_Held.frames_Held.push(callback)
+        return -window_Held.frames_Held.length
+      }
+      window.cancelAnimationFrame = (id) => {
+        if (id < 0) window_Held.frames_Held[-id - 1] = null
+        else window_Held.cancelAnimationFrame_Real.call(
+          window,
+          id
+        )
+      }
+    })
+    try {
+      for (const key of action.keys) await page.keyboard.press(key)
+    } finally {
+      await page.evaluate(() => {
+        const window_Held = window as unknown as _Window_Held_ & Window
+        window.requestAnimationFrame = window_Held.requestAnimationFrame_Real
+        window.cancelAnimationFrame = window_Held.cancelAnimationFrame_Real
+        for (const callback of window_Held.frames_Held) {
+          if (callback !== null) window.requestAnimationFrame(callback)
+        }
+      })
+    }
     return null
   },
   // checked as a whole, after it's done, by rewoundOf__Page
   REWIND: () => Promise.resolve(null)
+}
+
+interface _Window_Held_ {
+  frames_Held: Array<FrameRequestCallback | null>
+  requestAnimationFrame_Real: typeof requestAnimationFrame
+  cancelAnimationFrame_Real: typeof cancelAnimationFrame
 }
 
 interface _Clicked_Point_ {
@@ -978,7 +1214,7 @@ async function brokenOf__Step({
     }
   }
   const isMoved_Caret = caret_Before === null || Math.abs(caret_Before.left - probe.caret.left) > 0.5 || Math.abs(caret_Before.top_Document - probe.caret.top_Document) > 0.5
-  if ((action.kind === "KEY" || action.kind === "TYPE" || action.kind === "COMPOSE") && (edits > 0 || isMoved_Caret) && !probe.isInView_Caret) {
+  if ((action.kind === "KEY" || action.kind === "TYPE" || action.kind === "COMPOSE" || action.kind === "BURST") && (edits > 0 || isMoved_Caret) && !probe.isInView_Caret) {
     return {
       kind: "CARET_VIEW",
       detail: `after ${saidOf__Action(action)} the caret's at ${Math.round(probe.caret.top)} to ${Math.round(probe.caret.bottom)}, out of view`
@@ -1175,7 +1411,38 @@ async function shrunkOf__Actions({
   return actions_Kept
 }
 
-if (import.meta.main) {
+if (import.meta.main && process.argv[3] === "replay") {
+  const [
+    name,
+    _replay,
+    path_Kept
+  ] = process.argv.slice(2)
+  if (name === undefined || path_Kept === undefined) {
+    console.log("bun tests/browser/fuzz.ts <example> replay <a finding kept>")
+    process.exit(1)
+  }
+  const kept = JSON.parse(await Bun.file(path_Kept).text()) as _Kept_Browser_
+  const opened = await openExample(
+    name,
+    1
+  )
+  try {
+    await opened.page.setViewportSize({
+      width: kept.width,
+      height: 900
+    })
+    const run = await runOf__Actions({
+      opened,
+      actions: kept.actions
+    })
+    console.log(JSON.stringify({
+      held: run.finding === null,
+      finding: run.finding
+    }))
+  } finally {
+    await opened.close()
+  }
+} else if (import.meta.main) {
   const [
     name,
     seed_First,
@@ -1199,6 +1466,11 @@ if (import.meta.main) {
         count: Number(count_Steps),
         kinds_Left
       })
+      const width = widthOf__Seed(seed)
+      await opened.page.setViewportSize({
+        width,
+        height: 900
+      })
       const at_Start = Date.now()
       const run = await runOf__Actions({
         opened,
@@ -1207,6 +1479,7 @@ if (import.meta.main) {
       if (run.finding === null) {
         console.log(JSON.stringify({
           seed,
+          width,
           held: true,
           edited: run.count_Edited,
           seconds: Math.round((Date.now() - at_Start) / 1000)
@@ -1235,6 +1508,7 @@ if (import.meta.main) {
       console.log(JSON.stringify(
         {
           seed,
+          width,
           kind: finding.kind,
           at: finding.index,
           detail: finding.detail,

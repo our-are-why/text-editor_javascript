@@ -12,7 +12,8 @@
     "playground": "bun scripts/servePlayground.ts",
     "demo": "bun scripts/demo.ts",
     "doctor": "bun source/program/doctor.ts",
-    "vscode": "bun scripts/installExtension.ts"
+    "vscode": "bun scripts/installExtension.ts",
+    "fuzz": "bun scripts/fuzz.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",

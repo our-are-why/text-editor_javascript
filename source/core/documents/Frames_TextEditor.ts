@@ -271,7 +271,10 @@ function isSharing__Frames<Placed extends _Sourced_Change_>({
 }: _Api___isSharing__Frames_<Placed>): boolean {
   const isPoint = frame_Model.last < frame_Model.first
   const isPoint_Other = frame_Other.last < frame_Other.first
-  if (isPoint && isPoint_Other) return frame_Model.first === frame_Other.first
+  if (isPoint && isPoint_Other) return frame_Model.first === frame_Other.first || isMeeting__Point({
+    frame_Point: frame_Model,
+    frame_Other
+  })
   if (isPoint) return linesOf__Ends(frame_Model).some((line) => isAt__Frame({
     line,
     frame_Model: frame_Other

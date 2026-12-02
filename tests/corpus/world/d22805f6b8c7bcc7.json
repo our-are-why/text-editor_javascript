@@ -1,0 +1,35 @@
+{
+ "message": "expect(received).toBe(expected)\n\n  \"\n- b\n  \n+ b\n  \"\n\n- Expected  - 1\n+ Received  + 1\n",
+ "input": [
+  "\n",
+  [
+   0,
+   0
+  ],
+  [
+   {
+    "line": 0,
+    "from": 0,
+    "length": 0,
+    "text": "a\nb"
+   },
+   {
+    "line": 0,
+    "from": 0,
+    "length": 0,
+    "text": "\n"
+   }
+  ],
+  [
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "DELETE",
+     "by": "CHARACTER",
+     "direction": "BACKWARD"
+    }
+   }
+  ]
+ ]
+}

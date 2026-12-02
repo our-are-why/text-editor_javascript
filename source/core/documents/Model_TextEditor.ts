@@ -1410,17 +1410,21 @@ function carriedOf__Step({
   step_Over,
   bias
 }: _Api___carriedOf__Step_): _TEXT_Step_Transaction_ {
+  const isEmpty = orderOf__Positions({
+    position: step.range.from,
+    position_Other: step.range.to
+  }) === 0
   const from = carried__Position({
     position: step.range.from,
     range: step_Over.range,
     next: step_Over.next,
-    bias
+    bias: isEmpty ? bias : "AFTER"
   })
   const to = carried__Position({
     position: step.range.to,
     range: step_Over.range,
     next: step_Over.next,
-    bias
+    bias: isEmpty ? bias : "BEFORE"
   })
   return {
     ...step,

@@ -28,6 +28,7 @@ import {
   doneOn__Editor,
   type _Step_Typed_
 } from "./steps.ts"
+import { checkedFuzz } from "./fuzzing.ts"
 
 // the editor's own logic fuzzed, no page: a model drawn at random, held as a
 // task holds its document or not, and a run of steps, `steps.ts`'s, each run
@@ -354,47 +355,48 @@ function lengthOf__Grapheme({
 }
 
 test("whatever's done, in whatever order, at random, what must hold of the editor holds after every step, and undoing everything gives back where it began", () => {
-  fc.assert(
-    fc.property(
+  checkedFuzz({
+    name: "typed",
+    arbitrary: fc.tuple(
       editorsDrawn,
-      stepsSwarmed,
-      (api_Editor, steps) => {
-        const editor = new _Editor_Simulated_(api_Editor)
-        const text_Start = editor.textDrawn()
-        const text_Document = flatOf__Text(editor.model_TextEditor.document)
-        for (const [index, step] of steps.entries()) {
-          const before = beforeOf__Editor(editor)
-          const model_Before = editor.model_TextEditor
-          doneOn__Editor({
-            editor,
-            step
-          })
-          const broken = brokenAfter__Step({
-            editor,
-            step,
-            before,
-            model_Before,
-            text_Document
-          })
-          if (broken !== null) throw new Error(`step ${index}, ${JSON.stringify(step)}: ${broken}`)
-        }
-        for (let count = 0; editor.history.redos.length > 0 && count < 200; count = count + 1) editor.dispatched({
-          kind: "REDO"
-        })
-        const text_Top = editor.textDrawn()
-        for (let count = 0; editor.history.undos.length > 0 && count < 200; count = count + 1) editor.dispatched({
-          kind: "UNDO"
-        })
-        expect(editor.textDrawn()).toBe(text_Start)
-        for (let count = 0; editor.history.redos.length > 0 && count < 200; count = count + 1) editor.dispatched({
-          kind: "REDO"
-        })
-        expect(editor.textDrawn()).toBe(text_Top)
-      }
+      stepsSwarmed
     ),
-    {
-      numRuns: 300,
-      includeErrorInReport: true
-    }
-  )
+    predicate: ([
+      api_Editor,
+      steps
+    ]) => {
+      const editor = new _Editor_Simulated_(api_Editor)
+      const text_Start = editor.textDrawn()
+      const text_Document = flatOf__Text(editor.model_TextEditor.document)
+      for (const [index, step] of steps.entries()) {
+        const before = beforeOf__Editor(editor)
+        const model_Before = editor.model_TextEditor
+        doneOn__Editor({
+          editor,
+          step
+        })
+        const broken = brokenAfter__Step({
+          editor,
+          step,
+          before,
+          model_Before,
+          text_Document
+        })
+        if (broken !== null) throw new Error(`step ${index}, ${JSON.stringify(step)}: ${broken}`)
+      }
+      for (let count = 0; editor.history.redos.length > 0 && count < 200; count = count + 1) editor.dispatched({
+        kind: "REDO"
+      })
+      const text_Top = editor.textDrawn()
+      for (let count = 0; editor.history.undos.length > 0 && count < 200; count = count + 1) editor.dispatched({
+        kind: "UNDO"
+      })
+      expect(editor.textDrawn()).toBe(text_Start)
+      for (let count = 0; editor.history.redos.length > 0 && count < 200; count = count + 1) editor.dispatched({
+        kind: "REDO"
+      })
+      expect(editor.textDrawn()).toBe(text_Top)
+    },
+    numRuns: 300
+  })
 })

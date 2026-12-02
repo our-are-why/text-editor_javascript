@@ -719,26 +719,22 @@ function mergedOf__Texts({
   text_Ours,
   text_Theirs
 }: _Api___mergedOf__Texts_): _Text_Model_ {
-  const transaction_Theirs = transactionOf__Texts({
+  const steps_Theirs = stepsOf__Characters({
     text_Before: text_Base,
     text_After: text_Theirs
   })
-  const transaction_Ours = transactionOf__Texts({
+  const steps_Ours = stepsOf__Characters({
     text_Before: text_Base,
     text_After: text_Ours
   })
-  if (transaction_Theirs === null) return text_Ours
-  if (transaction_Ours === null) return text_Theirs
+  if (steps_Theirs.length === 0) return text_Ours
+  if (steps_Ours.length === 0) return text_Theirs
   const [
     step_First,
     ...steps_Rest
   ] = rebasedOf__Steps({
-    steps: stepsOf__Document({
-      transaction: transaction_Theirs
-    }),
-    steps_Over: stepsOf__Document({
-      transaction: transaction_Ours
-    })
+    steps: steps_Theirs,
+    steps_Over: steps_Ours
   }).steps
   return step_First === undefined
     ? text_Ours
@@ -755,6 +751,166 @@ function mergedOf__Texts({
       }
     }).model_TextEditor.document
 }
+
+interface _Api___stepsOf__Characters_ {
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+function stepsOf__Characters({
+  text_Before,
+  text_After
+}: _Api___stepsOf__Characters_): Array<_TEXT_Step_Transaction_> {
+  const codePoints_Before = Array.from(text_Before.lines.join("\n"))
+  const codePoints_After = Array.from(text_After.lines.join("\n"))
+  let count_Start = 0
+  while (count_Start < codePoints_Before.length && count_Start < codePoints_After.length && codePoints_Before[count_Start] === codePoints_After[count_Start]) count_Start = count_Start + 1
+  let count_End = 0
+  while (count_End < codePoints_Before.length - count_Start && count_End < codePoints_After.length - count_Start && codePoints_Before[codePoints_Before.length - 1 - count_End] === codePoints_After[codePoints_After.length - 1 - count_End]) count_End = count_End + 1
+  const codePoints_Middle_Before = codePoints_Before.slice(
+    count_Start,
+    codePoints_Before.length - count_End
+  )
+  const codePoints_Middle_After = codePoints_After.slice(
+    count_Start,
+    codePoints_After.length - count_End
+  )
+  const hunks = codePoints_Middle_Before.length + codePoints_Middle_After.length === 0
+    ? []
+    : hunksOf__CodePoints({
+      codePoints_Before: codePoints_Middle_Before,
+      codePoints_After: codePoints_Middle_After
+    }) ?? [
+      {
+        from_Before: 0,
+        to_Before: codePoints_Middle_Before.length,
+        from_After: 0,
+        to_After: codePoints_Middle_After.length
+      }
+    ]
+  return hunks.toReversed().map((hunk): _TEXT_Step_Transaction_ => ({
+    kind: "TEXT",
+    id_Text: {
+      kind: "DOCUMENT"
+    },
+    range: {
+      from: positionOf__Index({
+        text_Model: text_Before,
+        index: count_Start + hunk.from_Before
+      }),
+      to: positionOf__Index({
+        text_Model: text_Before,
+        index: count_Start + hunk.to_Before
+      })
+    },
+    next: {
+      lines: parseTexts_Line(codePoints_Middle_After.slice(
+        hunk.from_After,
+        hunk.to_After
+      ).join("")),
+      marks: []
+    }
+  }))
+}
+
+interface _Api___hunksOf__CodePoints_ {
+  codePoints_Before: Array<string>
+  codePoints_After: Array<string>
+}
+
+interface _Hunk_CodePoints_ {
+  from_Before: number
+  to_Before: number
+  from_After: number
+  to_After: number
+}
+
+function hunksOf__CodePoints({
+  codePoints_Before,
+  codePoints_After
+}: _Api___hunksOf__CodePoints_): Array<_Hunk_CodePoints_> | null {
+  const count_Before = codePoints_Before.length
+  const count_After = codePoints_After.length
+  const offset = count_Before + count_After + 1
+  const furthest = new Int32Array(2 * offset + 1)
+  const trace: Array<Int32Array> = []
+  for (let count_Edits = 0; count_Edits <= Math.min(
+    count_Before + count_After,
+    COUNT_MOST__EDITS_CHARACTERS
+  ); count_Edits = count_Edits + 1) {
+    trace.push(furthest.slice())
+    for (let diagonal = -count_Edits; diagonal <= count_Edits; diagonal = diagonal + 2) {
+      const isDown = diagonal === -count_Edits || (diagonal !== count_Edits && (furthest[offset + diagonal - 1] ?? 0) < (furthest[offset + diagonal + 1] ?? 0))
+      let index_Before = isDown ? furthest[offset + diagonal + 1] ?? 0 : (furthest[offset + diagonal - 1] ?? 0) + 1
+      let index_After = index_Before - diagonal
+      while (index_Before < count_Before && index_After < count_After && codePoints_Before[index_Before] === codePoints_After[index_After]) {
+        index_Before = index_Before + 1
+        index_After = index_After + 1
+      }
+      furthest[offset + diagonal] = index_Before
+      if (index_Before >= count_Before && index_After >= count_After) {
+        return hunksOf__Trace({
+          trace,
+          offset,
+          count_Before,
+          count_After
+        })
+      }
+    }
+  }
+  return null
+}
+
+interface _Api___hunksOf__Trace_ {
+  trace: Array<Int32Array>
+  offset: number
+  count_Before: number
+  count_After: number
+}
+
+function hunksOf__Trace({
+  trace,
+  offset,
+  count_Before,
+  count_After
+}: _Api___hunksOf__Trace_): Array<_Hunk_CodePoints_> {
+  const hunks: Array<_Hunk_CodePoints_> = []
+  let index_Before = count_Before
+  let index_After = count_After
+  for (let count_Edits = trace.length - 1; count_Edits > 0; count_Edits = count_Edits - 1) {
+    const furthest = trace[count_Edits]
+    if (furthest === undefined) break
+    const diagonal = index_Before - index_After
+    const isDown = diagonal === -count_Edits || (diagonal !== count_Edits && (furthest[offset + diagonal - 1] ?? 0) < (furthest[offset + diagonal + 1] ?? 0))
+    const diagonal_Before = isDown ? diagonal + 1 : diagonal - 1
+    const index_Before_Previous = furthest[offset + diagonal_Before] ?? 0
+    const index_After_Previous = index_Before_Previous - diagonal_Before
+    const index_Before_Edit = isDown ? index_Before_Previous : index_Before_Previous + 1
+    const index_After_Edit = isDown ? index_After_Previous + 1 : index_After_Previous
+    const count_Same = index_Before - index_Before_Edit
+    const from_Before = index_Before_Previous
+    const from_After = index_After_Previous
+    const to_Before = index_Before - count_Same
+    const to_After = index_After - count_Same
+    const hunk_Next = hunks.at(-1)
+    if (hunk_Next !== undefined && hunk_Next.from_Before === to_Before && hunk_Next.from_After === to_After) {
+      hunk_Next.from_Before = from_Before
+      hunk_Next.from_After = from_After
+    } else {
+      hunks.push({
+        from_Before,
+        to_Before,
+        from_After,
+        to_After
+      })
+    }
+    index_Before = index_Before_Previous
+    index_After = index_After_Previous
+  }
+  return hunks.toReversed()
+}
+
+const COUNT_MOST__EDITS_CHARACTERS = 1000
 
 interface _Api___mergedOf__Changes_ {
   text_Model: _Text_Model_

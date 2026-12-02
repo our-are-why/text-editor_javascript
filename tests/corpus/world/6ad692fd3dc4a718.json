@@ -1,0 +1,42 @@
+{
+ "message": "a step at 0:0 to 1:0 isn't inside the text yours proposes in its change 0",
+ "input": [
+  "let n = 1\n",
+  [
+   0,
+   0
+  ],
+  null,
+  [
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "DELETE",
+     "by": "CHARACTER",
+     "direction": "FORWARD"
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "TYPE",
+     "text": "\n",
+     "how": "ENTER"
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "HISTORY",
+     "isUndo": true
+    }
+   }
+  ]
+ ]
+}

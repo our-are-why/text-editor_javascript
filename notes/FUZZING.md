@@ -92,14 +92,62 @@ length by hand, `bun run fuzz`, its failures grouped and kept.
    in one word at once, one page's kept, which isn't checked, the core's
    merge deciding.
 4. **The browser,** `tests/browser/fuzz.ts`, trusted input in Chromium on
-   the playground's examples, its steps today drawn by its own generator
-   and shrunk by its own delta debugging; to move onto `fc.commands`, swarm
-   its kinds of step, add timing, keys sent with frames held as well as
-   settled, and the surfaces it doesn't reach: Tab and Escape, the buttons
-   and cards, manual mode, a narrow editor.
-5. **Around them:** the corpus of failures kept and replayed, a budget for
-   each layer in the suite, `bun run fuzz` running them at length,
-   time-boxed, grouping what fails.
+   the playground's examples, its steps drawn from a seed by its own
+   generator and shrunk by its own delta debugging, kept rather than moved
+   onto fast-check, whose shrinking would open the page far more often for
+   what it gains. **Widened 2026-12-02:** each run draws, from its seed, the
+   few families of steps it draws from, a swarm; the page's width, a
+   laptop's, a smaller window's, or a narrow one's, 640 wide; and among its
+   steps bursts of keys pressed with the page's frames held, so none is
+   drawn between them, and Tab and Escape, a link's click not followed
+   while a run's steps go, as Tab can reach the playground's links. A
+   finding kept is run again by `bun tests/browser/fuzz.ts <example> replay
+   <file>`. Not yet: the buttons and cards, manual mode, a scale of 2.
+5. **Around them,** `tests/fuzzing.ts` and `scripts/fuzz.ts`, **built
+   2026-12-02:** every property the suite fuzzes goes through
+   `checkedFuzz`, with its budget in the suite, a fresh seed each run, or
+   `FUZZ_RUNS` and `FUZZ_SEED`; what's kept of every failure found
+   before, `tests/corpus/` and the property's name, tried first every
+   time, on top of the budget, so a failure once found fails the suite
+   till it's fixed and holds for good after. `bun run fuzz <minutes>
+   [browser]` runs every property round after round, 2000 inputs a
+   property a round, what's kept not tried so each round looks somewhere
+   new, each failure shrunk and kept where none of its shape is, its
+   message the same but for its quoted words and numbers, so a failure
+   found a hundred times is kept once; with `browser`, the browser's fuzz
+   once on each example a round, its findings kept in
+   `tests/corpus/browser/`; and at the end what was found, each once.
+
+**Found by the first campaigns, 2026-12-02, and fixed,** each kept in the
+corpus: two pages typing at one point at once, one deleting the character
+after it and the other pressing Enter, merged by the core into a change
+of yours that took out " = 1", what neither did, both edits lost, and then
+an undo on the second page throwing, "a step at 0:0 to 1:0 isn't inside
+the text yours proposes": the core's merge diffed each side by words, so
+"abc" to "aXbc" was the whole word replaced and any two edits in one word
+overlapped, now by characters, `stepsOf__Characters`, Myers' diff after
+what both share at either end, a thousand edits at most, else the middle
+replaced whole; and a stretch carried over another step shrinks at its
+edges, `carriedOf__Step`, never growing over what the other put in just
+there, where a deletion had swallowed text put in at its end; held by
+`tests/Merged.test.ts`, two edits of a text made apart merging to the
+text with both, failing on either half of the change taken back; an undo
+or a redo whose step no longer fits what's there, as after a merge from
+another page, skipped and dropped, the one before it undone, never thrown;
+and two proposals putting words in at one point of an empty line, one
+ending with a line break, one starting with one, drawn in two frames, the
+line between them, in the other order from the text's, now one frame,
+point frames meeting at one place merged.
+
+**Open,** to be fixed with its kept input put in the corpus: in the model's
+own fuzz, a click landing two lines away from where it's drawn, where a
+move lands at the document's very end, its place there drawn twice, at the
+start of the lines landed, the tail of the line before, and on the empty
+line after them, the document's end; in the editor's, a
+composition refused where nothing refuses it, at the start of a moved empty
+line beside a line break of yours; in the browser, every edit undone after
+a long run of compositions leaving what was composed, and, 640 wide, a
+click on a line's text leaving the editor unfocused.
 
 ## what makes a check worth having
 

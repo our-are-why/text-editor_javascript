@@ -29,6 +29,7 @@ import {
   viewModelOf__Proposed,
   type _Proposed_Model_
 } from "./arbitraries.ts"
+import { checkedFuzz } from "./fuzzing.ts"
 
 // what's drawn of any model, documents and the proposals over them drawn at
 // random, as the editor's projection draws them: the lines it draws as
@@ -49,24 +50,21 @@ const runsProposed = (viewModel_TextEditor: _ViewModel_TextEditor_) => viewModel
 }) !== "CURRENT_LINES")
 
 test("the lines drawn as proposed, every run's but a frame's lines as they are, in order, are the text with the applied proposals' changes, line for line", () => {
-  fc.assert(
-    fc.property(
-      modelsProposed,
-      (proposed_Model) => {
-        const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
-        const sources = proposed_Model.model_TextEditor.proposed.map((changes_Source) => changes_Source.source).filter((source) => isApplied(proposed_Model, source))
-        const text_Proposed = flatOf__Text(textWith__Sources({
-          model_TextEditor: proposed_Model.model_TextEditor,
-          sources
-        }))
-        const text_Drawn = runsProposed(viewModel_TextEditor).flatMap((run_Lines) => run_Lines.lines.map(textOf__Line)).join("\n")
-        expect(text_Drawn).toBe(text_Proposed)
-      }
-    ),
-    {
-      numRuns: 400
-    }
-  )
+  checkedFuzz({
+    name: "drawn-text",
+    arbitrary: modelsProposed,
+    predicate: (proposed_Model) => {
+      const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
+      const sources = proposed_Model.model_TextEditor.proposed.map((changes_Source) => changes_Source.source).filter((source) => isApplied(proposed_Model, source))
+      const text_Proposed = flatOf__Text(textWith__Sources({
+        model_TextEditor: proposed_Model.model_TextEditor,
+        sources
+      }))
+      const text_Drawn = runsProposed(viewModel_TextEditor).flatMap((run_Lines) => run_Lines.lines.map(textOf__Line)).join("\n")
+      expect(text_Drawn).toBe(text_Proposed)
+    },
+    numRuns: 400
+  })
 })
 
 // whether a change sits inside what another applied source's change takes
@@ -85,40 +83,37 @@ const isNested = (
 }
 
 test("every place in an applied proposal's own words, each line of them, from its start to its end, is drawn somewhere, so a caret there is drawn; but for a change inside what another applied change takes out", () => {
-  fc.assert(
-    fc.property(
-      modelsProposed,
-      (proposed_Model) => {
-        const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
-        const runs = runsProposed(viewModel_TextEditor)
-        const places_Undrawn = proposed_Model.model_TextEditor.proposed.filter((changes_Source) => isApplied(proposed_Model, changes_Source.source)).flatMap((changes_Source) => changes_Source.changes.flatMap((change, index) => change.kind !== "REPLACE" || isNested(proposed_Model, changes_Source.source, change.range)
-          ? []
-          : change.next.lines.flatMap((line_Text, line) => Array.from(
-            {
-              length: Array.from(line_Text).length + 1
+  checkedFuzz({
+    name: "drawn-places",
+    arbitrary: modelsProposed,
+    predicate: (proposed_Model) => {
+      const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
+      const runs = runsProposed(viewModel_TextEditor)
+      const places_Undrawn = proposed_Model.model_TextEditor.proposed.filter((changes_Source) => isApplied(proposed_Model, changes_Source.source)).flatMap((changes_Source) => changes_Source.changes.flatMap((change, index) => change.kind !== "REPLACE" || isNested(proposed_Model, changes_Source.source, change.range)
+        ? []
+        : change.next.lines.flatMap((line_Text, line) => Array.from(
+          {
+            length: Array.from(line_Text).length + 1
+          },
+          (_each, offset) => ({
+            id_Text: {
+              kind: "CHANGE" as const,
+              source: changes_Source.source,
+              index
             },
-            (_each, offset) => ({
-              id_Text: {
-                kind: "CHANGE" as const,
-                source: changes_Source.source,
-                index
-              },
-              position: {
-                line,
-                offset
-              }
-            })
-          )).filter((place_Text) => !runs.some((run_Lines) => positionIn__Run({
-            run_Lines,
-            place_Text
-          }) !== null)).map((place_Text) => `${place_Text.id_Text.source}#${place_Text.id_Text.index} ${place_Text.position.line}:${place_Text.position.offset}`)))
-        expect(places_Undrawn).toEqual([])
-      }
-    ),
-    {
-      numRuns: 400
-    }
-  )
+            position: {
+              line,
+              offset
+            }
+          })
+        )).filter((place_Text) => !runs.some((run_Lines) => positionIn__Run({
+          run_Lines,
+          place_Text
+        }) !== null)).map((place_Text) => `${place_Text.id_Text.source}#${place_Text.id_Text.index} ${place_Text.position.line}:${place_Text.position.offset}`)))
+      expect(places_Undrawn).toEqual([])
+    },
+    numRuns: 400
+  })
 })
 
 // a click, as the viewer lowers one, on a layout that says the point's at
@@ -171,42 +166,39 @@ const clickedAt = (
 }
 
 test("a click on any place drawn as proposed, at every character boundary of every line, puts the caret just there", () => {
-  fc.assert(
-    fc.property(
-      modelsProposed,
-      (proposed_Model) => {
-        const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
-        const state = stateOf__ViewModel(viewModel_TextEditor)
-        const missed = runsProposed(viewModel_TextEditor).flatMap((run_Lines) => run_Lines.lines.flatMap((line_Run, line) => {
-          const text = textOf__Line(line_Run)
-          const offsets = [
+  checkedFuzz({
+    name: "drawn-click",
+    arbitrary: modelsProposed,
+    predicate: (proposed_Model) => {
+      const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
+      const state = stateOf__ViewModel(viewModel_TextEditor)
+      const missed = runsProposed(viewModel_TextEditor).flatMap((run_Lines) => run_Lines.lines.flatMap((line_Run, line) => {
+        const text = textOf__Line(line_Run)
+        const offsets = [
+          0,
+          ...Array.from(text).map((_character, index) => Array.from(text).slice(
             0,
-            ...Array.from(text).map((_character, index) => Array.from(text).slice(
-              0,
-              index + 1
-            ).join("").length)
-          ]
-          return offsets.flatMap((offset) => {
-            const state_Clicked = clickedAt(
-              state,
-              run_Lines.id,
-              line,
-              offset
-            )
-            const head = selectedAt__ViewModel({
-              viewModel_TextEditor,
-              selection_TextEditor: state_Clicked.selection
-            }).selection?.head ?? null
-            return head !== null && head.id_Run === run_Lines.id && head.position.line === line && head.position.offset === offset
-              ? []
-              : [`${run_Lines.id} ${line}:${offset} → ${head === null ? "nowhere" : `${head.id_Run} ${head.position.line}:${head.position.offset}`}`]
-          })
-        }))
-        expect(missed).toEqual([])
-      }
-    ),
-    {
-      numRuns: 300
-    }
-  )
+            index + 1
+          ).join("").length)
+        ]
+        return offsets.flatMap((offset) => {
+          const state_Clicked = clickedAt(
+            state,
+            run_Lines.id,
+            line,
+            offset
+          )
+          const head = selectedAt__ViewModel({
+            viewModel_TextEditor,
+            selection_TextEditor: state_Clicked.selection
+          }).selection?.head ?? null
+          return head !== null && head.id_Run === run_Lines.id && head.position.line === line && head.position.offset === offset
+            ? []
+            : [`${run_Lines.id} ${line}:${offset} → ${head === null ? "nowhere" : `${head.id_Run} ${head.position.line}:${head.position.offset}`}`]
+        })
+      }))
+      expect(missed).toEqual([])
+    },
+    numRuns: 300
+  })
 })

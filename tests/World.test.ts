@@ -1,7 +1,4 @@
-import {
-  expect,
-  test
-} from "bun:test"
+import { test } from "bun:test"
 import fc from "fast-check"
 import type { _Model_TextEditor_ } from "../source/core/documents/index.ts"
 import {
@@ -13,6 +10,7 @@ import {
   _World_Simulated_,
   type _Change_Agent_
 } from "./world.ts"
+import { checkedFuzz } from "./fuzzing.ts"
 
 // doctor's program behind its pages, fuzzed as one world: a file, pages on it
 // in a task, and an agent, its first round maybe landed and every page told of
@@ -231,15 +229,20 @@ function happenedIn__World({
   }
 }
 
-// every page agreeing with the core, and drawing its text as proposed
+// every page agreeing with the core, and drawing its text as proposed; or
+// what doesn't, said, its words quoted
 function expectAgreed(
   world: _World_Simulated_
 ): void {
   const model_World = JSON.stringify(modelOf__World(world))
   for (const page of world.pages) {
-    expect(JSON.stringify(page.editor.model_TextEditor)).toBe(model_World)
-    expect(JSON.stringify(page.shown()?.model_TextEditor)).toBe(model_World)
-    expect(page.editor.textDrawn()).toBe(page.editor.textProposed())
+    const model_Editor = JSON.stringify(page.editor.model_TextEditor)
+    if (model_Editor !== model_World) throw new Error(`page ${page.index}'s editor holds ${JSON.stringify(model_Editor)} where the core holds ${JSON.stringify(model_World)}`)
+    const model_Shown = JSON.stringify(page.shown()?.model_TextEditor)
+    if (model_Shown !== model_World) throw new Error(`page ${page.index}'s host shows ${JSON.stringify(model_Shown)} where the core holds ${JSON.stringify(model_World)}`)
+    const text_Drawn = page.editor.textDrawn()
+    const text_Proposed = page.editor.textProposed()
+    if (text_Drawn !== text_Proposed) throw new Error(`page ${page.index} draws ${JSON.stringify(text_Drawn)} for the text as proposed, ${JSON.stringify(text_Proposed)}`)
   }
 }
 
@@ -257,8 +260,9 @@ function modelOf__World(
 }
 
 test("whatever happens, in whatever order, at random, among pages, the program and an agent, every page agrees with the core once everything in flight is delivered, drawing its text as proposed", () => {
-  fc.assert(
-    fc.property(
+  checkedFuzz({
+    name: "world",
+    arbitrary: fc.tuple(
       textsFile,
       fc.array(
         fraction,
@@ -273,37 +277,39 @@ test("whatever happens, in whatever order, at random, among pages, the program a
           freq: 3
         }
       ),
-      eventsSwarmed,
-      (text, lines_Clicked, round_Prelude, events) => {
-        const world = new _World_Simulated_({
-          text,
-          count_Pages: countPages
-        })
-        if (round_Prelude !== null) {
-          world.moved(round_Prelude)
-          world.moved(round_Prelude)
-          world.drained()
-        }
-        for (const [index, page] of world.pages.entries()) doneOn__Editor({
-          editor: page.editor,
-          step: {
-            kind: "CLICK",
-            line: lines_Clicked[index] ?? 0,
-            offset: 0.5,
-            isExtending: false
-          }
-        })
-        for (const event_World of events) happenedIn__World({
-          world,
-          event_World
-        })
-        world.drained()
-        expectAgreed(world)
-      }
+      eventsSwarmed
     ),
-    {
-      numRuns: 150,
-      includeErrorInReport: true
-    }
-  )
+    predicate: ([
+      text,
+      lines_Clicked,
+      round_Prelude,
+      events
+    ]) => {
+      const world = new _World_Simulated_({
+        text,
+        count_Pages: countPages
+      })
+      if (round_Prelude !== null) {
+        world.moved(round_Prelude)
+        world.moved(round_Prelude)
+        world.drained()
+      }
+      for (const [index, page] of world.pages.entries()) doneOn__Editor({
+        editor: page.editor,
+        step: {
+          kind: "CLICK",
+          line: lines_Clicked[index] ?? 0,
+          offset: 0.5,
+          isExtending: false
+        }
+      })
+      for (const event_World of events) happenedIn__World({
+        world,
+        event_World
+      })
+      world.drained()
+      expectAgreed(world)
+    },
+    numRuns: 150
+  })
 })
