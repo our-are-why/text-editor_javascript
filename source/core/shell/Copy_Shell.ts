@@ -1087,17 +1087,31 @@ function shapeOf__Move({
     step_To: number
   ) => at + step_To < from + step_From || at + step_To > to + step_From
   const isLineStart = (index: number) => index === 0 || characters[index - 1] === "\n"
+  const landedOf = (
+    step_From: number,
+    index_At: number
+  ) => {
+    const text_Moved = textOf__Slide_From(step_From)
+    const isLineEnd = index_At === characters.length || characters[index_At] === "\n"
+    return text_Moved.startsWith("\n") && !text_Moved.endsWith("\n") && isLineStart(index_At)
+      ? `${text_Moved.slice(1)}\n`
+      : text_Moved.endsWith("\n") && !text_Moved.startsWith("\n") && isLineEnd && !isLineStart(index_At)
+        ? `\n${text_Moved.slice(
+          0,
+          -1
+        )}`
+        : text_Moved
+  }
   const scoreOf = (
     step_From: number,
     step_To: number
   ) => (isLineStart(from + step_From) && isLineStart(to + step_From) && isLineStart(at + step_To) ? 0 : COUNT_MOST__SLIDE * 4) + Math.abs(step_From) + Math.abs(step_To)
-  const steps_From_Same = new Map(slides_From.toReversed().map((step) => [
-    textOf__Slide_From(step),
-    step
-  ]))
   const [pair_Same] = slides_To
     .flatMap((step_To) => {
-      const step_From = steps_From_Same.get(textOf__Slide_To(step_To))
+      const step_From = slides_From.find((step) => landedOf(
+        step,
+        at + step_To
+      ) === textOf__Slide_To(step_To))
       return step_From === undefined || !isApart(step_From, step_To)
         ? []
         : [

@@ -1,0 +1,41 @@
+{
+ "message": "\"\\n\\n\\na\" to \"\\na\\n\\n\", grouped [[1,2]], every proposal applied gives \"a\\n\\n\\n\"",
+ "input": [
+  [
+   "",
+   "",
+   "",
+   "a"
+  ],
+  [
+   {
+    "kind": "DROP",
+    "line": 0
+   },
+   {
+    "kind": "MOVE",
+    "line": 0.6666666666666666,
+    "to": 0
+   },
+   {
+    "kind": "BREAK",
+    "line": 0,
+    "at": 0
+   }
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ]
+}

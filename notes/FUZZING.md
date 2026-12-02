@@ -223,7 +223,26 @@ editor and board. What none of them reaches, roughly by risk:
 - **the agent's own path,** `agent/protocol`, the `doctor` command, its
   diffs and its brief, and `Copy_Shell`, what an agent changes in its
   working copy made proposals: the world's agent hands the core proposals
-  already made, so none of it runs;
+  already made, so none of it runs. **Reached, 2026-12-02,**
+  `tests/Handed.test.ts`: a file and an agent's edits of it in its copy,
+  words, lines put in or taken out, joined, broken, moved; `doctor
+  changes` asked through the protocol's own answers, every line taken out
+  and put in again said a move, and asked again; the file the agent writes,
+  each change framed by its own lines, the changes grouped any way into
+  proposals, a move's two in one; `doctor done` with it, its commands
+  handed to the core; holding that it's handed back, every proposal applied
+  gives the copy's text, and, nothing moved, each alone just its own
+  changes. A third of its runs steered toward moves, lines each their own,
+  edits mostly moves, as a moved line seldom reads as one taken out and put
+  in among lines that repeat. It found, fixed, a file's last line, with no
+  line break after it, moved up: the protocol landed its line break first
+  at a line's start, which the core lands rotated, the line put before the
+  one it was meant to follow; now `shapeOf__Move` matches what the core
+  lands, `landedOf`, the core's rotation, not the text put in as it was.
+  `Protocol_Agent` at 42% of its lines, `Copy_Shell` at 63%, twenty-four
+  thousand runs holding. Still not: the brief, `Brief_Agent` and
+  `Diff_Agent`, a file made, deleted or renamed, more than one file, a
+  revision, a frame the person set;
 - **a task beyond its plainest course:** questions and answers, a stop, a
   rerun, a task ended, applied or discarded, more than one task or file, a
   file renamed or deleted, `Model_Tasks` at 41%, `Jobs_Shell` at 47%,
