@@ -2,6 +2,8 @@ import { join } from "node:path"
 import { grammars } from "tm-grammars"
 import page from "../playground/index.html"
 import { pluginCoverage } from "./instrumentCoverage.ts"
+import { pluginPaths } from "./instrumentPaths.ts"
+import type { BunPlugin } from "bun"
 
 export {
   type _Serving_Playground_,
@@ -11,16 +13,21 @@ export {
 // how the playground's served: to play with, bundled again as files change
 // and reloaded in the page; for the browser tests, bundled once; or for them
 // under `bun run coverage`, bundled once with doctor's source given
-// istanbul's counters, as instrumentCoverage.ts gives them
-type _Serving_Playground_ = "playing" | "testing" | "covering"
+// istanbul's counters, as instrumentCoverage.ts gives them, or the tracer's
+// calls, as instrumentPaths.ts gives them
+type _Serving_Playground_ = "playing" | "testing" | "covering" | "tracing"
 
 // the playground, on every interface, so the container's port mapping
 // reaches it; and what its languages are made from, fetched as it needs
 // them: Oniguruma's engine, a grammar by its scope name, a theme by its
 // name, from the bundled collections
 function servePlayground(port: number, serving: _Serving_Playground_) {
-  const built = serving === "covering"
-    ? builtOf__Playground()
+  const built = serving === "covering" || serving === "tracing"
+    ? builtOf__Playground({
+      plugin: serving === "covering"
+        ? pluginCoverage
+        : pluginPaths
+    })
     : null
   return Bun.serve({
     port,
@@ -53,9 +60,15 @@ function servePlayground(port: number, serving: _Serving_Playground_) {
   })
 }
 
+interface _Api___builtOf__Playground_ {
+  plugin: BunPlugin
+}
+
 // the playground bundled as Bun bundles it to serve, with doctor's source
-// counted; each file it makes by its path
-async function builtOf__Playground(): Promise<Map<string, Blob>> {
+// counted or traced; each file it makes by its path
+async function builtOf__Playground({
+  plugin
+}: _Api___builtOf__Playground_): Promise<Map<string, Blob>> {
   const output = await Bun.build({
     entrypoints: [
       join(
@@ -66,7 +79,7 @@ async function builtOf__Playground(): Promise<Map<string, Blob>> {
       )
     ],
     plugins: [
-      pluginCoverage
+      plugin
     ],
     target: "browser"
   })

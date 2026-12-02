@@ -7,6 +7,38 @@ we need a healthy amount of scope/contained indeterminism layered throughout
 all the possible user interatction paths... take it to the next level to set
 us up to have robust healthy app/tool.
 
+## how much, and when
+
+Decided 2026-12-02, from the user's: i want to be cognisant of resources...
+im wondering if the estabilshed industrial apporach to this is to fuzz and
+when the tfuzz finds a bug then have it add a test to our more determinisitc
+test suite, and, of what was recommended: we should do that. As OSS-Fuzz,
+Hypothesis and FoundationDB keep it: exploring off the critical path, and
+what it finds made a test that replays exactly, only that gating.
+
+- **The suite's deterministic.** Every property drawn from a fixed seed, a
+  property of `checkedFuzz`'s from its name's, every other fast-check's
+  from `tests/seeded.ts`'s, which `bunfig.toml` preloads, beside the
+  corpus, at the suite's budget; so the suite fails only where the code it
+  checks has changed. Fresh seeds are `bun run fuzz`'s, each round's said,
+  to run again by FUZZ_SEED.
+- **Fuzzing's budgeted, off the critical path:** a campaign, `bun run
+  fuzz`, ten to thirty minutes between pieces of work or when asked; the
+  browser's sweeps only after a change to what's drawn or how it's
+  handled; neither part of an ordinary commit, which needs `bun run check`
+  and the suite.
+- **What's found:** in what's being changed, it blocks, and it's fixed;
+  anywhere else, it's put in **open**, at the end, its repro kept, the user
+  deciding when they're fixed; one that doesn't happen again, as timing's
+  can't, said there and not chased.
+- **A fix keeps two tests:** the failing input in the corpus, replayed
+  exactly, and a test of its own, by name, failing without the fix, where
+  what was wrong says something of the design.
+- **Where fuzzing's time goes** is `bun run coverage`'s to say, run now and
+  then, not with every commit: a property whose next input's expected to
+  find nothing new has found what it finds, so more of it is wasted; a
+  better generator toward what's unreached, or nothing, is worth more.
+
 ## the engine, and what's borrowed
 
 fast-check, already the tests' for properties of single functions, does the
@@ -239,12 +271,70 @@ the browser: only the playground's grammar example draws with it, and the
 browser's fuzz sweeps the javascript and markdown examples, which colour by
 the playground's own syntax.
 
-Found by the measuring, kept in `tests/corpus/browser/`, open: a click on a
-line's text, 1024 wide, after the wheel and Control+ArrowUp, put the caret
-on the row above, every time it's run again, markdown-61325; and once in a
-sweep under coverage, not again, the EditContext's caret a character past
-the drawn caret after a composition put away, a click and an é typed,
-javascript-935783.
+What the measuring's browser runs found is in **open**, at the end.
+
+## paths and conditions, measured
+
+From the user's: what about percentage by possible path/flow like the
+percentage of different possible valid combonations of branches across
+function stacks, and: i think i want all of those plus the condition
+coverage. No share of a program's paths can be said exactly: they multiply,
+2 to the n for n ifs one after another, without end where there's a loop,
+again across every call; and which can happen, as one condition known
+settles a later one, can't be decided in general. So two things are
+measured instead, by a second pass of `bun run coverage`: each file under
+`source/` given the tracer's calls, `scripts/instrumentPaths.ts`, Babel
+giving back the TypeScript at its own lines, and `scripts/tracePaths.ts`,
+the tracer, in Bun and in a page alike, keeping a call stack of its own, a
+recursion said once.
+
+What each input reaches, as `checkedFuzz` opens an input around each it
+runs, and a page around its whole life: the branches it takes, an if's
+either way, a ternary's, a switch's cases, a `??`'s, a loop's body run; the
+combinations of conditions its decisions go by; the pairs of branches taken
+one after another in a call; each branch by the call stack it's taken in;
+each call's path, its function, its stack, what it took and roughly how
+often, as AFL buckets it; and the input's own path, every call's together.
+How many inputs reached each says how many there are still to reach, as
+species unseen are estimated from how many were seen once and twice: Chao's
+estimator, for what's reachable, and Good and Turing's, for how many new
+the next input's expected to find, as STADS reads a fuzzer's campaign. What
+it estimates is what this generator reaches, not what the code could: what
+no generator draws stays unseen, which the corners say.
+
+And of each decision, an `&&` or `||` of conditions, its conditions seen
+both true and false, and seen to decide its outcome alone, MC/DC, as
+aviation's software is held to, a condition never evaluated, as `&&` and
+`||` stop as soon as they know, deciding nothing; of every decision written
+in a file, run or not.
+
+Measured 2026-12-02, 2000 inputs each property and the browser's eight runs
+on each example: of the conditions, 39% seen both ways, 37% seen to decide
+alone, where 58% of the branches are reached, as a decision taken both ways
+can still have each condition only ever one way. Where it's least: what
+doctor saved, read back, `Saved_Shell`, 96% of its lines and none of its
+conditions, its one decision only ever true, nothing read back broken; the
+checks none; `Copy_Shell` 12%; the agent's protocol 1%; the mailbox half,
+an agent never listening. Best, the editor's: editing 77% and 74%, the
+frames 77% and 73%, the projection 68% and 66%.
+
+The paths, each property's: its branches all but reached, 92% to 100% of
+what it's estimated to reach, its next input expected to find none new,
+but drawing a model, `drawn-text`, at 84%; by call stack, the editor's and
+the world's still finding some, `typed` 10,083 of an estimated 10,609, 0.39
+new each input, `world` 12,153 of 14,764, 0.64, `drawn-text` 2,006 of
+7,871; and every input's own path near enough its own, 4% to 21% of what's
+estimated, as a path through everything a run does seldom happens twice,
+which isn't a share to aim at. The browser's, eight runs, still finding a
+dozen branches new each run, and hundreds by call stack. So more of
+`merged`, `drawn-places`, `drawn-click` and `handed` finds nothing; time's
+worth spending on the browser, the editor's and the world's stacks, and
+generators for what's unreached.
+
+Tracing slows Bun fifteen times over, Chromium three, so `bun run
+coverage` lifts the suite's five seconds a test; at 2000 inputs and the
+browser, half an hour; `bun run coverage report` says again what was last
+kept, nothing run.
 
 ## the corners it can't reach
 
@@ -360,3 +450,22 @@ what folding had changed, a caret out of view after a copy that moved
 nothing. And what can't happen isn't drawn: a generator that makes models
 the editor can't hold finds bugs no one will meet, so it's held to what the
 editor can come to hold, and said so beside it.
+
+## open
+
+What's been found outside what was being changed, kept to be fixed when the
+user says, each with its repro:
+
+- **a click on the row above,** markdown, 1024 wide: after a drag and the
+  wheel, a click on a line's text put the caret on the row above, every
+  time it's run again; found measuring, 2026-12-02, shrunk to ten steps,
+  `bun tests/browser/fuzz.ts markdown replay
+  tests/corpus/browser/markdown-61325.json`;
+- **a click leaving the editor unfocused,** markdown, 640 wide: a click on a
+  line's text left the editor without the focus, a caret drawn; found
+  measuring, 2026-12-02, its counters on, not yet run again, `bun
+  tests/browser/fuzz.ts markdown 422775 1 150 shrink`;
+- **the EditContext's caret a character past the drawn one,** javascript,
+  after a composition put away, a click and an é typed: once in a sweep
+  under coverage, 2026-12-02, seed 935783, never again on its own, so
+  noted, not chased.

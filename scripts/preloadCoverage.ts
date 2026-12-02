@@ -12,6 +12,7 @@ import {
 Bun.plugin(pluginCoverage)
 
 afterAll(async () => await kept__Coverage({
+  kind: "COUNTED",
   where: "BUN",
-  coverage: coverageOf__Global()
+  kept: coverageOf__Global()
 }))

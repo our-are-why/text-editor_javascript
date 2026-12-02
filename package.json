@@ -17,6 +17,9 @@
     "coverage": "bun scripts/coverage.ts"
   },
   "devDependencies": {
+    "@babel/core": "7.29.16",
+    "@babel/types": "7.29.15",
+    "@types/babel__core": "7.20.5",
     "@types/bun": "1.4.4",
     "@types/istanbul-lib-coverage": "2.0.6",
     "@types/istanbul-lib-instrument": "1.7.8",

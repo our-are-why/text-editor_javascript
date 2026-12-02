@@ -1,3 +1,7 @@
 # bun add writes exact versions into package.json, like the ones already there
 [install]
 exact = true
+
+# every test run from fixed seeds, so the suite is deterministic: tests/seeded.ts
+[test]
+preload = ["./tests/seeded.ts"]

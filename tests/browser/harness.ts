@@ -11,6 +11,10 @@ import {
   type CoverageMapData
 } from "istanbul-lib-coverage"
 import { kept__Coverage } from "../../scripts/instrumentCoverage.ts"
+import {
+  _Tally_Paths_,
+  type _Page_Paths_
+} from "../../scripts/tracePaths.ts"
 
 export {
   type _Opened_Example_,
@@ -25,11 +29,18 @@ export {
 // Debian's Chromium, which .environment/Containerfile installs
 const executablePath = "/usr/bin/chromium"
 
-// the playground as it's served to the browser tests, its source counted
-// where what's counted is kept, under `bun run coverage`
-const servingPlayground: _Serving_Playground_ = process.env["COVERAGE_DIR"] === undefined
-  ? "testing"
-  : "covering"
+// the playground as it's served to the browser tests, its source counted or
+// traced where what's counted is kept, under `bun run coverage`, as
+// COVERAGE_KIND says
+const servingPlayground: _Serving_Playground_ = servingOf__Env()
+
+function servingOf__Env(): _Serving_Playground_ {
+  const kind = process.env["COVERAGE_KIND"]
+  if (process.env["COVERAGE_DIR"] === undefined) return "testing"
+  if (kind === "COUNTED") return "covering"
+  if (kind === "TRACED") return "tracing"
+  throw new Error(`COVERAGE_DIR's set, but COVERAGE_KIND says neither COUNTED nor TRACED: ${kind}`)
+}
 
 interface _Opened_Example_ {
   page: Page
@@ -53,9 +64,10 @@ interface _Opened_Example_ {
     delta_X: number,
     delta_Y: number
   ) => Promise<void>
-  // what the page's source has counted so far, under `bun run coverage`,
-  // put with what it counted before, as a page reloaded counts afresh, all of
-  // it kept as the example's closed; nothing where it isn't counted
+  // what the page's source has counted or traced so far, under `bun run
+  // coverage`, put with what it did before, as a page reloaded counts and
+  // traces afresh, all of it kept as the example's closed; nothing where it
+  // isn't counted or traced
   covered: () => Promise<void>
   // every error the page reports, in order, from the moment it was opened:
   // what it throws, and what the browser reports to it, as a resize
@@ -77,7 +89,7 @@ async function openExample(
   scale_Device: number
 ): Promise<_Opened_Example_> {
   const server = servePlayground(0, servingPlayground)
-  const coverage_Example = createCoverageMap({})
+  const kept_Example = keptOf__Nothing()
   const browser = await openedOrClosed({
     opening: () => chromium.launch({ executablePath }),
     close: () => server.stop(true)
@@ -98,10 +110,14 @@ async function openExample(
       const errors: Array<string> = []
       await page.exposeFunction("reportError_Page", (message: string) => errors.push(message))
       await page.addInitScript(() => window.addEventListener("error", (event) => (window as unknown as { reportError_Page: (message: string) => void }).reportError_Page(event.message)))
+      await named__Input({
+        page,
+        name: `browser ${name}`
+      })
       await page.goto(`http://localhost:${server.port}/?example=${encodeURIComponent(name)}&held`)
       const covered = () => coveredOf__Page({
         page,
-        coverage: coverage_Example
+        kept: kept_Example
       })
       return {
         page,
@@ -206,7 +222,7 @@ async function openExample(
         errors,
         close: () => closedOf__Covered({
           covered,
-          coverage: coverage_Example,
+          kept: kept_Example,
           close
         })
       }
@@ -215,40 +231,96 @@ async function openExample(
   })
 }
 
-interface _Api___coveredOf__Page_ {
-  page: Page
+// what a page's source has counted or traced, put together across its
+// loads, as each counts and traces afresh
+interface _Kept_Page_ {
   coverage: CoverageMap
+  tally: _Tally_Paths_
 }
 
-// what a page's source has counted, put with what's been counted before;
-// nothing where the playground isn't served counted
+function keptOf__Nothing(): _Kept_Page_ {
+  return {
+    coverage: createCoverageMap({}),
+    tally: new _Tally_Paths_()
+  }
+}
+
+interface _Api___named__Input_ {
+  page: Page
+  name: string
+}
+
+// where it's traced, each load of the page traced as one input of the
+// property named, from before any of its own script runs
+async function named__Input({
+  page,
+  name
+}: _Api___named__Input_): Promise<void> {
+  if (servingPlayground !== "tracing") return
+  await page.addInitScript(
+    (name_Input) => {
+      (globalThis as { __paths_input__?: string }).__paths_input__ = name_Input
+    },
+    name
+  )
+}
+
+interface _Api___coveredOf__Page_ {
+  page: Page
+  kept: _Kept_Page_
+}
+
+// what a page's source has counted, or traced, its input ended, put with
+// what was before; nothing where the playground's served neither way
 async function coveredOf__Page({
   page,
-  coverage
+  kept
 }: _Api___coveredOf__Page_): Promise<void> {
-  if (servingPlayground !== "covering") return
-  coverage.merge(await page.evaluate(() => (globalThis as { __coverage__?: CoverageMapData }).__coverage__ ?? {}))
+  if (servingPlayground === "covering") {
+    kept.coverage.merge(await page.evaluate(() => (globalThis as { __coverage__?: CoverageMapData }).__coverage__ ?? {}))
+  }
+  if (servingPlayground === "tracing") {
+    const paths = await page.evaluate(() => (globalThis as { __paths__?: { endedOf__Page: () => _Page_Paths_ } }).__paths__?.endedOf__Page())
+    if (paths === undefined) return
+    if (paths.name !== "") {
+      kept.tally.counted({
+        name: paths.name,
+        keys: paths.keys
+      })
+    }
+    kept.tally.seenAll(paths.decisions)
+  }
 }
 
 interface _Api___closedOf__Covered_ {
   covered: () => Promise<void>
-  coverage: CoverageMap
+  kept: _Kept_Page_
   close: () => Promise<void>
 }
 
-// what was opened closed, once what its page counted is kept, closed even
-// where it can't be, as a page that's crashed
+// what was opened closed, once what its page counted or traced is kept,
+// closed even where it can't be, as a page that's crashed
 async function closedOf__Covered({
   covered,
-  coverage,
+  kept,
   close
 }: _Api___closedOf__Covered_): Promise<void> {
   try {
     await covered()
-    await kept__Coverage({
-      where: "CHROMIUM",
-      coverage: coverage.toJSON()
-    })
+    if (servingPlayground === "covering") {
+      await kept__Coverage({
+        kind: "COUNTED",
+        where: "CHROMIUM",
+        kept: kept.coverage.toJSON()
+      })
+    }
+    if (servingPlayground === "tracing") {
+      await kept__Coverage({
+        kind: "TRACED",
+        where: "CHROMIUM",
+        kept: kept.tally.kept()
+      })
+    }
   } finally {
     await close()
   }
@@ -304,7 +376,7 @@ async function openDocument(
   name: string
 ): Promise<_Opened_Document_> {
   const server = servePlayground(0, servingPlayground)
-  const coverage_Document = createCoverageMap({})
+  const kept_Document = keptOf__Nothing()
   const browser = await openedOrClosed({
     opening: () => chromium.launch({ executablePath }),
     close: () => server.stop(true)
@@ -318,6 +390,10 @@ async function openDocument(
       const page = await browser.newPage()
       const errors: Array<string> = []
       page.on("pageerror", (error) => errors.push(error.message))
+      await named__Input({
+        page,
+        name: `browser document ${name}`
+      })
       await page.goto(`http://localhost:${server.port}/?document=${encodeURIComponent(name)}`)
       return {
         page,
@@ -325,9 +401,9 @@ async function openDocument(
         close: () => closedOf__Covered({
           covered: () => coveredOf__Page({
             page,
-            coverage: coverage_Document
+            kept: kept_Document
           }),
-          coverage: coverage_Document,
+          kept: kept_Document,
           close
         })
       }

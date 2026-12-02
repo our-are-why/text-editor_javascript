@@ -12,12 +12,13 @@ export {
   examplesBrowser
 }
 
-// doctor fuzzed at length, as FUZZING.md's fifth layer: for as many minutes
-// as it's given, round after round, every property the suite fuzzes runs with
-// far more inputs than the suite's budget, from fresh seeds, what's kept not
-// tried, so each round looks somewhere new; each failure, shrunk, kept in
-// tests/corpus/ where none of its shape is, so the suite tries it from then
-// on. With browser, each round also runs the browser's fuzz once on each
+// doctor fuzzed at length, as FUZZING.md's fifth layer: for as many minutes as
+// it's given, round after round, every property the suite fuzzes runs with far
+// more inputs than the suite's budget, from a fresh seed each round, said, so
+// a round runs again by FUZZ_SEED, what's kept not tried, so each round looks
+// somewhere new, where the suite runs from fixed seeds; each failure, shrunk,
+// kept in tests/corpus/ where none of its shape is, so the suite tries it from
+// then on. With browser, each round also runs the browser's fuzz once on each
 // example, from a fresh seed, shrunk, each finding kept in
 // tests/corpus/browser/ where none of its kind and shape is, to run again by
 // `bun tests/browser/fuzz.ts <example> replay <file>`. At the end, what was
@@ -88,11 +89,13 @@ interface _Api___roundOf__Properties_ {
   count_Round: number
 }
 
-// a round of every property, at length; whether every one held
+// a round of every property, at length, from a fresh seed; whether every
+// one held
 async function roundOf__Properties({
   count_Round
 }: _Api___roundOf__Properties_): Promise<boolean> {
   const files_Properties = filesOf__Properties()
+  const seed = Math.floor(Math.random() * 2_147_483_647)
   const process_Test = Bun.spawn(
     [
       "bun",
@@ -104,6 +107,7 @@ async function roundOf__Properties({
       env: {
         ...process.env,
         FUZZ_RUNS: `${runsRound}`,
+        FUZZ_SEED: `${seed}`,
         FUZZ_KEEP: "1",
         FUZZ_CORPUS: "0"
       },
@@ -114,7 +118,7 @@ async function roundOf__Properties({
   const output = `${await new Response(process_Test.stdout).text()}${await new Response(process_Test.stderr).text()}`
   const code = await process_Test.exited
   const failed = output.split("\n").filter((line) => line.startsWith("(fail)"))
-  console.log(`round ${count_Round}: ${files_Properties.length} files, ${runsRound} runs each property, ${failed.length === 0 ? "every one held" : `${failed.length} failed`}`)
+  console.log(`round ${count_Round}, seed ${seed}: ${files_Properties.length} files, ${runsRound} runs each property, ${failed.length === 0 ? "every one held" : `${failed.length} failed`}`)
   for (const line of failed) console.log(`  ${line.slice(0, 160)}`)
   return code === 0
 }

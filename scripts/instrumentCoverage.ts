@@ -9,9 +9,11 @@ import type { CoverageMapData } from "istanbul-lib-coverage"
 
 export {
   dirProject,
+  regexpSource,
   pluginCoverage,
   instrumenterOf__Path,
   type _Where_Coverage_,
+  type _Kind_Coverage_,
   coverageOf__Global,
   kept__Coverage
 }
@@ -24,7 +26,8 @@ export {
 // Bun, through the tests' preload, preloadCoverage.ts; in Chromium, through
 // the playground's bundle, as servePlayground serves it covering. What's
 // counted is in globalThis.__coverage__, which each writer keeps in a file of
-// its own in COVERAGE_DIR, for scripts/coverage.ts to put together
+// its own in COVERAGE_DIR, for scripts/coverage.ts to put together, as what
+// instrumentPaths.ts traces is kept beside it
 
 const dirProject = join(
   import.meta.dir,
@@ -98,6 +101,10 @@ function instrumenterOf__Path(
 // where it was counted: the tests, in Bun, or the playground, in Chromium
 type _Where_Coverage_ = "BUN" | "CHROMIUM"
 
+// what was counted: istanbul's counters, lines, branches and functions; or
+// what each input traced, tracePaths.ts's, paths and conditions
+type _Kind_Coverage_ = "COUNTED" | "TRACED"
+
 interface _Global_Coverage_ {
   __coverage__?: CoverageMapData
 }
@@ -109,23 +116,25 @@ function coverageOf__Global(): CoverageMapData {
 }
 
 interface _Api___kept__Coverage_ {
+  kind: _Kind_Coverage_
   where: _Where_Coverage_
-  coverage: CoverageMapData
+  kept: object
 }
 
-// what was counted, kept in COVERAGE_DIR in a file of its own, where it's
-// counting; nothing kept where it isn't
+// what was counted or traced, kept in COVERAGE_DIR in a file of its own,
+// named by what it is and where it was; nothing kept where nothing's being
 async function kept__Coverage({
+  kind,
   where,
-  coverage
+  kept
 }: _Api___kept__Coverage_): Promise<void> {
   const dir_Coverage = process.env["COVERAGE_DIR"]
   if (dir_Coverage === undefined) return
   await Bun.write(
     join(
       dir_Coverage,
-      `${where}-${randomUUID()}.json`
+      `${kind}-${where}-${randomUUID()}.json`
     ),
-    JSON.stringify(coverage)
+    JSON.stringify(kept)
   )
 }
