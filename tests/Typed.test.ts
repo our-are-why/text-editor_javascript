@@ -5,6 +5,7 @@ import {
 import fc from "fast-check"
 import {
   flatOf__Text,
+  modelAt__Text,
   type _Model_TextEditor_,
   type _Position_Text_,
   type _Range_Text_
@@ -263,13 +264,15 @@ interface _Api___isRefusable__Place_ {
 }
 
 // whether typing at a place may be refused: in the words of a proposal that
-// can't be edited; in the document strictly inside an open or accepted
-// proposal's change, which locks it; or where a change of yours would have
-// the same span as another's, at another's insertion, where there may be no
-// character beside it to take in, or at the start of what an applied move
-// carries, where the document's own words in it, outside the replacements
-// inside it, applied or not, are a character at most, as a moved empty
-// line's line break, a character taken in from it, joined with those
+// can't be edited, or at or inside an open or accepted change stated on them,
+// which locks them there, its edges too, as where a change within sits the
+// words' place and its are one point; in the document strictly inside an open
+// or accepted proposal's change, which locks it; or where a change of yours
+// would have the same span as another's, at another's insertion, where there
+// may be no character beside it to take in, or at the start of what an
+// applied move carries, where the document's own words in it, outside the
+// replacements inside it, applied or not, are a character at most, as a moved
+// empty line's line break, a character taken in from it, joined with those
 // replacements, or on one's very span, covering all the move does
 function isRefusable__Place({
   model_TextEditor,
@@ -278,9 +281,12 @@ function isRefusable__Place({
 }: _Api___isRefusable__Place_): boolean {
   const isApplied = (source: string) => proposals.some((proposal) => proposal.source === source && (proposal.state === "OPEN" || proposal.state === "ACCEPTED"))
   const id_Text = place_Text.id_Text
-  if (id_Text.kind === "CHANGE") return !isApplied(id_Text.source)
   const position = place_Text.position
   const orderOf = (position_Other: _Position_Text_) => position_Other.line - position.line || position_Other.offset - position.offset
+  if (id_Text.kind === "CHANGE") return !isApplied(id_Text.source) || modelAt__Text({
+    model_TextEditor,
+    id_Text
+  }).proposed.some((changes_Source) => isApplied(changes_Source.source) && changes_Source.changes.some((change) => orderOf(change.range.from) <= 0 && orderOf(change.range.to) >= 0))
   return model_TextEditor.proposed.some((changes_Source) => changes_Source.source !== SOURCE_YOURS && changes_Source.changes.some((change) => isApplied(changes_Source.source) && orderOf(change.range.from) < 0 && orderOf(change.range.to) > 0 || orderOf(change.range.from) === 0 && orderOf(change.range.to) === 0 || change.kind === "MOVE" && isApplied(changes_Source.source) && orderOf(change.range.from) === 0 && countOf__DocumentCarried({
     model_TextEditor,
     range_Move: change.range

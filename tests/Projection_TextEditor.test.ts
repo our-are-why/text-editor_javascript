@@ -3,7 +3,7 @@ import { parseModel_TextEditor, parseTexts_Line, type _Changes_Host_, type _Chan
 import { type _Over_Change_ } from "../source/core/documents/Model_Documents.ts"
 import { viewModelOf__Model, type _Proposal_Host_, type _Task_Host_, type _Mode_Host_, type _Standing_Task_, type _Counts_Proposals_, type _Counts_Requests_ } from "../source/ui/editor/Projection_TextEditor.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
-import { MODULE_PLAINTEXT, isLines__Part_Frame, pointedAt__ViewModel, type _State_Task_, type _Header_ViewModel_, type _Decision_Proposal_, type _Status_Request_, type _Range_Lines_, type _ViewModel_TextEditor_, type _Line_Run_, type _Underlay_Text_, type _Run_Lines_ } from "../source/ui/editor/ViewModel_TextEditor.ts"
+import { MODULE_PLAINTEXT, isLines__Part_Frame, pointedAt__ViewModel, sectionOf__Run, textOf__Line, type _State_Task_, type _Header_ViewModel_, type _Decision_Proposal_, type _Status_Request_, type _Range_Lines_, type _ViewModel_TextEditor_, type _Line_Run_, type _Underlay_Text_, type _Run_Lines_ } from "../source/ui/editor/ViewModel_TextEditor.ts"
 import { ACTIONS_REVIEW, roundsOf__Stale } from "../source/ui/host/index.ts"
 import { model_retry, proposals_retry, stale_retry, ranges_retry, setup_retry } from "../playground/examples/javascript.ts"
 import { model_readme, proposals_readme, stale_readme, ranges_readme, setup_readme } from "../playground/examples/markdown.ts"
@@ -1100,6 +1100,98 @@ test("a frame given past the end of the text, as a host gives one from the core'
   const frames = viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [block.range] : [])
   expect(frames.length).toBeGreaterThan(0)
   expect(frames.every((range) => range.last <= 5)).toBe(true)
+})
+
+// a change stated on the text of a change a move carries, drawn where the
+// move lands: the frame there takes in what's within what the move carries,
+// as it takes in what's within its own changes, where it had drawn the carried
+// change's words without the change within them, as the typing fuzz found
+test("a change stated on the text of a change a move carries drawn where the move lands, the lines as proposed the text as proposed, where they had shown the carried change's words without the change within them", () => {
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: modelOf("a\nbb\nc", [{ source: "word", changes: [{ kind: "REPLACE", reading: "EDITED", within: [{ source: "letter", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, multilineText: "z", marks: [] }] }], range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 2 } }, multilineText: "xy", marks: [] }] }, { source: "up", changes: [{ kind: "MOVE", range: { from: { line: 1, offset: 0 }, to: { line: 2, offset: 0 } }, at: { line: 0, offset: 0 } }] }]),
+    name_Document: "moved.txt",
+    proposals: ["word", "letter", "up"].map((source) => ({ source, title: source, state: "OPEN" as const, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] })),
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  })
+  const lines_Proposed = viewModel.runs.filter((run) => sectionOf__Run({ viewModel_TextEditor: viewModel, id_Run: run.id }) !== "CURRENT_LINES").flatMap((run) => run.lines.map(textOf__Line))
+  expect(lines_Proposed).toEqual(["zy", "a", "c"])
+})
+
+// a change framed by its words as drawn, what's within them applied: where
+// they end in a line break only once a change within is, framed as a line of
+// its own, where its frame had been placed by its own words, a line short, as
+// the drawing fuzz found
+test("a change framed by its words as drawn, what's within them applied: words that end in a line break only with a change within them framed so, the lines as proposed the text as proposed, where its frame had been placed by its own words, a line short", () => {
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: modelOf("", [{ source: "put", changes: [{ kind: "REPLACE", reading: "EDITED", within: [{ source: "broken", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 1 } }, multilineText: "\n", marks: [] }] }], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, multilineText: "\nx", marks: [] }] }]),
+    name_Document: "empty.txt",
+    proposals: ["put", "broken"].map((source) => ({ source, title: source, state: "OPEN" as const, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] })),
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  })
+  const lines_Proposed = viewModel.runs.filter((run) => sectionOf__Run({ viewModel_TextEditor: viewModel, id_Run: run.id }) !== "CURRENT_LINES").flatMap((run) => run.lines.map(textOf__Line))
+  expect(lines_Proposed).toEqual(["", "", ""])
+})
+
+// the test drive's case drawn: the cap's rewrite of a line, and the base
+// delay renamed, a change stated on the cap's text: drawn on the lines as
+// proposed inside the cap's ring, ringed as its own, its item in the cap's
+// frame saying its places apply only with the cap; on the lines as they are,
+// not at all, its text not there yet; with the cap rejected, not drawn
+test("a change stated on another proposal's text drawn on the lines as proposed inside that change's ring, as a ring of its own, marked threaded; its proposal listed in that change's frame, its places said to apply only with it; on the lines as they are, nothing of it; with the change it's within rejected, nothing of it drawn", () => {
+  const capped = "const delay = Math.min(DELAY_MS * 2 ** (n - 1), MAX_DELAY_MS);"
+  const at = capped.indexOf("DELAY_MS")
+  const drawnWith = (state_Cap: "OPEN" | "REJECTED") => {
+    const viewModel = viewModelOf__Model({
+      isListening_Agent: false,
+      model_TextEditor: modelOf("function backoff(n) {\n  const delay = DELAY_MS * 2 ** (n - 1);\n}", [{ source: "cap", changes: [{ kind: "REPLACE", reading: "REWRITTEN", within: [{ source: "rename", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: at }, to: { line: 0, offset: at + 8 } }, multilineText: "BASE_DELAY_MS", marks: [] }] }], range: { from: { line: 1, offset: 2 }, to: { line: 1, offset: 40 } }, multilineText: capped, marks: [] }] }]),
+      name_Document: "retry.js",
+      proposals: [
+        { source: "cap", title: "Cap the delay", state: state_Cap, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] },
+        { source: "rename", title: "Name the base delay", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }
+      ],
+      source_Yours: "yours",
+      rounds_Landed: [],
+      mode: { kind: "MANUAL" },
+      tasks: [],
+      files: [],
+      ranges_Frame: [],
+      reshapes_Frame: [],
+      module_Language: MODULE_PLAINTEXT,
+      module_Reading: MODULE_READING_TEXT,
+      notice: { kind: "NONE" }
+    })
+    const stretchesOf = (side: string) => viewModel.runs.filter((run) => run.id.endsWith(side)).flatMap((run) => run.groups.flatMap((group) => group.underlays.flatMap((underlay) => underlay.kind === "STRETCH" && "data-change" in underlay.attributes ? [`${underlay.attributes["data-source"]} ${underlay.from.line}:${underlay.from.offset}-${underlay.to.line}:${underlay.to.offset} ${underlay.attributes["data-change"]}${"data-threaded" in underlay.attributes ? ` threaded in ${underlay.attributes["data-threaded"]}` : ""}`] : [])))
+    const lines_Proposed = viewModel.runs.filter((run) => run.id.endsWith("-proposed")).flatMap((run) => run.lines.map((line) => line.segments.map((segment) => segment.text).join("")))
+    const items = viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? block.parts.flatMap((part) => part.kind === "PROPOSAL_LIST" ? part.items.map((item) => [item.source, item.places.kind === "COUNT" ? item.places.conditions.map((condition) => `${condition.kind} ${condition.count} ${condition.title}`) : item.places.kind]) : []) : [])
+    return { current: stretchesOf("-current"), proposed: stretchesOf("-proposed"), lines_Proposed, items }
+  }
+  const open = drawnWith("OPEN")
+  const rejected = drawnWith("REJECTED")
+  expect(open.current).toEqual(["cap 0:2-0:40 replaced"])
+  expect(open.proposed).toEqual(["cap 0:2-0:69 replaced", "rename 0:25-0:38 replaced threaded in cap"])
+  expect(open.lines_Proposed[0]).toBe("  const delay = Math.min(BASE_DELAY_MS * 2 ** (n - 1), MAX_DELAY_MS);")
+  expect(open.items).toEqual([["cap", "NONE"], ["rename", ["THREADED 1 Cap the delay"]]])
+  expect(rejected.proposed.filter((stretch) => stretch.startsWith("rename"))).toEqual([])
 })
 
 test("a replacement read as rewritten drawn as one box each side, all it takes out and all it puts in, as marking a rewrite's words scatters it into fragments; one read as edited marking only the words that differ inside it, as every one was drawn before the agent said how its changes read", () => {

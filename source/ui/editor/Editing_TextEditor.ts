@@ -9,6 +9,7 @@ import {
   type _NonEmpty_,
   type _Change_,
   applied__Transaction,
+  modelAt__Text,
   parseTexts_Line,
   textIn__Range,
   shiftedBy__Position,
@@ -376,13 +377,10 @@ function lineOf__Place({
   place_Text,
   isBefore
 }: _Api___lineOf__Place_): string {
-  const id_Text = place_Text.id_Text
-  const change = id_Text.kind === "CHANGE" ? model_TextEditor.proposed.find((changes_Source) => changes_Source.source === id_Text.source)?.changes[id_Text.index] : undefined
-  const line = id_Text.kind === "DOCUMENT"
-    ? model_TextEditor.document.lines[place_Text.position.line]
-    : change?.kind === "REPLACE"
-      ? change.next.lines[place_Text.position.line]
-      : undefined
+  const line = modelOrNullAt__Text({
+    model_TextEditor,
+    id_Text: place_Text.id_Text
+  })?.document.lines[place_Text.position.line]
   const codePoints = Array.from(line ?? "")
   return (isBefore
     ? codePoints.slice(
@@ -1232,29 +1230,84 @@ function isLocked__Edit({
   const proposalOf = (source: string) => proposals.find((proposal_Host) => proposal_Host.source === source) ?? null
   if (id_Text.kind === "CHANGE") {
     const proposal_Host = proposalOf(id_Text.source)
-    return proposal_Host === null || !ISEDITABLEMAP__DECISION_PROPOSAL[proposal_Host.state] || proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING")
+    if (proposal_Host === null || !ISEDITABLEMAP__DECISION_PROPOSAL[proposal_Host.state] || proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING")) return true
   }
+  const model_Text = modelOrNullAt__Text({
+    model_TextEditor,
+    id_Text
+  })
+  return model_Text !== null && isLocked__Text({
+    model_Text,
+    proposals,
+    range,
+    isLocking_Edges: id_Text.kind === "CHANGE"
+  })
+}
+
+interface _Api___modelOrNullAt__Text_ {
+  model_TextEditor: _Model_TextEditor_
+  id_Text: _Id_Text_
+}
+
+function modelOrNullAt__Text({
+  model_TextEditor,
+  id_Text
+}: _Api___modelOrNullAt__Text_): _Model_TextEditor_ | null {
+  try {
+    return modelAt__Text({
+      model_TextEditor,
+      id_Text
+    })
+  } catch {
+    return null
+  }
+}
+
+interface _Api___isLocked__Text_ {
+  model_Text: _Model_TextEditor_
+  proposals: Array<_Proposal_Host_>
+  range: _Range_Text_
+  isLocking_Edges: boolean
+}
+
+function isLocked__Text({
+  model_Text,
+  proposals,
+  range,
+  isLocking_Edges
+}: _Api___isLocked__Text_): boolean {
+  const isBefore = (
+    position: _Position_Text_,
+    position_Other: _Position_Text_
+  ) => {
+    const order = orderOf__Positions({
+      position,
+      position_Other
+    })
+    return isLocking_Edges ? order <= 0 : order < 0
+  }
+  const proposalOf = (source: string) => proposals.find((proposal_Host) => proposal_Host.source === source) ?? null
   const isEmpty = orderOf__Positions({
     position: range.from,
     position_Other: range.to
   }) === 0
-  return model_TextEditor.proposed.some((changes_Source) => {
+  return model_Text.proposed.some((changes_Source) => {
     const proposal_Host = proposalOf(changes_Source.source)
     return proposal_Host !== null && ISLOCKINGMAP__DECISION_PROPOSAL[proposal_Host.state] && changes_Source.changes.some((change) => isEmpty
-      ? orderOf__Positions({
-        position: change.range.from,
-        position_Other: range.from
-      }) < 0 && orderOf__Positions({
-        position: range.from,
-        position_Other: change.range.to
-      }) < 0
-      : orderOf__Positions({
-        position: range.from,
-        position_Other: change.range.to
-      }) < 0 && orderOf__Positions({
-        position: change.range.from,
-        position_Other: range.to
-      }) < 0)
+      ? isBefore(
+        change.range.from,
+        range.from
+      ) && isBefore(
+        range.from,
+        change.range.to
+      )
+      : isBefore(
+        range.from,
+        change.range.to
+      ) && isBefore(
+        change.range.from,
+        range.to
+      ))
   })
 }
 

@@ -81,6 +81,7 @@ export {
   type __BASE_Condition_Places_,
   type _WITHIN_Condition_Places_,
   type _CARRIED_Condition_Places_,
+  type _THREADED_Condition_Places_,
   type _MOVE_Places_Item_,
   type _Way_Move_,
   type _Neighbors_Item_,
@@ -732,7 +733,7 @@ interface _COUNT_Places_Item_ extends __BASE_Places_Item_<"COUNT"> {
   conditions: Array<_Condition_Places_>
 }
 
-type _Condition_Places_ = _WITHIN_Condition_Places_ | _CARRIED_Condition_Places_
+type _Condition_Places_ = _WITHIN_Condition_Places_ | _CARRIED_Condition_Places_ | _THREADED_Condition_Places_
 
 interface __BASE_Condition_Places_<Kind extends string> {
   kind: Kind
@@ -744,6 +745,8 @@ interface __BASE_Condition_Places_<Kind extends string> {
 interface _WITHIN_Condition_Places_ extends __BASE_Condition_Places_<"WITHIN"> {}
 
 interface _CARRIED_Condition_Places_ extends __BASE_Condition_Places_<"CARRIED"> {}
+
+interface _THREADED_Condition_Places_ extends __BASE_Condition_Places_<"THREADED"> {}
 
 interface _MOVE_Places_Item_ extends __BASE_Places_Item_<"MOVE"> {
   range: _Range_Lines_
@@ -2459,7 +2462,10 @@ function isSame__Id_Text({
 }: _Api___isSame__Id_Text_): boolean {
   return id_Text.kind === "DOCUMENT"
     ? id_Text_Other.kind === "DOCUMENT"
-    : id_Text_Other.kind === "CHANGE" && id_Text.source === id_Text_Other.source && id_Text.index === id_Text_Other.index
+    : id_Text_Other.kind === "CHANGE" && id_Text.source === id_Text_Other.source && id_Text.index === id_Text_Other.index && isSame__Id_Text({
+      id_Text: id_Text.on,
+      id_Text_Other: id_Text_Other.on
+    })
 }
 
 function textOf__Line(

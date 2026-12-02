@@ -574,6 +574,18 @@ into proposals and into frames, which leans on what it reads, 5, and on
    step is within lost its step; now a landing strips its proposals' old
    changes within others first, then lands each, tested, failing without
    it. Held by `stepped`, `tests/Stepped.test.ts`.
+   **And the drawing, the same day:** a change within drawn on the lines as
+   proposed inside the ring of the change it's within, a ring of its own,
+   its proposal listed in that change's frame and said to apply only with
+   it, EDITOR-COMPONENT.md's threaded places; an edit of a proposal's words
+   touching a change within them locked, its edges too. The editor's fuzz
+   draws a third proposal threaded through another's now and then, and
+   found, each fixed and kept: a change whose words a change within takes
+   out whole had no place left to draw a caret in; typing at the point a
+   change within sits landed one side of it, the caret the other; a frame a
+   move lands in left out what's within the changes it carries; and a
+   change framed by its own words, not as drawn with what's within them, a
+   line short. Next: telling the agent of steps.
 
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff

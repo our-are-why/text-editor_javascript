@@ -193,6 +193,22 @@ test("an edit inside the text a change is stated on carries that change, as an e
   expect(applied__Transaction({ model_TextEditor: applied.model_TextEditor, transaction: applied.transaction_Inverse }).model_TextEditor).toEqual(model_TextEditor)
 })
 
+// a change whose words a change stated on them takes out, whole: an empty
+// piece of its own words kept at each edge, so its places there are drawn,
+// where nothing of its words had been left to draw a caret in, as the typing
+// fuzz found
+test("a change whose words a change stated on them takes out keeps an empty piece of its own words at each edge, so its places there are drawn, where nothing of them had been left to draw a caret in", () => {
+  const model_TextEditor = modelOf("ab", [{ source: "put", changes: [{ kind: "REPLACE", reading: "EDITED", within: [{ source: "out", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 1), multilineText: "", marks: [] }] }], range: on(0, 1, 1), multilineText: "x", marks: [] }] }])
+  const pieces = piecesWith__Sources({ model_TextEditor, sources: ["put", "out"], isOpen_Start: false, isOpen_End: false, range: on(0, 0, 2) })
+  expect(pieces.map((piece) => `${piece.kind === "CHANGE" ? `${piece.source}${piece.on.kind === "CHANGE" ? ` on ${piece.on.source}` : ""} ${piece.range.from.offset}-${piece.range.to.offset}` : "document"} ${JSON.stringify(piece.text)}`)).toEqual([
+    'document "a"',
+    'put 0-0 ""',
+    'out on put 0-0 ""',
+    'put 1-1 ""',
+    'document "b"'
+  ])
+})
+
 test("lines moved, the changes inside them carried with them, at either end of the move, or none", () => {
   const model_TextEditor = modelOf("retry()\nfunction sleep(ms) {\n  return ms;\n}\n", [
     { source: "sleep", changes: [{ kind: "MOVE", range: { from: { line: 1, offset: 0 }, to: { line: 4, offset: 0 } }, at: { line: 0, offset: 0 } }] },

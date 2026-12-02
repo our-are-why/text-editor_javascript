@@ -178,6 +178,7 @@ function previewOf__Landing({
     const whoseOf = (source: string): _Whose_Preview_ => ids_Landing.includes(source)
       ? given.proposed.some((changes_Source) => changes_Source.source === source) ? "REVISED" : "NEW"
       : task.proposals.find((proposal) => proposal.id === source)?.decision.kind ?? "YOURS"
+    const sources_Applied = sourcesOf__Proposed(proposed).filter((source) => ISAPPLIEDMAP__WHOSE_PREVIEW[whoseOf(source)])
     const frames = grownOf__Frames({
       model_TextEditor,
       changes_Placed: proposed.flatMap((changes_Source) => changes_Source.changes.map((change) => ({
@@ -185,6 +186,7 @@ function previewOf__Landing({
         change,
         isApplied: ISAPPLIEDMAP__WHOSE_PREVIEW[whoseOf(changes_Source.source)]
       }))),
+      sources_Applied,
       ranges_Frame: mergedOf__Frames([
         ...given.frames,
         ...landing.frames.flatMap((frame): Array<_Frame_Head_> => frame.path === given.path
@@ -226,6 +228,7 @@ function previewOf__Landing({
                   ? [
                     changeOf__End({
                       model_TextEditor,
+                      sources_Applied,
                       change: end.change_Placed.change,
                       kind_End: end.kind,
                       titles_Around: titlesAround__Change({
@@ -244,7 +247,8 @@ function previewOf__Landing({
                   source,
                   lines: linesIn(linesOf__Span({
                     model_TextEditor,
-                    change: end.change_Placed.change
+                    change: end.change_Placed.change,
+                    sources_Applied
                   })),
                   titles_Around: titlesAround__Change({
                     proposed,
@@ -313,6 +317,7 @@ const ISAPPLIEDMAP__WHOSE_PREVIEW: _IsAppliedMap__Whose_Preview_ = {
 
 interface _Api___changeOf__End_ {
   model_TextEditor: _Model_TextEditor_
+  sources_Applied: Array<string>
   change: _Change_
   kind_End: _Kind_End_Drawn_
   titles_Around: Array<string>
@@ -321,6 +326,7 @@ interface _Api___changeOf__End_ {
 
 function changeOf__End({
   model_TextEditor,
+  sources_Applied,
   change,
   kind_End,
   titles_Around,
@@ -328,7 +334,8 @@ function changeOf__End({
 }: _Api___changeOf__End_): _Change_Preview_ {
   const lines = linesIn(linesOf__Span({
     model_TextEditor,
-    change
+    change,
+    sources_Applied
   }))
   if (change.kind === "REPLACE") {
     return {

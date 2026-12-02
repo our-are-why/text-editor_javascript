@@ -37,6 +37,7 @@ import type {
   __BASE_Condition_Places_,
   _WITHIN_Condition_Places_,
   _CARRIED_Condition_Places_,
+  _THREADED_Condition_Places_,
   _MOVE_Places_Item_,
   _Way_Move_,
   _Neighbors_Item_,
@@ -2741,6 +2742,22 @@ function CARRIED_Condition_Places__Html({
   return (
     <p class="condition_htmlView">
       {`${condition_Places.count} of them moved with `}
+      <Reference_Condition__Html condition_Places={condition_Places} />
+    </p>
+  )
+}
+
+interface _Api___THREADED_Condition_Places__Html_ {
+  componentMap_View: _ComponentMap__View_TextEditor_
+  condition_Places: _THREADED_Condition_Places_
+}
+
+function THREADED_Condition_Places__Html({
+  condition_Places
+}: _Api___THREADED_Condition_Places__Html_): JSX.Element {
+  return (
+    <p class="condition_htmlView">
+      {`${condition_Places.count} of them only with `}
       <Reference_Condition__Html condition_Places={condition_Places} />
     </p>
   )
@@ -6614,7 +6631,8 @@ const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
   },
   condition: {
     WITHIN: WITHIN_Condition_Places__Html,
-    CARRIED: CARRIED_Condition_Places__Html
+    CARRIED: CARRIED_Condition_Places__Html,
+    THREADED: THREADED_Condition_Places__Html
   },
   mode: {
     MANUAL: MANUAL_Mode_Header__Html,

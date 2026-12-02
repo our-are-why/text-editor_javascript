@@ -5,16 +5,21 @@ import {
 import fc from "fast-check"
 import {
   textWith__Sources,
+  sourcesOf__Proposed,
   flatOf__Text,
   type _Range_Text_,
-  type _Position_Text_
+  type _Position_Text_,
+  type _REPLACE_Change_,
+  type _Changes_Source_,
+  type _Id_Text_
 } from "../source/core/documents/Model_TextEditor.ts"
 import {
   sectionOf__Run,
   textOf__Line,
   positionIn__Run,
   selectedAt__ViewModel,
-  type _ViewModel_TextEditor_
+  type _ViewModel_TextEditor_,
+  type _Place_Text_
 } from "../source/ui/editor/ViewModel_TextEditor.ts"
 import {
   HANDLERMAP__TEXTEDITOR,
@@ -55,7 +60,7 @@ test("the lines drawn as proposed, every run's but a frame's lines as they are, 
     arbitrary: modelsProposed,
     predicate: (proposed_Model) => {
       const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
-      const sources = proposed_Model.model_TextEditor.proposed.map((changes_Source) => changes_Source.source).filter((source) => isApplied(proposed_Model, source))
+      const sources = sourcesOf__Proposed(proposed_Model.model_TextEditor.proposed).filter((source) => isApplied(proposed_Model, source))
       const text_Proposed = flatOf__Text(textWith__Sources({
         model_TextEditor: proposed_Model.model_TextEditor,
         sources
@@ -82,37 +87,82 @@ const isNested = (
   return proposed_Model.model_TextEditor.proposed.some((changes_Source) => changes_Source.source !== source && isApplied(proposed_Model, changes_Source.source) && changes_Source.changes.some((change) => change.kind === "REPLACE" && isBefore(change.range.from, range.from) && isBefore(range.to, change.range.to) && !(change.range.from.line === change.range.to.line && change.range.from.offset === change.range.to.offset)))
 }
 
-test("every place in an applied proposal's own words, each line of them, from its start to its end, is drawn somewhere, so a caret there is drawn; but for a change inside what another applied change takes out", () => {
+// whether a place in a change's words is under what an applied change
+// stated on them takes out, nothing of the words left beside it, so it
+// isn't drawn, as a place inside what's taken out isn't
+const isUnder__Within = (
+  proposed_Model: _Proposed_Model_,
+  change: _REPLACE_Change_,
+  position: _Position_Text_
+) => {
+  const indexOf = (position_Each: _Position_Text_) => change.next.lines.slice(
+    0,
+    position_Each.line
+  ).reduce(
+    (index, line) => index + Array.from(line).length + 1,
+    position_Each.offset
+  )
+  const ranges = change.within.filter((changes_Source) => isApplied(proposed_Model, changes_Source.source)).flatMap((changes_Source) => changes_Source.changes.map((change_Within) => [
+    indexOf(change_Within.range.from),
+    indexOf(change_Within.range.to)
+  ] as const)).toSorted((one, other) => one[0] - other[0])
+  if (ranges.length === 0) return false
+  const count = Array.from(flatOf__Text(change.next)).length
+  const kept: Array<readonly [number, number]> = []
+  let index = 0
+  for (const [from, to] of ranges) {
+    if (from > index) kept.push([index, from])
+    index = Math.max(index, to)
+  }
+  if (index < count) kept.push([index, count])
+  const index_Place = indexOf(position)
+  return !kept.some(([from, to]) => from <= index_Place && index_Place <= to)
+}
+
+// every place in an applied change's own words, those stated on another's
+// words too, with what they're stated on applied, each with its text's id
+const placesOf__Applied = (
+  proposed_Model: _Proposed_Model_,
+  proposed: Array<_Changes_Source_>,
+  on: _Id_Text_
+): Array<_Place_Text_> => proposed.filter((changes_Source) => isApplied(proposed_Model, changes_Source.source)).flatMap((changes_Source) => changes_Source.changes.flatMap((change, index) => {
+  if (change.kind !== "REPLACE" || (on.kind === "DOCUMENT" && isNested(proposed_Model, changes_Source.source, change.range))) return []
+  const id_Text: _Id_Text_ = {
+    kind: "CHANGE",
+    source: changes_Source.source,
+    index,
+    on
+  }
+  return [
+    ...change.next.lines.flatMap((line_Text, line) => Array.from(
+      {
+        length: Array.from(line_Text).length + 1
+      },
+      (_each, offset) => ({
+        id_Text,
+        position: {
+          line,
+          offset
+        }
+      })
+    )).filter((place_Text) => !isUnder__Within(proposed_Model, change, place_Text.position)),
+    ...placesOf__Applied(proposed_Model, change.within, id_Text)
+  ]
+}))
+
+test("every place in an applied proposal's own words, each line of them, from its start to its end, is drawn somewhere, so a caret there is drawn, those of a change stated on another's words too; but for a change inside what another applied change takes out, and a place under what an applied change stated on its words takes out", () => {
   checkedFuzz({
     name: "drawn-places",
     arbitrary: modelsProposed,
     predicate: (proposed_Model) => {
       const viewModel_TextEditor = viewModelOf__Proposed(proposed_Model)
       const runs = runsProposed(viewModel_TextEditor)
-      const places_Undrawn = proposed_Model.model_TextEditor.proposed.filter((changes_Source) => isApplied(proposed_Model, changes_Source.source)).flatMap((changes_Source) => changes_Source.changes.flatMap((change, index) => change.kind !== "REPLACE" || isNested(proposed_Model, changes_Source.source, change.range)
-        ? []
-        : change.next.lines.flatMap((line_Text, line) => Array.from(
-          {
-            length: Array.from(line_Text).length + 1
-          },
-          (_each, offset) => ({
-            id_Text: {
-              kind: "CHANGE" as const,
-              source: changes_Source.source,
-              index,
-              on: {
-                kind: "DOCUMENT" as const
-              }
-            },
-            position: {
-              line,
-              offset
-            }
-          })
-        )).filter((place_Text) => !runs.some((run_Lines) => positionIn__Run({
+      const places_Undrawn = placesOf__Applied(proposed_Model, proposed_Model.model_TextEditor.proposed, {
+        kind: "DOCUMENT"
+      }).filter((place_Text) => !runs.some((run_Lines) => positionIn__Run({
           run_Lines,
           place_Text
-        }) !== null)).map((place_Text) => `${place_Text.id_Text.source}#${place_Text.id_Text.index} ${place_Text.position.line}:${place_Text.position.offset}`)))
+        }) !== null)).map((place_Text) => `${JSON.stringify(place_Text.id_Text)} ${place_Text.position.line}:${place_Text.position.offset}`)
       expect(places_Undrawn).toEqual([])
     },
     numRuns: 400

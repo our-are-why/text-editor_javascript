@@ -1332,6 +1332,23 @@ run through many:
   onRetry hook is rejected", its title a chip. A place is counted once: on
   the lines as they are, every change but a put-in one; on those as
   proposed, every put-in one.
+- **threaded places,** decided 2026-12-02 with threading, AGENT.md's text
+  between two ideas: a change stated on another proposal's words, within its
+  change, is drawn on the lines as proposed only, inside that change's ring,
+  as a ring of its own, `data-threaded` that change's source; that change's
+  ring runs unbroken round it, its pieces joined across what's within; on
+  the lines as they are, nothing of it, its words not there yet; with the
+  change it's within not applied, rejected or withdrawn, nothing of it at
+  all. Its proposal is listed in that change's frame, its places said in its
+  item to apply only with it, "1 of them only with" its title, `THREADED`
+  beside `WITHIN` and `CARRIED`. A frame takes in what's within its own
+  changes, and within what a move carries into it. Where a change within
+  sits at the start of the words it's on, or reaches their end, an empty
+  piece of those words is kept at that edge, so their place there is drawn;
+  and an edit of those words touching a change within, its edges too, is
+  locked, as their place and its are one point there, what's typed landing
+  one side of it, the caret drawn the other, where the document's lock keeps
+  to the inside of a change.
 - **where words were taken out:** on the lines as proposed, a removal has
   nothing left to ring, so its ring collapses to a notch, a small wedge,
   filled in the removal's red, at the point its text left: where words left

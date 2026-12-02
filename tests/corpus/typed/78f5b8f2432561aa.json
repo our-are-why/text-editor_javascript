@@ -1,0 +1,207 @@
+{
+ "message": "step 2, {\"kind\":\"TYPE\",\"text\":\"\\n\",\"how\":\"ENTER\"}: the caret's at 2 after \"\\n\" put in at 0, not just after it",
+ "input": [
+  {
+   "proposed_Model": {
+    "model_TextEditor": {
+     "document": {
+      "lines": [
+       "",
+       ""
+      ],
+      "marks": []
+     },
+     "proposed": [
+      {
+       "source": "p1",
+       "changes": [
+        {
+         "kind": "REPLACE",
+         "range": {
+          "from": {
+           "line": 0,
+           "offset": 0
+          },
+          "to": {
+           "line": 0,
+           "offset": 0
+          }
+         },
+         "next": {
+          "lines": [
+           "x"
+          ],
+          "marks": []
+         },
+         "reading": "EDITED",
+         "within": [
+          {
+           "source": "p3",
+           "changes": [
+            {
+             "kind": "REPLACE",
+             "range": {
+              "from": {
+               "line": 0,
+               "offset": 1
+              },
+              "to": {
+               "line": 0,
+               "offset": 1
+              }
+             },
+             "next": {
+              "lines": [
+               "x"
+              ],
+              "marks": []
+             },
+             "reading": "EDITED",
+             "within": []
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "kind": "REPLACE",
+         "range": {
+          "from": {
+           "line": 0,
+           "offset": 0
+          },
+          "to": {
+           "line": 1,
+           "offset": 0
+          }
+         },
+         "next": {
+          "lines": [
+           ""
+          ],
+          "marks": []
+         },
+         "reading": "EDITED",
+         "within": []
+        }
+       ]
+      }
+     ]
+    },
+    "proposals": [
+     {
+      "source": "yours",
+      "title": "yours",
+      "state": "OPEN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     },
+     {
+      "source": "p1",
+      "title": "p1",
+      "state": "OPEN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     },
+     {
+      "source": "p3",
+      "title": "p3",
+      "state": "OPEN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     }
+    ]
+   },
+   "isHeld_Document": true,
+   "observers": []
+  },
+  [
+   {
+    "kind": "CLICK",
+    "line": 0,
+    "offset": 0,
+    "isExtending": false
+   },
+   {
+    "kind": "MOVE",
+    "isExtending": true,
+    "by": "CHARACTER",
+    "direction": "FORWARD"
+   },
+   {
+    "kind": "TYPE",
+    "text": "\n",
+    "how": "ENTER"
+   }
+  ]
+ ]
+}

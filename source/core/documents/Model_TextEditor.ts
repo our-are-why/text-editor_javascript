@@ -62,6 +62,7 @@ export {
   sourcesOf__Proposed,
   modelAt__Text,
   type _Api___modelAt__Text_,
+  rootOf__Id_Text,
   mapped__NonEmpty,
   rebasedOf__Changes,
   type _Rebased_Changes_,
@@ -1041,6 +1042,14 @@ function modelAt__Text({
     document: change.next,
     proposed: change.within
   }
+}
+
+function rootOf__Id_Text(
+  id_Text: _CHANGE_Id_Text_
+): _CHANGE_Id_Text_ {
+  return id_Text.on.kind === "CHANGE"
+    ? rootOf__Id_Text(id_Text.on)
+    : id_Text
 }
 
 interface _Api___modelWith__Text_ {
@@ -2666,6 +2675,10 @@ function outputOf__Change_Flat({
     },
     sources
   })
+  const changes_Within_Top = changes_Within.filter((change_Within) => parentOf__Change_Flat({
+    change_Flat: change_Within,
+    changes_Flat: changes_Within
+  }) === null)
   const pieces = spliced({
     length: codePoints_Next.length,
     pieceOf,
@@ -2686,11 +2699,7 @@ function outputOf__Change_Flat({
           sources
         })
       })),
-      ...changes_Within
-        .filter((change_Within) => parentOf__Change_Flat({
-          change_Flat: change_Within,
-          changes_Flat: changes_Within
-        }) === null)
+      ...changes_Within_Top
         .map((change_Within) => ({
           from: change_Within.from,
           to: change_Within.to,
@@ -2705,14 +2714,35 @@ function outputOf__Change_Flat({
         }))
     ]
   })
-  return pieces.length === 0
-    ? [
+  if (pieces.length === 0) {
+    return [
       pieceOf(
         0,
         0
       )
     ]
-    : pieces
+  }
+  const isWithin_Start = changes_Within_Top.some((change_Within) => change_Within.from === 0 && change_Within.to > 0)
+  const isWithin_End = changes_Within_Top.some((change_Within) => change_Within.to === codePoints_Next.length)
+  return [
+    ...isWithin_Start
+      ? [
+        pieceOf(
+          0,
+          0
+        )
+      ]
+      : [],
+    ...pieces,
+    ...isWithin_End
+      ? [
+        pieceOf(
+          codePoints_Next.length,
+          codePoints_Next.length
+        )
+      ]
+      : []
+  ]
 }
 
 interface _Api___splicesCarried__Change_Flat_ {

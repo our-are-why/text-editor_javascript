@@ -2,7 +2,11 @@ import { afterAll, describe, expect, test } from "bun:test"
 import fc from "fast-check"
 import { everything } from "../../playground/scenes/everything.ts"
 import { type _Segment_Line_ } from "../../source/ui/editor/ViewModel_TextEditor.ts"
-import { parseTexts_Line } from "../../source/core/documents/Model_TextEditor.ts"
+import { parseTexts_Line, parseModel_TextEditor } from "../../source/core/documents/Model_TextEditor.ts"
+import { viewModelOf__Model } from "../../source/ui/editor/Projection_TextEditor.ts"
+import { MODULE_PLAINTEXT } from "../../source/ui/editor/ViewModel_TextEditor.ts"
+import { MODULE_READING_TEXT } from "../../source/ui/editor/readings/text.ts"
+import { ACTIONS_REVIEW } from "../../source/ui/host/index.ts"
 import fixture from "./fixtures/HtmlView_Editor.html"
 import { openFixture } from "./harness.ts"
 
@@ -2307,6 +2311,38 @@ describe("beside it: what can't live in one document", () => {
       { rings: 1, shapes: 1, isClosed: true, seams: 0, isAtLineStart: false },
       { rings: 1, shapes: 2, isClosed: true, seams: 0, isAtLineStart: false }
     ])
+  })
+
+  test("a change stated on another proposal's text, the cap's rewrite with the base delay renamed on it, drawn on the lines as proposed as a ring of its own inside the cap's ring, the cap's one ring round it, unbroken", async () => {
+    const capped = "const delay = Math.min(DELAY_MS * 2 ** (n - 1), MAX_DELAY_MS);"
+    const at = capped.indexOf("DELAY_MS")
+    const parsed = parseModel_TextEditor({ multilineText: "function backoff(n) {\n  const delay = DELAY_MS * 2 ** (n - 1);\n}", marks: [], proposed: [{ source: "cap", changes: [{ kind: "REPLACE", reading: "REWRITTEN", within: [{ source: "rename", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: at }, to: { line: 0, offset: at + 8 } }, multilineText: "BASE_DELAY_MS", marks: [] }] }], range: { from: { line: 1, offset: 2 }, to: { line: 1, offset: 40 } }, multilineText: capped, marks: [] }] }] })
+    if (parsed.kind !== "PARSED") throw new Error("the model was refused")
+    const proposalOf = (source: string, title: string) => ({ source, title, state: "OPEN" as const, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] })
+    const viewModel = viewModelOf__Model({ isListening_Agent: false, model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [proposalOf("cap", "Cap the delay"), proposalOf("rename", "Name the base delay")], source_Yours: "yours", rounds_Landed: [], mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT, notice: { kind: "NONE" } })
+    const rings = await opened.page.evaluate(async (viewModel_Drawn) => {
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "48rem"
+      containerElement.dataset["look"] = "changes"
+      document.body.append(containerElement)
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(viewModel_Drawn)
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const result = [...containerElement.querySelectorAll(".run_htmlView")].filter((runElement) => (runElement.getAttribute("data-run") ?? runElement.id).endsWith("-proposed")).flatMap((runElement) => [...runElement.querySelectorAll(".underlay_htmlView[data-change]")].map((element) => {
+        const box = element instanceof SVGGraphicsElement ? element.getBBox() : { x: 0, y: 0, width: 0, height: 0 }
+        return { source: element.getAttribute("data-source"), threaded: element.getAttribute("data-threaded"), shapes: (element.getAttribute("d")?.match(/M/g) ?? []).length, box: [box.x, box.y, box.x + box.width, box.y + box.height] }
+      }))
+      containerElement.remove()
+      return result
+    }, viewModel)
+    const cap = rings.filter((ring) => ring.source === "cap")
+    const rename = rings.filter((ring) => ring.source === "rename")
+    expect([cap.length, cap[0]?.shapes, rename.length, rename[0]?.shapes, rename[0]?.threaded]).toEqual([1, 1, 1, 1, "cap"])
+    const [x1, y1, x2, y2] = cap[0]?.box ?? []
+    const [u1, v1, u2, v2] = rename[0]?.box ?? []
+    expect([x1! < u1!, y1! <= v1!, u2! < x2!, v2! <= y2!]).toEqual([true, true, true, true])
   })
 
   test("a line's note, as the view model says it, is a button after its text, its label shown, going where it says, but holding no text, so it's never part of the line's; a line without one has none", async () => {

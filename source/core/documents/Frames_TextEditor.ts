@@ -7,6 +7,9 @@ import {
   type _Position_Text_,
   type _Range_Text_,
   piecesWith__Sources,
+  sourcesOf__Proposed,
+  textWith__Sources,
+  flatOf__Text,
   type _Piece_Applied_
 } from "./Model_TextEditor.ts"
 
@@ -58,6 +61,7 @@ interface _Applied_Change_ extends _Sourced_Change_ {
 interface _Api___grownOf__Frames_<Placed extends _Applied_Change_> {
   model_TextEditor: _Model_TextEditor_
   changes_Placed: Array<Placed>
+  sources_Applied: Array<string>
   ranges_Frame: Array<_Lines_End_>
   source_Yours: string
 }
@@ -65,12 +69,14 @@ interface _Api___grownOf__Frames_<Placed extends _Applied_Change_> {
 function grownOf__Frames<Placed extends _Applied_Change_>({
   model_TextEditor,
   changes_Placed,
+  sources_Applied,
   ranges_Frame,
   source_Yours
 }: _Api___grownOf__Frames_<Placed>): Array<_Frame_Drawn_<Placed>> {
   const framesWith = (ranges_Grown: Array<_Lines_End_>) => framesOf__Changes({
     model_TextEditor,
     changes_Placed,
+    sources_Applied,
     ranges_Frame,
     ranges_Grown,
     source_Yours
@@ -84,7 +90,8 @@ function grownOf__Frames<Placed extends _Applied_Change_>({
       const lines_Grown = proposedOf__Frame_Drawn({
         model_TextEditor,
         frame_Model,
-        changes_Placed
+        changes_Placed,
+        sources_Applied
       }).lines_Grown
       return lines_Grown === null
         ? []
@@ -120,6 +127,7 @@ interface _Sourced_Change_ {
 interface _Api___framesOf__Changes_<Placed extends _Sourced_Change_> {
   model_TextEditor: _Model_TextEditor_
   changes_Placed: Array<Placed>
+  sources_Applied: Array<string>
   ranges_Frame: Array<_Lines_End_>
   ranges_Grown: Array<_Lines_End_>
   source_Yours: string
@@ -141,6 +149,7 @@ type _Kind_End_Drawn_ = "SPAN" | "LANDING"
 function framesOf__Changes<Placed extends _Sourced_Change_>({
   model_TextEditor,
   changes_Placed,
+  sources_Applied,
   ranges_Frame,
   ranges_Grown,
   source_Yours
@@ -153,7 +162,8 @@ function framesOf__Changes<Placed extends _Sourced_Change_>({
           {
             ...linesOf__Span({
               model_TextEditor,
-              change
+              change,
+              sources_Applied
             }),
             ends: [
               {
@@ -199,6 +209,7 @@ function framesOf__Changes<Placed extends _Sourced_Change_>({
 interface _Api___linesOf__Span_ {
   model_TextEditor: _Model_TextEditor_
   change: _Change_
+  sources_Applied: Array<string>
 }
 
 interface _Lines_End_ {
@@ -208,11 +219,20 @@ interface _Lines_End_ {
 
 function linesOf__Span({
   model_TextEditor,
-  change
+  change,
+  sources_Applied
 }: _Api___linesOf__Span_): _Lines_End_ {
   const from = change.range.from
   const to = change.range.to
-  const text = change.kind === "REPLACE" ? change.next.lines.join("\n") : ""
+  const text = change.kind === "REPLACE"
+    ? flatOf__Text(textWith__Sources({
+      model_TextEditor: {
+        document: change.next,
+        proposed: change.within
+      },
+      sources: sources_Applied
+    }))
+    : ""
   if (orderOf__Positions({
     position: from,
     position_Other: to
@@ -559,6 +579,7 @@ interface _Api___proposedOf__Frame_Drawn_<Placed extends _Applied_Change_> {
   model_TextEditor: _Model_TextEditor_
   frame_Model: _Frame_Drawn_<Placed>
   changes_Placed: Array<Placed>
+  sources_Applied: Array<string>
 }
 
 interface _Proposed_Frame_Drawn_ {
@@ -573,7 +594,8 @@ interface _Proposed_Frame_Drawn_ {
 function proposedOf__Frame_Drawn<Placed extends _Applied_Change_>({
   model_TextEditor,
   frame_Model,
-  changes_Placed
+  changes_Placed,
+  sources_Applied
 }: _Api___proposedOf__Frame_Drawn_<Placed>): _Proposed_Frame_Drawn_ {
   const isPoint = frame_Model.last < frame_Model.first
   const isEnd_Document = frame_Model.last === model_TextEditor.document.lines.length - 1
@@ -647,7 +669,7 @@ function proposedOf__Frame_Drawn<Placed extends _Applied_Change_>({
     sources: sourcesOf__Frame({
       frame_Model,
       changes_Placed
-    }).filter((source) => changes_Placed.some((change_Placed) => change_Placed.source === source && change_Placed.isApplied)),
+    }).filter((source) => sources_Applied.includes(source)),
     isOpen_Start: !isPoint && !isPut_At(from),
     isOpen_End: !isPoint && !isEnd_Document && !isPut_At(to),
     range: {
@@ -694,9 +716,15 @@ function sourcesOf__Frame<Placed extends _Applied_Change_>({
   frame_Model,
   changes_Placed
 }: _Api___sourcesOf__Frame_<Placed>): Array<string> {
+  const sourcesWith = (change_Placed: Placed) => [
+    change_Placed.source,
+    ...change_Placed.change.kind === "REPLACE"
+      ? sourcesOf__Proposed(change_Placed.change.within)
+      : []
+  ]
   return [
     ...new Set([
-      ...frame_Model.ends.map((end_Drawn) => end_Drawn.change_Placed.source),
+      ...frame_Model.ends.flatMap((end_Drawn) => sourcesWith(end_Drawn.change_Placed)),
       ...changes_Placed
         .filter((change_Placed) => {
           const change_Outer = outerOf__Change({
@@ -705,7 +733,7 @@ function sourcesOf__Frame<Placed extends _Applied_Change_>({
           })
           return change_Outer !== null && change_Outer.change.kind === "MOVE" && frame_Model.ends.some((end_Drawn) => end_Drawn.kind === "LANDING" && end_Drawn.change_Placed.source === change_Outer.source)
         })
-        .map((change_Placed) => change_Placed.source)
+        .flatMap((change_Placed) => sourcesWith(change_Placed))
     ])
   ]
 }

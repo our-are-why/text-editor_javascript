@@ -526,6 +526,26 @@ lines and branches, above:
   found edits cutting into a change within, which the editor keeps from
   happening as it does on the document, its lock, the property's to hold
   to, not the model's; held so, 300,000 runs on three seeds after, holding.
+  **The editor's fuzz widened with it,** `tests/arbitraries.ts`: now and
+  then a third proposal threaded through one of the others', a change
+  stated on the text a replacement puts in, in any decision, so `drawn`,
+  `drawn-places`, `typed` and `drawn-click` draw and type into threaded
+  text. Their oracles first held to it, as they'd only known the document's
+  proposals: the text as proposed takes in sources at every depth; a place
+  in a change's words under what an applied change within takes out isn't
+  drawn, as one inside a removal isn't. Then found, fixed: a change whose
+  words a change within takes out whole had no place left to draw a caret
+  in, now an empty piece of its words kept at an edge a change within
+  takes; typing at the point a change within sits landed one side of it
+  while the caret was drawn the other, now its edges locked in the words
+  it's on; a frame a move lands in left out what's within the changes it
+  carries, now taken in; and a change was framed by its own words, where
+  with a change within them they end in a line break, so its frame was a
+  line short, now framed by its words as drawn. Kept:
+  `tests/corpus/typed/78f5b8f2432561aa.json` and `cc40dabf26dcc7a9.json`,
+  the second written by hand, its message's shape kept already, and in
+  `drawn-text/` and `drawn-places/`. `typed` at 3,000 runs on nine seeds
+  after, `drawn` on four, holding.
 
   `tests/Stepped.test.ts`, `stepped`, 2026-12-02, threading as an agent
   hands it back: a file of a few short lines, a stretch of them rewritten

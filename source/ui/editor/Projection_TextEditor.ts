@@ -5,6 +5,7 @@ import {
   type _MOVE_Change_,
   type _Text_Model_,
   type _Id_Text_,
+  type _CHANGE_Id_Text_,
   type _Run_Comparison_,
   type _Range_Text_,
   type _Position_Text_,
@@ -221,15 +222,28 @@ function viewModelOf__Model<State>({
     rounds_Landed,
     module_Reading
   })
+  const changes_Within = withinOf__Placed({
+    changes_Placed,
+    proposals,
+    module_Reading
+  })
+  const sources_Applied = proposals.flatMap((proposal_Host) => ISAPPLIEDMAP__DECISION_PROPOSAL[proposal_Host.state]
+    ? [
+      proposal_Host.source
+    ]
+    : [])
   const frames_Drawn = grownOf__Frames({
     model_TextEditor,
     changes_Placed,
+    sources_Applied,
     ranges_Frame,
     source_Yours
   }).map((frame_Model) => drawnOf__Frame({
     model_TextEditor,
     frame_Model,
     changes_Placed,
+    changes_Within,
+    sources_Applied,
     lines_Document,
     rounds_Landed,
     source_Yours,
@@ -259,6 +273,8 @@ function viewModelOf__Model<State>({
         model_TextEditor,
         frame_Drawn,
         changes_Placed,
+        changes_Within,
+        sources_Applied,
         proposals,
         rounds_Landed,
         source_Yours,
@@ -1174,9 +1190,10 @@ function rangeOf__Pieces({
   model_TextEditor
 }: _Api___rangeOf__Pieces_): _Range_Lines_ {
   const line$ = pieces.flatMap((piece_Text) => {
-    const line_Start = piece_Text.id_Text.kind === "DOCUMENT"
-      ? 0
-      : model_TextEditor.proposed.find((changes_Source) => piece_Text.id_Text.kind === "CHANGE" && changes_Source.source === piece_Text.id_Text.source)?.changes[piece_Text.id_Text.index]?.range.from.line ?? 0
+    const line_Start = lineOf__Text_Start({
+      model_TextEditor,
+      id_Text: piece_Text.id_Text
+    })
     const line_Last = piece_Text.range.to.offset === 0 && piece_Text.range.to.line > piece_Text.range.from.line ? piece_Text.range.to.line - 1 : piece_Text.range.to.line
     return [
       line_Start + piece_Text.range.from.line,
@@ -1187,6 +1204,48 @@ function rangeOf__Pieces({
     first: Math.min(...line$) + 1,
     last: Math.max(...line$) + 1
   }
+}
+
+interface _Api___lineOf__Text_Start_ {
+  model_TextEditor: _Model_TextEditor_
+  id_Text: _Id_Text_
+}
+
+function lineOf__Text_Start({
+  model_TextEditor,
+  id_Text
+}: _Api___lineOf__Text_Start_): number {
+  if (id_Text.kind === "DOCUMENT") return 0
+  return lineOf__Text_Start({
+    model_TextEditor,
+    id_Text: id_Text.on
+  }) + (changeAt__Id({
+    model_TextEditor,
+    id_Text
+  })?.range.from.line ?? 0)
+}
+
+interface _Api___changeAt__Id_ {
+  model_TextEditor: _Model_TextEditor_
+  id_Text: _CHANGE_Id_Text_
+}
+
+function changeAt__Id({
+  model_TextEditor,
+  id_Text
+}: _Api___changeAt__Id_): _Change_ | undefined {
+  const change_On = id_Text.on.kind === "CHANGE"
+    ? changeAt__Id({
+      model_TextEditor,
+      id_Text: id_Text.on
+    })
+    : undefined
+  const proposed = id_Text.on.kind === "DOCUMENT"
+    ? model_TextEditor.proposed
+    : change_On?.kind === "REPLACE"
+      ? change_On.within
+      : []
+  return proposed.find((changes_Source) => changes_Source.source === id_Text.source)?.changes[id_Text.index]
 }
 
 function countsOf__States(
@@ -1638,6 +1697,9 @@ function placedOf__Changes({
       return {
         source: change_Model.source,
         index: change_Model.index,
+        on: {
+          kind: "DOCUMENT"
+        },
         change,
         isApplied,
         isStale: rounds_Landed.some((round_Landed) => round_Landed.source === change_Model.source && round_Landed.changes_Stale.some((stale_Change) => stale_Change.index === change_Model.index)),
@@ -1659,6 +1721,95 @@ function placedOf__Changes({
       changes_Compared
     })
   }))
+}
+
+interface _Api___withinOf__Placed_ {
+  changes_Placed: Array<_Placed_Change_>
+  proposals: Array<_Proposal_Host_>
+  module_Reading: _Module_Reading_
+}
+
+function withinOf__Placed({
+  changes_Placed,
+  proposals,
+  module_Reading
+}: _Api___withinOf__Placed_): Array<_Placed_Change_> {
+  const places_Source = new Map<
+    string,
+    number
+  >()
+  for (const change_Placed of changes_Placed) {
+    for (const run_Placed of change_Placed.runs) {
+      places_Source.set(
+        change_Placed.source,
+        Math.max(
+          places_Source.get(change_Placed.source) ?? 0,
+          run_Placed.place
+        )
+      )
+    }
+  }
+  const placedWithin = (change_Outer: _Placed_Change_): Array<_Placed_Change_> => {
+    const change = change_Outer.change
+    if (change.kind !== "REPLACE") return []
+    const on: _Id_Text_ = {
+      kind: "CHANGE",
+      source: change_Outer.source,
+      index: change_Outer.index,
+      on: change_Outer.on
+    }
+    return change.within.flatMap((changes_Source) => changes_Source.changes.flatMap((change_Within, index) => {
+      const proposal_Host = proposals.find((proposal_Each) => proposal_Each.source === changes_Source.source)
+      if (proposal_Host === undefined || change_Within.kind !== "REPLACE") return []
+      const isApplied = change_Outer.isApplied && ISAPPLIEDMAP__DECISION_PROPOSAL[proposal_Host.state]
+      const text_Before = textIn__Range({
+        text_Model: change.next,
+        range: change_Within.range
+      })
+      const runs_Change: Array<_Run_Change_> = !isApplied
+        ? []
+        : module_Reading.boxesOf__Replacement({
+          text_Before,
+          text_After: change_Within.next,
+          runs: RUNSMAP__READING_CHANGE[change_Within.reading]({
+            text_Before,
+            text_After: change_Within.next
+          })
+        }).map((box_Reading) => runOf__Box({
+          box_Reading,
+          origin: change_Within.range.from
+        }))
+      const change_Placed: _Placed_Change_ = {
+        source: changes_Source.source,
+        index,
+        on,
+        change: change_Within,
+        isApplied,
+        isStale: false,
+        runs: runs_Change.map((run_Change) => {
+          const place = (places_Source.get(changes_Source.source) ?? 0) + 1
+          places_Source.set(
+            changes_Source.source,
+            place
+          )
+          return {
+            ...run_Change,
+            place
+          }
+        }),
+        ranges_Kept: [],
+        outer: {
+          kind: "THREADED",
+          source: change_Outer.source
+        }
+      }
+      return [
+        change_Placed,
+        ...placedWithin(change_Placed)
+      ]
+    }))
+  }
+  return changes_Placed.flatMap((change_Placed) => placedWithin(change_Placed))
 }
 
 type _RunsMap__Reading_Change_ = {
@@ -1787,6 +1938,7 @@ const ISAPPLIEDMAP__DECISION_PROPOSAL: _IsAppliedMap__Decision_Proposal_ = {
 interface _Compared_Change_ {
   source: string
   index: number
+  on: _Id_Text_
   change: _Change_
   isApplied: boolean
   isStale: boolean
@@ -1812,7 +1964,7 @@ interface _Outer_Change_ {
   source: string
 }
 
-type _Kind_Outer_ = "WITHIN" | "CARRIED"
+type _Kind_Outer_ = "WITHIN" | "CARRIED" | "THREADED"
 
 interface _Api___orderOf__Positions_ {
   position: _Position_Text_
@@ -1871,6 +2023,8 @@ interface _Api___drawnOf__Frame_<State> {
   model_TextEditor: _Model_TextEditor_
   frame_Model: _Frame_Model_
   changes_Placed: Array<_Placed_Change_>
+  changes_Within: Array<_Placed_Change_>
+  sources_Applied: Array<string>
   lines_Document: Array<_Line_Run_>
   rounds_Landed: Array<_Landed_Round_>
   source_Yours: string
@@ -1895,6 +2049,8 @@ function drawnOf__Frame<State>({
   model_TextEditor,
   frame_Model,
   changes_Placed,
+  changes_Within,
+  sources_Applied,
   lines_Document,
   rounds_Landed,
   source_Yours,
@@ -1941,6 +2097,8 @@ function drawnOf__Frame<State>({
     model_TextEditor,
     frame_Model,
     changes_Placed,
+    changes_Within,
+    sources_Applied,
     isPoint,
     isEnd_Document,
     texts_Current,
@@ -2063,7 +2221,8 @@ function notesLeaving__Frame({
     })) return []
     const lines = linesOf__Span({
       model_TextEditor,
-      change
+      change,
+      sources_Applied: []
     })
     const line = Array.from(
       {
@@ -2446,11 +2605,14 @@ function attributesOf__Segment({
       "data-side": SIDEMAP__SIDE_RUN[side].attribute,
       "data-source": range_Change.source
     }
-    : OUTERMAP__KIND_OUTER[range_Change.outer.kind].attributesOf__Segment(range_Change)
+    : OUTERMAP__KIND_OUTER[range_Change.outer.kind].attributesOf__Segment({
+      side,
+      range_Change
+    })
 }
 
 interface _Look_Outer_ {
-  attributesOf__Segment: (range_Change: _Range_Change_) => _Attributes_Element_
+  attributesOf__Segment: (api_Segment: _Api___attributesOf__Segment_) => _Attributes_Element_
   attributesOf__Underlay: (source_Outer: string) => _Attributes_Element_
 }
 
@@ -2460,7 +2622,9 @@ type _OuterMap__Kind_Outer_ = {
 
 const OUTERMAP__KIND_OUTER: _OuterMap__Kind_Outer_ = {
   WITHIN: {
-    attributesOf__Segment: (range_Change) => ({
+    attributesOf__Segment: ({
+      range_Change
+    }) => ({
       "data-nested-change": range_Change.word,
       "data-nested-source": range_Change.source
     }),
@@ -2469,12 +2633,27 @@ const OUTERMAP__KIND_OUTER: _OuterMap__Kind_Outer_ = {
     })
   },
   CARRIED: {
-    attributesOf__Segment: (range_Change) => ({
+    attributesOf__Segment: ({
+      range_Change
+    }) => ({
       "data-edit-change": range_Change.word,
       "data-edit-source": range_Change.source
     }),
     attributesOf__Underlay: (source_Outer) => ({
       "data-carried": source_Outer
+    })
+  },
+  THREADED: {
+    attributesOf__Segment: ({
+      side,
+      range_Change
+    }) => ({
+      "data-change": range_Change.word,
+      "data-side": SIDEMAP__SIDE_RUN[side].attribute,
+      "data-source": range_Change.source
+    }),
+    attributesOf__Underlay: (source_Outer) => ({
+      "data-threaded": source_Outer
     })
   }
 }
@@ -2629,6 +2808,8 @@ interface _Api___proposedOf__Frame_<State> {
   model_TextEditor: _Model_TextEditor_
   frame_Model: _Frame_Model_
   changes_Placed: Array<_Placed_Change_>
+  changes_Within: Array<_Placed_Change_>
+  sources_Applied: Array<string>
   isPoint: boolean
   isEnd_Document: boolean
   texts_Current: Array<string>
@@ -2646,6 +2827,8 @@ function proposedOf__Frame<State>({
   model_TextEditor,
   frame_Model,
   changes_Placed,
+  changes_Within,
+  sources_Applied,
   isPoint,
   isEnd_Document,
   texts_Current,
@@ -2661,7 +2844,8 @@ function proposedOf__Frame<State>({
   } = proposedOf__Frame_Drawn({
     model_TextEditor,
     frame_Model,
-    changes_Placed
+    changes_Placed,
+    sources_Applied
   })
   const pieces_Placed = placedOf__Pieces(pieces)
   const text_Inner = isBreak_Leading ? text.slice(1) : text
@@ -2736,7 +2920,10 @@ function proposedOf__Frame<State>({
       : mark)
   const ranges_Change = rangesAfter__Pieces({
     pieces_Placed,
-    changes_Placed
+    changes_Placed: [
+      ...changes_Placed,
+      ...changes_Within
+    ]
   }).map((range_Change) => isBreak_Leading
     ? {
       ...range_Change,
@@ -2963,11 +3150,106 @@ function rangesAfter__Pieces({
       pieces_Placed,
       changes_Placed
     }),
-    ...pieces_Placed.flatMap((piece_Placed) => {
+    ...joinedAcross__Within({
+      pieces_Placed,
+      ranges_Piece: rangesOf__Pieces({
+        pieces_Placed,
+        changes_Placed
+      })
+    })
+  ]
+}
+
+interface _Range_Piece_ {
+  range_Change: _Range_Change_
+  index_Piece: number
+  change_Placed: _Placed_Change_
+}
+
+interface _Api___joinedAcross__Within_ {
+  pieces_Placed: Array<_Placed_Piece_>
+  ranges_Piece: Array<_Range_Piece_>
+}
+
+function joinedAcross__Within({
+  pieces_Placed,
+  ranges_Piece
+}: _Api___joinedAcross__Within_): Array<_Range_Change_> {
+  const joined: Array<_Range_Piece_> = []
+  for (const range_Piece of ranges_Piece) {
+    const range_Before = joined.findLast((range_Each) => range_Each.change_Placed === range_Piece.change_Placed && range_Each.range_Change.place === range_Piece.range_Change.place)
+    const isWithin_Between = range_Before !== undefined && range_Before.index_Piece < range_Piece.index_Piece && pieces_Placed.slice(
+      range_Before.index_Piece + 1,
+      range_Piece.index_Piece
+    ).every((piece_Placed) => isWithin__Piece({
+      piece_Applied: piece_Placed.piece_Applied,
+      change_Placed: range_Piece.change_Placed
+    }))
+    if (range_Before === undefined || !isWithin_Between || range_Before.index_Piece + 1 === range_Piece.index_Piece) {
+      joined.push(range_Piece)
+      continue
+    }
+    range_Before.range_Change = {
+      ...range_Before.range_Change,
+      range: {
+        from: range_Before.range_Change.range.from,
+        to: range_Piece.range_Change.range.to
+      }
+    }
+    range_Before.index_Piece = range_Piece.index_Piece
+  }
+  return joined.map((range_Piece) => range_Piece.range_Change)
+}
+
+interface _Api___isWithin__Piece_ {
+  piece_Applied: _Piece_Applied_
+  change_Placed: _Placed_Change_
+}
+
+function isWithin__Piece({
+  piece_Applied,
+  change_Placed
+}: _Api___isWithin__Piece_): boolean {
+  const id_Change: _Id_Text_ = {
+    kind: "CHANGE",
+    source: change_Placed.source,
+    index: change_Placed.index,
+    on: change_Placed.on
+  }
+  let on: _Id_Text_ = piece_Applied.kind === "CHANGE" ? piece_Applied.on : {
+    kind: "DOCUMENT"
+  }
+  while (on.kind === "CHANGE") {
+    if (isSame__Id_Text({
+      id_Text: on,
+      id_Text_Other: id_Change
+    })) return true
+    on = on.on
+  }
+  return false
+}
+
+interface _Api___rangesOf__Pieces_ {
+  pieces_Placed: Array<_Placed_Piece_>
+  changes_Placed: Array<_Placed_Change_>
+}
+
+function rangesOf__Pieces({
+  pieces_Placed,
+  changes_Placed
+}: _Api___rangesOf__Pieces_): Array<_Range_Piece_> {
+  return pieces_Placed.flatMap((
+    piece_Placed,
+    index_Piece
+  ): Array<_Range_Piece_> => {
       const piece_Applied = piece_Placed.piece_Applied
       if (piece_Applied.kind !== "CHANGE") return []
-      const change_Placed = changes_Placed.find((change_Each) => change_Each.source === piece_Applied.source && change_Each.index === piece_Applied.index)
-      return (change_Placed?.runs ?? []).flatMap((run_Placed) => {
+      const change_Placed = changes_Placed.find((change_Each) => change_Each.source === piece_Applied.source && change_Each.index === piece_Applied.index && isSame__Id_Text({
+        id_Text: change_Each.on,
+        id_Text_Other: piece_Applied.on
+      }))
+      if (change_Placed === undefined) return []
+      return change_Placed.runs.flatMap((run_Placed): Array<_Range_Piece_> => {
         const range = run_Placed.range_After === null
           ? null
           : intersectionOf__Ranges({
@@ -2978,29 +3260,32 @@ function rangesAfter__Pieces({
           ? []
           : [
             {
-              range: {
-                from: movedTo__Position({
-                  position: range.from,
-                  from: piece_Applied.range.from,
-                  to: piece_Placed.position
-                }),
-                to: movedTo__Position({
-                  position: range.to,
-                  from: piece_Applied.range.from,
-                  to: piece_Placed.position
-                })
+              range_Change: {
+                range: {
+                  from: movedTo__Position({
+                    position: range.from,
+                    from: piece_Applied.range.from,
+                    to: piece_Placed.position
+                  }),
+                  to: movedTo__Position({
+                    position: range.to,
+                    from: piece_Applied.range.from,
+                    to: piece_Placed.position
+                  })
+                },
+                kind: run_Placed.kind,
+                word: run_Placed.word,
+                source: piece_Applied.source,
+                outer: change_Placed.outer,
+                place: run_Placed.place,
+                isStale: change_Placed.isStale
               },
-              kind: run_Placed.kind,
-              word: run_Placed.word,
-              source: piece_Applied.source,
-              outer: change_Placed?.outer ?? null,
-              place: run_Placed.place,
-              isStale: change_Placed?.isStale ?? false
+              index_Piece,
+              change_Placed
             }
           ]
       })
     })
-  ]
 }
 
 interface _Api___rangesMoved__Pieces_ {
@@ -3150,7 +3435,8 @@ function notesLanding__Frame({
     }).length > 0)
     const lines = linesOf__Span({
       model_TextEditor,
-      change
+      change,
+      sources_Applied: []
     })
     return line === -1
       ? []
@@ -3208,7 +3494,7 @@ function notchesOf__Removals({
       const at_Change = run_Placed?.range_After?.from
       const piece_Placed = at_Change === undefined
         ? undefined
-        : pieces_Placed.find((piece_Each) => piece_Each.piece_Applied.kind === "CHANGE" && piece_Each.piece_Applied.source === source && piece_Each.piece_Applied.index === change_Placed?.index && orderOf__Positions({
+        : pieces_Placed.find((piece_Each) => piece_Each.piece_Applied.kind === "CHANGE" && piece_Each.piece_Applied.on.kind === "DOCUMENT" && piece_Each.piece_Applied.source === source && piece_Each.piece_Applied.index === change_Placed?.index && orderOf__Positions({
           position: piece_Each.piece_Applied.range.from,
           position_Other: at_Change
         }) <= 0 && orderOf__Positions({
@@ -3966,6 +4252,8 @@ interface _Api___frameOf__Drawn_ {
   model_TextEditor: _Model_TextEditor_
   frame_Drawn: _Drawn_Frame_
   changes_Placed: Array<_Placed_Change_>
+  changes_Within: Array<_Placed_Change_>
+  sources_Applied: Array<string>
   proposals: Array<_Proposal_Host_>
   rounds_Landed: Array<_Landed_Round_>
   source_Yours: string
@@ -3976,6 +4264,8 @@ function frameOf__Drawn({
   model_TextEditor,
   frame_Drawn,
   changes_Placed,
+  changes_Within,
+  sources_Applied,
   proposals,
   rounds_Landed,
   source_Yours,
@@ -3997,6 +4287,7 @@ function frameOf__Drawn({
         source: proposal_Host.source,
         frame_Drawn,
         changes_Placed,
+        changes_Within,
         proposals
       }),
       rounds_Landed
@@ -4056,7 +4347,8 @@ function frameOf__Drawn({
     range: range_Frame,
     edges: edgesOf__Frame({
       model_TextEditor,
-      frame_Model: frame_Drawn.frame_Model
+      frame_Model: frame_Drawn.frame_Model,
+      sources_Applied
     }),
     parts: frame_Drawn.run_Current === null
       ? [
@@ -4195,11 +4487,13 @@ function reshapedOf__Frame({
 interface _Api___edgesOf__Frame_ {
   model_TextEditor: _Model_TextEditor_
   frame_Model: _Frame_Model_
+  sources_Applied: Array<string>
 }
 
 function edgesOf__Frame({
   model_TextEditor,
-  frame_Model
+  frame_Model,
+  sources_Applied
 }: _Api___edgesOf__Frame_): _Edges_Frame_ {
   const lines$_End = frame_Model.ends.map((end_Change) => {
     const change = end_Change.change_Placed.change
@@ -4210,7 +4504,8 @@ function edgesOf__Frame({
       })
       : linesOf__Span({
         model_TextEditor,
-        change
+        change,
+        sources_Applied
       })
     return {
       first: lines.first,
@@ -4530,6 +4825,7 @@ interface _Api___placesOf__Source_ {
   source: string
   frame_Drawn: _Drawn_Frame_
   changes_Placed: Array<_Placed_Change_>
+  changes_Within: Array<_Placed_Change_>
   proposals: Array<_Proposal_Host_>
 }
 
@@ -4538,6 +4834,7 @@ function placesOf__Source({
   source,
   frame_Drawn,
   changes_Placed,
+  changes_Within,
   proposals
 }: _Api___placesOf__Source_): _Places_Item_ {
   const change_Move = changes_Placed.find((change_Placed) => change_Placed.source === source && change_Placed.change.kind === "MOVE" && isWhole__Move({
@@ -4547,7 +4844,8 @@ function placesOf__Source({
   if (change_Move?.kind === "MOVE") {
     const lines = linesOf__Span({
       model_TextEditor,
-      change: change_Move
+      change: change_Move,
+      sources_Applied: []
     })
     return {
       kind: "MOVE",
@@ -4569,7 +4867,10 @@ function placesOf__Source({
         range_Change
       ])).values()
   ]
-  const count_All = changes_Placed
+  const count_All = [
+    ...changes_Placed,
+    ...changes_Within
+  ]
     .filter((change_Placed) => change_Placed.source === source)
     .reduce(
       (
@@ -4580,7 +4881,8 @@ function placesOf__Source({
     )
   const kinds_Outer: Array<_Kind_Outer_> = [
     "WITHIN",
-    "CARRIED"
+    "CARRIED",
+    "THREADED"
   ]
   const conditions: Array<_Condition_Places_> = kinds_Outer.flatMap((kind_Outer) => [
     ...Map.groupBy(

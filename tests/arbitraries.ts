@@ -32,7 +32,9 @@ export {
 // words, spaces, an accented letter and an emoji of two code points; over
 // it, up to two proposals, each in any decision, and yours, each with a
 // change or two: a stretch replaced, anywhere, its words maybe running over
-// a line break, or nothing, or whole lines moved elsewhere. Only what the
+// a line break, or nothing, or whole lines moved elsewhere; now and then a
+// third threaded through one of theirs, a change stated on the text a
+// replacement puts in. Only what the
 // editor can come to hold: what the model's own parser refuses, changes
 // crossing, isn't a case; nor two sources' replacements overlapping, as
 // none is ever written into another's words, though one may sit inside
@@ -211,6 +213,107 @@ function isWritable__Changes({
   )))
 }
 
+// a proposal threaded through another's, now and then: a change stated on
+// the text one of the others' replacements puts in, another proposal's, in
+// any decision, read as edited, applying only with the change it's within
+const SOURCE_THREADED = "p3"
+
+interface _Thread_Drawn_ {
+  decision: _Decision_Proposal_
+  outer: number
+  at: number
+  length: number
+  text: string
+}
+
+const threadDrawn: fc.Arbitrary<_Thread_Drawn_> = fc.record({
+  decision: fc.constantFrom(...decisions),
+  outer: fc.nat({
+    max: 5
+  }),
+  at: fc.nat({
+    max: 8
+  }),
+  length: fc.nat({
+    max: 3
+  }),
+  text: textNext
+})
+
+interface _Api___threadedOf_ {
+  proposed: Array<_Changes_Host_>
+  thread: _Thread_Drawn_ | null
+}
+
+// the changes with the thread stated on one of the proposals' replacements,
+// yours not among them, where there's one, and it changes something
+function threadedOf({
+  proposed,
+  thread
+}: _Api___threadedOf_): Array<_Changes_Host_> {
+  const outers = proposed.flatMap((changes_Source, index_Source) => changes_Source.source === SOURCE_YOURS
+    ? []
+    : changes_Source.changes.flatMap((change, index_Change) => change.kind === "REPLACE"
+      ? [
+        {
+          index_Source,
+          index_Change,
+          change
+        }
+      ]
+      : []))
+  const outer = thread === null ? undefined : outers[thread.outer % Math.max(
+    1,
+    outers.length
+  )]
+  if (thread === null || outer === undefined) return proposed
+  const codePoints = Array.from(outer.change.multilineText)
+  const from = thread.at % (codePoints.length + 1)
+  const to = Math.min(
+    codePoints.length,
+    from + thread.length
+  )
+  if (from === to && thread.text === "") return proposed
+  const positionOf = (index: number) => {
+    const before = codePoints.slice(
+      0,
+      index
+    ).join("").split("\n")
+    return {
+      line: before.length - 1,
+      offset: Array.from(before.at(-1) ?? "").length
+    }
+  }
+  return proposed.map((changes_Source, index_Source) => index_Source !== outer.index_Source
+    ? changes_Source
+    : {
+      source: changes_Source.source,
+      changes: changes_Source.changes.map((change, index_Change) => index_Change !== outer.index_Change || change.kind !== "REPLACE"
+        ? change
+        : {
+          ...change,
+          within: [
+            {
+              source: SOURCE_THREADED,
+              changes: [
+                {
+                  kind: "REPLACE",
+                  reading: "EDITED",
+                  within: [],
+                  range: {
+                    from: positionOf(from),
+                    to: positionOf(to)
+                  },
+                  multilineText: thread.text,
+                  marks: []
+                }
+              ]
+            }
+          ]
+        })
+    })
+}
+
 const modelsProposed: fc.Arbitrary<_Proposed_Model_> = fc.array(
   lineOfText,
   {
@@ -240,26 +343,39 @@ const modelsProposed: fc.Arbitrary<_Proposed_Model_> = fc.array(
     {
       maxLength: 3
     }
-  )
-)).map(([lines, sources]): _Proposed_Model_ | null => {
+  ),
+  fc.option(threadDrawn)
+)).map(([lines, sources, thread]): _Proposed_Model_ | null => {
   const sources_Unique = sources.filter((source, index) => sources.findIndex((source_Other) => source_Other[0] === source[0]) === index)
-  const proposed: Array<_Changes_Host_> = sources_Unique.flatMap(([source, _decision, changes]) => {
-    const [
-      change_First,
-      ...changes_Rest
-    ] = changes.toSorted((one, other) => one.range.from.line - other.range.from.line || one.range.from.offset - other.range.from.offset)
-    return change_First === undefined
-      ? []
-      : [
-        {
-          source,
-          changes: [
-            change_First,
-            ...changes_Rest
-          ]
-        }
-      ]
+  const proposed: Array<_Changes_Host_> = threadedOf({
+    proposed: sources_Unique.flatMap(([source, _decision, changes]) => {
+      const [
+        change_First,
+        ...changes_Rest
+      ] = changes.toSorted((one, other) => one.range.from.line - other.range.from.line || one.range.from.offset - other.range.from.offset)
+      return change_First === undefined
+        ? []
+        : [
+          {
+            source,
+            changes: [
+              change_First,
+              ...changes_Rest
+            ]
+          }
+        ]
+    }),
+    thread
   })
+  const decisions_Threaded = thread === null || !proposed.some((changes_Source) => changes_Source.changes.some((change) => change.kind === "REPLACE" && change.within.length > 0))
+    ? []
+    : [
+      [
+        SOURCE_THREADED,
+        thread.decision,
+        []
+      ] as const
+    ]
   if (!isWritable__Changes({
     lines,
     proposed
@@ -278,7 +394,8 @@ const modelsProposed: fc.Arbitrary<_Proposed_Model_> = fc.array(
           SOURCE_YOURS,
           "OPEN" as const
         ] as const,
-        ...sources_Unique.filter(([source]) => source !== SOURCE_YOURS)
+        ...sources_Unique.filter(([source]) => source !== SOURCE_YOURS),
+        ...decisions_Threaded
       ].map(([source, decision]) => ({
         source,
         title: source,

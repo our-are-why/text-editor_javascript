@@ -27,6 +27,7 @@ import {
   aloneOf__Units,
   sharedOf__Ends,
   sourcesOf__Proposed,
+  rootOf__Id_Text,
   nameOf__Lines_Unit,
   type _Unit_Reading_,
   type _Lines_Unit_,
@@ -2592,7 +2593,12 @@ function segmentsOf__Given({
     const from = index
     index += Array.from(piece.text).length
     return {
-      piece,
+      piece: piece.kind === "CHANGE" && piece.on.kind === "CHANGE"
+        ? {
+          ...piece,
+          ...rootOf__Id_Text(piece.on)
+        }
+        : piece,
       from,
       to: index
     }

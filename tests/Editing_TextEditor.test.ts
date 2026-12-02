@@ -107,6 +107,23 @@ test("typing runs together into one undo while the caret's where the last left i
   expect(redoOf(pasted)).toBe(null)
 })
 
+// typing in a proposal's words where a change stated on them sits: the
+// words' place and the change's are one point there, so what's typed would
+// land on one side of it while the caret's drawn on the other, as the typing
+// fuzz found; locked there, its edges too, as the document isn't, the change's
+// own words typed in instead; apart from it, typed as anywhere in the words
+test("typing in a proposal's words at the point a change stated on them sits refused, its edges locked as the document's aren't, where what's typed had landed on the other side of it from the caret; apart from it, typed", () => {
+  const result = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [{ source: "two", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 1, 1), multilineText: "0", marks: [] }] }], range: on(0, 4, 7), multilineText: "2", marks: [] }] }] })
+  if (result.kind === "REFUSED") throw new Error("refused")
+  const model_TextEditor = result.model_TextEditor
+  const proposals = [...proposalsIn("OPEN"), { source: "two", title: "Two digits", state: "OPEN" as const, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }]
+  const typedAt = (offset: number) => editedOf__Request({ model_TextEditor, proposals, source_Yours: "yours", isHeld_Document: false, module_Words: MODULE_WORDS_TEXT, history: HISTORY_EMPTY, request_Edit: { kind: "TEXT", id_Text: digit_Text, range: on(0, offset, offset), multilineText: "X", id_Run: "run", selection_Before: caretAt(digit_Text, 0, offset), isTyping: true, isProposed: true, places_Caret: null } })
+  const at_Change = typedAt(1)
+  const apart = typedAt(0)
+  expect(at_Change).toBe(null)
+  expect<unknown>(apart === null ? null : textWith__Sources({ model_TextEditor: apart.model_TextEditor, sources: ["digit", "two"] }).lines).toEqual(["one X20 three"])
+})
+
 // what's typed among what a frame's lines propose, where it's the document's
 // own words, made a change of yours
 function typedAmong(
