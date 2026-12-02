@@ -12,6 +12,7 @@ import {
   type _Text_Model_,
   type _Range_Text_,
   type _Change_,
+  type _Changes_Source_,
   type _NonEmpty_,
   type _Piece_Applied_,
   type _Position_Text_,
@@ -24,6 +25,8 @@ import {
   issuesOf__Units,
   composedOf__Units,
   aloneOf__Units,
+  sharedOf__Ends,
+  sourcesOf__Proposed,
   nameOf__Lines_Unit,
   type _Unit_Reading_,
   type _Lines_Unit_,
@@ -103,6 +106,7 @@ export {
   type _Frame_Grouped_,
   type _Proposal_Grouped_,
   type _Unit_Grouped_,
+  type _Between_Grouped_,
   type _Change_Grouped_,
   type _Reading_Grouped_,
   readOf__Grouping,
@@ -164,6 +168,7 @@ interface _Change_Copy_ {
   before: string
   after: string
   unit: _Unit_Reading_
+  steps: Array<_Change_Copy_>
 }
 
 function changesOf__Copy({
@@ -193,7 +198,8 @@ function changesOf__Copy({
               },
               before: "",
               after: "",
-              unit: UNIT_NONE
+              unit: UNIT_NONE,
+              steps: []
             }
           ]
           : []),
@@ -247,7 +253,8 @@ function changesOf__Copy({
               text_Model: file.text_Copy,
               range: change_Unit.range_After
             })),
-            unit: change_Unit.unit
+            unit: change_Unit.unit,
+            steps: []
           }))
       ]
     })
@@ -373,6 +380,12 @@ interface _Unit_Grouped_ {
   before: _Lines_Unit_
   after: _Lines_Unit_
   reading: _Reading_Change_
+  betweens: Array<_Between_Grouped_>
+}
+
+interface _Between_Grouped_ {
+  lines: Array<string>
+  reading: _Reading_Change_
 }
 
 interface _Move_Grouped_ {
@@ -492,6 +505,14 @@ function landingOf__Grouping({
     }))
   })
   const numbers_Grouped = grouping.proposals.flatMap((proposal) => numbersOf__Proposal(proposal))
+  const changes_All = changes.flatMap((change) => [
+    change,
+    ...change.steps
+  ])
+  const idOf = (number: number) => {
+    const index = grouping.proposals.findIndex((proposal) => numbersOf__Proposal(proposal).includes(number))
+    return `${job_Shell.id}.${index + 1}`
+  }
   const ids_Job = job_Shell.requests.map((request) => request.id)
   const ids_Task = task.requests.map((request) => request.id)
   const ids_Proposed = grouping.proposals.flatMap((proposal) => proposal.ids_Request)
@@ -507,7 +528,8 @@ function landingOf__Grouping({
     changes,
     moves: moved.moves,
     proposal,
-    id: `${job_Shell.id}.${index + 1}`
+    id: `${job_Shell.id}.${index + 1}`,
+    idOf
   }))
   const reach_Job = reachOf__Job({
     task,
@@ -547,19 +569,23 @@ function landingOf__Grouping({
     ...read.issues,
     ...numbers_Grouped.flatMap((number) => {
       const numbers_Reader = read.readers.get(number)
-      return changes.some((change) => change.number === number)
+      return changes_All.some((change) => change.number === number)
         ? []
         : numbers_Reader === undefined
           ? [`there's no change ${number}`]
           : [`change ${number}'s lines are read in your units, ${numbers_Reader.length === 1 ? "change" : "changes"} ${numbers_Reader.join(" and ")}: give ${numbers_Reader.length === 1 ? "it" : "them"} instead`]
     }),
-    ...changes.flatMap((change) => {
+    ...changes_All.flatMap((change) => {
       const count = numbers_Grouped.filter((number) => number === change.number).length
       return count === 0
         ? [`change ${change.number} is in no proposal`]
         : count > 1
           ? [`change ${change.number} is in more than one proposal`]
           : []
+    }),
+    ...issuesOf__Steps({
+      changes,
+      proposals: grouping.proposals
     }),
     ...ids_Answered.flatMap((id) => ids_Task.includes(id) ? [] : [`there's no request ${id}`]),
     ...ids_Job.flatMap((id) => ids_Answered.includes(id) ? [] : [`request ${id} isn't answered: put it in the answers of the proposal it's answered by, or say why nothing needs to change`]),
@@ -630,12 +656,22 @@ function readOf__Grouping({
         change_Grouped.reading
       ]
     ])))
-  const number_Last = Math.max(
+  let number_Next = Math.max(
     0,
     ...changes.map((change) => change.number)
-  )
-  const changes_Units = units.flatMap((unit_Grouped, index): Array<_Change_Copy_> => {
-    const number = number_Last + index + 1
+  ) + 1
+  const betweens_Unit = new Map<number, Array<_Between_Grouped_>>()
+  const changes_Units = units.flatMap((unit_Grouped): Array<_Change_Copy_> => {
+    const number = number_Next
+    number_Next = number + unit_Grouped.betweens.length + 1
+    const readings_Step = [
+      ...unit_Grouped.betweens.map((between) => between.reading),
+      unit_Grouped.reading
+    ]
+    betweens_Unit.set(
+      number,
+      unit_Grouped.betweens
+    )
     const file = files.find((file_Each) => file_Each.given.path === unit_Grouped.path || (file_Each.effect.kind === "RENAME" && file_Each.effect.path_To === unit_Grouped.path))
     if (file === undefined) {
       issues.push(`change ${number}, the unit at ${nameOf__Lines_Unit(unit_Grouped.before)} of ${unit_Grouped.path}, is in a file you weren't given and didn't change`)
@@ -645,24 +681,39 @@ function readOf__Grouping({
       issues.push(`change ${number} reads lines of ${unit_Grouped.path}, which you ${file.effect.kind === "MAKE" ? "made" : "deleted"} whole: its change is the whole file, given by its number`)
       return []
     }
+    if (unit_Grouped.betweens.length > 0 && (unit_Grouped.before.last < unit_Grouped.before.first || unit_Grouped.after.last < unit_Grouped.after.first)) {
+      issues.push(`change ${number} is read in steps, but has no lines ${unit_Grouped.before.last < unit_Grouped.before.first ? "as you were given them" : "in your copy"}: a unit read in steps has lines on both sides, as one new or removed is one step`)
+      return []
+    }
+    const changeOf = (number_Step: number, reading: _Reading_Change_): _Change_Copy_ => ({
+      number: number_Step,
+      path: file.given.path,
+      effect: {
+        kind: "CHANGE"
+      },
+      range: {
+        from: POSITION_START,
+        to: POSITION_START
+      },
+      before: "",
+      after: "",
+      unit: {
+        before: unit_Grouped.before,
+        after: unit_Grouped.after,
+        reading: readings.get(number_Step) ?? reading
+      },
+      steps: []
+    })
     return [
       {
-        number,
-        path: file.given.path,
-        effect: {
-          kind: "CHANGE"
-        },
-        range: {
-          from: POSITION_START,
-          to: POSITION_START
-        },
-        before: "",
-        after: "",
-        unit: {
-          before: unit_Grouped.before,
-          after: unit_Grouped.after,
-          reading: readings.get(number) ?? unit_Grouped.reading
-        }
+        ...changeOf(
+          number,
+          readings_Step[0] ?? unit_Grouped.reading
+        ),
+        steps: readings_Step.slice(1).map((reading, index) => changeOf(
+          number + index + 1,
+          reading
+        ))
       }
     ]
   })
@@ -722,6 +773,19 @@ function readOf__Grouping({
     })) {
       const change = changes_File[units_Read.indexOf(change_Unit.unit)]
       if (change === undefined) continue
+      if (change.steps.length > 0) {
+        const stepped = steppedOf__Unit({
+          file,
+          change,
+          betweens: betweens_Unit.get(change.number) ?? []
+        })
+        issues.push(...stepped.issues)
+        reads.set(
+          change.number,
+          stepped.read
+        )
+        continue
+      }
       reads.set(
         change.number,
         {
@@ -734,7 +798,8 @@ function readOf__Grouping({
             text_Model: file.text_Copy,
             range: change_Unit.range_After
           })),
-          unit: change_Unit.unit
+          unit: change_Unit.unit,
+          steps: []
         }
       )
     }
@@ -761,6 +826,160 @@ interface _Read_Unit_ {
   before: string
   after: string
   unit: _Unit_Reading_
+  steps: Array<_Change_Copy_>
+}
+
+interface _Api___steppedOf__Unit_ {
+  file: _File_Copy_
+  change: _Change_Copy_
+  betweens: Array<_Between_Grouped_>
+}
+
+interface _Stepped_Unit_ {
+  issues: Array<string>
+  read: _Read_Unit_
+}
+
+function steppedOf__Unit({
+  file,
+  change,
+  betweens
+}: _Api___steppedOf__Unit_): _Stepped_Unit_ {
+  const unit = change.unit
+  const rangeOf = (text_Model: _Text_Model_, lines: _Lines_Unit_): _Range_Text_ => ({
+    from: {
+      line: lines.first,
+      offset: 0
+    },
+    to: {
+      line: lines.last,
+      offset: Array.from(text_Model.lines[lines.last] ?? "").length
+    }
+  })
+  const range_Unit = rangeOf(
+    file.given.text,
+    unit.before
+  )
+  const texts = [
+    flatOf__Text(textIn__Range({
+      text_Model: file.given.text,
+      range: range_Unit
+    })),
+    ...betweens.map((between) => between.lines.join("\n")),
+    flatOf__Text(textIn__Range({
+      text_Model: file.text_Copy,
+      range: rangeOf(
+        file.text_Copy,
+        unit.after
+      )
+    }))
+  ].map((text) => Array.from(text))
+  const changes_Step = [
+    change,
+    ...change.steps
+  ]
+  const ends = changes_Step.map((change_Step, index) => change_Step.unit.reading === "REWRITTEN"
+    ? {
+      count_Head: 0,
+      count_End: 0
+    }
+    : sharedOf__Ends({
+      before: texts[index] ?? [],
+      after: texts[index + 1] ?? []
+    }))
+  for (let index = ends.length - 1; index > 0; index = index - 1) {
+    const ends_Inner = ends[index]
+    const ends_Outer = ends[index - 1]
+    if (ends_Inner === undefined || ends_Outer === undefined) continue
+    ends[index - 1] = {
+      count_Head: Math.min(
+        ends_Outer.count_Head,
+        ends_Inner.count_Head
+      ),
+      count_End: Math.min(
+        ends_Outer.count_End,
+        ends_Inner.count_End
+      )
+    }
+  }
+  const sliceOf = (index_Text: number, index_Step: number) => {
+    const text = texts[index_Text] ?? []
+    const ends_Step = ends[index_Step] ?? {
+      count_Head: 0,
+      count_End: 0
+    }
+    return text.slice(
+      ends_Step.count_Head,
+      text.length - ends_Step.count_End
+    ).join("")
+  }
+  const index_Unit = indexOf__Position({
+    text_Model: file.given.text,
+    position: range_Unit.from
+  })
+  const steps = changes_Step.map((change_Step, index): _Change_Copy_ => {
+    const ends_Step = ends[index] ?? {
+      count_Head: 0,
+      count_End: 0
+    }
+    const count_Before = (texts[index] ?? []).length
+    const ends_Outer = ends[index - 1]
+    const text_On = index === 0
+      ? file.given.text
+      : {
+        lines: parseTexts_Line(sliceOf(
+          index,
+          index - 1
+        )),
+        marks: []
+      }
+    const from = index === 0
+      ? index_Unit + ends_Step.count_Head
+      : ends_Step.count_Head - (ends_Outer?.count_Head ?? 0)
+    const to = index === 0
+      ? index_Unit + count_Before - ends_Step.count_End
+      : count_Before - ends_Step.count_End - (ends_Outer?.count_Head ?? 0)
+    return {
+      ...change_Step,
+      range: {
+        from: positionOf__Index({
+          text_Model: text_On,
+          index: from
+        }),
+        to: positionOf__Index({
+          text_Model: text_On,
+          index: to
+        })
+      },
+      before: sliceOf(
+        index,
+        index
+      ),
+      after: sliceOf(
+        index + 1,
+        index
+      ),
+      steps: []
+    }
+  })
+  const [
+    step_First,
+    ...steps_Rest
+  ] = steps
+  return {
+    issues: changes_Step.flatMap((change_Step, index) => (texts[index] ?? []).join("") === (texts[index + 1] ?? []).join("")
+      ? [
+        `change ${change_Step.number}, step ${index + 1} of the unit at ${nameOf__Lines_Unit(unit.before)} of ${change.path}, changes nothing`
+      ]
+      : []),
+    read: {
+      range: step_First?.range ?? range_Unit,
+      before: step_First?.before ?? "",
+      after: step_First?.after ?? "",
+      unit: step_First?.unit ?? unit,
+      steps: steps_Rest
+    }
+  }
 }
 
 interface _Api___isMeeting__Units_ {
@@ -1661,7 +1880,8 @@ function shapeOf__Texts({
         unit: {
           ...change_To.unit,
           reading: "EDITED" as const
-        }
+        },
+        steps: []
       }))
   }
 }
@@ -1692,6 +1912,41 @@ function issuesOf__Move({
       proposal_To
     ].some((proposal) => proposal !== undefined && numbersOf__Proposal(proposal).includes(number)) ? [`change ${number} is an edit in the text ${name} moves, drawn inside the move, so it goes in a proposal apart from the move's`] : [])
   ]
+}
+
+interface _Api___issuesOf__Steps_ {
+  changes: Array<_Change_Copy_>
+  proposals: Array<_Proposal_Grouped_>
+}
+
+function issuesOf__Steps({
+  changes,
+  proposals
+}: _Api___issuesOf__Steps_): Array<string> {
+  const proposalOf = (number: number) => proposals.find((proposal) => numbersOf__Proposal(proposal).includes(number))
+  return changes.flatMap((change) => {
+    if (change.steps.length === 0) return []
+    const chain = [
+      change,
+      ...change.steps
+    ]
+    return [
+      ...chain.slice(1).flatMap((step, index) => {
+        const step_Outer = chain[index]
+        const proposal = proposalOf(step.number)
+        return step_Outer !== undefined && proposal !== undefined && proposal === proposalOf(step_Outer.number)
+          ? [
+            `changes ${step_Outer.number} and ${step.number} are steps of one unit, the second within the first, in one proposal: give them to proposals apart, or read them as one step`
+          ]
+          : []
+      }),
+      ...chain.flatMap((step) => proposalOf(step.number)?.aim.kind === "REVISION"
+        ? [
+          `change ${step.number} is a step of a unit read in steps, in a revision: steps go in new proposals, for now`
+        ]
+        : [])
+    ]
+  })
 }
 
 interface _Api___issuesOf__Places_ {
@@ -1802,6 +2057,7 @@ interface _Api___handedOf__Proposal_ {
   moves: Array<_Move_Copy_>
   proposal: _Proposal_Grouped_
   id: string
+  idOf: (number: number) => string
 }
 
 interface _Handed_Proposal_ {
@@ -1816,15 +2072,20 @@ function handedOf__Proposal({
   changes,
   moves,
   proposal,
-  id
+  id,
+  idOf
 }: _Api___handedOf__Proposal_): _Handed_Proposal_ {
   const numbers = numbersOf__Proposal(proposal)
   const changes_Own = changes.filter((change) => numbers.includes(change.number))
+  const steps_Own = changes.flatMap((change) => change.steps).filter((step) => numbers.includes(step.number))
   const aim = proposal.aim
   const id_Revised = aim.kind === "REVISION" ? aim.id_Proposal : ""
   const proposal_Task = aim.kind === "REVISION" ? task.proposals.find((each) => each.id === id_Revised) : undefined
   const name = aim.kind === "REVISION" ? `the revision of ${id_Revised}` : `proposal "${proposal.title}"`
-  const paths = [...new Set(changes_Own.map((change) => change.path))]
+  const paths = [...new Set([
+    ...changes_Own,
+    ...steps_Own
+  ].map((change) => change.path))]
   const [path] = paths
   const file = files.find((file_Each) => file_Each.given.path === path)
   const issues_Said = [
@@ -1833,7 +2094,11 @@ function handedOf__Proposal({
     ...aim.kind === "REVISION" && proposal_Task === undefined ? [`there's no proposal ${id_Revised} to revise`] : [],
     ...proposal_Task !== undefined && proposal_Task.decision.kind !== "OPEN" ? [`proposal ${proposal_Task.id} is ${proposal_Task.decision.kind.toLowerCase()}: only an open one's revised`] : [],
     ...proposal.aim.kind === "REVISION" && proposal_Task !== undefined && !job_Shell.sources.includes(proposal_Task.id) ? [`proposal ${proposal_Task.id} isn't one this job revises, so it isn't in your copy`] : [],
-    ...changes_Own.length === 0 && numbers.length === 0 ? [`${name} has no changes`] : [],
+    ...changes_Own.length + steps_Own.length === 0 && numbers.length === 0 ? [`${name} has no changes`] : [],
+    ...aim.kind === "REVISION" && isThreaded__Source({
+      proposed: files.find((file_Each) => file_Each.given.path === proposal_Task?.path)?.given.proposed ?? [],
+      source: id_Revised
+    }) ? [`proposal ${id_Revised} is threaded with another's, one stated on the other's text, so it can't be revised yet: hand back a new proposal in its place`] : [],
     ...paths.length > 1 ? [`${name} changes more than one file, ${paths.join(", ")}: make one proposal a file, for now`] : [],
     ...proposal_Task !== undefined && path !== undefined && proposal_Task.path !== path ? [`proposal ${proposal_Task.id} is on ${proposal_Task.path}, but its revision's changes are on ${path}`] : [],
     ...changes_Own.some((change) => change.effect.kind === "RENAME") && changes_Own.length > 1 ? [`${name} has a rename and other changes: a rename goes in a proposal of its own`] : [],
@@ -1846,6 +2111,25 @@ function handedOf__Proposal({
     }
   }
   const [change_Own] = changes_Own
+  if (change_Own === undefined && steps_Own.length > 0) {
+    return {
+      issues: [],
+      proposal: [
+        {
+          id,
+          path,
+          effect: {
+            kind: "CHANGE"
+          },
+          title: proposal.title,
+          rationale: proposal.why,
+          version: file.given.version,
+          changes: [],
+          ids_Request: proposal.ids_Request
+        }
+      ]
+    }
+  }
   if (change_Own?.effect.kind === "RENAME") {
     return {
       issues: [],
@@ -1869,14 +2153,16 @@ function handedOf__Proposal({
       job_Shell,
       given: file.given,
       source: id_Revised,
-      changes: changes_Own
+      changes: changes_Own,
+      idOf
     })
     : placedOf__Changes({
       task,
       job_Shell,
       given: file.given,
       changes: changes_Own,
-      moves: moves.filter((move) => numbers.includes(move.change_From.number) && numbers.includes(move.change_To.number))
+      moves: moves.filter((move) => numbers.includes(move.change_From.number) && numbers.includes(move.change_To.number)),
+      idOf
     })
   const [
     change_First,
@@ -1925,6 +2211,7 @@ interface _Api___revisedOf__Changes_ {
   given: _Given_Job_
   source: string
   changes: Array<_Change_Copy_>
+  idOf: (number: number) => string
 }
 
 function revisedOf__Changes({
@@ -1932,7 +2219,8 @@ function revisedOf__Changes({
   job_Shell,
   given,
   source,
-  changes
+  changes,
+  idOf
 }: _Api___revisedOf__Changes_): _Placed_Changes_ {
   const sources_Without = given.sources.filter((source_Each) => source_Each !== source)
   const given_Without: _Given_Job_ = {
@@ -1958,6 +2246,7 @@ function revisedOf__Changes({
     job_Shell,
     given: given_Without,
     moves: [],
+    idOf,
     changes: changesOf__Units({
       text_Before: given_Without.text,
       text_After: text_Revised,
@@ -1987,7 +2276,8 @@ function revisedOf__Changes({
         text_Model: text_Revised,
         range: change_Unit.range_After
       })),
-      unit: change_Unit.unit
+      unit: change_Unit.unit,
+      steps: []
     }))
   })
 }
@@ -1998,6 +2288,7 @@ interface _Api___placedOf__Changes_ {
   given: _Given_Job_
   changes: Array<_Change_Copy_>
   moves: Array<_Move_Copy_>
+  idOf: (number: number) => string
 }
 
 interface _Placed_Changes_ {
@@ -2010,7 +2301,8 @@ function placedOf__Changes({
   job_Shell,
   given,
   changes,
-  moves
+  moves,
+  idOf
 }: _Api___placedOf__Changes_): _Placed_Changes_ {
   const segments = segmentsOf__Given({
     given
@@ -2068,7 +2360,10 @@ function placedOf__Changes({
               to: positionOf(replace.span.to)
             },
             reading: replace.change.unit.reading,
-          within: [],
+            within: withinOf__Steps({
+              steps: replace.change.steps,
+              idOf
+            }),
             next: {
               lines: parseTexts_Line(replace.change.after),
               marks: []
@@ -2093,6 +2388,55 @@ function placedOf__Changes({
       change_Other
     ) => change.range.from.line - change_Other.range.from.line || change.range.from.offset - change_Other.range.from.offset || change.range.to.line - change_Other.range.to.line || change.range.to.offset - change_Other.range.to.offset)
   }
+}
+
+interface _Api___withinOf__Steps_ {
+  steps: Array<_Change_Copy_>
+  idOf: (number: number) => string
+}
+
+function withinOf__Steps({
+  steps,
+  idOf
+}: _Api___withinOf__Steps_): Array<_Changes_Source_> {
+  const [
+    step_First,
+    ...steps_Rest
+  ] = steps
+  return step_First === undefined
+    ? []
+    : [
+      {
+        source: idOf(step_First.number),
+        changes: [
+          {
+            kind: "REPLACE",
+            range: step_First.range,
+            reading: step_First.unit.reading,
+            within: withinOf__Steps({
+              steps: steps_Rest,
+              idOf
+            }),
+            next: {
+              lines: parseTexts_Line(step_First.after),
+              marks: []
+            }
+          }
+        ]
+      }
+    ]
+}
+
+interface _Api___isThreaded__Source_ {
+  proposed: Array<_Changes_Source_>
+  source: string
+}
+
+function isThreaded__Source({
+  proposed,
+  source
+}: _Api___isThreaded__Source_): boolean {
+  return proposed.some((changes_Source) => changes_Source.changes.some((change) => change.kind === "REPLACE" && change.within.length > 0 && (changes_Source.source === source || sourcesOf__Proposed(change.within).includes(source))))
 }
 
 interface _Api___spanOf__Change_ {

@@ -19,6 +19,7 @@ import {
   type _Frame_Listed_,
   type _Proposal_Grouped_,
   type _Unit_Grouped_,
+  type _Between_Grouped_,
   type _Change_Grouped_,
   readOf__Grouping,
   type _Nothing_Grouped_,
@@ -257,6 +258,7 @@ interface _Change_Said_ {
   path: string
   file: string
   move: string
+  step: string
   lines: string
   copy: string
   before: string
@@ -469,10 +471,16 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
         stamp: stampOf__Changes({
           changes
         }),
-        changes: moved.changes.map((change) => saidOf__Change({
+        changes: moved.changes.flatMap((change) => [
           change,
-          moves: moved.moves
-        })),
+          ...change.steps
+        ].map((change_Step, index, chain) => saidOf__Change({
+          change: change_Step,
+          moves: moved.moves,
+          step: chain.length === 1
+            ? ""
+            : `step ${index + 1} of ${chain.length}${index === 0 ? "" : `, within change ${chain[index - 1]?.number ?? 0}`}`
+        }))),
         frames: framesOf__Copy({
           givens: givensOf__Copy({
             job_Shell,
@@ -951,11 +959,13 @@ function answeredOf__Untaken({
 interface _Api___saidOf__Change_ {
   change: _Change_Copy_
   moves: Array<_Move_Copy_>
+  step: string
 }
 
 function saidOf__Change({
   change,
-  moves
+  moves,
+  step
 }: _Api___saidOf__Change_): _Change_Said_ {
   const line_From = change.range.from.line + 1
   const line_To = change.range.to.offset === 0 && change.range.to.line > change.range.from.line
@@ -976,11 +986,14 @@ function saidOf__Change({
         : move.change_To.number === change.number
           ? `${name_Move} puts its text here`
           : `an edit in the text ${name_Move} moves`,
+    step,
     lines: change.effect.kind === "RENAME"
       ? ""
-      : line_From === line_To
-        ? String(line_From)
-        : `${line_From}–${line_To}`,
+      : step !== ""
+        ? saidOf__Lines_Unit(change.unit.before)
+        : line_From === line_To
+          ? String(line_From)
+          : `${line_From}–${line_To}`,
     copy: change.effect.kind === "RENAME" || change.effect.kind === "REMOVE" || move?.numbers_Inside.includes(change.number) === true
       ? ""
       : saidOf__Lines_Unit(change.unit.after),
@@ -1248,7 +1261,11 @@ function unitOf__Said({
     value: unit_Said
   })
   const path = record["path"]
-  const as = record["as"]
+  const said_Steps = stepsOf__Said({
+    value: record["steps"],
+    name
+  })
+  const as = "steps" in record ? said_Steps.as : record["as"]
   const isAs = isAs__Said(as)
   const before = linesOf__Said({
     value: record["before"]
@@ -1262,7 +1279,9 @@ function unitOf__Said({
     ...typeof path === "string" && path !== "" ? [] : [`${name} doesn't say the file its lines are in, "path"`],
     ...before === undefined ? [`${name} doesn't say its lines as you were given them, "before": [first, last], or [n, n - 1] for none, before line n`] : [],
     ...after === undefined ? [`${name} doesn't say its lines in your copy, "after": [first, last], or [n, n - 1] for none, before line n`] : [],
-    ...isAs ? [] : [`${name} doesn't say how it reads, "as": "edited", "rewritten", "new" or "removed"`],
+    ...said_Steps.issues,
+    ..."steps" in record && "as" in record ? [`${name} says both "as" and "steps": its last step's "as" is how it reads`] : [],
+    ...isAs || "steps" in record ? [] : [`${name} doesn't say how it reads, "as": "edited", "rewritten", "new" or "removed"`],
     ...as === "new" && before !== undefined && after !== undefined && (!isEmpty_Before || isEmpty_After) ? [`${name} reads as new lines, which have none before, "before": [n, n - 1], and some in your copy`] : [],
     ...as === "removed" && before !== undefined && after !== undefined && (isEmpty_Before || !isEmpty_After) ? [`${name} reads as removed lines, which had some before and have none in your copy, "after": [n, n - 1]`] : []
   ]
@@ -1277,11 +1296,65 @@ function unitOf__Said({
           path,
           before,
           after,
-          reading: READINGMAP__AS_SAID[as]
+          reading: READINGMAP__AS_SAID[as],
+          betweens: said_Steps.betweens
         }
       ],
       issues: []
     }
+}
+
+interface _Api___stepsOf__Said_ {
+  value: unknown
+  name: string
+}
+
+interface _Steps_Said_ {
+  betweens: Array<_Between_Grouped_>
+  as: unknown
+  issues: Array<string>
+}
+
+function stepsOf__Said({
+  value,
+  name
+}: _Api___stepsOf__Said_): _Steps_Said_ {
+  if (value === undefined) {
+    return {
+      betweens: [],
+      as: undefined,
+      issues: []
+    }
+  }
+  const steps = Array.isArray(value) ? value : []
+  const records = steps.map((step) => recordOf({
+    value: step
+  }))
+  const record_Last = records.at(-1)
+  const issues = [
+    ...steps.length < 2 ? [`${name}'s "steps" isn't a list of two steps or more, each its own proposal's: [{"as": "rewritten", "lines": ["<a line between>", ...]}, {"as": "edited"}]`] : [],
+    ...records.flatMap((record, index) => [
+      ...record["as"] === "edited" || record["as"] === "rewritten" ? [] : [`${name}'s step ${index + 1} doesn't say how it reads, "as": "edited" or "rewritten"`],
+      ...index === records.length - 1
+        ? "lines" in record ? [`${name}'s last step gives "lines": its lines are your copy's, so leave them out`] : []
+        : Array.isArray(record["lines"]) && record["lines"].every((line) => typeof line === "string" && !/[\r\n]/.test(line))
+          ? []
+          : [`${name}'s step ${index + 1} doesn't give its text, "lines": a list of its lines, each without its line break`]
+    ])
+  ]
+  return {
+    betweens: issues.length > 0
+      ? []
+      : records.slice(
+        0,
+        -1
+      ).map((record) => ({
+        lines: Array.isArray(record["lines"]) ? record["lines"].filter((line): line is string => typeof line === "string") : [],
+        reading: record["as"] === "rewritten" ? "REWRITTEN" : "EDITED"
+      })),
+    as: record_Last?.["as"],
+    issues
+  }
 }
 
 function isAs__Said(

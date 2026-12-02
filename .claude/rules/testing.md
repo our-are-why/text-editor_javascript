@@ -14,7 +14,7 @@ layer, starting a fuzz run or picking the next area to reach.
   arbitrary, a predicate, a budget. Each first replays every input kept in
   `tests/corpus/<name>/`, then draws its budget. They are `drawn`, `typed`,
   `world`, `merged`, `handed`, `corrupted`, `highlighted`, `diffed`,
-  `jsonc`, `read`, `read-checked`, `read-composed`, `threaded`, and those that await, through `checkedFuzz_Async`: `served`,
+  `jsonc`, `read`, `read-checked`, `read-composed`, `threaded`, `stepped`, and those that await, through `checkedFuzz_Async`: `served`,
   `paged` and `adapted`. Shared generators: the editor's steps in
   `tests/steps.ts`, the world's events in `tests/events.ts`, models in
   `tests/arbitraries.ts`, JSON with comments in `tests/jsonc.ts`, an agent's

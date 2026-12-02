@@ -79,7 +79,7 @@ test("an agent's changes read by lines: each run of lines changed one change, na
   const changesFor = (before: string, after: string) => changesOf__Copy({ files: filesFor(before, after) }).map((change) => [change.before, change.after])
   const readFor = (before: string, after: string) => {
     const files = filesFor(before, after)
-    const read = readOf__Grouping({ files, changes: changesOf__Copy({ files }), units: [0, 1].map((line) => ({ path: "notes.md", before: { first: line, last: line }, after: { first: line, last: line }, reading: "EDITED" as const })), proposals: [] })
+    const read = readOf__Grouping({ files, changes: changesOf__Copy({ files }), units: [0, 1].map((line) => ({ path: "notes.md", before: { first: line, last: line }, after: { first: line, last: line }, reading: "EDITED" as const, betweens: [] })), proposals: [] })
     return [read.issues, read.changes.map((change) => [change.number, change.before, change.after])]
   }
   expect(changesFor("> A call that keeps failing waits longer each round: by the tenth attempt, almost a minute.\n", "> A call that keeps failing waits longer each round, till the waits stop growing at `maxDelayMs`.\n")).toEqual([[": by the tenth attempt, almost a minute", ", till the waits stop growing at `maxDelayMs`"]])
@@ -306,8 +306,8 @@ const unitsMoved = (text_Before: string, text_After: string, block: string, bloc
   const line_To = lineOf(text_After, block_Moved)
   const isUp = text_After.indexOf(block_Moved) < text_Before.indexOf(block)
   return [
-    { path: "moves.js", before: { first: line_From, last: line_From + count }, after: { first: line_From + (isUp ? count + 1 : 0), last: line_From + (isUp ? count + 1 : 0) - 1 }, reading: "REWRITTEN" },
-    { path: "moves.js", before: { first: line_To + (isUp ? 0 : count + 1), last: line_To + (isUp ? 0 : count + 1) - 1 }, after: { first: line_To, last: line_To + count }, reading: "REWRITTEN" }
+    { path: "moves.js", before: { first: line_From, last: line_From + count }, after: { first: line_From + (isUp ? count + 1 : 0), last: line_From + (isUp ? count + 1 : 0) - 1 }, reading: "REWRITTEN", betweens: [] },
+    { path: "moves.js", before: { first: line_To + (isUp ? 0 : count + 1), last: line_To + (isUp ? 0 : count + 1) - 1 }, after: { first: line_To, last: line_To + count }, reading: "REWRITTEN", betweens: [] }
   ]
 }
 const sidesOf = (changes: Array<{ number: number, before: string, after: string }>): Array<_Move_Grouped_> => {
@@ -399,8 +399,8 @@ test("backoff's last lines rewritten and withJitter new, read by the agent where
     const files: Array<_File_Copy_> = [{ given: givenOf(shell, "backoff.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(BACKOFF_AFTER) }]
     const changes = changesOf__Copy({ files })
     const units: Array<_Unit_Grouped_> = [
-      { path: "backoff.js", before: { first: 1, last: 2 }, after: { first: 1, last: 1 }, reading: "REWRITTEN" },
-      { path: "backoff.js", before: { first: 4, last: 3 }, after: { first: 3, last: 6 }, reading: "REWRITTEN" }
+      { path: "backoff.js", before: { first: 1, last: 2 }, after: { first: 1, last: 1 }, reading: "REWRITTEN", betweens: [] },
+      { path: "backoff.js", before: { first: 4, last: 3 }, after: { first: 3, last: 6 }, reading: "REWRITTEN", betweens: [] }
     ]
     const read = readOf__Grouping({ files, changes, units, proposals: [] })
     const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), units, moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "NEW" as const }, title: "Cap the delay", why: "It grew without end.", changes: numbered(numbers), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) } })
@@ -424,6 +424,59 @@ test("backoff's last lines rewritten and withJitter new, read by the agent where
   ])
   expect([read.issues, read.landed, read.text]).toEqual([[], ["REWRITTEN", "REWRITTEN"], BACKOFF_AFTER])
   expect(named.issues).toContain("change 1's lines are read in your units, changes 2 and 3: give them instead")
+})
+
+// the test drive's case: in backoff, the delay capped, its last lines
+// rewritten as one, and the base delay renamed, on that line too; read in
+// steps, the cap first, its text between with DELAY_MS still, the rename's
+// step stated on the cap's text, the rename's own change on the file beside it
+const STEPPED_BEFORE = "const DELAY_MS = 100;\n\nexport function backoff(n) {\n  const delay = DELAY_MS * 2 ** (n - 1);\n  return delay + Math.random() * (delay / 2);\n}\n"
+const STEPPED_BETWEEN = "  return withJitter(Math.min(DELAY_MS * 2 ** (n - 1), MAX_DELAY_MS));"
+const STEPPED_AFTER = "const BASE_DELAY_MS = 100;\n\nexport function backoff(n) {\n  return withJitter(Math.min(BASE_DELAY_MS * 2 ** (n - 1), MAX_DELAY_MS));\n}\n"
+const UNITS_STEPPED: Array<_Unit_Grouped_> = [{ path: "backoff.js", before: { first: 3, last: 4 }, after: { first: 3, last: 3 }, reading: "EDITED", betweens: [{ lines: [STEPPED_BETWEEN], reading: "REWRITTEN" }] }]
+const steppedLanded = (units: Array<_Unit_Grouped_>, proposals: Array<{ title: string, changes: Array<number> }>) => {
+  const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "backoff.js", text: textOf(STEPPED_BEFORE), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Cap the delay."), isStarting: true, path: "backoff.js" })
+  const { job_Shell } = takenOf(shell, "j-1")
+  const files: Array<_File_Copy_> = [{ given: givenOf(shell, "backoff.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(STEPPED_AFTER) }]
+  const changes = changesOf__Copy({ files })
+  const checked = landingOf__Grouping({ task: shell.taskOf("T-1")!, job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), units, moves: [], frames: framesWholeOf(files), proposals: proposals.map((proposal) => ({ aim: { kind: "NEW" as const }, title: proposal.title, why: "Asked for.", changes: numbered(proposal.changes), ids_Request: ["r-1"] })), nothings: [], notes: notesFor(["r-1"]) } })
+  if (checked.issues.length === 0) shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "backoff.js")
+  const idOf = (title: string) => checked.landing.proposals.find((proposal) => proposal.title === title)?.id ?? ""
+  const textWith = (titles: Array<string>) => flatOf__Text(textWith__Sources({ model_TextEditor: { document: shell.documentOf("backoff.js").text, proposed: head?.proposed ?? [] }, sources: titles.map(idOf) }))
+  const preview = previewOf__Landing({ task: shell.taskOf("T-1")!, job_Shell, files, landing: checked.landing })
+  return { shell, changes, checked, idOf, textWith, preview }
+}
+
+test("backoff's cap and its base delay renamed, both on one line, read in steps, the cap first, the rename's step stated on its text, beside the rename's own change on the file: landed, the cap alone its text between, the rename alone only its own change, both the copy; the preview lists the rename's step under it, within the cap's change; landed with the rename first or last, its step kept, where landing it after the cap had taken its step out of the cap's change", () => {
+  for (const proposals of [[{ title: "Cap the delay", changes: [3] }, { title: "Name the base delay", changes: [1, 4] }], [{ title: "Name the base delay", changes: [1, 4] }, { title: "Cap the delay", changes: [3] }]]) {
+    const landed = steppedLanded(UNITS_STEPPED, proposals)
+    expect(landed.changes.map((change) => change.number)).toEqual([1, 2])
+    expect(landed.checked.issues).toEqual([])
+    expect(landed.textWith(["Cap the delay", "Name the base delay"])).toBe(STEPPED_AFTER)
+    expect(landed.textWith(["Cap the delay"])).toBe(`const DELAY_MS = 100;\n\nexport function backoff(n) {\n${STEPPED_BETWEEN}\n}\n`)
+    expect(landed.textWith(["Name the base delay"])).toBe(STEPPED_BEFORE.replace("const DELAY_MS", "const BASE_DELAY_MS"))
+    const items = landed.preview.flatMap((file) => file.frames.flatMap((frame) => frame.items))
+    expect(items.filter((item) => item.source === landed.idOf("Name the base delay")).flatMap((item) => item.changes).flatMap((change) => change.kind === "REPLACE" ? [[change.before, change.after, change.titles_Around]] : [])).toEqual([["DELAY_MS", "BASE_DELAY_MS", []], ["DELAY_MS", "BASE_DELAY_MS", ["Cap the delay"]]])
+  }
+})
+
+test("a unit read in steps refused: its steps in one proposal; one with no lines in the copy, as one new or removed is one step; and a proposal threaded with another's revised, for now", () => {
+  const together = steppedLanded(UNITS_STEPPED, [{ title: "All", changes: [1, 3, 4] }])
+  const removed = steppedLanded([{ ...UNITS_STEPPED[0]!, after: { first: 3, last: 2 } }], [{ title: "Cap the delay", changes: [3] }, { title: "Name the base delay", changes: [1, 4] }])
+  expect(together.checked.issues).toEqual(["changes 3 and 4 are steps of one unit, the second within the first, in one proposal: give them to proposals apart, or read them as one step"])
+  expect(removed.checked.issues).toContain("change 3 is read in steps, but has no lines in your copy: a unit read in steps has lines on both sides, as one new or removed is one step")
+  const landed = steppedLanded(UNITS_STEPPED, [{ title: "Cap the delay", changes: [3] }, { title: "Name the base delay", changes: [1, 4] }])
+  const id_Cap = landed.idOf("Cap the delay")
+  landed.shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Cap it at a minute.", aim: { kind: "PROPOSAL", id_Proposal: id_Cap, words: { kind: "ALL" } } }, isStarting: true, path: "backoff.js" })
+  const second = takenOf(landed.shell, "j-2")
+  const given = second.givens.find((given_Each) => given_Each.path === "backoff.js")!
+  const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(flatOf__Text(given.text).replace("MAX_DELAY_MS", "60_000")) }]
+  const changes = changesOf__Copy({ files })
+  const revised = landingOf__Grouping({ task: landed.shell.taskOf("T-1")!, job_Shell: second.job_Shell, files, unplaceables: [], grouping: { stamp: stampOf__Changes({ changes }), units: [], moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "REVISION", id_Proposal: id_Cap }, title: "", why: "A minute.", changes: numbered(changes.map((change) => change.number)), ids_Request: ["r-2"] }], nothings: [], notes: notesFor(["r-2"]) } })
+  expect(revised.issues).toContain(`proposal ${id_Cap} is threaded with another's, one stated on the other's text, so it can't be revised yet: hand back a new proposal in its place`)
 })
 
 // two changes putting text in at one place, as doctor's line pass gives where

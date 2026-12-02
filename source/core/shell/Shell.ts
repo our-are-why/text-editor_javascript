@@ -27,6 +27,7 @@ import {
   mergedOf__Changes,
   proposedWithout__Source,
   sourcesOf__Proposed,
+  mapped__NonEmpty,
   stepsOf__Document,
   stepsSince__Version,
   rebasedOf__Steps,
@@ -521,6 +522,24 @@ class _Shell_ {
       task: this.taskOf(id_Task)
     }).includes(id)
     const ids_Current = job_Shell.requests.flatMap((request) => isCurrent(request.id) ? [request.id] : [])
+    const task_Landing = this.taskOf(id_Task)
+    for (const path of [...new Set(landing.proposals.map((proposal) => proposal.path))]) {
+      if (task_Landing === undefined || this.headOf({
+        task: task_Landing,
+        path
+      }) === undefined) continue
+      this.restated({
+        id_Task,
+        path,
+        change: (head) => ({
+          ...head,
+          proposed: withinWithout__Sources({
+            proposed: head.proposed,
+            sources: landing.proposals.map((proposal) => proposal.id)
+          })
+        })
+      })
+    }
     for (const proposal of landing.proposals) {
       this.tasksHandled({
         kind: "PROPOSE",
@@ -758,10 +777,12 @@ class _Shell_ {
         ...head,
         proposed: changes_Round === undefined
           ? head.proposed
-          : proposedWith__Round({
-            proposed: head.proposed,
-            changes_Round
-          }),
+          : head.proposed.some((changes_Source) => changes_Source.source === source)
+            ? head.proposed.map((changes_Source) => changes_Source.source === source ? changes_Round : changes_Source)
+            : [
+              ...head.proposed,
+              changes_Round
+            ],
         stale: [
           ...head.stale.filter((stale_Source) => stale_Source.source !== source),
           ...head_Round.stale
@@ -1047,33 +1068,33 @@ class _Shell_ {
   }
 }
 
-interface _Api___proposedWith__Round_ {
+interface _Api___withinWithout__Sources_ {
   proposed: Array<_Changes_Source_>
-  changes_Round: _Changes_Source_
+  sources: Array<string>
 }
 
-function proposedWith__Round({
+function withinWithout__Sources({
   proposed,
-  changes_Round
-}: _Api___proposedWith__Round_): Array<_Changes_Source_> {
-  const index = proposed.findIndex((changes_Source) => changes_Source.source === changes_Round.source)
-  const proposed_Without = proposedWithout__Source({
-    proposed,
-    source: changes_Round.source
-  })
-  return index === -1
-    ? [
-      ...proposed_Without,
-      changes_Round
-    ]
-    : [
-      ...proposed_Without.slice(
-        0,
-        index
-      ),
-      changes_Round,
-      ...proposed_Without.slice(index)
-    ]
+  sources
+}: _Api___withinWithout__Sources_): Array<_Changes_Source_> {
+  return proposed.map((changes_Source) => ({
+    source: changes_Source.source,
+    changes: mapped__NonEmpty({
+      items: changes_Source.changes,
+      map: (change) => change.kind === "REPLACE"
+        ? {
+          ...change,
+          within: sources.reduce(
+            (within, source) => proposedWithout__Source({
+              proposed: within,
+              source
+            }),
+            change.within
+          )
+        }
+        : change
+    })
+  }))
 }
 
 interface _Api__Shell_ {

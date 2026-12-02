@@ -527,6 +527,18 @@ lines and branches, above:
   happening as it does on the document, its lock, the property's to hold
   to, not the model's; held so, 300,000 runs on three seeds after, holding.
 
+  `tests/Stepped.test.ts`, `stepped`, 2026-12-02, threading as an agent
+  hands it back: a file of a few short lines, a stretch of them rewritten
+  in two steps, each changing something and the two together, lines kept
+  around it, each step read edited or rewritten, each its own proposal;
+  `doctor changes` asked with the unit read in steps, `doctor done` with
+  the proposals, through the protocol's own answers, the core taking every
+  command. Holding that both applied give the copy, the first alone the
+  text between, the second alone nothing. Its first runs drew a stretch
+  whose steps undo each other, which an agent can't read, as nothing
+  changed there; held to what can, 15,000 runs on three seeds after,
+  holding.
+
   `tests/Handed.test.ts`: a file and an agent's edits of it in its copy,
   words, lines put in or taken out, joined, broken, moved; `doctor
   changes` asked through the protocol's own answers, every line taken out

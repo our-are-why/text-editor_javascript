@@ -553,6 +553,27 @@ into proposals and into frames, which leans on what it reads, 5, and on
    stated on. Found building it: a task applied had taken only its
    top-level sources, so a proposal within another's was left out, the
    rename lost; tested in `tests/Copy_Shell.test.ts`, failing without it.
+   **And the landing, the same day:** a unit the agent reads in steps,
+   `"steps": [{"as": "rewritten", "lines": ["<a line between>", ...]},
+   {"as": "edited"}]` in place of its `"as"`, the last step's lines its
+   copy's, each step a change numbered after doctor's in order; the first a
+   change on the file, each next within the one before it,
+   `steppedOf__Unit`, each narrowed to the words at its ends that differ,
+   then widened where the step within it reaches further, so it holds it;
+   landed, the first in its proposal, carrying the rest within it, each
+   step under the proposal it's in, `withinOf__Steps`; a proposal whose
+   only changes are steps landed with no change of its own on the file.
+   Refused: a unit's steps in one proposal; a step in a revision; a unit in
+   steps with no lines one side, as one new or removed is one step; a step
+   changing nothing; a proposal threaded with another's revised, for now.
+   `changes` lists each step, which of how many, within which change; the
+   preview lists a step under its proposal, in the frame of the change it's
+   within, whose changes it's inside said. Found building it, fixed: the
+   core stripped a proposal's changes within others as it landed it, meant
+   for a revision's old version, so a proposal landed after the one its
+   step is within lost its step; now a landing strips its proposals' old
+   changes within others first, then lands each, tested, failing without
+   it. Held by `stepped`, `tests/Stepped.test.ts`.
 
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff

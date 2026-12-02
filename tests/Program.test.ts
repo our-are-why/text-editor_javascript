@@ -594,9 +594,9 @@ test("a working copy left by an earlier run, its task gone with that run, swept 
 test("a job taken is given a working copy, a git worktree of the project outside it, its files as given, nothing changed in it to git, doctor found from inside it; a file deleted there, the request's and the program's first, one made and an edit, numbered, the file each made or deleted one change of its whole text, said so, its grouping verified and handed back, a proposal landed for review for each, a deletion, a new file and a change, its request answered by them, the project itself unchanged; the deletion and the new file accepted and the task applied, the one deleted and the other made, the project's files listed as they now are, and its first file one still there; the copy taken away once the task ends", () => {
   expect([ran_Copied.answer["kind"], copy_Given]).toEqual(["TAKEN", { isOutside: true, isAsGiven: true, diff: "", worktrees: true }])
   expect(ran_Changes.answer["changes"]).toEqual([
-    { number: 1, path: "README.md", file: "deleted", move: "", lines: `1–${text_README.split("\n").length - 1}`, copy: "", before: text_README, after: "" },
-    { number: 2, path: "docs/backoff.md", file: "made", move: "", lines: "1", copy: `1–${text_Backoff.split("\n").length - 1}`, before: "", after: text_Backoff },
-    { number: 3, path: "retry.js", file: "changed", move: "", lines: "4", copy: "4", before: "5", after: "3" }
+    { number: 1, path: "README.md", file: "deleted", move: "", step: "", lines: `1–${text_README.split("\n").length - 1}`, copy: "", before: text_README, after: "" },
+    { number: 2, path: "docs/backoff.md", file: "made", move: "", step: "", lines: "1", copy: `1–${text_Backoff.split("\n").length - 1}`, before: "", after: text_Backoff },
+    { number: 3, path: "retry.js", file: "changed", move: "", step: "", lines: "4", copy: "4", before: "5", after: "3" }
   ])
   expect([ran_Changes.answer["frames"], ran_Changes_Said.answer["kind"], ran_Changes_Said.answer["stamp"], ran_Changes_Said.answer["issues"]]).toEqual([[], "CHANGES", ran_Changes.answer["stamp"], []])
   expect([ran_Verified.answer["kind"], ran_Verified.answer["issues"]]).toEqual(["VERIFIED", []])

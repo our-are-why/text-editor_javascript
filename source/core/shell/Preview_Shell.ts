@@ -1,6 +1,7 @@
 import {
   mergedOf__Frames,
   grownOf__Frames,
+  sourcesOf__Proposed,
   linesOf__Span,
   linesOf__Landing,
   indexOf__Position,
@@ -50,6 +51,8 @@ export {
   type _Api___linesIn__Copy_,
   changeOf__End,
   type _Api___changeOf__End_,
+  changesWithin__Change,
+  type _Api___changesWithin__Change_,
   titlesAround__Change,
   type _Api___titlesAround__Change_
 }
@@ -206,27 +209,52 @@ function previewOf__Landing({
           .filter((frame) => frame.ends.some((end) => ids_Landing.includes(end.change_Placed.source)))
           .map((frame) => ({
             lines: linesIn(frame),
-            items: [...new Set(frame.ends.map((end) => end.change_Placed.source))].map((source) => ({
+            items: [
+              ...new Set(frame.ends.flatMap((end) => [
+                end.change_Placed.source,
+                ...end.change_Placed.change.kind === "REPLACE"
+                  ? sourcesOf__Proposed(end.change_Placed.change.within)
+                  : []
+              ]))
+            ].map((source) => ({
               source,
               title: titleOf(source),
               whose: whoseOf(source),
               effect: effectOf(source),
-              changes: frame.ends.flatMap((end) => end.change_Placed.source === source
-                ? [
-                  changeOf__End({
-                    model_TextEditor,
-                    change: end.change_Placed.change,
-                    kind_End: end.kind,
-                    titles_Around: titlesAround__Change({
-                      proposed,
-                      source,
+              changes: frame.ends.flatMap((end) => [
+                ...end.change_Placed.source === source
+                  ? [
+                    changeOf__End({
+                      model_TextEditor,
                       change: end.change_Placed.change,
-                      titleOf
-                    }),
-                    linesIn
-                  })
-                ]
-                : []).toSorted((
+                      kind_End: end.kind,
+                      titles_Around: titlesAround__Change({
+                        proposed,
+                        source,
+                        change: end.change_Placed.change,
+                        titleOf
+                      }),
+                      linesIn
+                    })
+                  ]
+                  : [],
+                ...changesWithin__Change({
+                  change: end.change_Placed.change,
+                  source_Outer: end.change_Placed.source,
+                  source,
+                  lines: linesIn(linesOf__Span({
+                    model_TextEditor,
+                    change: end.change_Placed.change
+                  })),
+                  titles_Around: titlesAround__Change({
+                    proposed,
+                    source: end.change_Placed.source,
+                    change: end.change_Placed.change,
+                    titleOf
+                  }),
+                  titleOf
+                })
+              ]).toSorted((
                 change_Preview,
                 change_Preview_Other
               ) => change_Preview.lines.first - change_Preview_Other.lines.first)
@@ -329,6 +357,54 @@ function changeOf__End({
       lines,
       lines_At: lines_Landing
     }
+}
+
+interface _Api___changesWithin__Change_ {
+  change: _Change_
+  source_Outer: string
+  source: string
+  lines: _Lines_Preview_
+  titles_Around: Array<string>
+  titleOf: (source: string) => string
+}
+
+function changesWithin__Change({
+  change,
+  source_Outer,
+  source,
+  lines,
+  titles_Around,
+  titleOf
+}: _Api___changesWithin__Change_): Array<_Change_Preview_> {
+  if (change.kind !== "REPLACE") return []
+  const titles = [
+    ...titles_Around,
+    titleOf(source_Outer)
+  ]
+  return change.within.flatMap((changes_Source) => changes_Source.changes.flatMap((change_Within): Array<_Change_Preview_> => [
+    ...changes_Source.source === source && change_Within.kind === "REPLACE"
+      ? [
+        {
+          kind: "REPLACE" as const,
+          lines,
+          before: flatOf__Text(textIn__Range({
+            text_Model: change.next,
+            range: change_Within.range
+          })),
+          after: flatOf__Text(change_Within.next),
+          titles_Around: titles
+        }
+      ]
+      : [],
+    ...changesWithin__Change({
+      change: change_Within,
+      source_Outer: changes_Source.source,
+      source,
+      lines,
+      titles_Around: titles,
+      titleOf
+    })
+  ]))
 }
 
 interface _Api___titlesAround__Change_ {

@@ -33,6 +33,7 @@ import {
   pairOf__Stale,
   type _Pair_Stale_,
   narrowedOf__Run,
+  sharedOf__Ends,
   settledOf__Head,
   type _Way_Settle_
 } from "./Model_Documents.ts"
@@ -208,6 +209,7 @@ export {
   pairOf__Stale,
   type _Pair_Stale_,
   narrowedOf__Run,
+  sharedOf__Ends,
   settledOf__Head,
   type _Way_Settle_,
   type _Model_TextEditor_,

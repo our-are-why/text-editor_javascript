@@ -528,7 +528,8 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
         changes,
         units: units_Read.map((unit) => ({
           path,
-          ...unit
+          ...unit,
+          betweens: []
         })),
         proposals: []
       })

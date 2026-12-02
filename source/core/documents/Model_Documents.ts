@@ -96,6 +96,9 @@ export {
   type _Pair_Stale_,
   narrowedOf__Run,
   type _Api___narrowedOf__Run_,
+  sharedOf__Ends,
+  type _Api___sharedOf__Ends_,
+  type _Ends_Shared_,
   settledOf__Head,
   type _Api___settledOf__Head_,
   type _Way_Settle_
