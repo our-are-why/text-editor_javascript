@@ -1291,7 +1291,7 @@ function FOLD_stateAfter__Command({
 }: _Api___stateAfter__Command_<"FOLD">): _State__Viewer_TextEditor_ {
   if (layout_View.sourceAt(command.point_Screen) !== null) return state
   const isSame = (range_Lines: _Range_Lines_) => range_Lines.first === command.range_Frame.first && range_Lines.last === command.range_Frame.last
-  return {
+  const state_Folded: _State__Viewer_TextEditor_ = {
     ...state,
     ranges_Folded: state.ranges_Folded.some(isSame)
       ? state.ranges_Folded.filter((range_Lines) => !isSame(range_Lines))
@@ -1299,6 +1299,31 @@ function FOLD_stateAfter__Command({
         ...state.ranges_Folded,
         command.range_Frame
       ]
+  }
+  const viewModel_TextEditor = viewModelOf__State(state_Folded)
+  if (state.selection === null || viewModel_TextEditor.selection !== null) return state_Folded
+  const block_Folded = viewModel_TextEditor.blocks.find((block_ViewModel) => block_ViewModel.kind === "FOLDED" && isSame(block_ViewModel.range))
+  const end_Selection = block_Folded === undefined || block_Folded.kind !== "FOLDED"
+    ? null
+    : endAt__Position({
+      viewModel_TextEditor,
+      position_Drawn: {
+        id_Run: block_Folded.run.id,
+        position: {
+          line: 0,
+          offset: 0
+        }
+      },
+      id_Text_Kept: null
+    })
+  return {
+    ...state_Folded,
+    selection: end_Selection === null
+      ? null
+      : {
+        anchor: end_Selection,
+        head: end_Selection
+      }
   }
 }
 
@@ -2826,6 +2851,7 @@ function CUT_FRAME_stateAfter__Command({
   command,
   ask_View
 }: _Api___stateAfter__Command_<"CUT_FRAME">): _State__Viewer_TextEditor_ {
+  if (command.line <= command.range_Frame.first || command.line > command.range_Frame.last) return state
   return askedOf__Frames({
     state,
     range_Frame: command.range_Frame,

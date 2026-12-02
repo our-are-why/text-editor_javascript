@@ -319,8 +319,8 @@ interface _Api__Page_Simulated_ {
 
 // a page on the file, in the task: its socket, connected to the program as
 // it's made; its host, made from the first state it's sent, as a page's
-// made; and its editor, the editor's edits sent on by the host, the host's
-// updates taken by the editor, as a page wires them. What it sends, and
+// made; and its editor, the editor's edits and asks sent on by the host,
+// the host's updates taken by the editor, as a page wires them. What it sends, and
 // what it's sent, waiting in order
 class _Page_Simulated_ {
   index: number
@@ -367,7 +367,8 @@ class _Page_Simulated_ {
       isHeld_Document: true,
       observers: [
         {
-          applied: (applied_Edit) => this.host.edited(applied_Edit)
+          applied: (applied_Edit) => this.host.edited(applied_Edit),
+          asked: (asked_Host) => this.host.asked(asked_Host)
         }
       ]
     })

@@ -1012,3 +1012,29 @@ test("an agent's round that lands while a page's edit is on its way is shown to 
   expect(sources_Ahead).toEqual(["yours"])
   expect(shown.at(-1)?.model_TextEditor.proposed.map((changes_Source) => changes_Source.source)).toEqual(["j-1.1", "yours"])
 })
+
+test("a frame of no lines, or past the file's end, declined with why, the task's frames as they were, where a cut at a frame's first line had set a frame of lines 0 to -1, which what doctor saved then failed reading back, so it stopped saving its state", () => {
+  const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
+  const shell = new _Shell_({
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
+    observers: []
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf("# retry\nSay it.\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Keep every error.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
+  const framesOf = () => shell.taskOf("T-1")?.heads.find((head) => head.path === "README.md")?.frames
+  const results = [
+    shell.handle({ kind: "FRAME", id_Task: "T-1", path: "README.md", frames: [{ first: 0, last: -1 }, { first: 0, last: 0 }], frames_Yours: [] }),
+    shell.handle({ kind: "FRAME", id_Task: "T-1", path: "README.md", frames: [{ first: 4, last: 5 }], frames_Yours: [] }),
+    shell.handle({ kind: "FRAME", id_Task: "T-1", path: "README.md", frames: [{ first: 0, last: 0 }], frames_Yours: [{ first: 1, last: 0 }] })
+  ]
+  const frames_Declined = framesOf() ?? []
+  const framed = shell.handle({ kind: "FRAME", id_Task: "T-1", path: "README.md", frames: [{ first: 0, last: 1 }], frames_Yours: [] })
+  expect(results).toEqual([
+    { kind: "DECLINED", reasons: ["a frame of lines 1 to 0 holds no lines of README.md, which has 3"] },
+    { kind: "DECLINED", reasons: ["a frame of lines 5 to 6 holds no lines of README.md, which has 3"] },
+    { kind: "DECLINED", reasons: ["a frame of lines 2 to 1 holds no lines of README.md, which has 3"] }
+  ])
+  expect(frames_Declined).toEqual([])
+  expect(framed).toEqual({ kind: "DONE" })
+})

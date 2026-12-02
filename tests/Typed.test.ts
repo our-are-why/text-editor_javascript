@@ -41,15 +41,15 @@ import { checkedFuzz } from "./fuzzing.ts"
 // it; a move by a character moves the caret, where there's one to move over,
 // and an extend, where there's one in the anchor's run; a delete takes out
 // just a stretch next to the caret, a character's where it's by a character,
-// or what was selected. Typing at a caret changes nothing only where it's
-// refused: in the words of a proposal that can't be edited, in the document
-// inside an open or accepted proposal's change, which locks it, or where a
-// change of yours would have the same span as another's, which the model
-// refuses, at another's insertion or at the start of what a move carries where
-// that's a character at most, as a moved empty line. Typing over a selection,
-// and a delete, may still change nothing anywhere, for now. And at the end,
-// every edit undone gives back the text it began with, every one redone again
-// the text it ended with
+// or what was selected, as a cut does. Typing at a caret changes nothing only
+// where it's refused: in the words of a proposal that can't be edited, in the
+// document inside an open or accepted proposal's change, which locks it, or
+// where a change of yours would have the same span as another's, which the
+// model refuses, at another's insertion or at the start of what a move carries
+// where that's a character at most, as a moved empty line. Typing over a
+// selection, and a delete, may still change nothing anywhere, for now. And at
+// the end, every edit undone gives back the text it began with, every one
+// redone again the text it ended with
 
 // the editor as a host shows it: in a task, its document held, with the
 // proposals over it; by hand, the document alone, as a host gives no
@@ -219,6 +219,13 @@ function brokenAfter__Step({
     const most = step.isExtending ? before.most_Run : before.text.length
     const isRoom = least !== null && most !== null && (step.direction === "FORWARD" ? before.head < most : before.head > least)
     if (isRoom && after.head === before.head) return `${step.isExtending ? "an extend" : "a move"} ${step.direction} by a character at ${before.head} of ${JSON.stringify(before.text)} didn't move the caret`
+  }
+  if (step.kind === "COMMAND" && step.which === "CUT" && !before.isCollapsed && before.from !== null && before.to !== null && isEdited) {
+    const text_Expected = before.text.slice(
+      0,
+      before.from
+    ) + before.text.slice(before.to)
+    if (text_Drawn !== text_Expected) return `a cut of ${before.from}-${before.to} of ${JSON.stringify(before.text)} gave ${JSON.stringify(text_Drawn)}, not what was selected taken out`
   }
   if (step.kind === "DELETE" && before.from !== null && before.to !== null) {
     if (!isEdited) return text_Drawn === before.text ? null : "nothing edited, yet what's drawn changed"

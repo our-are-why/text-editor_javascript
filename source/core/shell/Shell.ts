@@ -2081,6 +2081,16 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         path: command_Shell.path
       })
     ]
+    if (reasons.length === 0) {
+      reasons.push(...reasonsOf__Frames({
+        shell,
+        path: command_Shell.path,
+        frames: [
+          ...command_Shell.frames,
+          ...command_Shell.frames_Yours
+        ]
+      }))
+    }
     if (reasons.length > 0) {
       return resultOf__Reasons({
         reasons
@@ -2222,6 +2232,23 @@ function reasonsOf__File({
   return shell.isKept(path)
     ? []
     : [`there's no file ${path}`]
+}
+
+interface _Api___reasonsOf__Frames_ {
+  shell: _Shell_
+  path: string
+  frames: Array<_Lines_Frame_>
+}
+
+function reasonsOf__Frames({
+  shell,
+  path,
+  frames
+}: _Api___reasonsOf__Frames_): Array<string> {
+  const count_Lines = shell.documentOf(path).text.lines.length
+  return frames.flatMap((frame) => Number.isInteger(frame.first) && Number.isInteger(frame.last) && frame.first >= 0 && frame.first <= frame.last && frame.last < count_Lines
+    ? []
+    : [`a frame of lines ${frame.first + 1} to ${frame.last + 1} holds no lines of ${path}, which has ${count_Lines}`])
 }
 
 interface _Api___resultOf__Edit_Task_ {

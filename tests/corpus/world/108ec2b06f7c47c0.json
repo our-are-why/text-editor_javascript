@@ -1,0 +1,37 @@
+{
+ "message": "what the program saved fails its reading back: saved.model_Tasks.tasks[0].heads[0].frames[0].last isn't a whole number, none or more",
+ "input": [
+  "let n = 1\n",
+  [
+   0,
+   0
+  ],
+  [
+   {
+    "line": 0,
+    "from": 0,
+    "length": 0,
+    "text": ""
+   }
+  ],
+  [
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "COMMAND",
+     "which": "CUT_FRAME",
+     "pick": 0,
+     "pick_Other": 0,
+     "isYes": false
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "RESTART"
+   }
+  ]
+ ]
+}

@@ -246,14 +246,36 @@ editor and board. What none of them reaches, roughly by risk:
 - **a task beyond its plainest course:** questions and answers, a stop, a
   rerun, a task ended, applied or discarded, more than one task or file, a
   file renamed or deleted, `Model_Tasks` at 41%, `Jobs_Shell` at 47%,
-  `Changed_Shell` at 11%, `Renames_Documents` at 0%;
+  `Changed_Shell` at 11%, `Renames_Documents` at 0%; requests sent and
+  decisions made through the editor's own commands reach the core in the
+  world now, the rest of it still not;
 - **time:** a job gone quiet, a wait timed out, a job given out and never
   acknowledged queued again; the world's clock moves, but no timer fires;
 - **the editor beyond typing:** of the viewer's 62 commands the editor's
   fuzz sends 9, typing, moves, clicks, deletes, undo and redo; the
   browser's clicks only on lines, reaching the cards, buttons and menus
   only by Tab and a space; never a frame cut, nudged or restored, a fold,
-  a menu, a request written or a quote dropped, an answer, accept all;
+  a menu, a request written or a quote dropped, an answer, accept all.
+  **Reached, 2026-12-02,** `tests/steps.ts`'s commands, each made from
+  what the editor shows as it's done: a frame folded, its edges grabbed and
+  dragged, nudged, cut, restored or kept, all of it accepted; an action on
+  a proposal's card, a confirmation, a request on it edited, removed or
+  dismissed; the menu opened, stepped through, an item chosen, opened
+  first where it isn't; the request form opened on the document, the task
+  or a new one, its quote dropped, sent, opened first where it isn't,
+  closed, left; a copy, a cut, a scroll, a notice dismissed. The editor
+  without a page now asks its host as the editor does, in the world the
+  page's real host, so what the editor asks reaches the core there, and it
+  projects from the host's last update, a task's header and frames and
+  all. The viewer at 66% of its lines, from 39; what doctor saves at 91%,
+  the checks at 75%. They found, fixed, each kept in the corpus: a cut at a
+  frame's first line asked for a frame of no lines, lines 1 to 0, which the
+  core set, 0 to -1, and what doctor saved then failed its reading back, so
+  it would have stopped saving its state, now the viewer cuts only between
+  a frame's lines and the core declines a frame of no lines or past the
+  file's end, saying why, tested in `tests/Host.test.ts`; and a frame
+  folded over the caret, the caret in its lines as they are, left the
+  selection drawn nowhere, now moved to the folded block's start;
 - **VS Code,** `vscode/`, 1,700 lines: the adapter keeping VS Code's own
   copy of a file and doctor's in step, another writer racing the pages and
   the agent, as the world races them; never loaded;

@@ -25,7 +25,8 @@ import {
   type _ViewModel_TextEditor_,
   type _Position_Drawn_,
   type _Selection_Drawn_,
-  type _Point_Screen_
+  type _Point_Screen_,
+  MODULE_PLAINTEXT
 } from "../source/ui/editor/ViewModel_TextEditor.ts"
 import {
   HANDLERMAP__TEXTEDITOR,
@@ -33,12 +34,14 @@ import {
   viewModelOf__State,
   type _State__Viewer_TextEditor_,
   type _Command_TextEditor_,
-  type _Answer_Edit_
+  type _Answer_Edit_,
+  type _Asked_Host_
 } from "../source/ui/editor/Viewer_TextEditor.ts"
 import type { _Layout_View_ } from "../source/ui/editor/View_TextEditor.tsx"
 import { MODULE_WORDS_TEXT } from "../source/ui/editor/words/text.ts"
+import { viewModelOf__Model } from "../source/ui/editor/Projection_TextEditor.ts"
+import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
 import {
-  viewModelOf__Proposed,
   SOURCE_YOURS,
   type _Proposed_Model_
 } from "./arbitraries.ts"
@@ -68,7 +71,7 @@ interface _Api__Handler_Simulated_ {
   command: _Command_TextEditor_
   layout_View: _Layout_View_
   module_Words: typeof MODULE_WORDS_TEXT
-  ask_View: () => void
+  ask_View: (asked_Host: _Asked_Host_) => void
   edit_View: (request_Edit: _Request_Edit_) => _Answer_Edit_ | null
 }
 
@@ -86,6 +89,7 @@ interface _Api__Editor_Simulated_ {
 
 interface _Observer_Editor_Simulated_ {
   applied: (applied_Edit: _Applied_Edit_) => void
+  asked: (asked_Host: _Asked_Host_) => void
 }
 
 class _Editor_Simulated_ {
@@ -95,6 +99,8 @@ class _Editor_Simulated_ {
   isHeld_Document: boolean
   observers: Array<_Observer_Editor_Simulated_>
   applieds_Waiting: Array<_Applied_Edit_>
+  askeds_Waiting: Array<_Asked_Host_>
+  context: _Update_Host_
   state: _State__Viewer_TextEditor_
 
   constructor({
@@ -108,13 +114,37 @@ class _Editor_Simulated_ {
     this.isHeld_Document = isHeld_Document
     this.observers = observers
     this.applieds_Waiting = []
+    this.askeds_Waiting = []
+    this.context = {
+      model_TextEditor: this.model_TextEditor,
+      name_Document: "fuzzed.txt",
+      proposals: this.proposals,
+      mode: {
+        kind: "MANUAL"
+      },
+      tasks: [],
+      files: [],
+      rounds_Landed: [],
+      isListening_Agent: false,
+      notice: {
+        kind: "NONE"
+      },
+      ranges_Frame: [],
+      reshapes_Frame: []
+    }
     this.state = stateOf__ViewModel(this.projected())
   }
 
+  // projected as the editor projects, from what the host last gave it, or,
+  // given nothing yet, as by hand
   projected(): _ViewModel_TextEditor_ {
-    return viewModelOf__Proposed({
+    return viewModelOf__Model({
+      ...this.context,
       model_TextEditor: this.model_TextEditor,
-      proposals: this.proposals
+      proposals: this.proposals,
+      source_Yours: SOURCE_YOURS,
+      module_Language: MODULE_PLAINTEXT,
+      module_Reading: MODULE_READING_TEXT
     })
   }
 
@@ -153,11 +183,14 @@ class _Editor_Simulated_ {
       command,
       layout_View: this.layout(),
       module_Words: MODULE_WORDS_TEXT,
-      ask_View: () => {},
+      ask_View: (asked_Host) => this.askeds_Waiting.push(asked_Host),
       edit_View: (request_Edit) => this.edited(request_Edit)
     })
     for (const applied_Edit of this.applieds_Waiting.splice(0)) {
       for (const observer of this.observers) observer.applied(applied_Edit)
+    }
+    for (const asked_Host of this.askeds_Waiting.splice(0)) {
+      for (const observer of this.observers) observer.asked(asked_Host)
     }
   }
 
@@ -167,6 +200,7 @@ class _Editor_Simulated_ {
   ): void {
     const isKept_Model = update_Host.model_TextEditor === this.model_TextEditor
     const model_Before = this.model_TextEditor
+    this.context = update_Host
     this.model_TextEditor = update_Host.model_TextEditor
     this.proposals = update_Host.proposals
     this.isHeld_Document = ISHELDMAP__KIND_MODE[update_Host.mode.kind]
