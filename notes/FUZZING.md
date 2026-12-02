@@ -495,7 +495,14 @@ lines and branches, above:
 - **highlighting,** `ui/languages`: run in the browser, its output never
   checked, where what's highlighted again after an edit should be what's
   highlighted from nothing; measured, not even run, as the browser's fuzz
-  never opens the grammar example, the only one that draws with it;
+  never opens the grammar example, the only one that draws with it. Had
+  all along, 2026-12-02, in `tests/Languages_Grammar.test.ts`: each line's
+  work kept, edit after edit, the same as working the whole text out afresh,
+  every stretch and state, by the real grammars; missed by the map, as `bun
+  run coverage` and `bun run fuzz` run only what `checkedFuzz` fuzzes, and
+  it was fast-check's own; now `checkedFuzz`'s, `highlighted`, so both run
+  it, a failure kept. The grammar example draws views to read, not an
+  editor, so the browser's fuzz has nothing to type in there;
 - **the agent's preview,** `Preview_Shell`, at 0%, known to frame some
   edges otherwise than the editor does; run since 2026-12-02 by the world's
   agent, 74% of its lines, nothing yet holding it to the editor's framing.

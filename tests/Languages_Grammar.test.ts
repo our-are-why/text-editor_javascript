@@ -16,6 +16,7 @@ import {
   grammarOf__Text
 } from "../source/ui/languages/index.ts"
 import { stretchesOf__Tokens } from "../source/ui/languages/Languages_Grammar.ts"
+import { checkedFuzz } from "./fuzzing.ts"
 import type {
   _Module_Language_,
   _Syntax_Line_
@@ -175,25 +176,24 @@ test("each line's work kept, edit after edit, the same as working the whole text
       }
     })
   }
-  fc.assert(
-    fc.property(
+  checkedFuzz({
+    name: "highlighted",
+    arbitrary: fc.tuple(
       fc.array(fc.constantFrom(...fragments), { minLength: 1, maxLength: 12 }),
-      fc.array(fc.tuple(fc.nat(), fc.constantFrom(...fragments)), { maxLength: 8 }),
-      (lines_Start, edits) => {
-        const lines = [...lines_Start]
-        for (const [at, fragment] of [[0, lines[0] ?? ""] as const, ...edits]) {
-          lines[at % lines.length] = fragment
-          const kept = syntaxesOf(module_TypeScript, lines.join("\n"))
-          const made = afresh(lines)
-          expect(kept.map((syntax_Line) => syntax_Line.stretches)).toEqual(made.map((syntax_Line) => syntax_Line.stretches))
-          expect(kept.every((syntax_Line, index) => made[index] !== undefined && syntax_Line.state_After.equals(made[index].state_After))).toBe(true)
-        }
-      }
+      fc.array(fc.tuple(fc.nat(), fc.constantFrom(...fragments)), { maxLength: 8 })
     ),
-    {
-      numRuns: 200
-    }
-  )
+    predicate: ([lines_Start, edits]) => {
+      const lines = [...lines_Start]
+      for (const [at, fragment] of [[0, lines[0] ?? ""] as const, ...edits]) {
+        lines[at % lines.length] = fragment
+        const kept = syntaxesOf(module_TypeScript, lines.join("\n"))
+        const made = afresh(lines)
+        expect(kept.map((syntax_Line) => syntax_Line.stretches)).toEqual(made.map((syntax_Line) => syntax_Line.stretches))
+        expect(kept.every((syntax_Line, index) => made[index] !== undefined && syntax_Line.state_After.equals(made[index].state_After))).toBe(true)
+      }
+    },
+    numRuns: 200
+  })
 })
 
 test("a grammar read from its file, the plist TextMate first wrote them in as well as JSON; a scope with no grammar refused", async () => {
