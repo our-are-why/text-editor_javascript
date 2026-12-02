@@ -39,6 +39,44 @@ what it finds made a test that replays exactly, only that gating.
   find nothing new has found what it finds, so more of it is wasted; a
   better generator toward what's unreached, or nothing, is worth more.
 
+## reach, by priority
+
+From the user's, 2026-12-02: we havent talked about tackling and enabling the
+reach of the fuzzer and the prioritization of different areas of the
+codebase, then: ill let you continue on as you see fit, and: continue on as
+you see best fit for the operation of this tool. Running more inputs only
+explores what the generators can say; reaching more is new steps, new
+harnesses, new things checked. Each area ranked by what a bug there costs,
+how likely one is, how blind the fuzz is there and what reaching it takes;
+its state kept here, the figures in the corners below.
+`.claude/rules/testing.md` says how an area's taken on.
+
+1. **What doctor saved, read back on a restart.** Done, `7232ef3`,
+   `tests/Corrupted.test.ts`; its checks widened since, a task's doubled
+   entries `993eee6`, every version carried from `1fccc86`.
+2. **A task's whole course** in the world: people starting, stopping,
+   ending, switching, rerunning, settling, answering; the disk. Done,
+   `993eee6`. Still: more than one task or file at once, a file deleted and
+   back, the program's pairing of renames by their text.
+3. **Time:** offers lapsing, an agent falling quiet. Mostly done,
+   `1fccc86`. Still: a wait for an answer timing out.
+4. **The agent's own path** through `doctor`'s endpoint. Partly, `dde284f`
+   (`tests/Handed.test.ts`) and `1fccc86` (the world's agent). Still: the
+   brief's diffs of what changed since the agent saw a file, a proposal
+   revised, files the agent makes or removes, more than one file.
+5. **Two things that should agree, held to each other.** Highlighting kept
+   edit by edit and worked out afresh, done, `7bb9118`. The agent's preview
+   and the editor's framing, known to differ at some edges: the preview runs
+   in the world now, but nothing compares them yet; a property listing every
+   difference comes first, and which framing is right is the user's call.
+6. **What nothing loads,** each needing a harness of its own: VS Code's
+   adapter, `vscode/`, with a stand-in for VS Code's API; the program's
+   agent endpoint over HTTP; the real page's socket, `ui/page`. Not begun.
+
+Next, as the tool's used most: more than one file at once in the world,
+pages on different files and a task and the agent's proposals across them;
+then the rest of the agent's path; then the harnesses.
+
 ## the engine, and what's borrowed
 
 fast-check, already the tests' for properties of single functions, does the
