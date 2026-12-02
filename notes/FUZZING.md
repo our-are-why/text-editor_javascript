@@ -91,14 +91,17 @@ its state kept here, the figures in the corners below.
 5. **Two things that should agree, held to each other.** Highlighting kept
    edit by edit and worked out afresh, done, `7bb9118`. The agent's preview
    and the editor's framing, known to differ at some edges: the preview runs
-   in the world now, but nothing compares them yet; a property listing every
-   difference comes first, and which framing is right is the user's call.
+   in the world now. Compared, 2026-12-02, on 3,000 models of the editor's
+   own fuzz: 10 differ, every one the same way, the editor's frame a line
+   wider, as the editor grows a frame to take in a line a change's text runs
+   onto, `grownOf__Frames`, and the preview doesn't, its `ranges_Grown`
+   empty. Put to the user, in open, below.
 6. **What nothing loads,** each needing a harness of its own: VS Code's
    adapter, `vscode/`, with a stand-in for VS Code's API; the program's
    agent endpoint over HTTP; the real page's socket, `ui/page`. Not begun.
 
-Next: the preview held to the editor's framing, its differences listed
-for the user; then the harnesses.
+Next: the harnesses for what nothing loads; the preview's framing waits on
+the user, in open.
 
 ## the engine, and what's borrowed
 
@@ -617,3 +620,14 @@ user says, each with its repro:
   after a composition put away, a click and an é typed: once in a sweep
   under coverage, 2026-12-02, seed 935783, never again on its own, so
   noted, not chased.
+- **the agent's preview frames a line short of the editor,** in about 1 in
+  300 of the editor's fuzz's models: the editor grows a frame to take in a
+  line a change's text runs onto, as a frame shouldn't leave a joined line
+  outside it, and the preview frames without that growing, as the growing's
+  worked out in the editor's drawing, `grownOf__Frames` in
+  `ui/editor/Projection_TextEditor.ts`, which the core can't import. E.g.
+  "👍🏽\n\n\nb👍🏽éab", lines 1 to 3 joined by a stretch replaced with a space
+  and the third line's break moved to the start: the editor frames lines 1
+  to 4, the preview 1 to 3. Recommended: the growing moved to the core's
+  frames, `core/documents/Frames_TextEditor.ts`, and used by both, so the
+  agent previews just what the person will see; the user's call.
