@@ -189,8 +189,8 @@ test("an addressed request dismissed, let go; one not yet addressed, kept; a pro
 const headOf = (proposed: Array<string>, stale: Array<string>): _Head_Document_ => ({
   path: "retry.js",
   version: "v1",
-  proposed: proposed.map((source) => ({ source, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("x"), marks: [] } }] })),
-  stale: stale.map((source) => ({ source, changes_Stale: [{ index: 0, over: { kind: "RANGE", version: "v0", text: { lines: parseTexts_Line("t"), marks: [] }, written: { lines: { lines: parseTexts_Line("t"), marks: [] }, change: { kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("x"), marks: [] } } } } }], count_Dropped: 0 })),
+  proposed: proposed.map((source) => ({ source, changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("x"), marks: [] } }] })),
+  stale: stale.map((source) => ({ source, changes_Stale: [{ index: 0, over: { kind: "RANGE", version: "v0", text: { lines: parseTexts_Line("t"), marks: [] }, written: { lines: { lines: parseTexts_Line("t"), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("x"), marks: [] } } } } }], count_Dropped: 0 })),
   frames: []
 })
 

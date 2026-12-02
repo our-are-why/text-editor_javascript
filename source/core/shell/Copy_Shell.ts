@@ -1724,6 +1724,7 @@ function placedOf__Changes({
               from: positionOf(replace.span.from),
               to: positionOf(replace.span.to)
             },
+            reading: "EDITED",
             next: {
               lines: parseTexts_Line(replace.change.after),
               marks: []

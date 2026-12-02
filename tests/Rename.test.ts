@@ -190,6 +190,7 @@ program.shell.handle({
 })
 const change_Yours: _Change_ = {
   kind: "REPLACE",
+  reading: "EDITED",
   range: {
     from: {
       line: 0,

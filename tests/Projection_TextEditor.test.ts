@@ -38,7 +38,7 @@ function linesOf(
   next: string
 ): _Change_Host_ {
   const lines = multilineText.split("\n")
-  return { kind: "REPLACE", range: { from: { line: first, offset: 0 }, to: { line: last, offset: (lines[last] ?? "").length } }, multilineText: next, marks: [] }
+  return { kind: "REPLACE", reading: "EDITED", range: { from: { line: first, offset: 0 }, to: { line: last, offset: (lines[last] ?? "").length } }, multilineText: next, marks: [] }
 }
 
 // what the playground, as host, says of a proposal
@@ -57,7 +57,7 @@ function spanOf(
   to: [number, number],
   next: string
 ): _Change_Host_ {
-  return { kind: "REPLACE", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText: next, marks: [] }
+  return { kind: "REPLACE", reading: "EDITED", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText: next, marks: [] }
 }
 
 // a view model as text, for its snapshot: every field of it, a line of text
@@ -332,7 +332,7 @@ test("a change inside words another restyles is no condition of it either, as th
   const viewModel = viewModelOf__Model({
     isListening_Agent: false,
     model_TextEditor: modelOf(line, [
-      { source: "bold", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 13 } }, multilineText: line, marks: [{ range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 13 } }, data: { "data-marks": "bold" } }] }] },
+      { source: "bold", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 13 } }, multilineText: line, marks: [{ range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 13 } }, data: { "data-marks": "bold" } }] }] },
       { source: "digit", changes: [spanOf([0, 4], [0, 7], "2")] }
     ]),
     name_Document: "notes/digits.txt",
@@ -408,7 +408,7 @@ test("what's asked of a proposal: each request listed on its item, the words it 
   const parsed = parseModel_TextEditor({
     multilineText: "one two three",
     marks: [],
-    proposed: [{ source: "digit", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
+    proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
   const reference = { pieces: [{ id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }, { id_Text: { kind: "CHANGE" as const, source: "digit", index: 0 }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } } }] as [_Piece_Text_, ...Array<_Piece_Text_>], text: "one 2", side: "PROPOSED" as const }
@@ -445,8 +445,8 @@ test("the header over the document: how many of its proposals are decided, how m
     multilineText: "one two three",
     marks: [],
     proposed: [
-      { source: "digit", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] },
-      { source: "first", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } }, multilineText: "1", marks: [] }] },
+      { source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] },
+      { source: "first", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } }, multilineText: "1", marks: [] }] },
       { source: "unseen", changes: [] }
     ]
   })
@@ -545,10 +545,10 @@ test("a round that landed after your edits: open, it's stale, said under its tit
   const parsed = parseModel_TextEditor({
     multilineText: "let failures; done",
     marks: [],
-    proposed: [{ source: "errors", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 4 } }, multilineText: "const errors = []", marks: [] }, { kind: "REPLACE", range: { from: { line: 0, offset: 14 }, to: { line: 0, offset: 18 } }, multilineText: "end", marks: [] }] }]
+    proposed: [{ source: "errors", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 4 } }, multilineText: "const errors = []", marks: [] }, { kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 14 }, to: { line: 0, offset: 18 } }, multilineText: "end", marks: [] }] }]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const over: _Over_Change_ = { kind: "RANGE", version: "written", text: { lines: parseTexts_Line("let lastError"), marks: [] }, written: { lines: { lines: parseTexts_Line("let lastError; done"), marks: [] }, change: { kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 13 } }, next: { lines: parseTexts_Line("const errors = []"), marks: [] } } } }
+  const over: _Over_Change_ = { kind: "RANGE", version: "written", text: { lines: parseTexts_Line("let lastError"), marks: [] }, written: { lines: { lines: parseTexts_Line("let lastError; done"), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 13 } }, next: { lines: parseTexts_Line("const errors = []"), marks: [] } } } }
   const viewModelOf = (indexes_Stale: Array<number>, count_Dropped: number, status: _Status_Request_ | null, state: "OPEN" | "ACCEPTED") => viewModelOf__Model({
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
@@ -591,8 +591,8 @@ test("your edits in a task: frames of only yours on lines next to each other, a 
     multilineText: "one\ntwo\nthree\nfour",
     marks: [],
     proposed: [
-      { source: "yours", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 3 } }, multilineText: "\nhalf", marks: [] }, { kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] }, { kind: "REPLACE", range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 5 } }, multilineText: "3", marks: [] }] },
-      { source: "digits", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
+      { source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 3 } }, multilineText: "\nhalf", marks: [] }, { kind: "REPLACE", reading: "EDITED", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] }, { kind: "REPLACE", reading: "EDITED", range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 5 } }, multilineText: "3", marks: [] }] },
+      { source: "digits", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
     ]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
@@ -634,8 +634,8 @@ test("your edits on lines next to each other, each held by a frame of the task's
     multilineText: "one\ntwo\nthree\nfour",
     marks: [],
     proposed: [
-      { source: "yours", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 3 } }, multilineText: "\nhalf", marks: [] }, { kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] }, { kind: "REPLACE", range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 5 } }, multilineText: "3", marks: [] }] },
-      { source: "digits", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
+      { source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 3 } }, multilineText: "\nhalf", marks: [] }, { kind: "REPLACE", reading: "EDITED", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] }, { kind: "REPLACE", reading: "EDITED", range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 5 } }, multilineText: "3", marks: [] }] },
+      { source: "digits", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
     ]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
@@ -669,7 +669,7 @@ test("a proposal renaming the file, with no change on its lines: a frame of its 
     multilineText: "one\ntwo\nthree\nfour",
     marks: [],
     proposed: [
-      { source: "digits", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
+      { source: "digits", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }] }
     ]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
@@ -709,7 +709,7 @@ test("a frame of yours the agent reshaped: under the frame's head, before its li
     multilineText: "one\ntwo\nthree\nfour",
     marks: [],
     proposed: [
-      { source: "digits", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }, { kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } }, multilineText: "1", marks: [] }] }
+      { source: "digits", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 4 } }, multilineText: "4", marks: [] }, { kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } }, multilineText: "1", marks: [] }] }
     ]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
@@ -778,7 +778,7 @@ test("a level's questions, each a question of its own: the task's on the task's 
   const parsed = parseModel_TextEditor({
     multilineText: "one two three\nfour five",
     marks: [],
-    proposed: [{ source: "digit", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
+    proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
   const A = (text: string) => ({ kind: "ANSWER" as const, text })
@@ -826,7 +826,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
   const parsed = parseModel_TextEditor({
     multilineText: "one two three\nfour five",
     marks: [],
-    proposed: [{ source: "digit", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
+    proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
   const viewModel = viewModelOf__Model({
@@ -1054,8 +1054,8 @@ test("the files a host gives: in a task, the picker lists the task's files, how 
 
 test("a frame's edges: its top may go up to the document's first line and down to its first change, its bottom down to the document's end and up to its last change, never past a change; and it may be cut between two of its changes, no change across the cut, only where there's a change either side", () => {
   const model_TextEditor = modelOf("one\ntwo\nthree\nfour\nfive\nsix\n", [{ source: "s", changes: [
-    { kind: "REPLACE", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] },
-    { kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 4, offset: 4 } }, multilineText: "4 and 5", marks: [] }
+    { kind: "REPLACE", reading: "EDITED", range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, multilineText: "2", marks: [] },
+    { kind: "REPLACE", reading: "EDITED", range: { from: { line: 3, offset: 0 }, to: { line: 4, offset: 4 } }, multilineText: "4 and 5", marks: [] }
   ] }])
   const viewModel = viewModelOf__Model({
     isListening_Agent: false,
@@ -1078,8 +1078,8 @@ test("a frame's edges: its top may go up to the document's first line and down t
 
 test("a frame given past the end of the text, as a host gives one from the core's newer state while its editor's ahead with an older text, grows only as far as the text's last line, so drawing ends, where its growing had gone on a line past the end every time round, without end, and the page froze", () => {
   const model_TextEditor = modelOf("\né👍🏽\nfrom disk\n", [
-    { source: "one", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 0 } }, multilineText: "\n changed", marks: [] }] },
-    { source: "other", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 3, offset: 0 } }, multilineText: "", marks: [] }] }
+    { source: "one", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 0 } }, multilineText: "\n changed", marks: [] }] },
+    { source: "other", changes: [{ kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 0 }, to: { line: 3, offset: 0 } }, multilineText: "", marks: [] }] }
   ])
   const viewModel = viewModelOf__Model({
     isListening_Agent: false,
@@ -1100,4 +1100,28 @@ test("a frame given past the end of the text, as a host gives one from the core'
   const frames = viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [block.range] : [])
   expect(frames.length).toBeGreaterThan(0)
   expect(frames.every((range) => range.last <= 5)).toBe(true)
+})
+
+test("a replacement read as rewritten drawn as one box each side, all it takes out and all it puts in, as marking a rewrite's words scatters it into fragments; one read as edited marking only the words that differ inside it, as every one was drawn before the agent said how its changes read", () => {
+  const stretchesOf = (reading: "EDITED" | "REWRITTEN", side: string) => {
+    const viewModel = viewModelOf__Model({
+      isListening_Agent: false,
+      model_TextEditor: modelOf("function backoff(n) {\n  const delay = DELAY_MS * 2 ** (n - 1);\n}", [{ source: "cap", changes: [{ kind: "REPLACE", reading, range: { from: { line: 1, offset: 2 }, to: { line: 1, offset: 40 } }, multilineText: "const delay = BASE_DELAY_MS * 2 ** (m - 1);", marks: [] }] }]),
+      name_Document: "retry.js",
+      proposals: [{ source: "cap", title: "Cap", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],
+      source_Yours: "yours",
+      rounds_Landed: [],
+      mode: { kind: "MANUAL" },
+      tasks: [],
+      files: [],
+      ranges_Frame: [],
+      reshapes_Frame: [],
+      module_Language: MODULE_PLAINTEXT,
+      module_Reading: MODULE_READING_TEXT,
+      notice: { kind: "NONE" }
+    })
+    return viewModel.runs.filter((run) => run.id.endsWith(side)).flatMap((run) => run.groups.flatMap((group) => group.underlays.flatMap((underlay) => underlay.kind === "STRETCH" && "data-change" in underlay.attributes ? [`${underlay.from.line}:${underlay.from.offset}-${underlay.to.line}:${underlay.to.offset} ${underlay.attributes["data-change"]}`] : [])))
+  }
+  expect([stretchesOf("EDITED", "-current"), stretchesOf("EDITED", "-proposed")]).toEqual([["0:16-0:24 replaced", "0:33-0:34 replaced"], ["0:16-0:29 replaced", "0:38-0:39 replaced"]])
+  expect([stretchesOf("REWRITTEN", "-current"), stretchesOf("REWRITTEN", "-proposed")]).toEqual([["0:2-0:40 replaced"], ["0:2-0:45 replaced"]])
 })

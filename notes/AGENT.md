@@ -571,7 +571,15 @@ into proposals and into frames, which leans on what it reads, 5, and on
    agent, `changes` and `help` saying how to read its blocks; each held
    by a property: a reading the checker takes, applied, gives the copy;
    what's drawn is the units read; the world's agent reading its own
-   changes, now and then otherwise than the default.
+   changes, now and then otherwise than the default. **Built, the first of
+   it, 2026-12-02:** a replacement carries its reading, `reading`, the
+   documents part's `_Reading_Change_`, `EDITED` or `REWRITTEN`, kept and
+   checked as the change is, one saved before it had one read back edited,
+   as every one was drawn then; carried, moved and settled with its change,
+   your edits and what's compared from texts edited; the editor's word
+   comparison run for an edited one, one changed run for a rewritten one, so
+   its reading draws one box each side; the fuzz drawing both. Every change
+   an agent hands back lands edited till it reads its own, next.
 
    **Decided 2026-11-26,** for frames: a task's, built up over its life,
    established rather than final. **Fixed:** a file's lines are divided into

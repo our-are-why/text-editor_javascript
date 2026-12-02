@@ -3,6 +3,7 @@ import {
   parseModel_TextEditor,
   type _Model_TextEditor_,
   type _Change_Host_,
+  type _Reading_Change_,
   type _Changes_Host_,
   type _Position_Text_
 } from "../source/core/documents/Model_TextEditor.ts"
@@ -84,8 +85,8 @@ interface _Api___changeOf__Lines_ {
   lines: Array<string>
 }
 
-// a change over the document's lines: a stretch replaced, or whole lines
-// moved before another line
+// a change over the document's lines: a stretch replaced, read as edited
+// or as rewritten, or whole lines moved before another line
 function changeOf__Lines({
   lines
 }: _Api___changeOf__Lines_): fc.Arbitrary<_Change_Host_> {
@@ -100,11 +101,16 @@ function changeOf__Lines({
   const replaced = fc.tuple(
     position,
     position,
-    textNext
-  ).map(([one, other, next]): _Change_Host_ => {
+    textNext,
+    fc.constantFrom<_Reading_Change_>(
+      "EDITED",
+      "REWRITTEN"
+    )
+  ).map(([one, other, next, reading]): _Change_Host_ => {
     const isOrdered = one.line < other.line || (one.line === other.line && one.offset <= other.offset)
     return {
       kind: "REPLACE",
+      reading,
       range: {
         from: isOrdered ? one : other,
         to: isOrdered ? other : one

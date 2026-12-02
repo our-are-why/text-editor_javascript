@@ -36,6 +36,7 @@
         },
         {
          "kind": "REPLACE",
+         "reading": "EDITED",
          "range": {
           "from": {
            "line": 3,
@@ -60,6 +61,7 @@
        "changes": [
         {
          "kind": "REPLACE",
+         "reading": "EDITED",
          "range": {
           "from": {
            "line": 1,
@@ -79,6 +81,7 @@
         },
         {
          "kind": "REPLACE",
+         "reading": "EDITED",
          "range": {
           "from": {
            "line": 2,

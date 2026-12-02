@@ -789,7 +789,8 @@ function yoursOf__Edit({
             from: from_Span,
             to: ranges_Document.at(-1)?.to ?? to
           },
-          next: joinedOf__Texts(texts)
+          next: joinedOf__Texts(texts),
+          reading: "EDITED"
         },
         ...changes_Apart.slice(index)
       ]
@@ -1700,7 +1701,8 @@ function groupsOf__Words({
       change: {
         kind: "REPLACE",
         range: members_Group.span,
-        next: joinedOf__Texts(texts)
+        next: joinedOf__Texts(texts),
+        reading: "EDITED"
       },
       indexes: members_Group.indexes,
       origins: changes.map((

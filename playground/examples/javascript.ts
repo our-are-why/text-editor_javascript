@@ -161,7 +161,7 @@ function replacing(
   range: _Range_Text_,
   multilineText: string
 ): _Change_Host_ {
-  return { kind: "REPLACE", range, multilineText, marks: [] }
+  return { kind: "REPLACE", reading: "EDITED", range, multilineText, marks: [] }
 }
 
 const condition = quoteOf(21, "n === attempts", 0)

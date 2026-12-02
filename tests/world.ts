@@ -944,6 +944,7 @@ function changeOf__Agent({
   )
   return {
     kind: "REPLACE",
+    reading: "EDITED",
     range: {
       from: {
         line,

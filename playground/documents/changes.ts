@@ -260,7 +260,7 @@ const kinds: _Section_Document_ = {
         proposals: [
           proposalOf({ source: "names", title: "Say the cap, drop the unit comment", rationale: "MAX_ATTEMPTS says it's a cap, and DELAY_MS says its unit in its name." })
         ],
-        rounds_Landed: [{ source: "names", changes_Stale: [{ index: 1, over: { kind: "RANGE", version: "written", text: { lines: parseTexts_Line(" // in ms"), marks: [] }, written: { lines: { lines: parseTexts_Line("const DELAY_MS = 100; // in ms"), marks: [] }, change: { kind: "REPLACE", range: { from: { line: 0, offset: 21 }, to: { line: 0, offset: 29 } }, next: { lines: parseTexts_Line(""), marks: [] } } } } }], count_Dropped: 0 }],
+        rounds_Landed: [{ source: "names", changes_Stale: [{ index: 1, over: { kind: "RANGE", version: "written", text: { lines: parseTexts_Line(" // in ms"), marks: [] }, written: { lines: { lines: parseTexts_Line("const DELAY_MS = 100; // in ms"), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", range: { from: { line: 0, offset: 21 }, to: { line: 0, offset: 29 } }, next: { lines: parseTexts_Line(""), marks: [] } } } } }], count_Dropped: 0 }],
         ranges_Frame: [{ first: 1, last: 2 }]
       })
     },
@@ -1215,7 +1215,7 @@ function replacing(
   to: [number, number],
   multilineText: string
 ): _Change_Host_ {
-  return { kind: "REPLACE", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [] }
+  return { kind: "REPLACE", reading: "EDITED", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [] }
 }
 
 // a span of a case's lines and what it becomes, a line's words, marked whole
@@ -1226,7 +1226,7 @@ function restyling(
   multilineText: string,
   data: Record<string, string>
 ): _Change_Host_ {
-  return { kind: "REPLACE", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: [...multilineText].length } }, data }] }
+  return { kind: "REPLACE", reading: "EDITED", range: { from: { line: from[0], offset: from[1] }, to: { line: to[0], offset: to[1] } }, multilineText, marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: [...multilineText].length } }, data }] }
 }
 
 // an edit made to a case's lines since its changes were written: a span of

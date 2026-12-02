@@ -21,6 +21,7 @@
        "changes": [
         {
          "kind": "REPLACE",
+         "reading": "EDITED",
          "range": {
           "from": {
            "line": 1,

@@ -999,7 +999,8 @@ function changesOf__Texts({
       next: textIn__Range({
         text_Model: text_After,
         range: run_Comparison.range_After
-      })
+      }),
+      reading: "EDITED"
     }))
 }
 
@@ -1662,7 +1663,8 @@ function shiftedOf__Change({
     : {
       kind: "REPLACE",
       range,
-      next: change.next
+      next: change.next,
+      reading: change.reading
     }
 }
 
@@ -2112,7 +2114,8 @@ function KEEP_changesOf__Settle({
           from: count_Head,
           to: after.length - count_End
         })
-      })
+      }),
+      reading: change.kind === "REPLACE" ? change.reading : "EDITED"
     }
   ]
 }

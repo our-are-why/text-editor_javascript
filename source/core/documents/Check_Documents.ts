@@ -55,6 +55,7 @@ import {
   type _CHANGE_Step_Transaction_,
   type _Change_,
   type _REPLACE_Change_,
+  type _Reading_Change_,
   type _MOVE_Change_,
   type _SOURCE_Step_Transaction_,
   type _Changes_Source_,
@@ -330,10 +331,20 @@ function checkedOf__Change({
   path
 }: _Api___check_): _Checked_<_Change_> {
   return checkOf__Kinds<_Change_>({
-    REPLACE: checkOf__Record<_REPLACE_Change_>({
+    REPLACE: ({
+      value: value_Replace,
+      path: path_Replace
+    }) => checkOf__Record<_REPLACE_Change_>({
       kind: checkOf__Literal("REPLACE"),
       range: checkedOf__Range_Text,
-      next: checkedOf__Text_Model
+      next: checkedOf__Text_Model,
+      reading: checkOf__Literals<_Reading_Change_>([
+        "EDITED",
+        "REWRITTEN"
+      ])
+    })({
+      value: readOf__Unread(value_Replace),
+      path: path_Replace
     }),
     MOVE: checkOf__Record<_MOVE_Change_>({
       kind: checkOf__Literal("MOVE"),
@@ -344,6 +355,19 @@ function checkedOf__Change({
     value,
     path
   })
+}
+
+// a replacement as doctor saved it before a replacement said how it reads:
+// read as edited, as every one was drawn then
+function readOf__Unread(
+  value: unknown
+): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !("reading" in value)
+    ? {
+      ...value,
+      reading: "EDITED"
+    }
+    : value
 }
 
 function checkedOf__Changes_Source({

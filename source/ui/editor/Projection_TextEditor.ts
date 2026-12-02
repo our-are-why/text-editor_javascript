@@ -1,6 +1,7 @@
 import {
   type _Model_TextEditor_,
   type _Change_,
+  type _Reading_Change_,
   type _MOVE_Change_,
   type _Text_Model_,
   type _Id_Text_,
@@ -1598,11 +1599,7 @@ function placedOf__Changes({
         range: change.range
       })
       const runs_Comparison: Array<_Run_Comparison_> = isApplied && change.kind === "REPLACE"
-        ? cleanedOf__Comparison({
-          runs: comparisonOf__Texts({
-            text_Before,
-            text_After: change.next
-          }),
+        ? RUNSMAP__READING_CHANGE[change.reading]({
           text_Before,
           text_After: change.next
         })
@@ -1662,6 +1659,60 @@ function placedOf__Changes({
       changes_Compared
     })
   }))
+}
+
+type _RunsMap__Reading_Change_ = {
+  [Reading in _Reading_Change_]: (api_Runs: _Api___runsOf__Reading_Change_) => Array<_Run_Comparison_>
+}
+
+interface _Api___runsOf__Reading_Change_ {
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+const RUNSMAP__READING_CHANGE: _RunsMap__Reading_Change_ = {
+  EDITED: ({
+    text_Before,
+    text_After
+  }) => cleanedOf__Comparison({
+    runs: comparisonOf__Texts({
+      text_Before,
+      text_After
+    }),
+    text_Before,
+    text_After
+  }),
+  REWRITTEN: ({
+    text_Before,
+    text_After
+  }) => [
+    {
+      kind: "CHANGED",
+      range_Before: {
+        from: {
+          line: 0,
+          offset: 0
+        },
+        to: endOf__Text_Model(text_Before)
+      },
+      range_After: {
+        from: {
+          line: 0,
+          offset: 0
+        },
+        to: endOf__Text_Model(text_After)
+      }
+    }
+  ]
+}
+
+function endOf__Text_Model(
+  text_Model: _Text_Model_
+): _Position_Text_ {
+  return {
+    line: text_Model.lines.length - 1,
+    offset: countOf__CodePoints(text_Model.lines.at(-1) ?? "")
+  }
 }
 
 interface _Api___runOf__Box_ {

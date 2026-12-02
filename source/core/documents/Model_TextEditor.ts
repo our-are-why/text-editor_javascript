@@ -21,6 +21,7 @@ export {
   isInside__Range,
   type _Api___isInside__Range_,
   type _REPLACE_Change_,
+  type _Reading_Change_,
   type _MOVE_Change_,
   parseModel_TextEditor,
   type _Changes_Host_,
@@ -136,7 +137,10 @@ interface _Position_Text_ {
 
 interface _REPLACE_Change_ extends __BASE_Change_<"REPLACE"> {
   next: _Text_Model_
+  reading: _Reading_Change_
 }
+
+type _Reading_Change_ = "EDITED" | "REWRITTEN"
 
 interface _MOVE_Change_ extends __BASE_Change_<"MOVE"> {
   at: _Position_Text_
@@ -207,6 +211,7 @@ interface __BASE_Change_Host_<Kind extends string> {
 interface _REPLACE_Change_Host_ extends __BASE_Change_Host_<"REPLACE"> {
   multilineText: string
   marks: Array<_Mark_Text_>
+  reading: _Reading_Change_
 }
 
 interface _MOVE_Change_Host_ extends __BASE_Change_Host_<"MOVE"> {
@@ -376,7 +381,8 @@ function changeOf__Host(
       next: {
         lines: parseTexts_Line(change_Host.multilineText),
         marks: normalizedOf__Marks(change_Host.marks)
-      }
+      },
+      reading: change_Host.reading
     }
     : {
       kind: "MOVE",
@@ -1248,7 +1254,8 @@ function carriedOf__Change({
     ? {
       kind: "REPLACE",
       range: range_Carried,
-      next: change.next
+      next: change.next,
+      reading: change.reading
     }
     : {
       kind: "MOVE",
@@ -1681,7 +1688,8 @@ function appliedTo__Change({
             text_Model: change.next,
             range: step_Text.range,
             next: step_Text.next
-          })
+          }),
+          reading: change.reading
         }
       })
     },
