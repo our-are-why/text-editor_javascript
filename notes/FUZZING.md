@@ -359,7 +359,21 @@ lines and branches, above:
   reads back what was saved, nothing hands the checks what's broken.
   **Reached, 2026-12-02,** the world restarting from what it saved, read
   back through the checks, which found only the order of a request's aim's
-  keys changed; still nothing hands the checks what's broken;
+  keys changed; still nothing hands the checks what's broken. **Reached,
+  2026-12-02, what's broken too,** `tests/Corrupted.test.ts`: a state the
+  core came to in a world run, saved as the program saves it, then changed
+  in a few places as a file on disk can be, a field taken out, a value of
+  another kind in its place, a part copied over another, an item doubled or
+  two swapped, a number or a text changed, or the whole of it JSON that's no
+  record; never its format, which hides every other check; read back never
+  throwing, refused with each issue at its place, or run on as a restarted
+  doctor runs, every file opened again as it was and as changed on disk,
+  every job waiting taken, every open task's changes accepted and ended, and
+  what it saves then reads back. The world's runs in `tests/events.ts` now,
+  shared by both properties. Fifteen thousand runs found nothing: reading
+  back holds. The checks' branches from 50% to 68%, their conditions from
+  none to 35%, what's saved from 55% to 65%; the world still gives one task
+  and one job, so a task's other kinds, ended, applied, aren't checked yet;
 - **the agent's own path,** `agent/protocol`, the `doctor` command, its
   diffs and its brief, and `Copy_Shell`, what an agent changes in its
   working copy made proposals: the world's agent hands the core proposals
