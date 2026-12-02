@@ -5,10 +5,18 @@ import {
 } from "../source/core/documents/Model_TextEditor.ts"
 import {
   editedOf__Request,
+  carriedOf__Selection,
   HISTORY_EMPTY,
   type _History_TextEditor_,
   type _Request_Edit_
 } from "../source/ui/editor/Editing_TextEditor.ts"
+import {
+  appliedOf__Edited,
+  carriedOf__Update,
+  ISHELDMAP__KIND_MODE,
+  type _Applied_Edit_,
+  type _Update_Host_
+} from "../source/ui/editor/TextEditor.ts"
 import type { _Proposal_Host_ } from "../source/ui/editor/Projection_TextEditor.ts"
 import {
   sectionOf__Run,
@@ -37,7 +45,8 @@ import {
 
 export {
   _Editor_Simulated_,
-  type _Api__Editor_Simulated_
+  type _Api__Editor_Simulated_,
+  type _Observer_Editor_Simulated_
 }
 
 // the editor without a page: its model, history and the proposals over
@@ -45,7 +54,12 @@ export {
 // holds it; a command lowered by the viewer's own handlers, on a layout faked
 // as a grid, each line a row 20 high, each unit of text 10 wide, its edits
 // made as the editor makes them, by editedOf__Request, and the model
-// projected again, as the editor's edited does. What's drawn is read as the
+// projected again, as the editor's edited does. Each edit's told its
+// observers once the command's done, as the editor tells its host in a
+// microtask, by the editor's own appliedOf__Edited; and a host's update
+// taken as the editor's update takes it, its history and selection carried
+// by the editor's own carriedOf__Update, the selection kept only where it's
+// still drawn, as the viewer's show keeps it. What's drawn is read as the
 // text as proposed, the lines of every run but a frame's lines as they are,
 // joined, and the caret as an offset into that text
 
@@ -67,6 +81,11 @@ interface _Row_Grid_ {
 interface _Api__Editor_Simulated_ {
   proposed_Model: _Proposed_Model_
   isHeld_Document: boolean
+  observers: Array<_Observer_Editor_Simulated_>
+}
+
+interface _Observer_Editor_Simulated_ {
+  applied: (applied_Edit: _Applied_Edit_) => void
 }
 
 class _Editor_Simulated_ {
@@ -74,16 +93,21 @@ class _Editor_Simulated_ {
   history: _History_TextEditor_
   proposals: Array<_Proposal_Host_>
   isHeld_Document: boolean
+  observers: Array<_Observer_Editor_Simulated_>
+  applieds_Waiting: Array<_Applied_Edit_>
   state: _State__Viewer_TextEditor_
 
   constructor({
     proposed_Model,
-    isHeld_Document
+    isHeld_Document,
+    observers
   }: _Api__Editor_Simulated_) {
     this.model_TextEditor = proposed_Model.model_TextEditor
     this.history = HISTORY_EMPTY
     this.proposals = proposed_Model.proposals
     this.isHeld_Document = isHeld_Document
+    this.observers = observers
+    this.applieds_Waiting = []
     this.state = stateOf__ViewModel(this.projected())
   }
 
@@ -107,6 +131,11 @@ class _Editor_Simulated_ {
       request_Edit
     })
     if (edited === null) return null
+    this.applieds_Waiting.push(appliedOf__Edited({
+      request_Edit,
+      edited,
+      model_Before: this.model_TextEditor
+    }))
     this.model_TextEditor = edited.model_TextEditor
     this.history = edited.history
     return {
@@ -127,6 +156,49 @@ class _Editor_Simulated_ {
       ask_View: () => {},
       edit_View: (request_Edit) => this.edited(request_Edit)
     })
+    for (const applied_Edit of this.applieds_Waiting.splice(0)) {
+      for (const observer of this.observers) observer.applied(applied_Edit)
+    }
+  }
+
+  // a host's update, as the editor takes it
+  update(
+    update_Host: _Update_Host_
+  ): void {
+    const isKept_Model = update_Host.model_TextEditor === this.model_TextEditor
+    const model_Before = this.model_TextEditor
+    this.model_TextEditor = update_Host.model_TextEditor
+    this.proposals = update_Host.proposals
+    this.isHeld_Document = ISHELDMAP__KIND_MODE[update_Host.mode.kind]
+    const selection_Carried = this.state.selection
+    if (!isKept_Model) {
+      const carried_Update = carriedOf__Update({
+        model_Before,
+        model_After: this.model_TextEditor,
+        history: this.history,
+        source_Yours: SOURCE_YOURS
+      })
+      this.history = carried_Update.history
+      this.state = {
+        ...this.state,
+        selection: selection_Carried === null || carried_Update.steps.length === 0
+          ? selection_Carried
+          : carriedOf__Selection({
+            selection: selection_Carried,
+            steps: carried_Update.steps
+          })
+      }
+    }
+    const viewModel_TextEditor = this.projected()
+    const isDrawn_Selection = selectedAt__ViewModel({
+      viewModel_TextEditor,
+      selection_TextEditor: this.state.selection
+    }).selection !== null
+    this.state = {
+      ...this.state,
+      viewModel_TextEditor,
+      selection: isDrawn_Selection ? this.state.selection : null
+    }
   }
 
   // every line of every run, in order, a row each

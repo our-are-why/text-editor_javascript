@@ -2,6 +2,7 @@ import {
   type _Model_TextEditor_,
   type _NonEmpty_,
   type _Transaction_Model_,
+  type _TEXT_Step_Transaction_,
   transactionOf__Texts,
   stepsOf__Document
 } from "../../core/documents/index.ts"
@@ -32,6 +33,7 @@ import {
   editedOf__Request,
   type _Request_Edit_,
   type _History_TextEditor_,
+  type _Edited_Model_,
   HISTORY_EMPTY,
   carriedOf__History,
   sourcesChangedOf__Models
@@ -46,7 +48,13 @@ export {
   type _Look_TextEditor_,
   type _Observer_TextEditor_,
   type _Applied_Edit_,
-  type _Update_Host_
+  type _Update_Host_,
+  ISHELDMAP__KIND_MODE,
+  appliedOf__Edited,
+  type _Api___appliedOf__Edited_,
+  carriedOf__Update,
+  type _Api___carriedOf__Update_,
+  type _Carried_Update_
 }
 
 class _TextEditor_<State> {
@@ -130,18 +138,13 @@ class _TextEditor_<State> {
       request_Edit
     })
     if (edited === null) return null
-    const model_Before = this.model_TextEditor
+    const applied_Edit = appliedOf__Edited({
+      request_Edit,
+      edited,
+      model_Before: this.model_TextEditor
+    })
     this.model_TextEditor = edited.model_TextEditor
     this.history = edited.history
-    const applied_Edit: _Applied_Edit_ = {
-      request_Edit,
-      transaction: edited.transaction,
-      transaction_Inverse: edited.transaction_Inverse,
-      model_Before,
-      model_After: this.model_TextEditor,
-      sources_Changed: sourcesOf__Transaction(edited.transaction),
-      isChanged_Document: edited.transaction.steps.some((step_Transaction) => step_Transaction.kind === "TEXT" && step_Transaction.id_Text.kind === "DOCUMENT")
-    }
     queueMicrotask(() => {
       for (const observer of this.observers) observer.applied(applied_Edit)
     })
@@ -170,25 +173,14 @@ class _TextEditor_<State> {
     this.reshapes_Frame = update_Host.reshapes_Frame
     if (!isKept_Model && !isSame_Document) this.history = HISTORY_EMPTY
     if (!isKept_Model && isSame_Document) {
-      const transaction = transactionOf__Texts({
-        text_Before: model_Before.document,
-        text_After: this.model_TextEditor.document
-      })
-      const steps = transaction === null
-        ? []
-        : stepsOf__Document({
-          transaction
-        })
-      this.history = carriedOf__History({
+      const carried_Update = carriedOf__Update({
+        model_Before,
+        model_After: this.model_TextEditor,
         history: this.history,
-        steps,
-        sources_Changed: sourcesChangedOf__Models({
-          model_Before,
-          model_After: this.model_TextEditor,
-          source_Yours: this.source_Yours
-        })
+        source_Yours: this.source_Yours
       })
-      this.viewer.carried(steps)
+      this.history = carried_Update.history
+      this.viewer.carried(carried_Update.steps)
     }
     this.viewer.show(this.projected())
   }
@@ -331,6 +323,28 @@ const ISHELDMAP__KIND_MODE: _IsHeldMap__Kind_Mode_ = {
   TASK: true
 }
 
+interface _Api___appliedOf__Edited_ {
+  request_Edit: _Request_Edit_
+  edited: _Edited_Model_
+  model_Before: _Model_TextEditor_
+}
+
+function appliedOf__Edited({
+  request_Edit,
+  edited,
+  model_Before
+}: _Api___appliedOf__Edited_): _Applied_Edit_ {
+  return {
+    request_Edit,
+    transaction: edited.transaction,
+    transaction_Inverse: edited.transaction_Inverse,
+    model_Before,
+    model_After: edited.model_TextEditor,
+    sources_Changed: sourcesOf__Transaction(edited.transaction),
+    isChanged_Document: edited.transaction.steps.some((step_Transaction) => step_Transaction.kind === "TEXT" && step_Transaction.id_Text.kind === "DOCUMENT")
+  }
+}
+
 function sourcesOf__Transaction(
   transaction: _Transaction_Model_
 ): Array<string> {
@@ -343,4 +357,45 @@ function sourcesOf__Transaction(
     : [
       step_Transaction.source
     ]))]
+}
+
+interface _Api___carriedOf__Update_ {
+  model_Before: _Model_TextEditor_
+  model_After: _Model_TextEditor_
+  history: _History_TextEditor_
+  source_Yours: string
+}
+
+interface _Carried_Update_ {
+  history: _History_TextEditor_
+  steps: Array<_TEXT_Step_Transaction_>
+}
+
+function carriedOf__Update({
+  model_Before,
+  model_After,
+  history,
+  source_Yours
+}: _Api___carriedOf__Update_): _Carried_Update_ {
+  const transaction = transactionOf__Texts({
+    text_Before: model_Before.document,
+    text_After: model_After.document
+  })
+  const steps = transaction === null
+    ? []
+    : stepsOf__Document({
+      transaction
+    })
+  return {
+    history: carriedOf__History({
+      history,
+      steps,
+      sources_Changed: sourcesChangedOf__Models({
+        model_Before,
+        model_After,
+        source_Yours
+      })
+    }),
+    steps
+  }
 }

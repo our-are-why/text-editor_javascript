@@ -126,7 +126,6 @@ class _Host_ {
     at,
     count_Edit
   }: _Heard_Host_): void {
-    const isOwn = count_Edit > this.count_Acked
     this.count_Acked = count_Edit
     this.state_Shell = state_Shell
     this.files = files
@@ -148,7 +147,7 @@ class _Host_ {
         for (const observer of this.observers) observer.gone(this.name_Document)
       } else this.opened(path_Renamed)
     }
-    this.shown(isOwn)
+    this.shown()
   }
 
   moved(
@@ -179,7 +178,7 @@ class _Host_ {
   }
 
   ticked(): void {
-    this.shown(false)
+    this.shown()
   }
 
   atNow(): number {
@@ -187,7 +186,7 @@ class _Host_ {
   }
 
   showing(): _Shown_Host_ | undefined {
-    const update_Host = this.updateOf__Host(undefined)
+    const update_Host = this.updateOf__Host()
     if (update_Host === undefined) return undefined
     const update_Board = this.updateOf__Board()
     this.recorded(update_Host)
@@ -198,11 +197,9 @@ class _Host_ {
     }
   }
 
-  shown(
-    isOwn: boolean
-  ): void {
+  shown(): void {
     this.timed()
-    const update_Host = this.updateOf__Host(isOwn ? this.model_Editor : undefined)
+    const update_Host = this.updateOf__Host()
     if (update_Host !== undefined && (JSON.stringify(this.restOf(update_Host)) !== this.json_Host || update_Host.model_TextEditor !== this.model_Editor)) {
       this.recorded(update_Host)
       for (const observer of this.observers) observer.shown(update_Host)
@@ -261,9 +258,7 @@ class _Host_ {
     }
   }
 
-  updateOf__Host(
-    model_Kept: _Model_TextEditor_ | undefined
-  ): _Update_Host_ | undefined {
+  updateOf__Host(): _Update_Host_ | undefined {
     const document = this.state_Shell.documents.find((document_Each) => document_Each.path === this.name_Document)
     if (document === undefined) return undefined
     if (this.target_Mode.kind === "TASK" && this.taskIn() === undefined) {
@@ -280,11 +275,9 @@ class _Host_ {
     const isAhead = this.count_Sent > this.count_Acked
     const isOwnFile = this.model_Editor !== undefined && this.path_Editor === this.name_Document
     const isSame = isOwnFile && JSON.stringify(model_Shell) === JSON.stringify(this.model_Editor)
-    const model_TextEditor = model_Kept !== undefined && isOwnFile
-      ? model_Kept
-      : (isAhead || isSame) && this.model_Editor !== undefined && isOwnFile
-        ? this.model_Editor
-        : model_Shell
+    const model_TextEditor = (isAhead || isSame) && this.model_Editor !== undefined && isOwnFile
+      ? this.model_Editor
+      : model_Shell
     return {
       model_TextEditor,
       name_Document: this.name_Document,
@@ -434,7 +427,7 @@ class _Host_ {
       host: this,
       asked_Host
     })
-    this.shown(false)
+    this.shown()
   }
 
   askedBoard(
@@ -444,7 +437,7 @@ class _Host_ {
       host: this,
       asked_Board
     })
-    this.shown(false)
+    this.shown()
   }
 
   sent(
@@ -460,7 +453,7 @@ class _Host_ {
     mailbox: _Mailbox_Shell_
   ): void {
     this.mailbox = mailbox
-    this.shown(false)
+    this.shown()
   }
 
   resulted(
@@ -477,7 +470,7 @@ class _Host_ {
   ): void {
     if (JSON.stringify(notice) === JSON.stringify(this.notice)) return
     this.notice = notice
-    this.shown(false)
+    this.shown()
   }
 
   opened(
@@ -996,6 +989,6 @@ const HANDLERMAP__RESULT_HOST: _HandlerMap__Result_Host_ = {
       kind: "SAID",
       text: `${result_Shell.id_Task_Ended} ended before your last change to it arrived, so your changes are kept as ${result_Shell.id_Task}: apply or discard them there.`
     }
-    host.shown(false)
+    host.shown()
   }
 }

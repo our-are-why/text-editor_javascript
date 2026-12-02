@@ -367,7 +367,16 @@ What's built first, each a step that works on its own:
    grammars into the program would carry thirteen megabytes of language
    data in doctor itself. Not yet: the shell's changes to
    the text while the page's own edits are on their way, which the page
-   leaves till they've arrived. **Built 2026-12-01: a file's line
+   leaves till they've arrived. **Fixed 2026-12-02, found by the
+   program's own fuzz,** `FUZZING.md`'s third layer: once they've arrived,
+   the page takes them. The state that acknowledged the page's own edit
+   had kept the editor's model whatever the shell held, so an agent's
+   round landing while a keystroke was on its way never reached that page,
+   each next keystroke's acknowledgement keeping it out again, and two
+   pages typing in one word at once were left each holding its own; now a
+   page keeps its own model only while it's ahead or the shell holds the
+   very same, as these notes said, the shell holding a lone page's edits
+   just as it made them. **Built 2026-12-01: a file's line
    endings,** where every file doctor kept had been written with `\n` the
    moment anything changed, a file nobody had touched among them: each
    document keeping the ending its file uses most, `\r\n`, `\n` or `\r`, the

@@ -16,13 +16,6 @@ import {
   type _Position_Drawn_
 } from "../source/ui/editor/ViewModel_TextEditor.ts"
 import {
-  bufferOf__ViewModel,
-  viewModelOf__State,
-  type _Command_TextEditor_,
-  type _Unit_Move_,
-  type _Direction_Move_
-} from "../source/ui/editor/Viewer_TextEditor.ts"
-import {
   modelsProposed,
   SOURCE_YOURS
 } from "./arbitraries.ts"
@@ -30,173 +23,32 @@ import {
   _Editor_Simulated_,
   type _Api__Editor_Simulated_
 } from "./simulated.ts"
+import {
+  stepsSwarmed,
+  doneOn__Editor,
+  type _Step_Typed_
+} from "./steps.ts"
 
 // the editor's own logic fuzzed, no page: a model drawn at random, held as a
-// task holds its document or not, and a run of what the keyboard's and the
-// mouse's modules and the text input ask, drawn at random, each run from a
-// few kinds only, a swarm, so a long run of one kind happens: moves and
-// extends by a character, a word, an edge or a line, either way; typing, a
-// line break, a paste; deletes, either way, by any unit; undo and redo;
-// clicks anywhere drawn; an input method's compositions, as the EditContext
-// sends them, each update a range of what it holds. Each lowered by the
-// viewer's own handlers on a layout faked as a grid, each edit made as the
-// editor makes it. After every step, what must hold: what's drawn as
-// proposed is the text as proposed; a selection is drawn wherever there is
+// task holds its document or not, and a run of steps, `steps.ts`'s, each run
+// from a few kinds only, a swarm, so a long run of one kind happens, each
+// lowered by the viewer's own handlers on a layout faked as a grid, each edit
+// made as the editor makes it. After every step, what must hold: what's drawn
+// as proposed is the text as proposed; a selection is drawn wherever there is
 // one; a task's document never changes; what's typed, pasted or composed is
 // just where the caret was, or over what was selected, the caret just after
-// it; a move by a character moves the caret, where there's one to move
-// over, and an extend, where there's one in the anchor's run; a delete takes out just a stretch next to the caret, a character's
-// where it's by a character, or what was selected. Typing at a caret
-// changes nothing only where it's refused: in the words of a proposal that
-// can't be edited, in the document inside an open or accepted proposal's
-// change, which locks it, or where a change of yours would have the same
-// span as another's, which the model refuses, at another's insertion or at
-// the start of what a move carries where that's a character at most, as a
-// moved empty line. Typing over a selection, and a delete, may still
-// change nothing anywhere, for now. And at the end, every edit undone gives
-// back the text it began with, every one redone again the text it ended
-// with
-
-type _Step_Typed_ =
-  | _MOVE_Step_Typed_
-  | _TYPE_Step_Typed_
-  | _DELETE_Step_Typed_
-  | _HISTORY_Step_Typed_
-  | _CLICK_Step_Typed_
-  | _COMPOSE_Step_Typed_
-
-interface _MOVE_Step_Typed_ {
-  kind: "MOVE"
-  isExtending: boolean
-  by: _Unit_Move_
-  direction: _Direction_Move_
-}
-
-interface _TYPE_Step_Typed_ {
-  kind: "TYPE"
-  text: string
-  how: "TYPED" | "ENTER" | "PASTED"
-}
-
-interface _DELETE_Step_Typed_ {
-  kind: "DELETE"
-  by: _Unit_Move_
-  direction: _Direction_Move_
-}
-
-interface _HISTORY_Step_Typed_ {
-  kind: "HISTORY"
-  isUndo: boolean
-}
-
-interface _CLICK_Step_Typed_ {
-  kind: "CLICK"
-  line: number
-  offset: number
-  isExtending: boolean
-}
-
-interface _COMPOSE_Step_Typed_ {
-  kind: "COMPOSE"
-  texts: Array<string>
-}
-
-const units: Array<_Unit_Move_> = [
-  "CHARACTER",
-  "WORD",
-  "EDGE",
-  "LINE"
-]
-
-const directions: Array<_Direction_Move_> = [
-  "FORWARD",
-  "BACKWARD"
-]
-
-const stepsOfKind: { [Kind in _Step_Typed_["kind"]]: fc.Arbitrary<_Step_Typed_> } = {
-  MOVE: fc.record({
-    kind: fc.constant("MOVE" as const),
-    isExtending: fc.boolean(),
-    by: fc.constantFrom(...units),
-    direction: fc.constantFrom(...directions)
-  }),
-  TYPE: fc.oneof(
-    fc.record({
-      kind: fc.constant("TYPE" as const),
-      text: fc.constantFrom(
-        "a",
-        "x",
-        " ",
-        "é",
-        "👍🏽",
-        "ab"
-      ),
-      how: fc.constant("TYPED" as const)
-    }),
-    fc.record({
-      kind: fc.constant("TYPE" as const),
-      text: fc.constant("\n"),
-      how: fc.constant("ENTER" as const)
-    }),
-    fc.record({
-      kind: fc.constant("TYPE" as const),
-      text: fc.constantFrom(
-        "pasted",
-        "two\nlines",
-        "\n"
-      ),
-      how: fc.constant("PASTED" as const)
-    })
-  ),
-  DELETE: fc.record({
-    kind: fc.constant("DELETE" as const),
-    by: fc.constantFrom(
-      "CHARACTER" as const,
-      "WORD" as const,
-      "EDGE" as const
-    ),
-    direction: fc.constantFrom(...directions)
-  }),
-  HISTORY: fc.record({
-    kind: fc.constant("HISTORY" as const),
-    isUndo: fc.boolean()
-  }),
-  CLICK: fc.record({
-    kind: fc.constant("CLICK" as const),
-    line: fc.double({
-      min: 0,
-      max: 0.999,
-      noNaN: true
-    }),
-    offset: fc.double({
-      min: 0,
-      max: 1,
-      noNaN: true
-    }),
-    isExtending: fc.boolean()
-  }),
-  COMPOSE: fc.record({
-    kind: fc.constant("COMPOSE" as const),
-    texts: fc.constantFrom<Array<string>>(
-      [
-        "´",
-        "é"
-      ],
-      [
-        "n",
-        "ni",
-        "に",
-        "日本"
-      ],
-      [
-        "k",
-        "か"
-      ]
-    )
-  })
-}
-
-const kinds = Object.keys(stepsOfKind) as Array<_Step_Typed_["kind"]>
+// it; a move by a character moves the caret, where there's one to move over,
+// and an extend, where there's one in the anchor's run; a delete takes out
+// just a stretch next to the caret, a character's where it's by a character,
+// or what was selected. Typing at a caret changes nothing only where it's
+// refused: in the words of a proposal that can't be edited, in the document
+// inside an open or accepted proposal's change, which locks it, or where a
+// change of yours would have the same span as another's, which the model
+// refuses, at another's insertion or at the start of what a move carries where
+// that's a character at most, as a moved empty line. Typing over a selection,
+// and a delete, may still change nothing anywhere, for now. And at the end,
+// every edit undone gives back the text it began with, every one redone again
+// the text it ended with
 
 // the editor as a host shows it: in a task, its document held, with the
 // proposals over it; by hand, the document alone, as a host gives no
@@ -207,7 +59,8 @@ const editorsDrawn = fc.tuple(
 ).map(([proposed_Model, isHeld_Document]): _Api__Editor_Simulated_ => isHeld_Document
   ? {
     proposed_Model,
-    isHeld_Document
+    isHeld_Document,
+    observers: []
   }
   : {
     proposed_Model: {
@@ -217,28 +70,9 @@ const editorsDrawn = fc.tuple(
       },
       proposals: []
     },
-    isHeld_Document
+    isHeld_Document,
+    observers: []
   })
-
-// a run's steps, of the few kinds the run draws, a click first so there's a
-// caret
-const stepsSwarmed = fc.subarray(
-  kinds,
-  {
-    minLength: 1
-  }
-).chain((kinds_Run) => fc.tuple(
-  stepsOfKind.CLICK,
-  fc.array(
-    fc.oneof(...kinds_Run.map((kind) => stepsOfKind[kind])),
-    {
-      maxLength: 30
-    }
-  )
-)).map(([click, steps]) => [
-  click,
-  ...steps
-])
 
 interface _Before_Step_ {
   text: string
@@ -336,166 +170,6 @@ function placesAt__Drawn({
       }
     ]
     : [])
-}
-
-interface _Api___doneOn__Editor_ {
-  editor: _Editor_Simulated_
-  step: _Step_Typed_
-}
-
-// the step done, as the modules and the text input ask it
-function doneOn__Editor({
-  editor,
-  step
-}: _Api___doneOn__Editor_): void {
-  if (step.kind === "COMPOSE") {
-    composedOn__Editor({
-      editor,
-      texts: step.texts
-    })
-    return
-  }
-  const commandsOf = COMMANDSMAP__KIND_STEP[step.kind] as (api_Commands: _Api___commandsOf__Step_<_Step_Typed_>) => Array<_Command_TextEditor_>
-  for (const command of commandsOf({
-    editor,
-    step
-  })) editor.dispatched(command)
-}
-
-interface _Api___composedOn__Editor_ {
-  editor: _Editor_Simulated_
-  texts: Array<string>
-}
-
-// an input method's composition, as the EditContext sends it: the first
-// update over what it was told is selected, each after over what the one
-// before put in, each a range of the text as the EditContext holds it, as
-// the viewer keeps it; then the commit, which repeats the last
-function composedOn__Editor({
-  editor,
-  texts
-}: _Api___composedOn__Editor_): void {
-  const buffer = bufferOf__ViewModel({
-    viewModel_TextEditor: viewModelOf__State(editor.state),
-    selection_TextEditor: editor.state.selection
-  })
-  if (buffer === null) return
-  let text_Context = buffer.text
-  const from = Math.min(
-    buffer.selectionStart,
-    buffer.selectionEnd
-  )
-  let to = Math.max(
-    buffer.selectionStart,
-    buffer.selectionEnd
-  )
-  for (const text of [
-    ...texts,
-    texts.at(-1) ?? ""
-  ]) {
-    editor.dispatched({
-      kind: "REPLACE",
-      text_Context,
-      from,
-      to,
-      text
-    })
-    text_Context = text_Context.slice(
-      0,
-      from
-    ) + text + text_Context.slice(to)
-    to = from + text.length
-  }
-}
-
-type _CommandsMap__Kind_Step_ = {
-  [Kind in Exclude<_Step_Typed_["kind"], "COMPOSE">]: (api_Commands: _Api___commandsOf__Step_<Extract<_Step_Typed_, { kind: Kind }>>) => Array<_Command_TextEditor_>
-}
-
-interface _Api___commandsOf__Step_<Step extends _Step_Typed_> {
-  editor: _Editor_Simulated_
-  step: Step
-}
-
-// the commands each kind of step dispatches, a composition aside, which
-// answers what the viewer holds after each update
-const COMMANDSMAP__KIND_STEP: _CommandsMap__Kind_Step_ = {
-  MOVE: ({
-    step
-  }) => [
-    {
-      kind: step.isExtending ? "EXTEND" : "MOVE",
-      by: step.by,
-      direction: step.direction
-    }
-  ],
-  TYPE: ({
-    step
-  }) => [
-    step.how === "PASTED"
-      ? {
-        kind: "PASTE",
-        text: step.text
-      }
-      : {
-        kind: "INSERT",
-        text: step.text,
-        isTyping: step.how === "TYPED"
-      }
-  ],
-  DELETE: ({
-    step
-  }) => [
-    {
-      kind: "DELETE",
-      by: step.by,
-      direction: step.direction
-    }
-  ],
-  HISTORY: ({
-    step
-  }) => [
-    {
-      kind: step.isUndo ? "UNDO" : "REDO"
-    }
-  ],
-  CLICK: ({
-    editor,
-    step
-  }) => {
-    const lines = editor.state.viewModel_TextEditor.runs.filter((run_Lines) => editor.isProposed(run_Lines.id)).flatMap((run_Lines) => run_Lines.lines.map((line_Run, line): _Clickable_Line_ => ({
-      id_Run: run_Lines.id,
-      line,
-      length: textOf__Line(line_Run).length
-    })))
-    const line_Clicked = lines[Math.floor(step.line * lines.length)]
-    if (line_Clicked === undefined) return []
-    const point = editor.pointOf({
-      id_Run: line_Clicked.id_Run,
-      position: {
-        line: line_Clicked.line,
-        offset: Math.round(step.offset * line_Clicked.length)
-      }
-    })
-    return point === null
-      ? []
-      : [
-        {
-          kind: "PLACE",
-          point_Screen: point,
-          isExtending: step.isExtending
-        },
-        {
-          kind: "RELEASE"
-        }
-      ]
-  }
-}
-
-interface _Clickable_Line_ {
-  id_Run: string
-  line: number
-  length: number
 }
 
 interface _Api___brokenAfter__Step_ {

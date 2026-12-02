@@ -999,3 +999,16 @@ test("any two pages' changes on lines of their own, sent at once from the same t
   const changes_Sent = alone.hosts[0]?.showing()?.update_Host.model_TextEditor.proposed
   expect(alone.shell.taskOf("T-1")?.heads[0]?.proposed).toEqual(changes_Sent)
 })
+
+test("an agent's round that lands while a page's edit is on its way is shown to the page once its edit has arrived, where the edit's own acknowledgement had kept the page's model without it, the round missing till something else changed", () => {
+  const pages = pagesOn("let n = 1\nlet m = 2\n", 1)
+  const shown: Array<_Update_Host_> = []
+  pages.hosts[0]?.observers.push({ sent: () => {}, opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} })
+  pages.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  pages.typed(0, 0, "let n = 5")
+  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  const sources_Ahead = shown.at(-1)?.model_TextEditor.proposed.map((changes_Source) => changes_Source.source)
+  pages.delivered(0)
+  expect(sources_Ahead).toEqual(["yours"])
+  expect(shown.at(-1)?.model_TextEditor.proposed.map((changes_Source) => changes_Source.source)).toEqual(["j-1.1", "yours"])
+})

@@ -66,11 +66,31 @@ length by hand, `bun run fuzz`, its failures grouped and kept.
    `EDITOR-COMPONENT.md`, fixed, after which a hundred seeds of 500 runs
    each hold; what's refused by the model's same span, noted there, left
    refused.
-3. **The program behind the page,** as a deterministic simulation: edits
-   from pages, decisions, starts, an agent's rounds, frame cuts, delivered
-   in an order the scheduler draws, faults among them, an ack delayed, a
-   restart; the page and the program agreeing once all's delivered, no edit
-   lost, a proposal's round kept, nothing thrown. Not built yet.
+3. **The program behind the page,** as a deterministic simulation,
+   `tests/World.test.ts` over `tests/world.ts`: the core, a shell over a
+   file, as the program holds it; two pages in its task, each a real host
+   and the editor without a page, wired as a page wires them, through the
+   editor's own seams, `appliedOf__Edited` and `carriedOf__Update`, which
+   `TextEditor` uses too; each page's socket two queues, delivered in
+   order, one message at a time, the sockets in any order; the program's
+   side as the program does it, an edit counted, a result sent back only
+   where it isn't done, every state sent to every page with its count; and
+   an agent taking a job and handing back a round against the file as it
+   is, its first maybe landed before anything else. Drawn at random, in
+   swarm: deliveries either way, a page's steps, `tests/steps.ts`'s, the
+   agent's moves, a page's action on a proposal it's shown, and quiet
+   moments, everything in flight delivered. Holding: nothing throws, and at
+   every quiet moment and at the end every page's editor and host hold
+   just what the core holds of the file and the task's changes on it, its
+   text drawn as proposed. 150 runs in 120ms. **Built 2026-12-02;** on its
+   first runs every one failed, a page that acknowledged its own edit
+   keeping its model whatever the core held, `SHELL.md`, fixed, after
+   which twenty seeds of 300 runs each hold, the only declines two pages
+   deciding one proposal at once. Not yet: faults, a socket dropped and a
+   page coming back, the program restarting from what doctor kept; a page
+   on another file, or by hand; and what's typed lost where two pages type
+   in one word at once, one page's kept, which isn't checked, the core's
+   merge deciding.
 4. **The browser,** `tests/browser/fuzz.ts`, trusted input in Chromium on
    the playground's examples, its steps today drawn by its own generator
    and shrunk by its own delta debugging; to move onto `fc.commands`, swarm
