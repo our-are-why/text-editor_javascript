@@ -7,8 +7,12 @@ import {
 } from "./steps.ts"
 import {
   _World_Simulated_,
-  type _Change_Agent_
+  _Page_Simulated_,
+  type _Change_Agent_,
+  type _How_Said_,
+  type _How_Disk_
 } from "./world.ts"
+import type { _Asked_Host_ } from "../source/ui/editor/index.ts"
 
 export {
   type _Run_World_,
@@ -22,7 +26,7 @@ export {
   textsFile,
   happenedIn__World,
   expectAgreed,
-  modelOf__World
+  modelOf__Page
 }
 
 // what happens in the world, tests/world.ts's, drawn at random, shared by the
@@ -30,13 +34,19 @@ export {
 // file, pages on it in a task, an agent, its first round maybe landed and
 // every page told of it before anything else, a click on each page, and a run
 // of what happens, each run from a few kinds only, a swarm: a page's next
-// message delivered to the program, or the program's next delivered to a
-// page, each socket in order but the sockets in any order; a page's step,
-// typed, clicked, composed, undone, as a person does it; the agent taking a
-// job or handing back a round against the file as it is; a page's action on a
+// message delivered to the program, or the program's next delivered to a page,
+// each socket in order but the sockets in any order; a page's step, typed,
+// clicked, composed, undone, as a person does it; the agent taking a job or
+// handing back a round against the file as it is; a page's action on a
 // proposal it's shown, accept, reject, or whatever the host offers; a quiet
 // moment, everything in flight delivered, every page then held to agree with
-// the core; a page reloaded; the program restarted from what it saved
+// the core; a page reloaded; the program restarted from what it saved; a
+// person asking a page for what a person asks of a task, to start or stop it,
+// end it, applied, cancelled or discarded, to show another task or none, to
+// rerun or settle a proposal, to answer the agent's question; the agent saying
+// something besides its proposals, a question, that it's still at it, that it
+// found nothing to do, a note; and the file changed on disk, its text, its
+// name, or gone
 
 // a run: the file, where each page clicks first, the agent's first round if
 // any, and what happens
@@ -92,6 +102,9 @@ type _Event_World_ =
   | _SETTLE_Event_World_
   | _RELOAD_Event_World_
   | _RESTART_Event_World_
+  | _PERSON_Event_World_
+  | _SAID_Event_World_
+  | _DISK_Event_World_
 
 interface _OUT_Event_World_ {
   kind: "OUT"
@@ -132,6 +145,27 @@ interface _RELOAD_Event_World_ {
 
 interface _RESTART_Event_World_ {
   kind: "RESTART"
+}
+
+interface _PERSON_Event_World_ {
+  kind: "PERSON"
+  page: number
+  which: _Kind_Person_
+  pick: number
+}
+
+// what a person asks of a task
+type _Kind_Person_ = "START" | "STOP" | "END" | "SWITCH_MANUAL" | "SWITCH_TASK" | "RERUN" | "SETTLE" | "ANSWER"
+
+interface _SAID_Event_World_ {
+  kind: "SAID"
+  how: _How_Said_
+}
+
+interface _DISK_Event_World_ {
+  kind: "DISK"
+  how: _How_Disk_
+  pick: number
 }
 
 type _EventsMap__Kind_ = {
@@ -233,6 +267,50 @@ const eventsOfKind: _EventsMap__Kind_ = {
     arbitrary: fc.constant({
       kind: "RESTART" as const
     })
+  },
+  PERSON: {
+    weight: 2,
+    arbitrary: fc.record({
+      kind: fc.constant("PERSON" as const),
+      page: fc.nat({
+        max: countPages - 1
+      }),
+      which: fc.constantFrom<_Kind_Person_>(
+        "START",
+        "STOP",
+        "END",
+        "SWITCH_MANUAL",
+        "SWITCH_TASK",
+        "RERUN",
+        "SETTLE",
+        "ANSWER"
+      ),
+      pick: fc.nat()
+    })
+  },
+  SAID: {
+    weight: 1,
+    arbitrary: fc.record({
+      kind: fc.constant("SAID" as const),
+      how: fc.constantFrom<_How_Said_>(
+        "QUESTION",
+        "CHECK_IN",
+        "NOTHING",
+        "NOTE"
+      )
+    })
+  },
+  DISK: {
+    weight: 1,
+    arbitrary: fc.record({
+      kind: fc.constant("DISK" as const),
+      how: fc.constantFrom<_How_Disk_>(
+        "CHANGED",
+        "RENAMED",
+        "DELETED"
+      ),
+      pick: fc.nat()
+    })
   }
 }
 
@@ -308,6 +386,17 @@ function happenedIn__World({
     world.restarted()
     return
   }
+  if (event_World.kind === "SAID") {
+    world.said(event_World.how)
+    return
+  }
+  if (event_World.kind === "DISK") {
+    world.changedOnDisk({
+      how: event_World.how,
+      pick: event_World.pick
+    })
+    return
+  }
   if (page === undefined) return
   if (event_World.kind === "RELOAD") world.reloaded(page)
   if (event_World.kind === "OUT") world.deliveredOut(page)
@@ -335,15 +424,143 @@ function happenedIn__World({
       reference: null
     })
   }
+  if (event_World.kind === "PERSON") {
+    for (const asked_Host of askedsOf__Person({
+      world,
+      page,
+      which: event_World.which,
+      pick: event_World.pick
+    })) page.host.asked(asked_Host)
+  }
 }
 
-// every page agreeing with the core, and drawing its text as proposed; or
-// what doesn't, said, its words quoted
+interface _Api___askedsOf__Person_ {
+  world: _World_Simulated_
+  page: _Page_Simulated_
+  which: _Kind_Person_
+  pick: number
+}
+
+// what a person asks, made from what the page shows and the core holds;
+// nothing where there's nothing of its kind to ask about
+function askedsOf__Person({
+  world,
+  page,
+  which,
+  pick
+}: _Api___askedsOf__Person_): Array<_Asked_Host_> {
+  const shown = page.shown()
+  const sources = (shown?.proposals ?? []).map((proposal) => proposal.source)
+  const source = sources[pick % Math.max(
+    1,
+    sources.length
+  )]
+  const tasks = world.shell.model_Shell.model_Tasks.tasks
+  const task_Shown = shown?.mode.kind === "TASK" ? world.shell.taskOf(shown.mode.task.id) : undefined
+  const questions = task_Shown?.questions ?? []
+  const question = questions[pick % Math.max(
+    1,
+    questions.length
+  )]
+  const task = tasks[pick % Math.max(
+    1,
+    tasks.length
+  )]
+  const askedsOfKind: Record<_Kind_Person_, () => Array<_Asked_Host_>> = {
+    START: () => [
+      {
+        kind: "START",
+        scope: {
+          kind: "TASK"
+        }
+      }
+    ],
+    STOP: () => [
+      {
+        kind: "STOP",
+        scope: {
+          kind: "TASK"
+        }
+      }
+    ],
+    END: () => [
+      {
+        kind: "END",
+        end: ([
+          "APPLY",
+          "CANCEL",
+          "DISCARD"
+        ] as const)[pick % 3] ?? "CANCEL"
+      }
+    ],
+    SWITCH_MANUAL: () => [
+      {
+        kind: "SWITCH",
+        target: {
+          kind: "MANUAL"
+        }
+      }
+    ],
+    SWITCH_TASK: () => task === undefined
+      ? []
+      : [
+        {
+          kind: "SWITCH",
+          target: {
+            kind: "TASK",
+            id: task.id
+          }
+        }
+      ],
+    RERUN: () => source === undefined
+      ? []
+      : [
+        {
+          kind: "RERUN",
+          source
+        }
+      ],
+    SETTLE: () => source === undefined
+      ? []
+      : [
+        {
+          kind: "SETTLE",
+          source,
+          way: ([
+            "KEEP",
+            "TAKE",
+            "BOTH"
+          ] as const)[pick % 3] ?? "KEEP"
+        }
+      ],
+    ANSWER: () => question === undefined
+      ? []
+      : [
+        {
+          kind: "ANSWER",
+          source: null,
+          id: question.id,
+          text: "This way."
+        }
+      ]
+  }
+  return askedsOfKind[which]()
+}
+
+// every page agreeing with the core on its own file, in the task it shows,
+// or none, the task one the core holds, and drawing its text as proposed;
+// or what doesn't, said, its words quoted
 function expectAgreed(
   world: _World_Simulated_
 ): void {
-  const model_World = JSON.stringify(modelOf__World(world))
   for (const page of world.pages) {
+    const mode = page.shown()?.mode
+    if (mode?.kind === "TASK" && world.shell.taskOf(mode.task.id) === undefined) throw new Error(`page ${page.index} shows a task the core doesn't hold, ${JSON.stringify(mode.task.id)}`)
+    if (!world.shell.isKept(page.host.name_Document)) throw new Error(`page ${page.index} shows a file the core doesn't keep, ${JSON.stringify(page.host.name_Document)}`)
+    const model_World = JSON.stringify(modelOf__Page({
+      world,
+      page
+    }))
     const model_Editor = JSON.stringify(page.editor.model_TextEditor)
     if (model_Editor !== model_World) throw new Error(`page ${page.index}'s editor holds ${JSON.stringify(model_Editor)} where the core holds ${JSON.stringify(model_World)}`)
     const model_Shown = JSON.stringify(page.shown()?.model_TextEditor)
@@ -354,15 +571,25 @@ function expectAgreed(
   }
 }
 
-// what the core holds of the file, as a page in its task should show it
-function modelOf__World(
+interface _Api___modelOf__Page_ {
   world: _World_Simulated_
-): _Model_TextEditor_ {
-  const task = world.shell.taskOf("T-1")
+  page: _Page_Simulated_
+}
+
+// what the core holds of a page's file, as the page should show it: in the
+// task it shows, that task's changes on it, where the task's open; by hand,
+// the file alone
+function modelOf__Page({
+  world,
+  page
+}: _Api___modelOf__Page_): _Model_TextEditor_ {
+  const path = page.host.name_Document
+  const mode = page.shown()?.mode
+  const task = mode?.kind === "TASK" ? world.shell.taskOf(mode.task.id) : undefined
   return {
-    document: world.shell.documentOf(world.path).text,
+    document: world.shell.documentOf(path).text,
     proposed: task?.kind === "OPEN"
-      ? task.heads.find((head) => head.path === world.path)?.proposed ?? []
+      ? task.heads.find((head) => head.path === path)?.proposed ?? []
       : []
   }
 }

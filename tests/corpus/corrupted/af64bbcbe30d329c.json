@@ -1,0 +1,45 @@
+{
+ "message": "what was read back, task \"T-1\" ended, threw: a head stated against 97b5634fd37fd0da9764bd9eefb75c1b45f0d78e30d72ddba404289850e66084 isn't on world.txt as it is, 7c2a24833e16aad1a0f2ec821abd2cead83337ce4da5b5ed6a7ea68dea2bffa8",
+ "input": [
+  [
+   "let n = 1\n",
+   [
+    0,
+    0
+   ],
+   null,
+   [
+    {
+     "kind": "AGENT",
+     "changes_Agent": [
+      {
+       "line": 0,
+       "from": 0,
+       "length": 0,
+       "text": ""
+      }
+     ]
+    },
+    {
+     "kind": "AGENT",
+     "changes_Agent": [
+      {
+       "line": 0,
+       "from": 0,
+       "length": 0,
+       "text": "two words"
+      }
+     ]
+    }
+   ]
+  ],
+  [
+   {
+    "kind": "DUPLICATE",
+    "pick": 0.26666666666666666,
+    "pick_Other": 0,
+    "pick_Value": 0
+   }
+  ]
+ ]
+}

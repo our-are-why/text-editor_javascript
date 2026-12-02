@@ -1,0 +1,38 @@
+{
+ "message": "what was read back, job \"j-2\" taken, threw: world-renamed.txt's edits from e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 aren't kept",
+ "input": [
+  [
+   "let n = 1\n",
+   [
+    0,
+    0
+   ],
+   [
+    {
+     "line": 0,
+     "from": 0,
+     "length": 0,
+     "text": ""
+    }
+   ],
+   [
+    {
+     "kind": "DISK",
+     "how": "RENAMED",
+     "pick": 0
+    },
+    {
+     "kind": "PERSON",
+     "page": 1,
+     "which": "RERUN",
+     "pick": 233608911
+    },
+    {
+     "kind": "OUT",
+     "page": 1
+    }
+   ]
+  ],
+  []
+ ]
+}

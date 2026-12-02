@@ -1047,18 +1047,30 @@ function RENAME_modelAfter__Command({
 }: _Api___modelAfter__Command_<"RENAME">): _Model_Documents_ {
   const document = model_Documents.documents.find((document_Each) => document_Each.path === command.path)
   if (document === undefined) throw new Error(`${command.path} isn't kept`)
+  const isKept_To = model_Documents.documents.some((document_Each) => document_Each.path === command.path_To)
   return DELETE_modelAfter__Command({
     model_Documents: READ_modelAfter__Command({
-      model_Documents: OPEN_modelAfter__Command({
-        model_Documents,
-        command: {
-          kind: "OPEN",
-          path: command.path_To,
-          text: document.text,
-          ending: document.ending,
-          isPresent: true
-        }
-      }),
+      model_Documents: isKept_To
+        ? OPEN_modelAfter__Command({
+          model_Documents,
+          command: {
+            kind: "OPEN",
+            path: command.path_To,
+            text: document.text,
+            ending: document.ending,
+            isPresent: true
+          }
+        })
+        : {
+          documents: [
+            ...model_Documents.documents,
+            {
+              ...document,
+              path: command.path_To,
+              isPresent: true
+            }
+          ]
+        },
       command: {
         kind: "READ",
         path: command.path_To,

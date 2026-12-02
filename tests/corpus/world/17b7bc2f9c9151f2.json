@@ -1,0 +1,36 @@
+{
+ "message": "page 0 draws \"npasted\" for the text as proposed, \"\"",
+ "input": [
+  "let n = 1\n",
+  [
+   0,
+   0
+  ],
+  null,
+  [
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "DELETE",
+     "by": "CHARACTER",
+     "direction": "FORWARD"
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "TYPE",
+     "text": "pasted",
+     "how": "PASTED"
+    }
+   },
+   {
+    "kind": "DISK",
+    "how": "DELETED",
+    "pick": 0
+   }
+  ]
+ ]
+}

@@ -298,3 +298,13 @@ test("Collect lets go of the copies no open task needs; all still needed, nothin
   expect(after(two, { kind: "COLLECT", paths: ["retry.js", "README.md"] })).toBe(two)
 })
 
+
+test("a file read in changed, then renamed, keeps its history at its new path, its version and its edits, so what's stated against the version before it changed is still found there; renamed onto a file kept already, it's that file read in, where the world's fuzz had found a renamed file's edits from before gone, and the core threw as it let go of the edits nothing needs", () => {
+  const read = after(opened, { kind: "READ", ending: "LF", from: { kind: "OUTSIDE" }, path: "retry.js", text: textOf("// tries\nlet n = attempts") })
+  const renamed = after(read, { kind: "RENAME", path: "retry.js", path_To: "tries.js", text: textOf("// tries\nlet n = attempts"), ending: "LF", from: { kind: "OUTSIDE" } })
+  const document_Renamed = documentIn(renamed, "tries.js")
+  expect([document_Renamed.version, document_Renamed.edits.map((edit) => edit.version_From), documentIn(renamed, "retry.js").isPresent]).toEqual([versionOf("// tries\nlet n = attempts"), [versionOf("let n = attempts")], false])
+  expect(() => after(renamed, { kind: "RELEASE", path: "tries.js", versions: [versionOf("let n = attempts")] })).not.toThrow()
+  const onto = after(after(read, { kind: "OPEN", ending: "LF", path: "tries.js", text: textOf("let tries = 3"), isPresent: true }), { kind: "RENAME", path: "retry.js", path_To: "tries.js", text: textOf("// tries\nlet n = attempts"), ending: "LF", from: { kind: "OUTSIDE" } })
+  expect([flatOf(documentIn(onto, "tries.js").text), documentIn(onto, "tries.js").edits.map((edit) => edit.version_From)]).toEqual(["// tries\nlet n = attempts", [versionOf("let tries = 3")]])
+})

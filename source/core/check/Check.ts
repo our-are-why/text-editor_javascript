@@ -20,6 +20,8 @@ export {
   checkOf__Also,
   type _Api___checkOf__Also_,
   type _Api___issuesOf__Also_,
+  issuesOf__Twice,
+  type _Api___issuesOf__Twice_,
   CHECK_STRING,
   CHECK_NUMBER,
   CHECK_INDEX,
@@ -272,6 +274,22 @@ function checkOf__Also<Value>({
       ? invalidOf__Issues(issues)
       : checked
   }
+}
+
+interface _Api___issuesOf__Twice_ {
+  keys: Array<string>
+  path: string
+  field: string
+}
+
+function issuesOf__Twice({
+  keys,
+  path,
+  field
+}: _Api___issuesOf__Twice_): Array<string> {
+  return keys.flatMap((key, index) => keys.indexOf(key) === index
+    ? []
+    : [`${path}[${index}].${field} is ${key}, as another's is`])
 }
 
 const CHECK_STRING: _Check_<string> = ({

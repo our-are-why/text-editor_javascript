@@ -261,6 +261,19 @@ class _Shell_ {
     }
   }
 
+  pathNow(
+    path: string
+  ): string {
+    let path_Now = path
+    for (let count = 0; count < this.model_Shell.renames.length; count = count + 1) {
+      if (this.isKept(path_Now) && this.documentOf(path_Now).isPresent) return path_Now
+      const rename_Shell = this.model_Shell.renames.findLast((rename_Each) => rename_Each.path === path_Now)
+      if (rename_Shell === undefined) return path_Now
+      path_Now = rename_Shell.path_To
+    }
+    return path_Now
+  }
+
   renamed(
     rename_Shell: _Rename_Shell_
   ): void {
@@ -784,6 +797,7 @@ class _Shell_ {
   }: _Api___started__Shell_): void {
     const task = this.taskOf(id_Task)
     if (task === undefined || task.kind !== "OPEN") return
+    const path_Now = this.pathNow(path)
     const ids_Before = idsOf__Started({
       task
     })
@@ -810,11 +824,11 @@ class _Shell_ {
       scope,
       requests: requests_Started,
       sources,
-      path,
-      version: this.documentOf(path).version,
+      path: path_Now,
+      version: this.documentOf(path_Now).version,
       proposed: (this.headOf({
         task,
-        path
+        path: path_Now
       })?.proposed ?? []).filter((changes_Source) => sources.includes(changes_Source.source)),
       queued: this.at,
       state: {
@@ -1547,10 +1561,12 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     }
     shell.based({
       id_After: command_Shell.id_After,
-      base_Edit: {
-        version: shell.documentOf(path).version,
-        steps_Unseen: rebased.steps_Over
-      }
+      base_Edit: step_First === undefined
+        ? base
+        : {
+          version: shell.documentOf(path).version,
+          steps_Unseen: rebased.steps_Over
+        }
     })
     const result_Shell = mode.kind === "TASK"
       ? resultOf__Edit_Task({

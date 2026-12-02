@@ -321,3 +321,22 @@ test("whatever a session does, in any order, the state doctor would save after e
     }
   )
 })
+
+test("a task with two heads on one file, or two requests, questions or proposals of one id, refused, each issue at its place, as the core finds each by its file or its id, where a saved task with a head doubled had been read back and ending the task threw", () => {
+  const saved = JSON.parse(JSON.stringify(savedOf__Model_Shell({ model_Shell: rich.shell.model_Shell })))
+  const index = saved.model_Tasks.tasks.findIndex((task: { heads: Array<unknown>, requests: Array<unknown>, proposals: Array<unknown>, questions: Array<unknown> }) => task.heads.length > 0 && task.requests.length > 0 && task.proposals.length > 0 && task.questions.length > 0)
+  const doubled = (field: string) => {
+    const copy = JSON.parse(JSON.stringify(saved))
+    copy.model_Tasks.tasks[index][field].push(copy.model_Tasks.tasks[index][field][0])
+    const checked = modelOf__Saved_Shell({ saved: copy })
+    return checked.kind === "INVALID" ? checked.issues : checked.kind
+  }
+  const count = (field: string) => saved.model_Tasks.tasks[index][field].length
+  expect([index >= 0, doubled("heads"), doubled("requests"), doubled("questions"), doubled("proposals")]).toEqual([
+    true,
+    [`saved.model_Tasks.tasks[${index}].heads[${count("heads")}].path is ${saved.model_Tasks.tasks[index].heads[0].path}, as another's is`],
+    [`saved.model_Tasks.tasks[${index}].requests[${count("requests")}].id is ${saved.model_Tasks.tasks[index].requests[0].id}, as another's is`],
+    [`saved.model_Tasks.tasks[${index}].questions[${count("questions")}].id is ${saved.model_Tasks.tasks[index].questions[0].id}, as another's is`],
+    [`saved.model_Tasks.tasks[${index}].proposals[${count("proposals")}].id is ${saved.model_Tasks.tasks[index].proposals[0].id}, as another's is`]
+  ])
+})

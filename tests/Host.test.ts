@@ -1038,3 +1038,46 @@ test("a frame of no lines, or past the file's end, declined with why, the task's
   expect(frames_Declined).toEqual([])
   expect(framed).toEqual({ kind: "DONE" })
 })
+
+test("a page's edit in a task, still on its way when the page switches to editing by hand: the page shows the file as the core holds it, with no change of yours, where it had kept its own model, the task's change of yours in it, which by hand it couldn't draw, and threw; and once both have arrived, the core holds the task's change of yours and the edit by hand, the page showing the file with it", () => {
+  const pages = pagesOn("let n = 1\nlet m = 2\n", 1)
+  const shown: Array<_Update_Host_> = []
+  pages.hosts[0]?.observers.push({ sent: () => {}, opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} })
+  pages.typed(0, 0, "let n = 5")
+  pages.hosts[0]?.asked({ kind: "SWITCH", target: { kind: "MANUAL" } })
+  const switched = shown.at(-1)
+  expect([switched?.mode.kind, switched?.model_TextEditor.proposed, switched?.model_TextEditor.document.lines.join("\n")]).toEqual(["MANUAL", [], "let n = 1\nlet m = 2\n"])
+  const transaction = { steps: [{ kind: "TEXT" as const, id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 1, offset: 9 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line(";"), marks: [] } }] } satisfies _Transaction_Model_
+  pages.hosts[0]?.edited({ request_Edit: { kind: "UNDO" }, transaction, transaction_Inverse: transaction, model_Before: switched?.model_TextEditor ?? { document: { lines: parseTexts_Line(""), marks: [] }, proposed: [] }, model_After: { document: { lines: parseTexts_Line("let n = 1\nlet m = 2;\n"), marks: [] }, proposed: [] }, sources_Changed: [], isChanged_Document: true })
+  pages.delivered(0)
+  const showing = pages.hosts[0]?.showing()?.update_Host
+  const yours = pages.shell.taskOf("T-1")?.heads.find((head) => head.path === "retry.js")?.proposed.find((changes_Source) => changes_Source.source === "yours")?.changes.map((change) => change.kind === "REPLACE" ? change.next.lines.join("\n") : change.kind)
+  expect([pages.shell.documentOf("retry.js").text.lines.join("\n"), yours, showing?.mode.kind, showing?.model_TextEditor.document.lines.join("\n")]).toEqual(["let n = 1\nlet m = 2;\n", ["let n = 5"], "MANUAL", "let n = 1\nlet m = 2;\n"])
+})
+
+test("a page's two edits in a task on their way, the file read in changed on disk before either arrives: each lands against the text the page saw, the second's base its first's, so the change of yours is carried past the disk's line to its own, where the second had been taken as stated against the text after the disk's change, its change landing on the wrong line, or past a deleted file's end", () => {
+  const pages = pagesOn("let n = 1\nlet m = 2\n", 1)
+  pages.typed(0, 0, "let n = 5")
+  pages.typed(0, 0, "let n = 6")
+  pages.shell.handle({ kind: "READ_FILE", path: "retry.js", ending: "LF", text: { lines: parseTexts_Line("// read in\nlet n = 1\nlet m = 2\n"), marks: [] } })
+  pages.delivered(0)
+  expect(pages.textYours()).toBe("// read in\nlet n = 6\nlet m = 2\n")
+})
+
+test("a proposal rerun by a page that hasn't heard its file's been renamed: the work started on the file where it went, so it's taken, where it had been started on the file gone, its version the empty text's, and taking it threw", () => {
+  const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
+  const shell = new _Shell_({
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
+    observers: []
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "MOVE_FILE", path: "retry.js", path_To: "tries.js", text: textOf("let n = 1\n"), ending: "LF" })
+  const rerun = shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" })
+  const job = shell.jobOf("j-2")
+  expect([rerun, job?.path, job?.version === shell.documentOf("tries.js").version]).toEqual([{ kind: "DONE" }, "tries.js", true])
+  expect(() => shell.handle({ kind: "TAKE", id_Job: "j-2", note: "again" })).not.toThrow()
+})

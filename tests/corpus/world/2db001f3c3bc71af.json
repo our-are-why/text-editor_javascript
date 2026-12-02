@@ -1,0 +1,28 @@
+{
+ "message": "no proposal for the source yours",
+ "input": [
+  "let n = 1\n",
+  [
+   0,
+   0
+  ],
+  null,
+  [
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "DELETE",
+     "by": "CHARACTER",
+     "direction": "FORWARD"
+    }
+   },
+   {
+    "kind": "PERSON",
+    "page": 0,
+    "which": "SWITCH_MANUAL",
+    "pick": 0
+   }
+  ]
+ ]
+}

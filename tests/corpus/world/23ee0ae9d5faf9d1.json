@@ -1,0 +1,30 @@
+{
+ "message": "world-renamed.txt's edits from 97b5634fd37fd0da9764bd9eefb75c1b45f0d78e30d72ddba404289850e66084 aren't kept",
+ "input": [
+  "let n = 1\n",
+  [
+   0,
+   0
+  ],
+  [
+   {
+    "line": 0,
+    "from": 0,
+    "length": 0,
+    "text": ""
+   }
+  ],
+  [
+   {
+    "kind": "DISK",
+    "how": "CHANGED",
+    "pick": 0
+   },
+   {
+    "kind": "DISK",
+    "how": "RENAMED",
+    "pick": 0
+   }
+  ]
+ ]
+}

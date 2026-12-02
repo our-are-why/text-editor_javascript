@@ -1,6 +1,9 @@
 import {
   type _Api___check_,
   type _Checked_,
+  checkOf__Also,
+  type _Check_,
+  issuesOf__Twice,
   checkOf__Record,
   checkOf__Array,
   checkOf__Kinds,
@@ -141,6 +144,16 @@ function checkedOf__Task_Tasks({
   value,
   path
 }: _Api___check_): _Checked_<_Task_Tasks_> {
+  return checkOf__Also<_Task_Tasks_>({
+    check: checksOf__Task_Tasks(),
+    issuesOf: issuesWithin__Task
+  })({
+    value,
+    path
+  })
+}
+
+function checksOf__Task_Tasks(): _Check_<_Task_Tasks_> {
   return checkOf__Kinds<_Task_Tasks_>({
     OPEN: checkOf__Record<_OPEN_Task_Tasks_>({
       kind: checkOf__Literal("OPEN"),
@@ -173,10 +186,43 @@ function checkedOf__Task_Tasks({
       seen: checkedOf__Seen_Task,
       resolution: checkedOf__Resolution_Task
     })
-  })({
-    value,
-    path
   })
+}
+
+interface _Api___issuesWithin__Task_ {
+  value: _Task_Tasks_
+  path: string
+}
+
+// what holds within a task, that the core leans on, finding each by its id or
+// its file: no two requests, questions or proposals of one id, nor two heads
+// on one file
+function issuesWithin__Task({
+  value,
+  path
+}: _Api___issuesWithin__Task_): Array<string> {
+  return [
+    ...issuesOf__Twice({
+      keys: value.requests.map((request) => request.id),
+      path: `${path}.requests`,
+      field: "id"
+    }),
+    ...issuesOf__Twice({
+      keys: value.questions.map((question) => question.id),
+      path: `${path}.questions`,
+      field: "id"
+    }),
+    ...issuesOf__Twice({
+      keys: value.proposals.map((proposal) => proposal.id),
+      path: `${path}.proposals`,
+      field: "id"
+    }),
+    ...issuesOf__Twice({
+      keys: value.heads.map((head) => head.path),
+      path: `${path}.heads`,
+      field: "path"
+    })
+  ]
 }
 
 function checkedOf__Stamp_Tasks({

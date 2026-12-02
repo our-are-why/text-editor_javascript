@@ -4,6 +4,7 @@ import {
   type _Api___check_,
   invalidOf__Issues,
   checkOf__Also,
+  issuesOf__Twice,
   checkOf__Record,
   checkOf__Array,
   CHECK_STRING,
@@ -290,22 +291,6 @@ function issuesAcross__Saved_Shell({
         path: `${path}.jobs[${index_Job}].state.givens[${index_Given}].proposed`
       })))
   ]
-}
-
-interface _Api___issuesOf__Twice_ {
-  keys: Array<string>
-  path: string
-  field: string
-}
-
-function issuesOf__Twice({
-  keys,
-  path,
-  field
-}: _Api___issuesOf__Twice_): Array<string> {
-  return keys.flatMap((key, index) => keys.indexOf(key) === index
-    ? []
-    : [`${path}[${index}].${field} is ${key}, as another's is`])
 }
 
 interface _Api___issuesOf__Outside_ {

@@ -404,7 +404,40 @@ lines and branches, above:
   `Model_Tasks`' lines and 35% of its branches, `Jobs_Shell`'s 68 and 47,
   `Changed_Shell`'s 10 and 5, `Renames_Documents`' 4 and none; requests
   sent and decisions made through the editor's own commands reach the core
-  in the world now, the rest of it still not;
+  in the world now, the rest of it still not. **Reached, 2026-12-02, most
+  of it,** the world's events, `tests/events.ts`, widened: a person asking
+  a page to start or stop the task, end it, applied, cancelled or
+  discarded, show another task or none, rerun or settle a proposal, answer
+  the agent's question; the agent asking, checking in, finding nothing,
+  noting; the file changed on disk and read in, renamed, deleted; each page
+  held to the core on its own file, in the task it shows, that task one the
+  core holds. Found, fixed, each kept in the corpus with a test of its own,
+  failing without it: a file read in changed and then renamed lost its
+  history, its new path opened afresh, so a version from before wasn't
+  found and the core threw letting go of edits, now a rename keeps the
+  file's version and edits, `tests/Model_Documents.test.ts`; a page's edit
+  in a task still on its way when it switched to editing by hand kept the
+  page's own model, the task's change of yours in it, which by hand
+  couldn't be drawn, and threw, now the host keeps its editor's model only
+  in the mode it was made in, `target_Editor`; a proposal rerun by a page
+  that hadn't heard its file was renamed started the work on the file gone,
+  and taking it threw, now the core follows a page's path through the
+  renames to where the file went, `pathNow`; a page's two edits in a task
+  on their way, the file changed on disk before they arrived, the second
+  taken as stated against the text after the disk's change, its change on
+  the wrong line, or past a deleted file's end, which what's saved then
+  fails reading back, now an edit that changes no text keeps its own base
+  for the edit after it; and, through `tests/Corrupted.test.ts` on the
+  richer worlds, a saved task with a head doubled read back and ending it
+  threw, now a task's two heads on one file, or two requests, questions or
+  proposals of one id, are refused at their places, `issuesWithin__Task`,
+  the checks' `issuesOf__Twice` shared. Measured at 500 inputs, Bun alone:
+  `Model_Tasks` from 32% of its branches to 62%, its conditions 12% to 26%;
+  the core's `Shell.ts` 42% to 59%, 16% to 37%; the host 47% to 69%, 25% to
+  50%; jobs 39% to 55%; the documents 46% to 64%. Still not: more than one
+  task or file at once, a file deleted and back again, `Renames_Documents`,
+  the program's pairing of a file gone with one made by its text, as the
+  world says a rename outright, and `Changed_Shell`, the agent's copy's;
 - **time:** a job gone quiet, a wait timed out, a job given out and never
   acknowledged queued again; the world's clock moves, but no timer fires;
 - **the editor beyond typing:** of the viewer's 62 commands the editor's

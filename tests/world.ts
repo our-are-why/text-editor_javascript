@@ -25,22 +25,26 @@ export {
   type _Api__World_Simulated_,
   _Page_Simulated_,
   type _Api__Page_Simulated_,
-  type _Change_Agent_
+  type _Change_Agent_,
+  type _How_Said_,
+  type _How_Disk_
 }
 
-// doctor's program behind its pages, as one world run deterministically:
-// the core, a shell over a file, and the program's own side of its pages'
-// sockets, _Pages_Program_, as the program runs it; pages on the file, in
-// the task, each a host and an editor without a page wired as a page wires
-// them, hearing what's sent it by the page's own heard__Message_Shell; each
-// socket two queues, what's sent the program and what's sent the page, each
-// delivered in order, one at a time, whenever the world's told to; and an
-// agent, taking a job that's waiting and handing back a round of proposals
-// against the file as it is. And its faults: a page's socket dropped, what
-// was on its way either way lost, the page reloaded, as a page whose socket
-// closes is reloaded; and the program restarted from what it saved, read
-// back as the program reads it, every page reloaded. A clock that moves
-// only when the world's told to
+// doctor's program behind its pages, as one world run deterministically: the
+// core, a shell over a file, and the program's own side of its pages' sockets,
+// _Pages_Program_, as the program runs it; pages on the file, in the task,
+// each a host and an editor without a page wired as a page wires them, hearing
+// what's sent it by the page's own heard__Message_Shell; each socket two
+// queues, what's sent the program and what's sent the page, each delivered in
+// order, one at a time, whenever the world's told to; and an agent, taking a
+// job that's waiting and handing back a round of proposals against the file as
+// it is, or saying what else an agent says: a question, that it's still at it,
+// that it found nothing to do, a note; and the file changed on disk as the
+// program finds it, its text changed and read in, renamed or deleted. And its
+// faults: a page's socket dropped, what was on its way either way lost, the
+// page reloaded, as a page whose socket closes is reloaded; and the program
+// restarted from what it saved, read back as the program reads it, every page
+// reloaded. A clock that moves only when the world's told to
 
 interface _Api__World_Simulated_ {
   text: string
@@ -54,6 +58,7 @@ class _World_Simulated_ {
   pages_Program: _Pages_Program_
   pages: Array<_Page_Simulated_>
   count_Proposals: number
+  count_Said: number
 
   constructor({
     text,
@@ -63,6 +68,7 @@ class _World_Simulated_ {
     this.at = 1_000_000
     this.pages = []
     this.count_Proposals = 0
+    this.count_Said = 0
     this.shell = this.shellOf({
       model_Shell: {
         model_Tasks: {
@@ -279,6 +285,127 @@ class _World_Simulated_ {
     })
   }
 
+  // the agent saying something on the job it's working on, if it's working
+  // on one: a question, on the task or on its first request; that it's still
+  // at it; that it found nothing to do for its requests; a note on each
+  said(
+    how: _How_Said_
+  ): void {
+    const job = this.shell.state().jobs.find((job_Each) => job_Each.state.kind === "BEING_WORKED_ON")
+    if (job === undefined) return
+    this.count_Said = this.count_Said + 1
+    const id_Request = job.requests[0]?.id ?? ""
+    const landingOf = (isNothing: boolean) => ({
+      proposals: [],
+      nothings: isNothing
+        ? job.requests.map((request) => ({
+          id_Request: request.id,
+          note: "Nothing to do here."
+        }))
+        : [],
+      notes: isNothing
+        ? []
+        : job.requests.map((request) => ({
+          id_Request: request.id,
+          note: "Noted."
+        })),
+      frames: []
+    })
+    const saidOfHow: Record<_How_Said_, () => void> = {
+      QUESTION: () => {
+        this.shell.handle({
+          kind: "ASK",
+          id_Job: job.id,
+          id_Question: `q-${this.count_Said}`,
+          on: this.count_Said % 2 === 0 || id_Request === ""
+            ? {
+              kind: "TASK"
+            }
+            : {
+              kind: "REQUEST",
+              id_Request
+            },
+          text: "Which way should it go?"
+        })
+      },
+      CHECK_IN: () => {
+        this.shell.handle({
+          kind: "CHECK_IN",
+          id_Job: job.id,
+          note: "Still at it."
+        })
+      },
+      NOTHING: () => {
+        this.shell.handle({
+          kind: "HAND_BACK",
+          id_Job: job.id,
+          landing: landingOf(true)
+        })
+      },
+      NOTE: () => {
+        this.shell.handle({
+          kind: "HAND_BACK",
+          id_Job: job.id,
+          landing: landingOf(false)
+        })
+      }
+    }
+    saidOfHow[how]()
+  }
+
+  // the file changed on disk, as the program finds it: a line put in and the
+  // text read in, as the program reads in what's changed where doctor's own
+  // text is what it last wrote; renamed, the world's file the new one from
+  // then on; or deleted
+  changedOnDisk({
+    how,
+    pick
+  }: _Api___changedOnDisk__World_Simulated_): void {
+    if (!this.shell.isKept(this.path)) return
+    const document = this.shell.documentOf(this.path)
+    if (!document.isPresent) return
+    const changedOfHow: Record<_How_Disk_, () => void> = {
+      CHANGED: () => {
+        const lines = document.text.lines.map((line) => `${line}`)
+        const index = pick % (lines.length + 1)
+        this.shell.handle({
+          kind: "READ_FILE",
+          path: this.path,
+          text: {
+            lines: parseTexts_Line([
+              ...lines.slice(
+                0,
+                index
+              ),
+              "from disk",
+              ...lines.slice(index)
+            ].join("\n")),
+            marks: []
+          },
+          ending: document.ending
+        })
+      },
+      RENAMED: () => {
+        const path_To = this.path === "world.txt" ? "world-renamed.txt" : "world.txt"
+        this.shell.handle({
+          kind: "MOVE_FILE",
+          path: this.path,
+          path_To,
+          text: document.text,
+          ending: document.ending
+        })
+        this.path = path_To
+      },
+      DELETED: () => {
+        this.shell.handle({
+          kind: "DELETE_FILE",
+          path: this.path
+        })
+      }
+    }
+    changedOfHow[how]()
+  }
+
   // every message in flight delivered, both ways, until none is left
   drained(): void {
     for (let count = 0; count < 10_000; count = count + 1) {
@@ -296,6 +423,17 @@ class _World_Simulated_ {
 }
 
 // a value as JSON, every object's keys in order
+interface _Api___changedOnDisk__World_Simulated_ {
+  how: _How_Disk_
+  pick: number
+}
+
+// what an agent says besides a round of proposals
+type _How_Said_ = "QUESTION" | "CHECK_IN" | "NOTHING" | "NOTE"
+
+// how the file changes on disk
+type _How_Disk_ = "CHANGED" | "RENAMED" | "DELETED"
+
 function textCanonical(
   value: unknown
 ): string {

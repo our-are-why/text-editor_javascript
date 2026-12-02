@@ -77,6 +77,7 @@ class _Host_ {
   id_Sent: string
   model_Editor: _Model_TextEditor_ | undefined
   path_Editor: string
+  target_Editor: _Target_Switch_
   json_Host: string
   json_Board: string
   timer_Standing: ReturnType<typeof setTimeout> | null
@@ -113,6 +114,9 @@ class _Host_ {
     this.id_Sent = ""
     this.model_Editor = undefined
     this.path_Editor = ""
+    this.target_Editor = {
+      kind: "MANUAL"
+    }
     this.json_Host = ""
     this.json_Board = ""
     this.timer_Standing = null
@@ -239,6 +243,14 @@ class _Host_ {
     this.json_Host = JSON.stringify(this.restOf(update_Host))
     this.model_Editor = update_Host.model_TextEditor
     this.path_Editor = update_Host.name_Document
+    this.target_Editor = update_Host.mode.kind === "TASK"
+      ? {
+        kind: "TASK",
+        id: update_Host.mode.task.id
+      }
+      : {
+        kind: "MANUAL"
+      }
   }
 
   restOf(
@@ -273,9 +285,9 @@ class _Host_ {
       proposed: head?.proposed ?? []
     }
     const isAhead = this.count_Sent > this.count_Acked
-    const isOwnFile = this.model_Editor !== undefined && this.path_Editor === this.name_Document
-    const isSame = isOwnFile && JSON.stringify(model_Shell) === JSON.stringify(this.model_Editor)
-    const model_TextEditor = (isAhead || isSame) && this.model_Editor !== undefined && isOwnFile
+    const isOwnModel = this.model_Editor !== undefined && this.isOwn__Model_Editor()
+    const isSame = isOwnModel && JSON.stringify(model_Shell) === JSON.stringify(this.model_Editor)
+    const model_TextEditor = (isAhead || isSame) && this.model_Editor !== undefined && isOwnModel
       ? this.model_Editor
       : model_Shell
     return {
@@ -378,6 +390,23 @@ class _Host_ {
     return task?.kind === "OPEN" ? task : undefined
   }
 
+  targetIn(): _Target_Switch_ {
+    const task = this.taskIn()
+    return task === undefined
+      ? {
+        kind: "MANUAL"
+      }
+      : {
+        kind: "TASK",
+        id: task.id
+      }
+  }
+
+  isOwn__Model_Editor(): boolean {
+    const target = this.targetIn()
+    return this.path_Editor === this.name_Document && target.kind === this.target_Editor.kind && (target.kind !== "TASK" || this.target_Editor.kind !== "TASK" || target.id === this.target_Editor.id)
+  }
+
   taskOf(
     id_Task: string
   ): _Task_Tasks_ | undefined {
@@ -399,6 +428,7 @@ class _Host_ {
       : this.state_Shell.documents.find((document) => document.path === this.name_Document)?.version ?? ""
     this.model_Editor = applied_Edit.model_After
     this.path_Editor = this.name_Document
+    this.target_Editor = this.targetIn()
     this.count_Sent += 1
     this.id_Sent = `${this.id_Host}:${this.count_Sent}`
     this.sent({
