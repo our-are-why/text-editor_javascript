@@ -11,10 +11,7 @@ import {
   writeFile,
   readdir
 } from "node:fs/promises"
-import type {
-  Server,
-  ServerWebSocket
-} from "bun"
+import type { Server } from "bun"
 import {
   textOf__File,
   fileOf__Text,
@@ -26,6 +23,10 @@ import {
 } from "../core/documents/index.ts"
 import { _Watcher_Project_ } from "./Watcher_Project.ts"
 import {
+  _Pages_Program_,
+  type _Data_Socket_
+} from "./Pages_Program.ts"
+import {
   _Lock_Project_,
   isListening__Lock,
   readyOf__Lock
@@ -33,9 +34,6 @@ import {
 import {
   _Shell_,
   type _State_Shell_,
-  type _Message_Page_,
-  type __BASE_Message_Page_,
-  type _Message_Shell_,
   type _Job_Shell_,
   type _File_Copy_,
   type _Unplaceable_Copy_,
@@ -76,15 +74,8 @@ export {
   _Program_,
   type _Api__Program_,
   type _Wait_Disk_,
-  type _Data_Socket_,
   type _Built_Page_,
   type _File_Page_,
-  type _Api___heard__Program_,
-  type _Api___sent__Program_,
-  handle__Message_Page,
-  type _Api___handle__Message_Page_,
-  type _HandlerMap__Message_Page_,
-  HANDLERMAP__MESSAGE_PAGE,
   type _Api___waited__Program_,
   type _Api___offeredOf__Program_,
   type _Api___called__Program_,
@@ -149,7 +140,6 @@ class _Program_ {
   token_Agent: string
   command_Agent: string
   dir_Copies: string
-  openings: Set<Promise<void>>
   texts_Disk: Map<string, string>
   writing: Promise<void>
   paths_Queued: Set<string>
@@ -158,12 +148,11 @@ class _Program_ {
   wakers: Array<() => void>
   isClosing: boolean
   isQueued_State: boolean
-  count_Told: number
   mailbox: _Mailbox_Shell_
   shell: _Shell_
+  pages: _Pages_Program_
   agent: _Agent_
   path_First: string
-  sockets: Set<ServerWebSocket<_Data_Socket_>>
   server: Server<_Data_Socket_>
   lock: _Lock_Project_
 
@@ -187,7 +176,6 @@ class _Program_ {
     this.token_Agent = token_Agent
     this.command_Agent = command_Agent
     this.dir_Copies = dir_Copies
-    this.openings = new Set()
     this.texts_Disk = new Map()
     this.writing = Promise.resolve()
     this.paths_Queued = new Set()
@@ -204,7 +192,6 @@ class _Program_ {
       waits_Job: []
     }
     this.isQueued_State = false
-    this.count_Told = 0
     this.shell = new _Shell_({
       model_Shell,
       clock: () => Date.now(),
@@ -215,6 +202,18 @@ class _Program_ {
         }
       ]
     })
+    this.pages = new _Pages_Program_({
+      shell: this.shell,
+      said: () => ({
+        files: this.files,
+        mailbox: this.mailbox,
+        path_First: this.pathFirst(),
+        at: Date.now()
+      }),
+      opened: (path) => this.files.includes(path)
+        ? this.kept(path).catch((error: unknown) => console.error(`doctor couldn't open ${path}:`, error))
+        : null
+    })
     this.agent = new _Agent_({
       modelOf: () => this.shell.model_Shell,
       observers: [
@@ -224,20 +223,17 @@ class _Program_ {
       ]
     })
     this.path_First = path_First
-    this.sockets = new Set()
     this.server = Bun.serve({
       hostname: "127.0.0.1",
       port,
       fetch: (request) => this.fetched(request),
       websocket: {
-        open: (socket) => this.connected(socket),
-        message: (socket, data) => this.heard({
+        open: (socket) => this.pages.connected(socket),
+        message: (socket, data) => this.pages.heard({
           socket,
           data: String(data)
         }),
-        close: (socket) => {
-          this.sockets.delete(socket)
-        }
+        close: (socket) => this.pages.disconnected(socket)
       }
     })
     this.lock = lock
@@ -805,16 +801,6 @@ class _Program_ {
     for (const wake of wakers) wake()
   }
 
-  connected(
-    socket: ServerWebSocket<_Data_Socket_>
-  ): void {
-    this.sockets.add(socket)
-    this.sent({
-      socket,
-      state_Shell: this.shell.state()
-    })
-  }
-
   async kept(
     path: string
   ): Promise<void> {
@@ -843,36 +829,13 @@ class _Program_ {
     return await Bun.file(join(this.dir_Project, path)).text()
   }
 
-  heard({
-    socket,
-    data
-  }: _Api___heard__Program_): void {
-    if (!this.sockets.has(socket)) return
-    try {
-      const message_Page: _Message_Page_ = JSON.parse(data)
-      handle__Message_Page({
-        program: this,
-        socket,
-        message_Page
-      })
-    } catch (error) {
-      console.error("doctor couldn't take a page's message:", error)
-    }
-  }
-
   told(
     state_Shell: _State_Shell_
   ): void {
-    this.count_Told = this.count_Told + 1
     this.changed(state_Shell)
     this.stateQueued()
     this.woken()
-    for (const socket of this.sockets) {
-      this.sent({
-        socket,
-        state_Shell
-      })
-    }
+    this.pages.told(state_Shell)
   }
 
   stateQueued(): void {
@@ -942,31 +905,11 @@ class _Program_ {
       .catch((error: unknown) => console.error(`doctor couldn't take away ${effect_Shell.id_Task}'s copy:`, error))
   }
 
-  sent({
-    socket,
-    state_Shell
-  }: _Api___sent__Program_): void {
-    const message_Shell: _Message_Shell_ = {
-      kind: "STATE",
-      state_Shell,
-      files: this.files,
-      mailbox: this.mailbox,
-      at: Date.now(),
-      path_First: this.pathFirst(),
-      count_Edit: socket.data.count_Edit
-    }
-    socket.send(JSON.stringify(message_Shell))
-  }
-
   mailboxed(
     mailbox: _Mailbox_Shell_
   ): void {
     this.mailbox = mailbox
-    const message_Shell: _Message_Shell_ = {
-      kind: "MAILBOX",
-      mailbox
-    }
-    for (const socket of this.sockets) socket.send(JSON.stringify(message_Shell))
+    this.pages.mailboxed(mailbox)
   }
 
   pathFirst(): string {
@@ -1128,10 +1071,10 @@ class _Program_ {
   async settled(): Promise<void> {
     for (;;) {
       await this.watcher.idled()
-      await Promise.all(this.openings)
+      await Promise.all(this.pages.openings)
       const writing = this.writing
       await writing
-      if (writing === this.writing && this.watcher.isIdle() && this.openings.size === 0) return
+      if (writing === this.writing && this.watcher.isIdle() && this.pages.openings.size === 0) return
     }
   }
 
@@ -1203,12 +1146,10 @@ class _Program_ {
     this.watcher.closed()
     this.isClosing = true
     this.woken()
-    for (const socket of this.sockets) {
-      socket.close(
-        CODE_CLOSE__STOPPED,
-        "doctor stopped"
-      )
-    }
+    this.pages.stopped({
+      code: CODE_CLOSE__STOPPED,
+      reason: "doctor stopped"
+    })
     await this.server.stop()
     await this.writing
     await rm(
@@ -1244,92 +1185,6 @@ interface _Api__Program_ {
 interface _Wait_Disk_ {
   text: string
   isQuiet: boolean
-}
-
-interface _Data_Socket_ {
-  count_Edit: number
-}
-
-interface _Api___heard__Program_ {
-  socket: ServerWebSocket<_Data_Socket_>
-  data: string
-}
-
-interface _Api___handle__Message_Page_<Kind extends _Message_Page_["kind"]> {
-  program: _Program_
-  socket: ServerWebSocket<_Data_Socket_>
-  message_Page: Extract<
-    _Message_Page_,
-    __BASE_Message_Page_<Kind>
-  >
-}
-
-function handle__Message_Page<Kind extends _Message_Page_["kind"]>({
-  program,
-  socket,
-  message_Page
-}: _Api___handle__Message_Page_<Kind>): void {
-  const handle = HANDLERMAP__MESSAGE_PAGE[message_Page.kind]
-  handle({
-    program,
-    socket,
-    message_Page
-  })
-}
-
-type _HandlerMap__Message_Page_ = {
-  [Kind in _Message_Page_["kind"]]: (api_Handler: _Api___handle__Message_Page_<Kind>) => void
-}
-
-const HANDLERMAP__MESSAGE_PAGE: _HandlerMap__Message_Page_ = {
-  COMMAND: ({
-    program,
-    socket,
-    message_Page
-  }) => {
-    if (message_Page.command_Shell.kind === "EDIT") socket.data.count_Edit += 1
-    const count_Told = program.count_Told
-    const result_Shell = program.shell.handle(message_Page.command_Shell)
-    if (message_Page.command_Shell.kind === "EDIT" && program.count_Told === count_Told) {
-      program.sent({
-        socket,
-        state_Shell: program.shell.state()
-      })
-    }
-    if (result_Shell.kind === "DONE") return
-    const message_Shell: _Message_Shell_ = {
-      kind: "RESULT",
-      result_Shell
-    }
-    socket.send(JSON.stringify(message_Shell))
-  },
-  OPEN: ({
-    program,
-    message_Page
-  }) => {
-    if (!program.files.includes(message_Page.path)) return
-    const opening = program.kept(message_Page.path).catch((error: unknown) => console.error(`doctor couldn't open ${message_Page.path}:`, error))
-    program.openings.add(opening)
-    opening.finally(() => program.openings.delete(opening))
-  },
-  ECHO: ({
-    socket,
-    program,
-    message_Page
-  }) => {
-    Promise.all(program.openings).then(() => {
-      const message_Shell: _Message_Shell_ = {
-        kind: "ECHOED",
-        id: message_Page.id
-      }
-      socket.send(JSON.stringify(message_Shell))
-    })
-  }
-}
-
-interface _Api___sent__Program_ {
-  socket: ServerWebSocket<_Data_Socket_>
-  state_Shell: _State_Shell_
 }
 
 interface _Api___waited__Program_ {

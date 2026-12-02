@@ -86,11 +86,21 @@ length by hand, `bun run fuzz`, its failures grouped and kept.
    first runs every one failed, a page that acknowledged its own edit
    keeping its model whatever the core held, `SHELL.md`, fixed, after
    which twenty seeds of 300 runs each hold, the only declines two pages
-   deciding one proposal at once. Not yet: faults, a socket dropped and a
-   page coming back, the program restarting from what doctor kept; a page
-   on another file, or by hand; and what's typed lost where two pages type
-   in one word at once, one page's kept, which isn't checked, the core's
-   merge deciding.
+   deciding one proposal at once. **Its program and faults, 2026-12-02:**
+   the program's side of a page's socket is its own part now,
+   `source/program/Pages_Program.ts`, `_Pages_Program_`, the program
+   giving it Bun's sockets and the world its own, so the world runs the
+   program's handling, not a copy of it; and a page hears what it's sent by
+   the page's own `heard__Message_Shell`. Two faults among what happens: a
+   page's socket dropped, what was on its way either way lost, the page
+   reloaded, as a page whose socket closes says doctor's stopped and is
+   reloaded; and the program restarted from what it saved, read back by
+   `modelOf__Saved_Shell` as the program reads it, which must read back,
+   saved again giving what was saved but for the order of an object's keys,
+   every page reloaded. Eighteen thousand runs, every one holding. Not yet:
+   a page on another file, or by hand; and what's typed lost where two pages
+   type in one word at once, one page's kept, which isn't checked, the
+   core's merge deciding.
 4. **The browser,** `tests/browser/fuzz.ts`, trusted input in Chromium on
    the playground's examples, its steps drawn from a seed by its own
    generator and shrunk by its own delta debugging, kept rather than moved
@@ -187,6 +197,64 @@ composition, and words put in whole, now go only where the editor has the
 focus; and, 640 wide, a click on a line's text leaving the editor
 unfocused, which no longer happens once the wheel turns only where the
 editor can scroll, the page's own scroll having moved what was clicked.
+
+## the corners it can't reach
+
+Mapped 2026-12-02, from the user's: what corners exist in source and vscode
+that we cant react with our fuzz coverage. The model's layers run under
+Bun's coverage at 3000 inputs each property reach the projection, editing
+and the core's merge well, frames at 98% of their lines, editing at 92%;
+the browser's reaches the playground, which runs the real core, host,
+editor and board. What none of them reaches, roughly by risk:
+
+- **the program itself,** `source/program/`, 3,300 lines: its sockets, the
+  agent's endpoint, saving, the watcher, the lock, the working copies;
+  never loaded, the world playing the program's side of a page's socket by
+  a copy of it, so a fix there is made twice, as acknowledging every edit
+  was. **Reached, 2026-12-02,** its pages' sockets, `_Pages_Program_`,
+  the world's own; still not its agent's endpoint, the watcher, the lock,
+  the working copies;
+- **coming back from what doctor kept,** `Saved_Shell`, `core/check`,
+  `Check_Documents`, `Check_Tasks`, at 0 to 3%: nothing restarts, nothing
+  reads back what was saved, nothing hands the checks what's broken.
+  **Reached, 2026-12-02,** the world restarting from what it saved, read
+  back through the checks, which found only the order of a request's aim's
+  keys changed; still nothing hands the checks what's broken;
+- **the agent's own path,** `agent/protocol`, the `doctor` command, its
+  diffs and its brief, and `Copy_Shell`, what an agent changes in its
+  working copy made proposals: the world's agent hands the core proposals
+  already made, so none of it runs;
+- **a task beyond its plainest course:** questions and answers, a stop, a
+  rerun, a task ended, applied or discarded, more than one task or file, a
+  file renamed or deleted, `Model_Tasks` at 41%, `Jobs_Shell` at 47%,
+  `Changed_Shell` at 11%, `Renames_Documents` at 0%;
+- **time:** a job gone quiet, a wait timed out, a job given out and never
+  acknowledged queued again; the world's clock moves, but no timer fires;
+- **the editor beyond typing:** of the viewer's 62 commands the editor's
+  fuzz sends 9, typing, moves, clicks, deletes, undo and redo; the
+  browser's clicks only on lines, reaching the cards, buttons and menus
+  only by Tab and a space; never a frame cut, nudged or restored, a fold,
+  a menu, a request written or a quote dropped, an answer, accept all;
+- **VS Code,** `vscode/`, 1,700 lines: the adapter keeping VS Code's own
+  copy of a file and doctor's in step, another writer racing the pages and
+  the agent, as the world races them; never loaded;
+- **the real page and the board,** `ui/page`, its socket and VS Code's
+  webview messages, and `ui/board`: the browser runs the playground's page;
+- **highlighting,** `ui/languages`: run in the browser, its output never
+  checked, where what's highlighted again after an edit should be what's
+  highlighted from nothing;
+- **the agent's preview,** `Preview_Shell`, at 0%, known to frame some
+  edges otherwise than the editor does.
+
+**To be reached, from the user's: yes do all three in that order,**
+2026-12-02: the program's handling of a page's socket run by the world
+itself, not a copy, with faults, a page's socket dropped and the page
+coming back, and the program restarting from what it saved, read back
+through the checks; the agent's own path, what it changes in its working
+copy made proposals that, applied, give back the copy's text; and the
+editor's fuzz sending frames, folds, menus, cards and requests too. After
+them, VS Code's adapter a writer in the world, a clock that fires timers,
+and highlighting's property.
 
 ## what makes a check worth having
 

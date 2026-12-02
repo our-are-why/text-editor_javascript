@@ -4,34 +4,43 @@ import {
 } from "../source/core/documents/index.ts"
 import {
   _Shell_,
-  type _Command_Shell_,
-  type _Result_Shell_,
-  type _State_Shell_
+  savedOf__Model_Shell,
+  modelOf__Saved_Shell,
+  type _Model_Shell_,
+  type _Message_Shell_,
+  type _STATE_Message_Shell_,
+  type _Result_Shell_
 } from "../source/core/shell/index.ts"
+import {
+  _Pages_Program_,
+  type _Socket_Page_
+} from "../source/program/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import type { _Update_Host_ } from "../source/ui/editor/index.ts"
+import { heard__Message_Shell } from "../source/ui/page/Page.ts"
 import { _Editor_Simulated_ } from "./simulated.ts"
 
 export {
   _World_Simulated_,
   type _Api__World_Simulated_,
   _Page_Simulated_,
-  type _Message_Page_,
+  type _Api__Page_Simulated_,
   type _Change_Agent_
 }
 
 // doctor's program behind its pages, as one world run deterministically:
-// the core, as the program holds it, a shell over the file; pages on it,
-// each a host and an editor without a page wired as a page wires them, its
-// socket two queues, what it sends the program and what the program sends
-// it, each delivered in order, one at a time, whenever the world's told to;
-// and an agent, taking a job that's waiting and handing back a round of
-// proposals against the file as it is. The program's side as the program
-// does it: an edit counted for the page that sent it, a command's result
-// sent back only where it isn't done, and every state the shell changes to
-// sent to every page with that page's count of edits handled, and the state
-// sent the page whose edit changed nothing, so it's told it was handled. A clock that
-// moves only when the world's told to
+// the core, a shell over a file, and the program's own side of its pages'
+// sockets, _Pages_Program_, as the program runs it; pages on the file, in
+// the task, each a host and an editor without a page wired as a page wires
+// them, hearing what's sent it by the page's own heard__Message_Shell; each
+// socket two queues, what's sent the program and what's sent the page, each
+// delivered in order, one at a time, whenever the world's told to; and an
+// agent, taking a job that's waiting and handing back a round of proposals
+// against the file as it is. And its faults: a page's socket dropped, what
+// was on its way either way lost, the page reloaded, as a page whose socket
+// closes is reloaded; and the program restarted from what it saved, read
+// back as the program reads it, every page reloaded. A clock that moves
+// only when the world's told to
 
 interface _Api__World_Simulated_ {
   text: string
@@ -42,9 +51,9 @@ class _World_Simulated_ {
   path: string
   at: number
   shell: _Shell_
+  pages_Program: _Pages_Program_
   pages: Array<_Page_Simulated_>
   count_Proposals: number
-  count_Told: number
 
   constructor({
     text,
@@ -54,8 +63,7 @@ class _World_Simulated_ {
     this.at = 1_000_000
     this.pages = []
     this.count_Proposals = 0
-    this.count_Told = 0
-    this.shell = new _Shell_({
+    this.shell = this.shellOf({
       model_Shell: {
         model_Tasks: {
           tasks: []
@@ -66,22 +74,9 @@ class _World_Simulated_ {
         jobs: [],
         renames: [],
         bases_Edit: new Map()
-      },
-      clock: () => this.at,
-      observers: [
-        {
-          changed: (state_Shell) => {
-            this.count_Told = this.count_Told + 1
-            for (const page of this.pages) page.inbox.push({
-              kind: "STATE",
-              state_Shell,
-              count_Edit: page.count_Edit
-            })
-          },
-          effected: () => {}
-        }
-      ]
+      }
     })
+    this.pages_Program = this.pagesOf()
     this.shell.handle({
       kind: "OPEN_DOCUMENT",
       ending: "LF",
@@ -113,36 +108,67 @@ class _World_Simulated_ {
         length: count_Pages
       },
       (_page, index_Each) => index_Each
-    )) {
-      this.pages.push(new _Page_Simulated_({
-        index,
-        path: this.path,
-        at: this.at,
-        state_Shell: this.shell.state()
-      }))
-    }
+    )) this.pages.push(this.pageOf(index))
   }
 
-  // a page's next command delivered to the program, as the program handles
-  // it
+  // the core over a model, telling the program's pages each state it
+  // changes to
+  shellOf({
+    model_Shell
+  }: _Api___shellOf__World_): _Shell_ {
+    return new _Shell_({
+      model_Shell,
+      clock: () => this.at,
+      observers: [
+        {
+          changed: (state_Shell) => this.pages_Program.told(state_Shell),
+          effected: () => {}
+        }
+      ]
+    })
+  }
+
+  // the program's side of its pages' sockets, over the core
+  pagesOf(): _Pages_Program_ {
+    return new _Pages_Program_({
+      shell: this.shell,
+      said: () => ({
+        files: [
+          this.path
+        ],
+        mailbox: {
+          waits: 0,
+          called: 0,
+          waits_Job: []
+        },
+        path_First: this.path,
+        at: this.at
+      }),
+      opened: () => null
+    })
+  }
+
+  // a page opened on the file, in the task, connected, made from the first
+  // state it's sent, as a page's made
+  pageOf(
+    index: number
+  ): _Page_Simulated_ {
+    return new _Page_Simulated_({
+      index,
+      path: this.path,
+      pages_Program: this.pages_Program
+    })
+  }
+
+  // a page's next message delivered to the program, as its socket carries it
   deliveredOut(
     page: _Page_Simulated_
   ): void {
-    const command_Shell = page.outbox.shift()
-    if (command_Shell === undefined) return
-    if (command_Shell.kind === "EDIT") page.count_Edit += 1
-    const count_Told = this.count_Told
-    const result_Shell = this.shell.handle(command_Shell)
-    if (command_Shell.kind === "EDIT" && this.count_Told === count_Told) {
-      page.inbox.push({
-        kind: "STATE",
-        state_Shell: this.shell.state(),
-        count_Edit: page.count_Edit
-      })
-    }
-    if (result_Shell.kind !== "DONE") page.inbox.push({
-      kind: "RESULT",
-      result_Shell
+    const data = page.outbox.shift()
+    if (data === undefined) return
+    this.pages_Program.heard({
+      socket: page.socket,
+      data
     })
   }
 
@@ -150,26 +176,60 @@ class _World_Simulated_ {
   deliveredIn(
     page: _Page_Simulated_
   ): void {
-    const message_Page = page.inbox.shift()
-    if (message_Page === undefined) return
-    if (message_Page.kind === "RESULT") {
-      page.results.push(message_Page.result_Shell)
-      page.host.resulted(message_Page.result_Shell)
-      return
-    }
-    page.host.heard({
-      at: this.at,
-      state_Shell: message_Page.state_Shell,
-      files: [
-        this.path
-      ],
-      count_Edit: message_Page.count_Edit,
-      mailbox: {
-        waits: 0,
-        called: 0,
-        waits_Job: []
-      }
+    const data = page.inbox.shift()
+    if (data === undefined) return
+    const message_Shell: _Message_Shell_ = JSON.parse(data)
+    if (message_Shell.kind === "RESULT") page.results.push(message_Shell.result_Shell)
+    heard__Message_Shell({
+      host: page.host,
+      resolves_Echo: page.resolves_Echo,
+      message_Shell
     })
+  }
+
+  // a page's socket dropped, what was on its way either way lost, and the
+  // page reloaded, opened again on the file
+  reloaded(
+    page: _Page_Simulated_
+  ): void {
+    this.pages_Program.disconnected(page.socket)
+    this.pages[page.index] = this.pageOf(page.index)
+  }
+
+  // the program stopped and started again from what it saved, as it reads
+  // it back; every page's socket closed, every page reloaded. What it saved,
+  // saved again once read back, is what it saved before, but for the order
+  // of an object's keys, as the reading back makes some its own way
+  restarted(): void {
+    const text_Saved = JSON.stringify(savedOf__Model_Shell({
+      model_Shell: this.shell.model_Shell
+    }))
+    const checked = modelOf__Saved_Shell({
+      saved: JSON.parse(text_Saved)
+    })
+    if (checked.kind === "INVALID") throw new Error(`what the program saved fails its reading back: ${checked.issues.slice(
+      0,
+      3
+    ).join("; ")}`)
+    const text_Again = JSON.stringify(savedOf__Model_Shell({
+      model_Shell: checked.value
+    }))
+    if (textCanonical(JSON.parse(text_Again)) !== textCanonical(JSON.parse(text_Saved))) throw new Error(`what the program saved, read back and saved again, isn't what it saved: ${JSON.stringify(text_Again.slice(
+      0,
+      400
+    ))} for ${JSON.stringify(text_Saved.slice(
+      0,
+      400
+    ))}`)
+    this.pages_Program.stopped({
+      code: 1001,
+      reason: "doctor stopped"
+    })
+    this.shell = this.shellOf({
+      model_Shell: checked.value
+    })
+    this.pages_Program = this.pagesOf()
+    this.pages = this.pages.map((page) => this.pageOf(page.index))
   }
 
   // the agent's next move: a job waiting taken, or one taken handed back,
@@ -235,36 +295,64 @@ class _World_Simulated_ {
   }
 }
 
+// a value as JSON, every object's keys in order
+function textCanonical(
+  value: unknown
+): string {
+  return JSON.stringify(
+    value,
+    (_key, value_Each: unknown) => value_Each !== null && typeof value_Each === "object" && !Array.isArray(value_Each)
+      ? Object.fromEntries(Object.entries(value_Each).toSorted(([key], [key_Other]) => key < key_Other ? -1 : key > key_Other ? 1 : 0))
+      : value_Each
+  )
+}
+
+interface _Api___shellOf__World_ {
+  model_Shell: _Model_Shell_
+}
+
 interface _Api__Page_Simulated_ {
   index: number
   path: string
-  at: number
-  state_Shell: _State_Shell_
+  pages_Program: _Pages_Program_
 }
 
-// a page on the file, in the task: its host, and its editor, the editor's
-// edits sent on by the host, the host's updates taken by the editor, as a
-// page wires them; what it sends, and what it's sent, waiting in order
+// a page on the file, in the task: its socket, connected to the program as
+// it's made; its host, made from the first state it's sent, as a page's
+// made; and its editor, the editor's edits sent on by the host, the host's
+// updates taken by the editor, as a page wires them. What it sends, and
+// what it's sent, waiting in order
 class _Page_Simulated_ {
   index: number
-  outbox: Array<_Command_Shell_>
-  inbox: Array<_Message_Page_>
-  count_Edit: number
+  outbox: Array<string>
+  inbox: Array<string>
   results: Array<_Result_Shell_>
+  resolves_Echo: Map<string, () => void>
+  socket: _Socket_Page_
   editor: _Editor_Simulated_
   host: _Host_
 
   constructor({
     index,
     path,
-    at,
-    state_Shell
+    pages_Program
   }: _Api__Page_Simulated_) {
     this.index = index
     this.outbox = []
     this.inbox = []
-    this.count_Edit = 0
     this.results = []
+    this.resolves_Echo = new Map()
+    this.socket = {
+      data: {
+        count_Edit: 0
+      },
+      send: (text) => this.inbox.push(text),
+      close: () => {}
+    }
+    pages_Program.connected(this.socket)
+    const data_First = this.inbox.shift()
+    if (data_First === undefined) throw new Error(`page ${index} was sent nothing as it connected`)
+    const message_First: _STATE_Message_Shell_ = JSON.parse(data_First)
     this.editor = new _Editor_Simulated_({
       proposed_Model: {
         model_TextEditor: {
@@ -285,35 +373,35 @@ class _Page_Simulated_ {
     })
     let count_Request = 0
     this.host = new _Host_({
-      at,
+      at: message_First.at,
       name_Document: path,
       target_Mode: {
         kind: "TASK",
         id: "T-1"
       },
-      files: [
-        path
-      ],
+      files: message_First.files,
       attributes: new Map(),
-      state_Shell,
+      state_Shell: message_First.state_Shell,
       idOf__Request_New: () => {
         count_Request = count_Request + 1
         return `r-${index}-${count_Request}`
       },
       observers: [
         {
-          sent: (command_Shell) => this.outbox.push(command_Shell),
-          opening: () => {},
+          sent: (command_Shell) => this.outbox.push(JSON.stringify({
+            kind: "COMMAND",
+            command_Shell
+          })),
+          opening: (path_Opening) => this.outbox.push(JSON.stringify({
+            kind: "OPEN",
+            path: path_Opening
+          })),
           gone: () => {},
           shown: (update_Host) => this.editor.update(update_Host),
           boarded: () => {}
         }
       ],
-      mailbox: {
-        waits: 0,
-        called: 0,
-        waits_Job: []
-      }
+      mailbox: message_First.mailbox
     })
     const update_Host = this.host.showing()?.update_Host
     if (update_Host === undefined) throw new Error(`page ${index} shows nothing`)
@@ -324,19 +412,6 @@ class _Page_Simulated_ {
   shown(): _Update_Host_ | undefined {
     return this.host.showing()?.update_Host
   }
-}
-
-type _Message_Page_ = _STATE_Message_Page_ | _RESULT_Message_Page_
-
-interface _STATE_Message_Page_ {
-  kind: "STATE"
-  state_Shell: _State_Shell_
-  count_Edit: number
-}
-
-interface _RESULT_Message_Page_ {
-  kind: "RESULT"
-  result_Shell: _Result_Shell_
 }
 
 // a change an agent proposes, drawn as fractions of the file as it is, so

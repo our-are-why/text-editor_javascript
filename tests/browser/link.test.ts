@@ -49,8 +49,8 @@ program.kept = async (path: string) => {
   await Bun.sleep(MS_OPENING)
   await kept_Program(path)
 }
-const connected_Program = program.connected.bind(program)
-program.connected = (socket) => {
+const connected_Program = program.pages.connected.bind(program.pages)
+program.pages.connected = (socket) => {
   const send = socket.send.bind(socket)
   let sending = Promise.resolve()
   socket.send = (data) => {

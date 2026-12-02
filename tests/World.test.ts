@@ -33,6 +33,8 @@ type _Event_World_ =
   | _AGENT_Event_World_
   | _ACTION_Event_World_
   | _SETTLE_Event_World_
+  | _RELOAD_Event_World_
+  | _RESTART_Event_World_
 
 interface _OUT_Event_World_ {
   kind: "OUT"
@@ -64,6 +66,15 @@ interface _ACTION_Event_World_ {
 
 interface _SETTLE_Event_World_ {
   kind: "SETTLE"
+}
+
+interface _RELOAD_Event_World_ {
+  kind: "RELOAD"
+  page: number
+}
+
+interface _RESTART_Event_World_ {
+  kind: "RESTART"
 }
 
 type _EventsMap__Kind_ = {
@@ -150,6 +161,21 @@ const eventsOfKind: _EventsMap__Kind_ = {
     arbitrary: fc.constant({
       kind: "SETTLE" as const
     })
+  },
+  RELOAD: {
+    weight: 1,
+    arbitrary: fc.record({
+      kind: fc.constant("RELOAD" as const),
+      page: fc.nat({
+        max: countPages - 1
+      })
+    })
+  },
+  RESTART: {
+    weight: 1,
+    arbitrary: fc.constant({
+      kind: "RESTART" as const
+    })
   }
 }
 
@@ -201,7 +227,12 @@ function happenedIn__World({
     expectAgreed(world)
     return
   }
+  if (event_World.kind === "RESTART") {
+    world.restarted()
+    return
+  }
   if (page === undefined) return
+  if (event_World.kind === "RELOAD") world.reloaded(page)
   if (event_World.kind === "OUT") world.deliveredOut(page)
   if (event_World.kind === "IN") world.deliveredIn(page)
   if (event_World.kind === "STEP") doneOn__Editor({
