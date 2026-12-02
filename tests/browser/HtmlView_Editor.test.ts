@@ -2106,7 +2106,7 @@ describe("beside it: what can't live in one document", () => {
     })
   })
 
-  test("a ring a line break or a wrap cuts in two, its parts not one over the other, has its sides at the cut drawn apart from it, as seams, a path each: the first part's right side and the next part's left, the ring open there, each running corner to corner, its dashes fitted as every dashed path's are, half a dash at each end, its share of the corner's, the rest whole, evenly spaced, near the look's own; one whose parts are one over the other is one shape, with none", async () => {
+  test("a ring a wrap cuts in two, its parts not one over the other, has its sides at the cut drawn apart from it, as seams, a path each: the first part's right side and the next part's left, the ring open there, each running corner to corner, its dashes fitted as every dashed path's are, half a dash at each end, its share of the corner's, the rest whole, evenly spaced, near the look's own; one a line break cuts in two is two rings, each closed, with no seams, where it had been one ring cut there with seams, as a wrap's is; one whose parts are one over the other is one shape, with none", async () => {
     const cuts = await opened.page.evaluate(async () => {
       const containerElement = document.createElement("div")
       containerElement.style.width = "20rem"
@@ -2202,13 +2202,13 @@ describe("beside it: what can't live in one document", () => {
     const attributes = ["data-change", "data-side", "data-source"]
     const cut = { wrapped: true, ringShapes: 2, ringClosed: false, seams: 2, seamsUpright: true, firstAtRingsRight: true, nextAtRingsLeft: true, nextBelowFirst: true, cornerToCorner: true, dashesFitted: true, seamAttributes: [attributes, attributes] }
     expect(cuts).toEqual([
-      cut,
+      { wrapped: true, ringShapes: 2, ringClosed: true, seams: 0, seamsUpright: true, firstAtRingsRight: true, nextAtRingsLeft: true, nextBelowFirst: true, cornerToCorner: true, dashesFitted: true, seamAttributes: [] },
       cut,
       { wrapped: true, ringShapes: 1, ringClosed: true, seams: 0, seamsUpright: true, firstAtRingsRight: true, nextAtRingsLeft: true, nextBelowFirst: true, cornerToCorner: true, dashesFitted: true, seamAttributes: [] }
     ])
   })
 
-  test("a ring across an empty line, as a moved block's across the blank lines between its heading, its paragraph and its table, is one shape, closed, no seams, each empty line bridged as wide as the narrower of the lines either side of it; one whose lines either side of an empty line aren't one over the other still cut there, with seams", async () => {
+  test("a ring across an empty line, as a moved block's across the blank lines between its heading, its paragraph and its table, is one shape, closed, no seams, each empty line bridged as wide as the narrower of the lines either side of it; one whose lines either side of an empty line aren't one over the other two rings, each closed, no seams, where it had been cut there with seams", async () => {
     const rings = await opened.page.evaluate(async () => {
       const containerElement = document.createElement("div")
       containerElement.style.width = "40rem"
@@ -2257,7 +2257,7 @@ describe("beside it: what can't live in one document", () => {
     })
     expect(rings).toEqual([
       { shapes: 1, isClosed: true, seams: 0, spansItsLines: true, isBridged_Narrower: true },
-      { shapes: 2, isClosed: false, seams: 2, spansItsLines: true, isBridged_Narrower: false }
+      { shapes: 2, isClosed: true, seams: 0, spansItsLines: true, isBridged_Narrower: false }
     ])
   })
 

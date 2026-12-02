@@ -587,7 +587,7 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
         id_Task: task.id,
         id_Proposal: asked_Host.source
       })
-    } else if (stateAfter === "REQUESTED" || stateAfter === "REVISING") {
+    } else if (stateAfter === "REQUESTED" || stateAfter === "WAITING" || stateAfter === "REVISING") {
       if (asked_Host.notes === null) return
       host.sent({
         kind: "REQUEST",

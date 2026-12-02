@@ -687,7 +687,7 @@ const task_Promises: _Other_Task_ = {
   documents_Elsewhere: [
     {
       name: "README.md",
-      counts_Proposals: { OPEN: 0, REQUESTED: 0, REVISING: 0, ACCEPTED: 2, REJECTED: 0, WITHDRAWN: 0 },
+      counts_Proposals: { OPEN: 0, REQUESTED: 0, WAITING: 0, REVISING: 0, ACCEPTED: 2, REJECTED: 0, WITHDRAWN: 0 },
       counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0, QUESTION: 0 }
     }
   ]
@@ -787,6 +787,7 @@ const javascript: _Example_ = {
             counts_Proposals: {
               OPEN: 3,
               REQUESTED: 0,
+              WAITING: 0,
               REVISING: 1,
               ACCEPTED: 2,
               REJECTED: 0,

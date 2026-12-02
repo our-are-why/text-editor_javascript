@@ -20,6 +20,7 @@ import type {
   _Status_Request_,
   _Status_Question_
 } from "../editor/index.ts"
+import { stateOf__Proposal } from "../editor/index.ts"
 import type { _Task_Board_ } from "../board/index.ts"
 import {
   pathsOf__Task,
@@ -149,7 +150,10 @@ function taskHostOf__Task({
       name: path,
       counts_Proposals: countsOf__Proposals_Path({
         task,
-        path
+        path,
+        jobs,
+        waits_Job,
+        at
       }),
       counts_Requests: countsOf__Requests_Path({
         task,
@@ -626,26 +630,37 @@ function referenceOf__Words({
 interface _Api___countsOf__Proposals_Path_ {
   task: _Task_Tasks_
   path: string
+  jobs: Array<_Job_Shell_>
+  waits_Job: Array<string>
+  at: number
 }
 
 function countsOf__Proposals_Path({
   task,
-  path
+  path,
+  jobs,
+  waits_Job,
+  at
 }: _Api___countsOf__Proposals_Path_): _Counts_Proposals_ {
-  const states = task.proposals.filter((proposal) => proposal.path === path).map((proposal): _State_Proposal_ => {
-    const statuses = task.requests.flatMap((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id ? [request.status.kind] : [])
-    return proposal.decision.kind !== "OPEN"
-      ? proposal.decision.kind
-      : statuses.includes("WITH_AGENT")
-        ? "REVISING"
-        : statuses.includes("STAGED")
-          ? "REQUESTED"
-          : "OPEN"
-  })
+  const states = task.proposals.filter((proposal) => proposal.path === path).map((proposal) => stateOf__Proposal({
+    decision: proposal.decision.kind,
+    statuses: task.requests.flatMap((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id
+      ? [
+        statusHostOf__Request({
+          task,
+          request,
+          jobs,
+          waits_Job,
+          at
+        })
+      ]
+      : [])
+  }))
   const countOf = (state: _State_Proposal_) => states.filter((state_Each) => state_Each === state).length
   return {
     OPEN: countOf("OPEN"),
     REQUESTED: countOf("REQUESTED"),
+    WAITING: countOf("WAITING"),
     REVISING: countOf("REVISING"),
     ACCEPTED: countOf("ACCEPTED"),
     REJECTED: countOf("REJECTED"),

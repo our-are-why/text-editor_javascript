@@ -843,7 +843,7 @@ await revisedWith("cap", "Say why 30.", "ADD")
 await pressedAt(opened_JavaScript.page.locator(".item_htmlView[data-source=\"cap\"] .request_htmlView .start_Request_htmlView").first())
 const items_Capped = await itemsOf("cap")
 await opened_JavaScript.letGo()
-await opened_JavaScript.page.waitForFunction(() => [...document.querySelectorAll(".item_htmlView:is([data-source=\"hook\"], [data-source=\"cap\"])")].every((element) => element.getAttribute("data-state") !== "REVISING"))
+await opened_JavaScript.page.waitForFunction(() => [...document.querySelectorAll(".item_htmlView:is([data-source=\"hook\"], [data-source=\"cap\"])")].every((element) => element.getAttribute("data-state") !== "REVISING" && element.getAttribute("data-state") !== "WAITING"))
 const items_Back_Hook = await itemsOf("hook")
 const items_Back_Cap = await itemsOf("cap")
 const asked_JavaScript = (await opened_JavaScript.logged()).filter((entry) => "asked" in entry)
@@ -968,7 +968,7 @@ await opened_JavaScript.page.mouse.click(point_Attempts_After.x, point_Attempts_
 await opened_JavaScript.page.keyboard.type("x")
 const line_Attempts_Typed = await lineOf_Attempts()
 
-test("a proposal's action pressed is asked of the host, which sends back what it now has: accepted, it's drawn accepted, its rings filled, an open one's outlines, Reopen its one action; a revision added, its notes asked with it, it's drawn as one requested, what you asked listed under it, still to be accepted, rejected or asked more of; dismissed, it's gone; another added, both listed, one removed; accepting one with revisions staged asked first, Cancel the keyboard's, Escape taking it back; one request started alone, from its own Start, the proposal revising, that request in progress, nothing of it to remove; one added meanwhile staged for the next round, nothing to start while a round's under way; Start under a proposal's requests starting all of them, and that proposal alone; each round back, what it answered done with, what's staged since still staged; and what's typed after goes on as before", () => {
+test("a proposal's action pressed is asked of the host, which sends back what it now has: accepted, it's drawn accepted, its rings filled, an open one's outlines, Reopen its one action; a revision added, its notes asked with it, it's drawn as one requested, what you asked listed under it, still to be accepted, rejected or asked more of; dismissed, it's gone; another added, both listed, one removed; accepting one with revisions staged asked first, Cancel the keyboard's, Escape taking it back; one request started alone, from its own Start, the proposal revising, that request in progress, nothing of it to remove; one added meanwhile staged for the next round, nothing to start while a round's under way; Start under a proposal's requests starting all of them, and that proposal alone, waiting for an agent while the agent's at another's, where it had said revising before any agent had it; each round back, what it answered done with, what's staged since still staged; and what's typed after goes on as before", () => {
   expect(items_Accepted.length).toBeGreaterThan(0)
   expect(items_Accepted.every((item) => item.state === "ACCEPTED" && item.actions.join() === "Reopen")).toBe(true)
   expect(fills_Accepted).toEqual({ accepted: ["filled"], open: ["outline"] })
@@ -985,7 +985,7 @@ test("a proposal's action pressed is asked of the host, which sends back what it
   expect(draft_Running).toEqual(["Add", "Cancel"])
   expect(shape(items_Meanwhile)).toEqual([JSON.stringify(["REVISING", ["Name what it's given.", "And document it."], 1, 1, 0, 0])])
   expect(items_Meanwhile.every((item) => item.actions.join() === "Accept,Reject" && item.adds === 1)).toBe(true)
-  expect(shape(items_Capped)).toEqual([JSON.stringify(["REVISING", ["make the cap an option, 30 seconds unless the caller gives another.", "Name it MAX_DELAY_MS, up with the other constants.", "Say why 30."], 3, 0, 0, 0])])
+  expect(shape(items_Capped)).toEqual([JSON.stringify(["WAITING", ["make the cap an option, 30 seconds unless the caller gives another.", "Name it MAX_DELAY_MS, up with the other constants.", "Say why 30."], 3, 0, 0, 0])])
   expect(shape(items_Back_Hook)).toEqual([JSON.stringify(["REQUESTED", ["And document it."], 0, 1, 1, 1])])
   expect(shape(items_Back_Cap)).toEqual([JSON.stringify(["OPEN", [], 0, 0, 0, 0])])
   expect(asked_JavaScript).toEqual([

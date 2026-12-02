@@ -698,7 +698,7 @@ interface _Confirm_Item_ {
   label_Action: string
 }
 
-type _State_Proposal_ = _Decision_Proposal_ | "REQUESTED" | "REVISING"
+type _State_Proposal_ = _Decision_Proposal_ | "REQUESTED" | "WAITING" | "REVISING"
 
 type _Decision_Proposal_ = "OPEN" | "ACCEPTED" | "REJECTED" | "WITHDRAWN"
 

@@ -598,8 +598,9 @@ interface _Counted_Path_ {
 // as many proposals and requests on a document not shown here as the
 // example counts there, as it says nothing more of them: each proposal in
 // its state, one with revisions asked of it a request staged on it, one
-// being revised a request running on it, and the requests counted beyond
-// those, the document's own, those waiting for an agent last
+// waiting for an agent, or being revised, a request started on it, and the
+// requests counted beyond those, the document's own, those waiting for an
+// agent last
 function countedOn__Path({
   path,
   counts_Proposals,
@@ -609,6 +610,7 @@ function countedOn__Path({
   const states: Array<_State_Proposal_> = [
     "OPEN",
     "REQUESTED",
+    "WAITING",
     "REVISING",
     "ACCEPTED",
     "REJECTED",
@@ -626,7 +628,7 @@ function countedOn__Path({
       title: `Proposal ${index + 1} in ${path}`,
       rationale: "",
       made: stamp,
-      decision: state === "REQUESTED" || state === "REVISING" || state === "OPEN"
+      decision: state === "REQUESTED" || state === "WAITING" || state === "REVISING" || state === "OPEN"
         ? {
           kind: "OPEN" as const
         }
@@ -645,7 +647,7 @@ function countedOn__Path({
   const requests_Proposals = proposals.flatMap(({
     state,
     proposal
-  }): Array<_Request_Tasks_> => state === "REQUESTED" || state === "REVISING"
+  }): Array<_Request_Tasks_> => state === "REQUESTED" || state === "WAITING" || state === "REVISING"
     ? [
       {
         id: `${proposal.id} request`,
@@ -658,7 +660,7 @@ function countedOn__Path({
             kind: "ALL"
           }
         },
-        status: state === "REVISING"
+        status: state === "WAITING" || state === "REVISING"
           ? {
             kind: "WITH_AGENT",
             stamp

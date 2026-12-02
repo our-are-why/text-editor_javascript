@@ -470,7 +470,7 @@ const markdown: _Example_ = {
           documents_Elsewhere: [
             {
               name: "retry.js",
-              counts_Proposals: { OPEN: 14, REQUESTED: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 },
+              counts_Proposals: { OPEN: 14, REQUESTED: 0, WAITING: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 },
               counts_Requests: { QUIET: 0, WAITING: 3, STAGED: 8, RUNNING: 0, QUESTION: 0 }
             }
           ]

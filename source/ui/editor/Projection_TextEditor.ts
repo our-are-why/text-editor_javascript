@@ -135,6 +135,8 @@ export {
   ISAGENTSMAP__KIND_PART,
   type _IsAgentsMap__Kind_Part_,
   ISWITHAGENTMAP__STATUS_REQUEST,
+  stateOf__Proposal,
+  type _Api___stateOf__Proposal_,
   type _IsWithAgentMap__Status_Request_
 }
 
@@ -420,13 +422,10 @@ function headerOf__Proposals({
         }
       ]
   ]
-  const states_Here = proposals_Here.map((proposal_Host): _State_Proposal_ => proposal_Host.state !== "OPEN"
-    ? proposal_Host.state
-    : proposal_Host.requests.some((request_Host) => ISWITHAGENTMAP__STATUS_REQUEST[request_Host.status])
-      ? "REVISING"
-      : proposal_Host.requests.some((request_Host) => request_Host.status === "STAGED")
-        ? "REQUESTED"
-        : "OPEN")
+  const states_Here = proposals_Here.map((proposal_Host) => stateOf__Proposal({
+    decision: proposal_Host.state,
+    statuses: proposal_Host.requests.map((request_Host) => request_Host.status)
+  }))
   const counts_Here = countsOf__States(states_Here)
   const requests_Counted_Here = [
     ...proposals_Here.flatMap((proposal_Host) => proposal_Host.requests),
@@ -617,6 +616,26 @@ function headerOf__Proposals({
       files
     })
   }
+}
+
+interface _Api___stateOf__Proposal_ {
+  decision: _Decision_Proposal_
+  statuses: Array<_Status_Request_>
+}
+
+function stateOf__Proposal({
+  decision,
+  statuses
+}: _Api___stateOf__Proposal_): _State_Proposal_ {
+  return decision !== "OPEN"
+    ? decision
+    : statuses.some((status) => status === "RUNNING" || status === "QUESTION" || status === "QUIET")
+      ? "REVISING"
+      : statuses.includes("WAITING")
+        ? "WAITING"
+        : statuses.includes("STAGED")
+          ? "REQUESTED"
+          : "OPEN"
 }
 
 interface _Api___switcherOf__Tasks_ {
@@ -1175,6 +1194,7 @@ function countsOf__States(
   return {
     OPEN: states.filter((state) => state === "OPEN").length,
     REQUESTED: states.filter((state) => state === "REQUESTED").length,
+    WAITING: states.filter((state) => state === "WAITING").length,
     REVISING: states.filter((state) => state === "REVISING").length,
     ACCEPTED: states.filter((state) => state === "ACCEPTED").length,
     REJECTED: states.filter((state) => state === "REJECTED").length,
@@ -1192,6 +1212,7 @@ function sumOf__Counts(
   return {
     OPEN: countOf("OPEN"),
     REQUESTED: countOf("REQUESTED"),
+    WAITING: countOf("WAITING"),
     REVISING: countOf("REVISING"),
     ACCEPTED: countOf("ACCEPTED"),
     REJECTED: countOf("REJECTED"),
@@ -1226,7 +1247,7 @@ function breakdownOf__Counts(
   return STATES__PROPOSAL.flatMap((state) => counts_Proposals[state] === 0 ? [] : [`${counts_Proposals[state]} ${LABELMAP__STATE_PROPOSAL[state]}`]).join(" · ")
 }
 
-const STATES__PROPOSAL: Array<_State_Proposal_> = ["OPEN", "REQUESTED", "REVISING", "ACCEPTED", "REJECTED", "WITHDRAWN"]
+const STATES__PROPOSAL: Array<_State_Proposal_> = ["OPEN", "REQUESTED", "WAITING", "REVISING", "ACCEPTED", "REJECTED", "WITHDRAWN"]
 
 type _LabelMap__State_Proposal_ = {
   [State in _State_Proposal_]: string
@@ -1235,6 +1256,7 @@ type _LabelMap__State_Proposal_ = {
 const LABELMAP__STATE_PROPOSAL: _LabelMap__State_Proposal_ = {
   OPEN: "to review",
   REQUESTED: "revision requested",
+  WAITING: "waiting for an agent",
   REVISING: "revising",
   ACCEPTED: "accepted",
   REJECTED: "rejected",
@@ -4028,13 +4050,10 @@ function itemOf__Proposal({
   const isRunning = proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING" || request_Host.status === "QUESTION")
   const isWithAgent = proposal_Host.requests.some((request_Host) => ISWITHAGENTMAP__STATUS_REQUEST[request_Host.status])
   const isStaged = proposal_Host.requests.some((request_Host) => request_Host.status === "STAGED")
-  const state: _State_Proposal_ = !isOpen
-    ? proposal_Host.state
-    : isWithAgent
-      ? "REVISING"
-      : isStaged
-        ? "REQUESTED"
-        : "OPEN"
+  const state = stateOf__Proposal({
+    decision: proposal_Host.state,
+    statuses: proposal_Host.requests.map((request_Host) => request_Host.status)
+  })
   return {
     source: proposal_Host.source,
     title: proposal_Host.title,
@@ -4417,6 +4436,7 @@ type _StatusMap__State_Proposal_ = {
 const STATUSMAP__STATE_PROPOSAL: _StatusMap__State_Proposal_ = {
   OPEN: null,
   REQUESTED: "Revision requested",
+  WAITING: "Waiting for an agent",
   REVISING: "Revising",
   ACCEPTED: null,
   REJECTED: null,

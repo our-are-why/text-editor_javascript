@@ -670,10 +670,11 @@ it, its words for each in `status`. Settled in talking it over:
   on another, as a rename's uses on its definition, would be the agent's to
   declare: not now. One that supersedes another withdraws it, as above.
 
-How each shows: an item says its state, `state`, one of the six as a kind,
-`OPEN`, `REQUESTED`, `REVISING`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`, and
+How each shows: an item says its state, `state`, one of the seven as a kind,
+`OPEN`, `REQUESTED`, `WAITING`, `REVISING`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`, and
 what to call it, `status`, the host's words, as its actions are, drawn as a
-word after its title, "· Revision requested", "· Revising", "· Accepted",
+word after its title, "· Revision requested", "· Waiting for an agent",
+"· Revising", "· Accepted",
 none for an open one; what you asked of a requested or revising one,
 `requests`, each your words alone, the words it's on quoted before them,
 under its words as a quote, a rule beside them and "Requests" over them,
@@ -699,7 +700,8 @@ agent, or on no one, its actions neutral, there but not asked for, the
 colour on its row its state's alone. Beside
 each, in the gutter's column of numbers, as a line's number is beside its
 line, an icon for where it stands: a check, accepted; a cross, rejected; an
-arc going round, being revised, still where motion's reduced; an arrow
+arc going round, being revised, still where motion's reduced; a clock,
+still, its revision started and waiting for an agent to take it; an arrow
 turning back, a revision requested; a circle struck through, withdrawn; none
 for an open one, whose actions are what's to do. So what's been acted on,
 and how it came out, is seen by its shape, its icon and its status word in
@@ -1048,9 +1050,11 @@ the document or its changes changing:
     ending in one column stepped by a glyph's margin, and points repeated:
     it read as broken; squared to a rectangle instead, it hid where lines
     end. A path is one shape where each row it covers reaches over the one
-    after it; where one doesn't, as a stretch from a line's last word to the
-    next line's first, or one a wrap cuts, its end on one row and its start
-    on the next, it's in pieces, still one path, each open at the cut: the
+    after it; where one doesn't and a wrap cuts it, its end on one row and
+    its start on the next, it's in pieces, still one path, each open at the
+    cut, and where a line break does, as a stretch from a line's last word
+    to the next line's first, it's rings apart, each closed, decided
+    2026-12-02, below: the
     sides there, the first piece's right and the next's left, aren't its
     ends, so they're drawn apart, a path each after it, `seam_htmlView`,
     carrying its data, for a look to draw as it will, so the pieces
@@ -3867,6 +3871,28 @@ side of it, so the ring's side steps down from one to the next, one path
 round the whole block, `bridge$Of__Line_Empty`. Where the rows either
 side aren't one over the other, there's nothing to bridge, and the ring's
 cut there with its seams, as across any line break.
+
+Decided 2026-12-02, from the user's: i though the dashed edges change box
+were for wrapped change boxes only... that rule should have ever been as
+broad as it is... it should be for wrapped only. A ring's seams are only
+where a wrap cuts it, its parts rows of one line, the seams saying the
+pieces are one; cut at a line break, its parts not one over the other, as
+a stretch from a line's last word to the next line's first, it's rings
+apart, each closed, each with its own lap, and no seams,
+`ring$Of__Chain$`, each row knowing its line; where it had been one ring
+cut there with seams, as at a wrap. A ring across an empty line whose rows
+either side reach over each other is one shape, bridged, as before.
+
+Decided 2026-12-02, from the user's: are you working on my revision...
+the app shows you are but you dont seemt to be working, and: that needs to
+be fixed. A proposal whose revision's started, its job queued with no agent
+on it, reads Waiting for an agent, `WAITING`, in the revision's plum, a
+clock beside it, still, its words not shimmering; Revising once an agent
+has its job, a request of it running, asking or quiet. One rule,
+`stateOf__Proposal`, the editor's, from the decision and its requests'
+statuses, the host counting a file's proposals by it too, from the jobs;
+where it had said Revising as soon as its job was queued, whether or not
+any agent was there to take it.
 
 Decided 2026-11-20: a revising proposal's words shimmer with its status,
 not breathing on a beat of their own, the view's band passing through

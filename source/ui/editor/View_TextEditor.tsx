@@ -3174,6 +3174,7 @@ type _IsRevisableMap__State_Proposal_ = {
 const ISREVISABLEMAP__STATE_PROPOSAL: _IsRevisableMap__State_Proposal_ = {
   OPEN: true,
   REQUESTED: true,
+  WAITING: true,
   REVISING: true,
   ACCEPTED: false,
   REJECTED: false,
@@ -3902,6 +3903,7 @@ function box$Of__Underlay_Text({
     index
   ) => box$Of__Stretch_Line({
     divElement_text,
+    line: underlay_Text.from.line + index,
     from: index === 0 ? underlay_Text.from.offset : 0,
     to: underlay_Text.from.line + index === underlay_Text.to.line ? underlay_Text.to.offset : Infinity,
     isStart: index === 0,
@@ -3916,6 +3918,7 @@ function box$Of__Underlay_Text({
     ? box$_Line
     : bridge$Of__Line_Empty({
       divElement_text: divElement$_Stretch[index] ?? null,
+      line: underlay_Text.from.line + index,
       box_Row_Above: box$_Line$.slice(
         0,
         index
@@ -3927,6 +3930,7 @@ function box$Of__Underlay_Text({
 
 interface _Api___bridge$Of__Line_Empty_ {
   divElement_text: Element | null
+  line: number
   box_Row_Above: _Box_Row_ | null
   box_Row_Below: _Box_Row_ | null
   origin: DOMRect
@@ -3934,6 +3938,7 @@ interface _Api___bridge$Of__Line_Empty_ {
 
 function bridge$Of__Line_Empty({
   divElement_text,
+  line,
   box_Row_Above,
   box_Row_Below,
   origin
@@ -3951,6 +3956,7 @@ function bridge$Of__Line_Empty({
   const top = divElement_text.getBoundingClientRect().top - origin.top
   return [
     {
+      line,
       left,
       top,
       right,
@@ -3963,6 +3969,7 @@ function bridge$Of__Line_Empty({
 
 interface _Api___box$Of__Stretch_Line_ {
   divElement_text: Element
+  line: number
   from: number
   to: number
   isStart: boolean
@@ -3973,6 +3980,7 @@ interface _Api___box$Of__Stretch_Line_ {
 
 function box$Of__Stretch_Line({
   divElement_text,
+  line,
   from,
   to,
   isStart,
@@ -4073,6 +4081,7 @@ function box$Of__Stretch_Line({
       row
     ) ? extent_Last.right : Math.max(...rect$_Row.map((rect) => rect.right))
     return {
+      line,
       left: left - origin.left,
       top: rect_text.top - origin.top + row * height,
       right: right - origin.left,
@@ -4127,6 +4136,7 @@ function indexOf__Visible({
 }
 
 interface _Box_Row_ {
+  line: number
   left: number
   top: number
   right: number
@@ -4453,21 +4463,35 @@ function pathOf__Measure_Box({
     }),
     step: inset_Underlay.step
   }))
-  const path$_Chain = chain$.map((
+  const ring$ = ring$Of__Chain$(chain$)
+  const path$_Chain = ring$.flatMap((ring) => ring.map((
     chain_Box$,
     index
   ) => pathOf__Chain_Box$({
     chain_Box$,
     clear: inset_Underlay.clear,
     isSeam_Left: index > 0,
-    isSeam_Right: index < chain$.length - 1
-  }))
+    isSeam_Right: index < ring.length - 1
+  })))
   return {
     d_Area: path$_Chain.map((path_Chain) => path_Chain.d_Area).join(" "),
     d: path$_Chain.map((path_Chain) => path_Chain.d).join(" "),
     d_Seam$: path$_Chain.flatMap((path_Chain) => path_Chain.d_Seam$),
-    lap$: lap$Of__Chain$(chain$)
+    lap$: ring$.flatMap(lap$Of__Chain$)
   }
+}
+
+function ring$Of__Chain$(
+  chain$: Array<Array<_Box_Row_>>
+): Array<Array<Array<_Box_Row_>>> {
+  const ring$: Array<Array<Array<_Box_Row_>>> = []
+  for (const chain_Box$ of chain$) {
+    const ring = ring$.at(-1)
+    const line_Before = ring?.at(-1)?.at(-1)?.line
+    if (ring !== undefined && line_Before !== undefined && line_Before === chain_Box$[0]?.line) ring.push(chain_Box$)
+    else ring$.push([chain_Box$])
+  }
+  return ring$
 }
 
 interface _Path_Underlay_ {
@@ -4577,6 +4601,7 @@ function roomed$Of__Chain_Box$({
     )
     const middle = (box_Row.left + box_Row.right) / 2
     return {
+      line: box_Row.line,
       left: Math.min(
         box_Row.left - room_Left,
         middle

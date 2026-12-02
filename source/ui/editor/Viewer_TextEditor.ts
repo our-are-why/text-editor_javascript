@@ -2427,6 +2427,7 @@ type _IsNotableMap__State_Proposal_ = {
 const ISNOTABLEMAP__STATE_PROPOSAL: _IsNotableMap__State_Proposal_ = {
   OPEN: true,
   REQUESTED: true,
+  WAITING: true,
   REVISING: true,
   ACCEPTED: false,
   REJECTED: false,
