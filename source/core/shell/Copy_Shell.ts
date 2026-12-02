@@ -1870,6 +1870,7 @@ function segmentsOf__Given({
       proposed: given.proposed
     },
     sources: given.sources,
+    isOpen_Start: false,
     isOpen_End: false,
     range: {
       from: POSITION_START,

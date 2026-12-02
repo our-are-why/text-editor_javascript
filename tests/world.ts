@@ -29,7 +29,8 @@ export {
 // proposals against the file as it is. The program's side as the program
 // does it: an edit counted for the page that sent it, a command's result
 // sent back only where it isn't done, and every state the shell changes to
-// sent to every page with that page's count of edits handled. A clock that
+// sent to every page with that page's count of edits handled, and the state
+// sent the page whose edit changed nothing, so it's told it was handled. A clock that
 // moves only when the world's told to
 
 interface _Api__World_Simulated_ {
@@ -43,6 +44,7 @@ class _World_Simulated_ {
   shell: _Shell_
   pages: Array<_Page_Simulated_>
   count_Proposals: number
+  count_Told: number
 
   constructor({
     text,
@@ -52,6 +54,7 @@ class _World_Simulated_ {
     this.at = 1_000_000
     this.pages = []
     this.count_Proposals = 0
+    this.count_Told = 0
     this.shell = new _Shell_({
       model_Shell: {
         model_Tasks: {
@@ -68,6 +71,7 @@ class _World_Simulated_ {
       observers: [
         {
           changed: (state_Shell) => {
+            this.count_Told = this.count_Told + 1
             for (const page of this.pages) page.inbox.push({
               kind: "STATE",
               state_Shell,
@@ -127,7 +131,15 @@ class _World_Simulated_ {
     const command_Shell = page.outbox.shift()
     if (command_Shell === undefined) return
     if (command_Shell.kind === "EDIT") page.count_Edit += 1
+    const count_Told = this.count_Told
     const result_Shell = this.shell.handle(command_Shell)
+    if (command_Shell.kind === "EDIT" && this.count_Told === count_Told) {
+      page.inbox.push({
+        kind: "STATE",
+        state_Shell: this.shell.state(),
+        count_Edit: page.count_Edit
+      })
+    }
     if (result_Shell.kind !== "DONE") page.inbox.push({
       kind: "RESULT",
       result_Shell

@@ -611,7 +611,10 @@ async function runOf__Actions({
   })
 }
 
-// the run's steps, each checked after it's done
+// the run's steps, each checked after it's done; what undoing everything
+// should give back, the text the run began with, or as it was when the
+// editor last moved to another task, mode or file, as Space on a button Tab
+// reached can, its undoing starting afresh there
 async function stepsOf__Run({
   opened,
   actions
@@ -622,7 +625,7 @@ async function stepsOf__Run({
     1
   )
   opened.errors.length = 0
-  const text_Start = await textOf__Page(page)
+  let text_Start = await textOf__Page(page)
   let count_Edited = 0
   let caret_Before: _Rect_Caret_ | null = null
   for (const [index, action] of actions.entries()) {
@@ -655,8 +658,10 @@ async function stepsOf__Run({
         count_Edited
       }
     }
-    const edits = (await opened.logged()).slice(count_Logged).filter((entry) => typeof entry["edited"] === "string")
+    const entries = (await opened.logged()).slice(count_Logged)
+    const edits = entries.filter((entry) => typeof entry["edited"] === "string")
     count_Edited = count_Edited + edits.length
+    if (entries.some((entry) => keys_Moved.some((key) => key in entry))) text_Start = await textOf__Page(page)
     const probe = await probeOf__Page(page)
     const detail = await brokenOf__Step({
       page,
@@ -686,6 +691,15 @@ async function stepsOf__Run({
     count_Edited
   }
 }
+
+// what the playground logs where the editor's moved to another task, mode
+// or file
+const keys_Moved = [
+  "switched",
+  "ended",
+  "opened",
+  "drafted"
+]
 
 interface _Api___performed__Action_ {
   opened: _Opened_Example_
@@ -723,20 +737,32 @@ const performMap__Kind_Action: _PerformMap__Kind_Action_ = {
     await page.keyboard.press(action.key)
     return null
   },
+  // by keys wherever the focus is, as keys go; put in whole only where the
+  // editor has the focus, as a dictation or a paste from outside puts
+  // nothing in a button
   TYPE: async ({
     page,
     action
   }) => {
-    if (action.isKeys) await page.keyboard.type(action.text)
-    else await page.keyboard.insertText(action.text)
+    if (action.isKeys) {
+      await page.keyboard.type(action.text)
+      return null
+    }
+    const isFocused = await page.evaluate(() => document.activeElement?.classList.contains("input_htmlView") === true)
+    if (isFocused) await page.keyboard.insertText(action.text)
     return null
   },
   // through Chromium's own input method events, as an input method's
-  // window sends them
+  // window sends them; only where the editor has the focus, as an input
+  // method composes nothing where what's focused can't be typed in, as a
+  // button Tab reached, where Chromium's events had still put the words in
+  // the editor and left it composing, every key after ignored
   COMPOSE: async ({
     page,
     action
   }) => {
+    const isFocused = await page.evaluate(() => document.activeElement?.classList.contains("input_htmlView") === true)
+    if (!isFocused) return null
     const session = await page.context().newCDPSession(page)
     for (const text of action.texts) {
       await session.send(

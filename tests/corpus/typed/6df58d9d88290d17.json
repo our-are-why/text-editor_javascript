@@ -1,0 +1,176 @@
+{
+ "message": "step 1, {\"kind\":\"COMPOSE\",\"texts\":[\"´\",\"é\"]}: a selection with no caret drawn",
+ "input": [
+  {
+   "proposed_Model": {
+    "model_TextEditor": {
+     "document": {
+      "lines": [
+       "abb b"
+      ],
+      "marks": []
+     },
+     "proposed": [
+      {
+       "source": "p1",
+       "changes": [
+        {
+         "kind": "REPLACE",
+         "range": {
+          "from": {
+           "line": 0,
+           "offset": 5
+          },
+          "to": {
+           "line": 0,
+           "offset": 5
+          }
+         },
+         "next": {
+          "lines": [
+           "x"
+          ],
+          "marks": []
+         }
+        }
+       ]
+      },
+      {
+       "source": "p2",
+       "changes": [
+        {
+         "kind": "REPLACE",
+         "range": {
+          "from": {
+           "line": 0,
+           "offset": 0
+          },
+          "to": {
+           "line": 0,
+           "offset": 5
+          }
+         },
+         "next": {
+          "lines": [
+           ""
+          ],
+          "marks": []
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "proposals": [
+     {
+      "source": "yours",
+      "title": "yours",
+      "state": "OPEN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     },
+     {
+      "source": "p1",
+      "title": "p1",
+      "state": "WITHDRAWN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     },
+     {
+      "source": "p2",
+      "title": "p2",
+      "state": "OPEN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     }
+    ]
+   },
+   "isHeld_Document": true,
+   "observers": []
+  },
+  [
+   {
+    "kind": "CLICK",
+    "line": 0,
+    "offset": 0,
+    "isExtending": false
+   },
+   {
+    "kind": "COMPOSE",
+    "texts": [
+     "´",
+     "é"
+    ]
+   }
+  ]
+ ]
+}

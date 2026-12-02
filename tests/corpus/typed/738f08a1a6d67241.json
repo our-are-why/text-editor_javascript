@@ -1,0 +1,179 @@
+{
+ "message": "step 0, {\"kind\":\"CLICK\",\"line\":0,\"offset\":0,\"isExtending\":false}: what's drawn isn't the text as proposed: \" \\n\\n👍🏽béa \\n👍🏽béa \\nb👍🏽👍🏽 \" for \" \\n\\n👍🏽béa \\nb👍🏽👍🏽 \"",
+ "input": [
+  {
+   "proposed_Model": {
+    "model_TextEditor": {
+     "document": {
+      "lines": [
+       "👍🏽béa ",
+       "",
+       "a ",
+       "éb👍🏽👍🏽 "
+      ],
+      "marks": []
+     },
+     "proposed": [
+      {
+       "source": "p1",
+       "changes": [
+        {
+         "kind": "MOVE",
+         "range": {
+          "from": {
+           "line": 0,
+           "offset": 0
+          },
+          "to": {
+           "line": 1,
+           "offset": 0
+          }
+         },
+         "at": {
+          "line": 3,
+          "offset": 0
+         }
+        },
+        {
+         "kind": "REPLACE",
+         "range": {
+          "from": {
+           "line": 3,
+           "offset": 0
+          },
+          "to": {
+           "line": 3,
+           "offset": 1
+          }
+         },
+         "next": {
+          "lines": [
+           ""
+          ],
+          "marks": []
+         }
+        }
+       ]
+      },
+      {
+       "source": "yours",
+       "changes": [
+        {
+         "kind": "REPLACE",
+         "range": {
+          "from": {
+           "line": 1,
+           "offset": 0
+          },
+          "to": {
+           "line": 2,
+           "offset": 1
+          }
+         },
+         "next": {
+          "lines": [
+           ""
+          ],
+          "marks": []
+         }
+        },
+        {
+         "kind": "REPLACE",
+         "range": {
+          "from": {
+           "line": 2,
+           "offset": 2
+          },
+          "to": {
+           "line": 2,
+           "offset": 2
+          }
+         },
+         "next": {
+          "lines": [
+           "",
+           ""
+          ],
+          "marks": []
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "proposals": [
+     {
+      "source": "yours",
+      "title": "yours",
+      "state": "OPEN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     },
+     {
+      "source": "p1",
+      "title": "p1",
+      "state": "OPEN",
+      "effect": {
+       "kind": "CHANGE"
+      },
+      "status": "",
+      "rationale": "",
+      "requests": [],
+      "actions": [
+       {
+        "command": "accept",
+        "label": "Accept",
+        "stateAfter": "ACCEPTED"
+       },
+       {
+        "command": "reject",
+        "label": "Reject",
+        "stateAfter": "REJECTED"
+       },
+       {
+        "command": "revise",
+        "label": "Revise",
+        "stateAfter": "REQUESTED"
+       }
+      ],
+      "attributes": {},
+      "questions": []
+     }
+    ]
+   },
+   "isHeld_Document": true,
+   "observers": []
+  },
+  [
+   {
+    "kind": "CLICK",
+    "line": 0,
+    "offset": 0,
+    "isExtending": false
+   }
+  ]
+ ]
+}

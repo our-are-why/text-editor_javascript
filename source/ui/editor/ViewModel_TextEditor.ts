@@ -2417,7 +2417,7 @@ function positionIn__Run({
         }
       ]
   }))
-  return (positions.find((position) => !position.isEmpty) ?? positions.find((position) => !position.isShadowed) ?? positions[0])?.position ?? null
+  return (positions.find((position) => !position.isEmpty) ?? positions.findLast((position) => !position.isShadowed) ?? positions[0])?.position ?? null
 }
 
 interface _Api___offsetIn__Origin_ {

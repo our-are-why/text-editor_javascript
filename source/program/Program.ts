@@ -158,6 +158,7 @@ class _Program_ {
   wakers: Array<() => void>
   isClosing: boolean
   isQueued_State: boolean
+  count_Told: number
   mailbox: _Mailbox_Shell_
   shell: _Shell_
   agent: _Agent_
@@ -203,6 +204,7 @@ class _Program_ {
       waits_Job: []
     }
     this.isQueued_State = false
+    this.count_Told = 0
     this.shell = new _Shell_({
       model_Shell,
       clock: () => Date.now(),
@@ -861,6 +863,7 @@ class _Program_ {
   told(
     state_Shell: _State_Shell_
   ): void {
+    this.count_Told = this.count_Told + 1
     this.changed(state_Shell)
     this.stateQueued()
     this.woken()
@@ -1285,7 +1288,14 @@ const HANDLERMAP__MESSAGE_PAGE: _HandlerMap__Message_Page_ = {
     message_Page
   }) => {
     if (message_Page.command_Shell.kind === "EDIT") socket.data.count_Edit += 1
+    const count_Told = program.count_Told
     const result_Shell = program.shell.handle(message_Page.command_Shell)
+    if (message_Page.command_Shell.kind === "EDIT" && program.count_Told === count_Told) {
+      program.sent({
+        socket,
+        state_Shell: program.shell.state()
+      })
+    }
     if (result_Shell.kind === "DONE") return
     const message_Shell: _Message_Shell_ = {
       kind: "RESULT",

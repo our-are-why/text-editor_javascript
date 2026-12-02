@@ -1,0 +1,157 @@
+{
+ "message": "expect(received).toEqual(expected)\n\n- []\n+ [\n+   \"frame-2-proposed 3:0 → frame-2-proposed 1:0\",\n+ ]\n\n- Expected  - 1\n+ Received  + 3\n",
+ "input": {
+  "model_TextEditor": {
+   "document": {
+    "lines": [
+     " b  ",
+     "",
+     "bbéb",
+     "ba",
+     ""
+    ],
+    "marks": []
+   },
+   "proposed": [
+    {
+     "source": "p2",
+     "changes": [
+      {
+       "kind": "REPLACE",
+       "range": {
+        "from": {
+         "line": 3,
+         "offset": 0
+        },
+        "to": {
+         "line": 4,
+         "offset": 0
+        }
+       },
+       "next": {
+        "lines": [
+         "x"
+        ],
+        "marks": []
+       }
+      }
+     ]
+    },
+    {
+     "source": "p1",
+     "changes": [
+      {
+       "kind": "MOVE",
+       "range": {
+        "from": {
+         "line": 1,
+         "offset": 0
+        },
+        "to": {
+         "line": 3,
+         "offset": 0
+        }
+       },
+       "at": {
+        "line": 4,
+        "offset": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "proposals": [
+   {
+    "source": "yours",
+    "title": "yours",
+    "state": "OPEN",
+    "effect": {
+     "kind": "CHANGE"
+    },
+    "status": "",
+    "rationale": "",
+    "requests": [],
+    "actions": [
+     {
+      "command": "accept",
+      "label": "Accept",
+      "stateAfter": "ACCEPTED"
+     },
+     {
+      "command": "reject",
+      "label": "Reject",
+      "stateAfter": "REJECTED"
+     },
+     {
+      "command": "revise",
+      "label": "Revise",
+      "stateAfter": "REQUESTED"
+     }
+    ],
+    "attributes": {},
+    "questions": []
+   },
+   {
+    "source": "p2",
+    "title": "p2",
+    "state": "WITHDRAWN",
+    "effect": {
+     "kind": "CHANGE"
+    },
+    "status": "",
+    "rationale": "",
+    "requests": [],
+    "actions": [
+     {
+      "command": "accept",
+      "label": "Accept",
+      "stateAfter": "ACCEPTED"
+     },
+     {
+      "command": "reject",
+      "label": "Reject",
+      "stateAfter": "REJECTED"
+     },
+     {
+      "command": "revise",
+      "label": "Revise",
+      "stateAfter": "REQUESTED"
+     }
+    ],
+    "attributes": {},
+    "questions": []
+   },
+   {
+    "source": "p1",
+    "title": "p1",
+    "state": "OPEN",
+    "effect": {
+     "kind": "CHANGE"
+    },
+    "status": "",
+    "rationale": "",
+    "requests": [],
+    "actions": [
+     {
+      "command": "accept",
+      "label": "Accept",
+      "stateAfter": "ACCEPTED"
+     },
+     {
+      "command": "reject",
+      "label": "Reject",
+      "stateAfter": "REJECTED"
+     },
+     {
+      "command": "revise",
+      "label": "Revise",
+      "stateAfter": "REQUESTED"
+     }
+    ],
+    "attributes": {},
+    "questions": []
+   }
+  ]
+ }
+}

@@ -22,6 +22,10 @@ import {
   type _STATE_Message_Shell_,
   type _Mailbox_Shell_
 } from "../source/core/shell/index.ts"
+import {
+  parseTexts_Line,
+  type _Change_
+} from "../source/core/documents/index.ts"
 
 // the agent's side of doctor, end to end: doctor open on a fresh demo of the
 // retry sample, held here, and the doctor command run as an agent runs it,
@@ -427,6 +431,66 @@ const seen_Pages = [page_A, page_B].map((page) => ({
   files: lastOf(page)?.files ?? [],
   path_First: lastOf(page)?.path_First
 }))
+// an edit that changes nothing in the core, told to its page all the same,
+// counted, so the page isn't left ahead of the core, keeping its own model,
+// for good: a page taking back a change of yours another page's undo took
+// back already, its base the change, the core's none, its own none
+const state_Drafted = lastOf(page_A)?.state_Shell
+const task_Drafted = state_Drafted?.model_Tasks.tasks.find((task) => task.requests.some((request) => request.id === "request-two-pages"))
+const document_Drafted = state_Drafted?.documents.find((document) => document.path === "retry.js")
+const character_First = Array.from(document_Drafted?.text.lines[0] ?? "")[0] ?? ""
+const change_Gone: _Change_ = {
+  kind: "REPLACE",
+  range: {
+    from: {
+      line: 0,
+      offset: 0
+    },
+    to: {
+      line: 0,
+      offset: 1
+    }
+  },
+  next: {
+    lines: parseTexts_Line(`${character_First}${character_First}`),
+    marks: []
+  }
+}
+sent(page_A, {
+  kind: "COMMAND",
+  command_Shell: {
+    kind: "EDIT",
+    path: "retry.js",
+    version: document_Drafted?.version ?? "",
+    id_After: "page-a:1",
+    transaction: {
+      steps: [
+        {
+          kind: "SOURCE",
+          source: "yours",
+          changes: []
+        }
+      ]
+    },
+    mode: {
+      kind: "TASK",
+      id_Task: task_Drafted?.id ?? "",
+      proposed_Before: [
+        {
+          source: "yours",
+          changes: [
+            change_Gone
+          ]
+        }
+      ],
+      proposed: []
+    }
+  }
+})
+const count_Acked_Nothing = await page_A.until((message) => message.count_Edit === 1).then(
+  (message) => message.count_Edit,
+  () => null
+)
 page_A.socket.close()
 page_B.socket.close()
 
@@ -560,6 +624,10 @@ test("a job taken is given a working copy, a git worktree of the project outside
 test("the project's files are listed for the page's token, as VS Code's adapter asks them, never for another's", () => {
   expect(status_Unlisted).toBe(403)
   expect(files_Listed).toEqual(["docs/backoff.md", "package.json", "retry.js"])
+})
+
+test("an edit that changes nothing in the core is told to its page all the same, counted, as every edit is, so the page isn't left thinking it's ahead, keeping its own model, where the core only told a state that had changed", () => {
+  expect(count_Acked_Nothing).toBe(1)
 })
 
 test("two pages are told the core's state alike: a file one opens, and a task one drafts, seen by both, with the project's files and its first, one that's there; the core knowing nothing of either", () => {

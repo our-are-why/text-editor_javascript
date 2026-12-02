@@ -1,0 +1,42 @@
+{
+ "message": "page 1's editor holds \"{\\\"document\\\":{\\\"lines\\\":[\\\"let n = 1\\\",\\\"\\\"],\\\"marks\\\":[]},\\\"proposed\\\":[{\\\"source\\\":\\\"yours\\\",\\\"changes\\\":[{\\\"kind\\\":\\\"REPLACE\\\",\\\"range\\\":{\\\"from\\\":{\\\"line\\\":0,\\\"offset\\\":4},\\\"to\\\":{\\\"line\\\":0,\\\"offset\\\":5}},\\\"next\\\":{\\\"lines\\\":[\\\"n\\\"],\\\"marks\\\":[]}}]}]}\" where the core holds \"{\\\"document\\\":{\\\"lines\\\":[\\\"let n = 1\\\",\\\"\\\"],\\\"marks\\\":[]},\\\"proposed\\\":[]}\"",
+ "input": [
+  "let n = 1\n",
+  [
+   0,
+   0
+  ],
+  null,
+  [
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "TYPE",
+     "text": "a",
+     "how": "TYPED"
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "HISTORY",
+     "isUndo": true
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "DELETE",
+     "by": "CHARACTER",
+     "direction": "BACKWARD"
+    }
+   }
+  ]
+ ]
+}

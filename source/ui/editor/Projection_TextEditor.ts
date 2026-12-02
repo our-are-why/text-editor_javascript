@@ -2728,24 +2728,26 @@ function proposedOf__Frame<State>({
     position,
     position_Other: position_Most
   }) > 0 ? position : position_Most)
+  const isPut_At = (position: _Position_Text_) => frame_Model.ends.some((end_Change) => {
+    const change = end_Change.change_Placed.change
+    const position_Put = end_Change.kind === "LANDING" && change.kind === "MOVE"
+      ? change.at
+      : orderOf__Positions({
+        position: change.range.from,
+        position_Other: change.range.to
+      }) === 0
+        ? change.range.from
+        : null
+    return position_Put !== null && orderOf__Positions({
+      position: position_Put,
+      position_Other: position
+    }) === 0
+  })
   const pieces_Placed = placedOf__Pieces(piecesWith__Sources({
     model_TextEditor,
     sources,
-    isOpen_End: !isPoint && !isEnd_Document && !frame_Model.ends.some((end_Change) => {
-      const change = end_Change.change_Placed.change
-      const position_Put = end_Change.kind === "LANDING" && change.kind === "MOVE"
-        ? change.at
-        : orderOf__Positions({
-          position: change.range.from,
-          position_Other: change.range.to
-        }) === 0
-          ? change.range.from
-          : null
-      return position_Put !== null && orderOf__Positions({
-        position: position_Put,
-        position_Other: to
-      }) === 0
-    }),
+    isOpen_Start: !isPoint && !isPut_At(from),
+    isOpen_End: !isPoint && !isEnd_Document && !isPut_At(to),
     range: {
       from,
       to

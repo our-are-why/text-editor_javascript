@@ -139,15 +139,54 @@ ending with a line break, one starting with one, drawn in two frames, the
 line between them, in the other order from the text's, now one frame,
 point frames meeting at one place merged.
 
-**Open,** to be fixed with its kept input put in the corpus: in the model's
-own fuzz, a click landing two lines away from where it's drawn, where a
-move lands at the document's very end, its place there drawn twice, at the
-start of the lines landed, the tail of the line before, and on the empty
-line after them, the document's end; in the editor's, a
-composition refused where nothing refuses it, at the start of a moved empty
-line beside a line break of yours; in the browser, every edit undone after
-a long run of compositions leaving what was composed, and, 640 wide, a
-click on a line's text leaving the editor unfocused.
+**Found by the second campaigns, 2026-12-02, and fixed:** a page whose
+edit changed nothing in the core, taking back what another page's undo had
+taken back already, never told it was handled, as the program sent a state
+only where the core changed, left thinking it was ahead, keeping its own
+model, for good, now every edit acknowledged, the state sent the page
+whose edit changed nothing, the program's and the world's alike, tested in
+`tests/Program.test.ts`; and undo after the editor moved from a task to
+manual, Tab taking the focus to a button and a space pressing it, re-doing
+a change of yours with no proposal of yours to draw it, which threw, now
+an editor's history starting afresh wherever its file, mode or task
+changes, as a file's did, `idOf__Mode`, tested in
+`tests/browser/switched.test.ts`; the browser's fuzz now rewinding to the
+text as it was when the editor last moved.
+
+**Where moves meet changes of yours, found by the campaigns, 2026-12-02,
+and fixed,** from the user's: yes fix the move ones too, each kept in the
+corpus. A change of yours widened, onto either side, as where it'd have
+another's very span, stays on the side of every applied move its place was
+on, carried or not, `isCarried`, where Enter on an empty line had gone
+after the lines moved from before it; nor hides inside another applied
+change it wasn't inside, `isHidden`, where a composition at the end of a
+line an open proposal takes out had gone inside it, no caret drawn; a
+change of yours of nothing, where a caret was, lying where an edit of
+yours starts or ends or within it, is dropped, as the model can't hold the
+edit beside it, where a composition at a moved empty line's start was
+refused; a place drawn only empty in more than one spot is drawn at the
+last no text starts at, `positionIn__Run`, as a document's place where a
+move lands belongs after what lands, not with the end of the line before,
+where a click on a document's last empty line after a move landing there
+had put the caret two lines up; and a frame is open at its start as at its
+end, `isOpen_Start`, what's put in or lands just there left to the frame
+that owns it, where a move landing at a line another proposal changes had
+been drawn by both frames, its lines twice. And the editor's fuzz now
+counts a move's own characters outside every change inside it, applied or
+not, where a keystroke at its start can't be told from it, the same span
+refused, as with a withdrawn proposal's change on a moved line's first
+character. A hundred rounds of 2000 inputs each property, every one
+holding; nothing open.
+
+**The browser's two, the harness's, not doctor's:** every edit undone
+after a long run of compositions leaving what was composed, shrunk to a
+click, Shift+Tab to a button, a composition: Chromium's input method
+events put the words in the editor though a button had the focus, and left
+it composing, every key after ignored, which no input method does, so a
+composition, and words put in whole, now go only where the editor has the
+focus; and, 640 wide, a click on a line's text leaving the editor
+unfocused, which no longer happens once the wheel turns only where the
+editor can scroll, the page's own scroll having moved what was clicked.
 
 ## what makes a check worth having
 

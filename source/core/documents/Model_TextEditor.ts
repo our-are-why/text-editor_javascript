@@ -1819,6 +1819,7 @@ function textWith__Sources({
   const pieces = piecesWith__Sources({
     model_TextEditor,
     sources,
+    isOpen_Start: false,
     isOpen_End: false,
     range: {
       from: {
@@ -1878,6 +1879,7 @@ interface _Api___piecesWith__Sources_ {
   model_TextEditor: _Model_TextEditor_
   sources: Array<string>
   range: _Range_Text_
+  isOpen_Start: boolean
   isOpen_End: boolean
 }
 
@@ -1907,6 +1909,7 @@ function piecesWith__Sources({
   model_TextEditor,
   sources,
   range,
+  isOpen_Start,
   isOpen_End
 }: _Api___piecesWith__Sources_): Array<_Piece_Applied_> {
   const document = model_TextEditor.document
@@ -1953,7 +1956,7 @@ function piecesWith__Sources({
           text_Model: document,
           position: change.at
         })
-        return at < from || at > to || (isOpen_End && at === to)
+        return at < from || at > to || (isOpen_Start && at === from) || (isOpen_End && at === to)
           ? []
           : [
             {
@@ -1969,7 +1972,7 @@ function piecesWith__Sources({
           ]
       }),
       ...changes_Top
-        .filter((change_Flat) => change_Flat.from >= from && change_Flat.to <= to && !(isOpen_End && change_Flat.from === to))
+        .filter((change_Flat) => change_Flat.from >= from && change_Flat.to <= to && !(isOpen_Start && change_Flat.to === from) && !(isOpen_End && change_Flat.from === to))
         .map((change_Flat) => ({
           from: change_Flat.from - from,
           to: change_Flat.to - from,

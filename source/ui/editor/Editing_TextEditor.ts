@@ -502,10 +502,20 @@ function yoursOf__Edit({
     _change,
     index
   ) => indexes_Touching.includes(index))
+  const isNothing_Within = (change: _Change_) => change.kind === "REPLACE" && isAt(
+    change.range.from,
+    change.range.to
+  ) && change.next.lines.join("\n") === "" && orderOf__Positions({
+    position: range.from,
+    position_Other: change.range.from
+  }) <= 0 && orderOf__Positions({
+    position: change.range.from,
+    position_Other: range.to
+  }) <= 0
   const changes_Apart = changes_Yours.filter((
-    _change,
+    change,
     index
-  ) => !indexes_Touching.includes(index))
+  ) => !indexes_Touching.includes(index) && !isNothing_Within(change))
   const from = range.from
   const to = range.to
   const isEmpty = orderOf__Positions({
@@ -543,6 +553,51 @@ function yoursOf__Edit({
       })
       : to
   })
+  const isCarried = (
+    range_Each: _Range_Text_,
+    range_Move: _Range_Text_
+  ) => isAt(
+    range_Each.from,
+    range_Each.to
+  )
+    ? orderOf__Positions({
+      position: range_Move.from,
+      position_Other: range_Each.from
+    }) < 0 && orderOf__Positions({
+      position: range_Each.from,
+      position_Other: range_Move.to
+    }) < 0
+    : isInside__Move({
+      range: range_Each,
+      range_Move
+    })
+  const replaces_Applied = model_TextEditor.proposed.flatMap((changes_Source) => changes_Source.source !== source_Yours && isApplied__Source({
+    proposals,
+    source: changes_Source.source
+  })
+    ? changes_Source.changes.filter((change) => change.kind === "REPLACE" && !isAt(
+      change.range.from,
+      change.range.to
+    ))
+    : [])
+  const isHidden = (range_Each: _Range_Text_) => replaces_Applied.some((change) => isAt(
+    range_Each.from,
+    range_Each.to
+  )
+    ? orderOf__Positions({
+      position: change.range.from,
+      position_Other: range_Each.from
+    }) < 0 && orderOf__Positions({
+      position: range_Each.from,
+      position_Other: change.range.to
+    }) < 0
+    : orderOf__Positions({
+      position: change.range.from,
+      position_Other: range_Each.from
+    }) <= 0 && orderOf__Positions({
+      position: range_Each.to,
+      position_Other: change.range.to
+    }) <= 0)
   const range_Edged = [
     rangeOf__Edges(
       isEdge_Before,
@@ -570,7 +625,13 @@ function yoursOf__Edit({
   ) && isAt(
     change.range.to,
     range_Each.to
-  ))) && isApart__Others({
+  ))) && (!isHidden(range_Each) || isHidden(range)) && moves_Applied.every((change_Move) => isCarried(
+    range_Each,
+    change_Move.range
+  ) === isCarried(
+    range,
+    change_Move.range
+  )) && isApart__Others({
     model_TextEditor,
     proposals,
     source_Yours,

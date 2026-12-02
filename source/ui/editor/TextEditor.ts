@@ -158,7 +158,7 @@ class _TextEditor_<State> {
     update_Host: _Update_Host_
   ): void {
     const isKept_Model = update_Host.model_TextEditor === this.model_TextEditor
-    const isSame_Document = update_Host.name_Document === this.name_Document
+    const isSame_Context = update_Host.name_Document === this.name_Document && idOf__Mode(update_Host.mode) === idOf__Mode(this.mode)
     const model_Before = this.model_TextEditor
     this.model_TextEditor = update_Host.model_TextEditor
     this.name_Document = update_Host.name_Document
@@ -171,8 +171,8 @@ class _TextEditor_<State> {
     this.notice = update_Host.notice
     this.ranges_Frame = update_Host.ranges_Frame
     this.reshapes_Frame = update_Host.reshapes_Frame
-    if (!isKept_Model && !isSame_Document) this.history = HISTORY_EMPTY
-    if (!isKept_Model && isSame_Document) {
+    if (!isSame_Context) this.history = HISTORY_EMPTY
+    if (!isKept_Model && isSame_Context) {
       const carried_Update = carriedOf__Update({
         model_Before,
         model_After: this.model_TextEditor,
@@ -357,6 +357,21 @@ function sourcesOf__Transaction(
     : [
       step_Transaction.source
     ]))]
+}
+
+type _IdMap__Kind_Mode_ = {
+  [Kind in _Mode_Host_["kind"]]: (mode: Extract<_Mode_Host_, { kind: Kind }>) => string
+}
+
+const IDMAP__KIND_MODE: _IdMap__Kind_Mode_ = {
+  MANUAL: () => "MANUAL",
+  TASK: (mode) => `TASK ${mode.task.id}`
+}
+
+function idOf__Mode(
+  mode: _Mode_Host_
+): string {
+  return (IDMAP__KIND_MODE[mode.kind] as (mode_Kind: _Mode_Host_) => string)(mode)
 }
 
 interface _Api___carriedOf__Update_ {

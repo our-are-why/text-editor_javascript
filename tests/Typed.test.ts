@@ -260,8 +260,10 @@ interface _Api___isRefusable__Place_ {
 // proposal's change, which locks it; or where a change of yours would have
 // the same span as another's, at another's insertion, where there may be no
 // character beside it to take in, or at the start of what an applied move
-// carries, where that's a character at most, as a moved empty line's line
-// break, a character taken in from it covering all the move does
+// carries, where the document's own words in it, outside the replacements
+// inside it, applied or not, are a character at most, as a moved empty
+// line's line break, a character taken in from it, joined with those
+// replacements, or on one's very span, covering all the move does
 function isRefusable__Place({
   model_TextEditor,
   proposals,
@@ -272,30 +274,23 @@ function isRefusable__Place({
   if (id_Text.kind === "CHANGE") return !isApplied(id_Text.source)
   const position = place_Text.position
   const orderOf = (position_Other: _Position_Text_) => position_Other.line - position.line || position_Other.offset - position.offset
-  return model_TextEditor.proposed.some((changes_Source) => changes_Source.source !== SOURCE_YOURS && changes_Source.changes.some((change) => isApplied(changes_Source.source) && orderOf(change.range.from) < 0 && orderOf(change.range.to) > 0 || orderOf(change.range.from) === 0 && orderOf(change.range.to) === 0 || change.kind === "MOVE" && isApplied(changes_Source.source) && orderOf(change.range.from) === 0 && [...new Intl.Segmenter().segment(textCarried__Move({
+  return model_TextEditor.proposed.some((changes_Source) => changes_Source.source !== SOURCE_YOURS && changes_Source.changes.some((change) => isApplied(changes_Source.source) && orderOf(change.range.from) < 0 && orderOf(change.range.to) > 0 || orderOf(change.range.from) === 0 && orderOf(change.range.to) === 0 || change.kind === "MOVE" && isApplied(changes_Source.source) && orderOf(change.range.from) === 0 && countOf__DocumentCarried({
     model_TextEditor,
-    sources_Applied: proposals.flatMap((proposal) => isApplied(proposal.source)
-      ? [
-        proposal.source
-      ]
-      : []),
     range_Move: change.range
-  }))].length <= 1))
+  }) <= 1))
 }
 
-interface _Api___textCarried__Move_ {
+interface _Api___countOf__DocumentCarried_ {
   model_TextEditor: _Model_TextEditor_
-  sources_Applied: Array<string>
   range_Move: _Range_Text_
 }
 
-// what a move carries, as proposed: the document's text in its range, with
-// the applied replacements inside it, an insertion at its edge not among them
-function textCarried__Move({
+// how many of the document's own characters a move carries, its code points
+// in the move's range that no replacement inside it covers
+function countOf__DocumentCarried({
   model_TextEditor,
-  sources_Applied,
   range_Move
-}: _Api___textCarried__Move_): string {
+}: _Api___countOf__DocumentCarried_): number {
   const indexOf = (position: _Position_Text_) => model_TextEditor.document.lines.slice(
     0,
     position.line
@@ -303,28 +298,22 @@ function textCarried__Move({
     (index, line) => index + Array.from(line).length + 1,
     position.offset
   )
-  const isWithin = (range: _Range_Text_) => indexOf(range_Move.from) <= indexOf(range.from) && indexOf(range.to) <= indexOf(range_Move.to) && (indexOf(range.from) < indexOf(range.to) || indexOf(range_Move.from) < indexOf(range.from) && indexOf(range.to) < indexOf(range_Move.to))
-  return model_TextEditor.proposed.filter((changes_Source) => sources_Applied.includes(changes_Source.source)).flatMap((changes_Source) => changes_Source.changes).flatMap((change) => change.kind === "REPLACE" && isWithin(change.range)
+  const from_Move = indexOf(range_Move.from)
+  const to_Move = indexOf(range_Move.to)
+  const ranges_Covered = model_TextEditor.proposed.flatMap((changes_Source) => changes_Source.changes).flatMap((change) => change.kind === "REPLACE" && from_Move <= indexOf(change.range.from) && indexOf(change.range.to) <= to_Move
     ? [
-      change
+      [
+        indexOf(change.range.from),
+        indexOf(change.range.to)
+      ]
     ]
-    : []).toSorted((
-    change,
-    change_Other
-  ) => indexOf(change_Other.range.from) - indexOf(change.range.from)).reduce(
-    (codePoints, change) => [
-      ...codePoints.slice(
-        0,
-        indexOf(change.range.from) - indexOf(range_Move.from)
-      ),
-      ...Array.from(change.next.lines.join("\n")),
-      ...codePoints.slice(indexOf(change.range.to) - indexOf(range_Move.from))
-    ],
-    Array.from(model_TextEditor.document.lines.join("\n")).slice(
-      indexOf(range_Move.from),
-      indexOf(range_Move.to)
-    )
-  ).join("")
+    : [])
+  return Array.from(
+    {
+      length: to_Move - from_Move
+    },
+    (_codePoint, index) => from_Move + index
+  ).filter((index) => !ranges_Covered.some(([from, to]) => from !== undefined && to !== undefined && from <= index && index < to)).length
 }
 
 interface _Api___lengthOf__Grapheme_ {

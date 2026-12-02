@@ -137,7 +137,7 @@ test("the document with some sources' changes applied: each its own; one inside 
 })
 
 test("the document with some sources' changes applied, as pieces, each saying whose text it is: the document's, wherever a move puts it, saying where in the document it's from; or a change's, saying which", () => {
-  const pieces = piecesWith__Sources({ model_TextEditor: model_Retry, sources: ["order", "round", "aborted"], isOpen_End: false, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: condition.length } } })
+  const pieces = piecesWith__Sources({ model_TextEditor: model_Retry, sources: ["order", "round", "aborted"], isOpen_Start: false, isOpen_End: false, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: condition.length } } })
   expect(pieces.map((piece) => `${piece.kind === "CHANGE" ? `${piece.source} ${piece.index}` : "document"} ${JSON.stringify(piece.text)}`)).toEqual([
     'document "      if ("',
     'document "!isRetryable(error)"',
