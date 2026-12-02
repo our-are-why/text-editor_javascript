@@ -2261,6 +2261,54 @@ describe("beside it: what can't live in one document", () => {
     ])
   })
 
+  test("a ring whose first line starts after its indentation, the next line's row not reaching under it, takes in the indentation, so it's one shape, closed, with no seams, where it had been two rings; one alone on its line kept to its words; and one with words before it on its first line, not only space, still two rings", async () => {
+    const rings = await opened.page.evaluate(async () => {
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "40rem"
+      containerElement.dataset["look"] = "changes"
+      document.body.append(containerElement)
+      const view = new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      })
+      const lines = window.parseLines_ViewModel({ multilineText: "  return withJitter(capped(n));\n}\n\n// a wait, and some at random\nfunction withJitter(delay) {\nx = 1; return withJitter(capped(n));\n}", module_Language: window.MODULE_PLAINTEXT })
+      const change = { "data-change": "inserted", "data-side": "after", "data-source": "most" }
+      const ringOf = async (from: { line: number, offset: number }, to: { line: number, offset: number }) => {
+        view.draw(window.viewModelOf__Blocks([{
+          kind: "LINES",
+          run: { id: "document", lines, groups: [{ attributes: { "data-source": "most" }, underlays: [{ kind: "STRETCH" as const, from, to, attributes: change }] }] }
+        }]))
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        const ringElements = [...containerElement.querySelectorAll(".underlay_htmlView")]
+        const ringElement = ringElements[0]
+        const xs_First = ((ringElement?.getAttribute("d") ?? "").split("M")[1]?.match(/-?[\d.]+/g) ?? []).map(Number).filter((_, index) => index % 2 === 0)
+        const textElement = containerElement.querySelectorAll(".text_htmlView")[from.line]
+        const left_Svg = ringElement instanceof SVGPathElement ? ringElement.ownerSVGElement?.getBoundingClientRect().left ?? 0 : 0
+        const left_Text = (textElement?.getBoundingClientRect().left ?? 0) - left_Svg
+        return {
+          rings: ringElements.length,
+          shapes: ringElements.reduce((count, element) => count + (element.getAttribute("d")?.match(/M/g) ?? []).length, 0),
+          isClosed: ringElement?.getAttribute("d")?.includes("Z") ?? false,
+          seams: containerElement.querySelectorAll(".seam_htmlView").length,
+          // its first shape's left edge at the line's start, within the
+          // room a ring keeps round its text, or well inside, at its words
+          isAtLineStart: Math.abs(Math.min(...xs_First) - left_Text) < 6
+        }
+      }
+      // after the indentation to the function's opening; the indented
+      // words alone; and after words on the first line to the next line's
+      // brace
+      const result = [await ringOf({ line: 0, offset: 2 }, { line: 4, offset: 28 }), await ringOf({ line: 0, offset: 2 }, { line: 0, offset: 30 }), await ringOf({ line: 5, offset: 7 }, { line: 6, offset: 1 })]
+      containerElement.remove()
+      return result
+    })
+    expect(rings).toEqual([
+      { rings: 1, shapes: 1, isClosed: true, seams: 0, isAtLineStart: true },
+      { rings: 1, shapes: 1, isClosed: true, seams: 0, isAtLineStart: false },
+      { rings: 1, shapes: 2, isClosed: true, seams: 0, isAtLineStart: false }
+    ])
+  })
+
   test("a line's note, as the view model says it, is a button after its text, its label shown, going where it says, but holding no text, so it's never part of the line's; a line without one has none", async () => {
     const notes = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")

@@ -3898,19 +3898,25 @@ function box$Of__Underlay_Text({
     underlay_Text.from.line,
     underlay_Text.to.line + 1
   )
-  const box$_Line$ = divElement$_Stretch.map((
-    divElement_text,
-    index
-  ) => box$Of__Stretch_Line({
-    divElement_text,
-    line: underlay_Text.from.line + index,
-    from: index === 0 ? underlay_Text.from.offset : 0,
-    to: underlay_Text.from.line + index === underlay_Text.to.line ? underlay_Text.to.offset : Infinity,
-    isStart: index === 0,
-    isEnd: underlay_Text.from.line + index === underlay_Text.to.line,
+  const box$_Line$ = indented$Of__Box$_Line$({
+    box$_Line$: divElement$_Stretch.map((
+      divElement_text,
+      index
+    ) => box$Of__Stretch_Line({
+      divElement_text,
+      line: underlay_Text.from.line + index,
+      from: index === 0 ? underlay_Text.from.offset : 0,
+      to: underlay_Text.from.line + index === underlay_Text.to.line ? underlay_Text.to.offset : Infinity,
+      isStart: index === 0,
+      isEnd: underlay_Text.from.line + index === underlay_Text.to.line,
+      origin,
+      ink$_Glyph_View
+    })),
+    divElement_text: divElement$_Stretch[0] ?? null,
+    underlay_Text,
     origin,
     ink$_Glyph_View
-  }))
+  })
   return box$_Line$.flatMap((
     box$_Line,
     index
@@ -3926,6 +3932,54 @@ function box$Of__Underlay_Text({
       box_Row_Below: box$_Line$.slice(index + 1).find((box$_Line_Below) => box$_Line_Below.length > 0)?.[0] ?? null,
       origin
     }))
+}
+
+interface _Api___indented$Of__Box$_Line$_ {
+  box$_Line$: Array<Array<_Box_Row_>>
+  divElement_text: Element | null
+  underlay_Text: _STRETCH_Underlay_Text_
+  origin: DOMRect
+  ink$_Glyph_View: Map<string, _Ink_Glyph_>
+}
+
+function indented$Of__Box$_Line$({
+  box$_Line$,
+  divElement_text,
+  underlay_Text,
+  origin,
+  ink$_Glyph_View
+}: _Api___indented$Of__Box$_Line$_): Array<Array<_Box_Row_>> {
+  const [
+    box$_First = [],
+    ...box$_Line$_Rest
+  ] = box$_Line$
+  const box_First = box$_First[0]
+  const box_Below = box$_Line$_Rest.find((box$_Line) => box$_Line.length > 0)?.[0]
+  const from = underlay_Text.from.offset
+  if (divElement_text === null || box_First === undefined || box_Below === undefined || box$_First.length !== 1 || from === 0) return box$_Line$
+  if (box_Below.left < box_First.right && box_First.left < box_Below.right) return box$_Line$
+  const text_Before = text$Of__Element(divElement_text).map((text) => text.data).join("").slice(
+    0,
+    from
+  )
+  if (text_Before.trim() !== "") return box$_Line$
+  const box$_Indented = box$Of__Stretch_Line({
+    divElement_text,
+    line: underlay_Text.from.line,
+    from: 0,
+    to: underlay_Text.from.line === underlay_Text.to.line ? underlay_Text.to.offset : Infinity,
+    isStart: true,
+    isEnd: underlay_Text.from.line === underlay_Text.to.line,
+    origin,
+    ink$_Glyph_View
+  })
+  const box_Indented = box$_Indented[0]
+  return box_Indented !== undefined && box$_Indented.length === 1 && box_Below.left < box_Indented.right && box_Indented.left < box_Below.right
+    ? [
+      box$_Indented,
+      ...box$_Line$_Rest
+    ]
+    : box$_Line$
 }
 
 interface _Api___bridge$Of__Line_Empty_ {

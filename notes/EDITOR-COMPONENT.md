@@ -3891,6 +3891,17 @@ apart, each closed, each with its own lap, and no seams,
 cut there with seams, as at a wrap. A ring across an empty line whose rows
 either side reach over each other is one shape, bridged, as before.
 
+Decided 2026-12-02, from the user's: do you see how the empty space before
+return in backoff could link and unify the two change boxes... the empty
+white space... leveraged as bridge so we a get single clean unifed change
+box. A ring whose first line starts after its indentation, only space
+before it on its line, and whose next row with text doesn't reach under it,
+takes in that indentation, its first row measured from the line's start,
+`indented$Of__Box$_Line$`, so it's one shape, closed, as an empty line's
+bridged; only where that joins its rows, so a ring alone on its line keeps
+to its words, and one with words before it on its first line, not space,
+is still rings apart.
+
 Decided 2026-12-02, from the user's: are you working on my revision...
 the app shows you are but you dont seemt to be working, and: that needs to
 be fixed. A proposal whose revision's started, its job queued with no agent
