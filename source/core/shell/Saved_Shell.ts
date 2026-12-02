@@ -243,7 +243,10 @@ interface _Api___issuesAcross__Saved_Shell_ {
 // what holds across the records, that the shell leans on: no two tasks,
 // jobs or files of one id or path; each job's task there; each open task's
 // changes on a file doctor keeps, and, stated against the file as it is,
-// inside it; each job's given changes inside the text it was given
+// inside it; each job's given changes inside the text it was given; and
+// every version the shell carries something from, an open task's changes',
+// the files it's seen, a job's and its given files', a proposal's round
+// being worked on, one its file has been and still keeps the edits from
 function issuesAcross__Saved_Shell({
   value,
   path
@@ -289,8 +292,95 @@ function issuesAcross__Saved_Shell({
         proposed: given.proposed,
         text_Model: given.text_Document,
         path: `${path}.jobs[${index_Job}].state.givens[${index_Given}].proposed`
-      })))
+      }))),
+    ...issuesOf__Versions({
+      documents,
+      versions: versionsCarried__Saved_Shell({
+        value,
+        path
+      })
+    })
   ]
+}
+
+// a version something's carried from, the file it's on, and where it's said
+interface _Version_Carried_ {
+  version: string
+  path_File: string
+  path: string
+}
+
+interface _Api___versionsCarried__Saved_Shell_ {
+  value: _Saved_Shell_
+  path: string
+}
+
+function versionsCarried__Saved_Shell({
+  value,
+  path
+}: _Api___versionsCarried__Saved_Shell_): Array<_Version_Carried_> {
+  return [
+    ...value.model_Tasks.tasks.flatMap((task, index_Task) => task.kind !== "OPEN"
+      ? []
+      : [
+        ...task.heads.map((head, index_Head) => ({
+          version: head.version,
+          path_File: head.path,
+          path: `${path}.model_Tasks.tasks[${index_Task}].heads[${index_Head}].version`
+        })),
+        ...task.seen.kind !== "TAKEN"
+          ? []
+          : task.seen.files.map((file_Seen, index_File) => ({
+            version: file_Seen.version,
+            path_File: file_Seen.path,
+            path: `${path}.model_Tasks.tasks[${index_Task}].seen.files[${index_File}].version`
+          })),
+        ...task.proposals.flatMap((proposal, index_Proposal) => proposal.round.kind === "ASKED" && task.requests.some((request) => request.status.kind === "WITH_AGENT" && request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id)
+          ? [
+            {
+              version: proposal.round.version,
+              path_File: proposal.path,
+              path: `${path}.model_Tasks.tasks[${index_Task}].proposals[${index_Proposal}].round.version`
+            }
+          ]
+          : [])
+      ]),
+    ...value.jobs.flatMap((job_Shell, index_Job) => job_Shell.state.kind === "QUEUED" || job_Shell.state.kind === "BEING_WORKED_ON"
+      ? [
+        {
+          version: job_Shell.version,
+          path_File: job_Shell.path,
+          path: `${path}.jobs[${index_Job}].version`
+        },
+        ...job_Shell.state.kind === "BEING_WORKED_ON"
+          ? job_Shell.state.givens.map((given, index_Given) => ({
+            version: given.version,
+            path_File: given.path,
+            path: `${path}.jobs[${index_Job}].state.givens[${index_Given}].version`
+          }))
+          : []
+      ]
+      : [])
+  ]
+}
+
+interface _Api___issuesOf__Versions_ {
+  documents: _Saved_Shell_["model_Documents"]["documents"]
+  versions: Array<_Version_Carried_>
+}
+
+// each version one its file, kept, has been and keeps the edits from; a file
+// not kept said elsewhere
+function issuesOf__Versions({
+  documents,
+  versions
+}: _Api___issuesOf__Versions_): Array<string> {
+  return versions.flatMap((version_Carried) => {
+    const document = documents.find((document_Each) => document_Each.path === version_Carried.path_File)
+    return document === undefined || document.version === version_Carried.version || document.edits.some((edit) => edit.version_From === version_Carried.version)
+      ? []
+      : [`${version_Carried.path} is ${version_Carried.version}, which ${version_Carried.path_File} as doctor keeps it never was, or was too long ago to carry from`]
+  })
 }
 
 interface _Api___issuesOf__Outside_ {

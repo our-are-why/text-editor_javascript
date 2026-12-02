@@ -1,0 +1,35 @@
+{
+ "message": "what was read back, task \"T-1\" ended, threw: a head stated against  isn't on world.txt as it is, d972334266fa4c38615fc5885a3b09bf3bfb856587e1ff3676a399d658ca1f49",
+ "input": [
+  [
+   "let n = 1\nlet n = 1\nlet n = 1\n",
+   [
+    0,
+    0
+   ],
+   [
+    {
+     "line": 0,
+     "from": 0,
+     "length": 0,
+     "text": "a\nb"
+    },
+    {
+     "line": 0,
+     "from": 0,
+     "length": 0,
+     "text": ""
+    }
+   ],
+   []
+  ],
+  [
+   {
+    "kind": "TEXT",
+    "pick": 0.46428571428571425,
+    "pick_Other": 0,
+    "pick_Value": 0
+   }
+  ]
+ ]
+}

@@ -15,6 +15,15 @@ import {
   _Pages_Program_,
   type _Socket_Page_
 } from "../source/program/index.ts"
+import {
+  _Agent_,
+  type _Kind_Call_
+} from "../source/agent/protocol/index.ts"
+import {
+  changesOf__Copy,
+  type _File_Copy_,
+  type _Mailbox_Shell_
+} from "../source/core/shell/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import type { _Update_Host_ } from "../source/ui/editor/index.ts"
 import { heard__Message_Shell } from "../source/ui/page/Page.ts"
@@ -27,7 +36,8 @@ export {
   type _Api__Page_Simulated_,
   type _Change_Agent_,
   type _How_Said_,
-  type _How_Disk_
+  type _How_Disk_,
+  type _Call_Agent_
 }
 
 // doctor's program behind its pages, as one world run deterministically: the
@@ -40,11 +50,17 @@ export {
 // job that's waiting and handing back a round of proposals against the file as
 // it is, or saying what else an agent says: a question, that it's still at it,
 // that it found nothing to do, a note; and the file changed on disk as the
-// program finds it, its text changed and read in, renamed or deleted. And its
-// faults: a page's socket dropped, what was on its way either way lost, the
-// page reloaded, as a page whose socket closes is reloaded; and the program
-// restarted from what it saved, read back as the program reads it, every page
-// reloaded. A clock that moves only when the world's told to
+// program finds it, its text changed and read in, renamed or deleted. And an
+// agent working as `doctor`'s endpoint answers it, _Agent_'s: waiting for a
+// job and offered one, calling on it to take it or check in, to preview,
+// verify or hand back what it changed in its copy, or to ask; its calls kept
+// in the mailbox, as the program keeps them, so a page says whether an agent's
+// listening; and a clock moved on as much as it's told, so an offer lapses and
+// an agent falls quiet. And its faults: a page's socket dropped, what was on
+// its way either way lost, the page reloaded, as a page whose socket closes is
+// reloaded; and the program restarted from what it saved, read back as the
+// program reads it, every page reloaded. A clock that moves only when the
+// world's told to
 
 interface _Api__World_Simulated_ {
   text: string
@@ -59,6 +75,9 @@ class _World_Simulated_ {
   pages: Array<_Page_Simulated_>
   count_Proposals: number
   count_Said: number
+  agent: _Agent_
+  mailbox: _Mailbox_Shell_
+  ids_Offered: Array<string>
 
   constructor({
     text,
@@ -69,6 +88,20 @@ class _World_Simulated_ {
     this.pages = []
     this.count_Proposals = 0
     this.count_Said = 0
+    this.agent = new _Agent_({
+      modelOf: () => this.shell.model_Shell,
+      observers: [
+        {
+          sent: (command_Shell) => this.shell.handle(command_Shell)
+        }
+      ]
+    })
+    this.mailbox = {
+      waits: 0,
+      called: 0,
+      waits_Job: []
+    }
+    this.ids_Offered = []
     this.shell = this.shellOf({
       model_Shell: {
         model_Tasks: {
@@ -142,11 +175,7 @@ class _World_Simulated_ {
         files: [
           this.path
         ],
-        mailbox: {
-          waits: 0,
-          called: 0,
-          waits_Job: []
-        },
+        mailbox: this.mailbox,
         path_First: this.path,
         at: this.at
       }),
@@ -406,6 +435,130 @@ class _World_Simulated_ {
     changedOfHow[how]()
   }
 
+  // the agent waiting for a job, as `doctor wait` waits, offered one that's
+  // waiting, its brief made as doctor makes it; its wait kept in the mailbox
+  waited(): void {
+    this.heardFrom()
+    const answer_Agent = this.agent.offeredOf({
+      from: {
+        kind: "ANY"
+      },
+      at: this.at,
+      command_Agent: "doctor",
+      command_Wait: "doctor wait"
+    })
+    if (answer_Agent === undefined) return
+    const job_Offered = this.shell.model_Shell.jobs.find((job_Each) => job_Each.state.kind === "QUEUED" && job_Each.state.offer.kind === "OFFERED" && job_Each.state.offer.at === this.at)
+    if (job_Offered !== undefined) this.ids_Offered.push(job_Offered.id)
+  }
+
+  // the agent calling doctor on the job it was last offered: to take it or
+  // check in; to preview, verify or hand back what it changed in its copy,
+  // what changed asked first, as an agent asks it, every change made one
+  // proposal answering the job's requests; or to ask, on the task
+  called({
+    call,
+    pick
+  }: _Call_Agent_): void {
+    const id_Job = this.ids_Offered.at(-1)
+    if (id_Job === undefined) return
+    this.heardFrom()
+    const job_Shell = this.shell.model_Shell.jobs.find((job_Each) => job_Each.id === id_Job)
+    const files: Array<_File_Copy_> = job_Shell?.state.kind === "BEING_WORKED_ON"
+      ? job_Shell.state.givens.map((given) => {
+        const lines = given.text.lines.map((line) => `${line}`)
+        const index = pick % lines.length
+        return {
+          given,
+          effect: {
+            kind: "CHANGE" as const
+          },
+          text_Copy: {
+            lines: parseTexts_Line(lines.map((line, index_Line) => index_Line === index ? `${line} changed` : line).join("\n")),
+            marks: []
+          }
+        }
+      })
+      : []
+    const callOf = (kind_Call: _Kind_Call_, said: unknown) => this.agent.called({
+      kind_Call,
+      id_Job,
+      note: "working",
+      said,
+      copy: {
+        path: "/copy",
+        files,
+        unplaceables: []
+      },
+      clashesOf: () => [],
+      at: this.at,
+      command_Agent: "doctor"
+    })
+    if (call === "CHECK") {
+      callOf("CHECK", {})
+      return
+    }
+    if (call === "ASK") {
+      callOf("ASK", {
+        question: "Which way should it go?",
+        task: job_Shell?.id_Task ?? ""
+      })
+      return
+    }
+    const answer_Changes = callOf("CHANGES", {
+      moves: []
+    })
+    if (answer_Changes.kind !== "CHANGES") return
+    const ids_Request = job_Shell?.requests.map((request) => request.id) ?? []
+    callOf(call, {
+      stamp: answer_Changes.stamp,
+      moves: [],
+      frames: changesOf__Copy({
+        files
+      }).map((change) => {
+        const count_Lines = files.find((file) => file.given.path === change.path)?.given.text.lines.length ?? 1
+        return {
+          path: change.path,
+          first: Math.min(
+            count_Lines,
+            change.range.from.line + 1
+          ),
+          last: Math.max(
+            1,
+            Math.min(
+              count_Lines,
+              change.range.to.line + 1
+            )
+          ),
+          why: "The lines it's on."
+        }
+      }),
+      proposals: answer_Changes.changes.length === 0
+        ? []
+        : [
+          {
+            title: "Changed",
+            why: "Asked for.",
+            changes: answer_Changes.changes.map((change) => change.number),
+            answers: ids_Request
+          }
+        ],
+      notes: ids_Request.map((id_Request) => ({
+        request: id_Request,
+        note: "Done."
+      }))
+    })
+  }
+
+  // the agent heard from, as the program hears it, every page told
+  heardFrom(): void {
+    this.mailbox = {
+      ...this.mailbox,
+      called: this.at
+    }
+    this.pages_Program.mailboxed(this.mailbox)
+  }
+
   // every message in flight delivered, both ways, until none is left
   drained(): void {
     for (let count = 0; count < 10_000; count = count + 1) {
@@ -430,6 +583,13 @@ interface _Api___changedOnDisk__World_Simulated_ {
 
 // what an agent says besides a round of proposals
 type _How_Said_ = "QUESTION" | "CHECK_IN" | "NOTHING" | "NOTE"
+
+// an agent's call on doctor's endpoint, and which line of each file its copy
+// changes
+interface _Call_Agent_ {
+  call: "CHECK" | "PREVIEW" | "VERIFY" | "DONE" | "ASK"
+  pick: number
+}
 
 // how the file changes on disk
 type _How_Disk_ = "CHANGED" | "RENAMED" | "DELETED"

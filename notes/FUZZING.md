@@ -396,7 +396,23 @@ lines and branches, above:
   `Protocol_Agent` at 42% of its lines, `Copy_Shell` at 63%, twenty-four
   thousand runs holding. Still not: the brief, `Brief_Agent` and
   `Diff_Agent`, a file made, deleted or renamed, more than one file, a
-  revision, a frame the person set;
+  revision, a frame the person set. **Reached, 2026-12-02, in the world,**
+  an agent as `doctor`'s endpoint answers it, `_Agent_`, the program's own:
+  waiting and offered a job, its brief made; calling on it to take it or
+  check in, to preview, verify or hand back what it changed in its copy,
+  the job's given files with a line changed, what changed asked first, or
+  to ask; its calls kept in the mailbox, so the pages say whether it's
+  listening. `Agent.ts` from none of its branches to 50%, the protocol 38%
+  to 44%, the preview, `Preview_Shell`, from never run to 74% of its lines,
+  the brief 20%. Found, through the corrupted state's property on the
+  worlds it makes: a head stated against no version its file had read back,
+  and ending the task threw; now every version the core carries something
+  from, an open task's heads', the files it's seen, a job's and its given
+  files', a round being worked on, must be one its file has been and still
+  keeps the edits from, `issuesOf__Versions`, tested in
+  `tests/Saved.test.ts`. Still not: `Diff_Agent`, as the world's file
+  hasn't changed since the agent last saw it, a revision, files made or
+  removed by the agent, more than one file;
 - **a task beyond its plainest course:** questions and answers, a stop, a
   rerun, a task ended, applied or discarded, more than one task or file, a
   file renamed or deleted, `Model_Tasks` at 41%, `Jobs_Shell` at 47%,
@@ -439,7 +455,13 @@ lines and branches, above:
   the program's pairing of a file gone with one made by its text, as the
   world says a rename outright, and `Changed_Shell`, the agent's copy's;
 - **time:** a job gone quiet, a wait timed out, a job given out and never
-  acknowledged queued again; the world's clock moves, but no timer fires;
+  acknowledged queued again; the world's clock moves, but no timer fires.
+  **Reached, 2026-12-02, the most of it,** with the agent's endpoint in the
+  world, below: the clock moved on by seconds or minutes about the minute
+  an offer lasts and an agent's counted listening, so offers lapse and are
+  made again, a call on a lapsed offer's answered so, and an agent falls
+  quiet, the mailbox's conditions from none to half; still no wait that
+  times out, as the world's agent never waits on an answer;
 - **the editor beyond typing:** of the viewer's 62 commands the editor's
   fuzz sends 9, typing, moves, clicks, deletes, undo and redo; the
   browser's clicks only on lines, reaching the cards, buttons and menus
@@ -475,7 +497,8 @@ lines and branches, above:
   highlighted from nothing; measured, not even run, as the browser's fuzz
   never opens the grammar example, the only one that draws with it;
 - **the agent's preview,** `Preview_Shell`, at 0%, known to frame some
-  edges otherwise than the editor does.
+  edges otherwise than the editor does; run since 2026-12-02 by the world's
+  agent, 74% of its lines, nothing yet holding it to the editor's framing.
 
 **To be reached, from the user's: yes do all three in that order,**
 2026-12-02: the program's handling of a page's socket run by the world

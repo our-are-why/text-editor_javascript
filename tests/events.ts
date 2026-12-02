@@ -10,7 +10,8 @@ import {
   _Page_Simulated_,
   type _Change_Agent_,
   type _How_Said_,
-  type _How_Disk_
+  type _How_Disk_,
+  type _Call_Agent_
 } from "./world.ts"
 import type { _Asked_Host_ } from "../source/ui/editor/index.ts"
 
@@ -46,7 +47,9 @@ export {
 // rerun or settle a proposal, to answer the agent's question; the agent saying
 // something besides its proposals, a question, that it's still at it, that it
 // found nothing to do, a note; and the file changed on disk, its text, its
-// name, or gone
+// name, or gone; and an agent at doctor's endpoint, waiting for a job, calling
+// on it to take it or check in, preview, verify or hand back its copy's
+// changes, or ask; and the clock moved on by seconds or minutes
 
 // a run: the file, where each page clicks first, the agent's first round if
 // any, and what happens
@@ -105,6 +108,9 @@ type _Event_World_ =
   | _PERSON_Event_World_
   | _SAID_Event_World_
   | _DISK_Event_World_
+  | _WAIT_Event_World_
+  | _CALL_Event_World_
+  | _TICK_Event_World_
 
 interface _OUT_Event_World_ {
   kind: "OUT"
@@ -166,6 +172,22 @@ interface _DISK_Event_World_ {
   kind: "DISK"
   how: _How_Disk_
   pick: number
+}
+
+interface _WAIT_Event_World_ {
+  kind: "WAIT"
+}
+
+interface _CALL_Event_World_ {
+  kind: "CALL"
+  call: _Call_Agent_
+}
+
+// the clock moved on, by seconds or minutes, about the minute an offer
+// lasts and an agent's counted listening
+interface _TICK_Event_World_ {
+  kind: "TICK"
+  ms: number
 }
 
 type _EventsMap__Kind_ = {
@@ -300,6 +322,41 @@ const eventsOfKind: _EventsMap__Kind_ = {
       )
     })
   },
+  WAIT: {
+    weight: 1,
+    arbitrary: fc.constant({
+      kind: "WAIT" as const
+    })
+  },
+  CALL: {
+    weight: 2,
+    arbitrary: fc.record({
+      kind: fc.constant("CALL" as const),
+      call: fc.record({
+        call: fc.constantFrom<_Call_Agent_["call"]>(
+          "CHECK",
+          "PREVIEW",
+          "VERIFY",
+          "DONE",
+          "ASK"
+        ),
+        pick: fc.nat()
+      })
+    })
+  },
+  TICK: {
+    weight: 1,
+    arbitrary: fc.record({
+      kind: fc.constant("TICK" as const),
+      ms: fc.constantFrom(
+        5_000,
+        30_000,
+        59_000,
+        61_000,
+        300_000
+      )
+    })
+  },
   DISK: {
     weight: 1,
     arbitrary: fc.record({
@@ -395,6 +452,18 @@ function happenedIn__World({
       how: event_World.how,
       pick: event_World.pick
     })
+    return
+  }
+  if (event_World.kind === "WAIT") {
+    world.waited()
+    return
+  }
+  if (event_World.kind === "CALL") {
+    world.called(event_World.call)
+    return
+  }
+  if (event_World.kind === "TICK") {
+    world.at = world.at + event_World.ms
     return
   }
   if (page === undefined) return

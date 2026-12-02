@@ -340,3 +340,32 @@ test("a task with two heads on one file, or two requests, questions or proposals
     [`saved.model_Tasks.tasks[${index}].proposals[${count("proposals")}].id is ${saved.model_Tasks.tasks[index].proposals[0].id}, as another's is`]
   ])
 })
+
+test("a version the core carries something from that its file never was, or no longer keeps the edits from, refused at its place, an open task's head's, a job's, where a saved head stated against no version the file had was read back and ending the task threw", () => {
+  const saved = JSON.parse(JSON.stringify(savedOf__Model_Shell({ model_Shell: rich.shell.model_Shell })))
+  const index_Task = saved.model_Tasks.tasks.findIndex((task: { kind: string, heads: Array<unknown> }) => task.kind === "OPEN" && task.heads.length > 0)
+  const index_Job = saved.jobs.findIndex((job: { state: { kind: string } }) => job.state.kind === "QUEUED" || job.state.kind === "BEING_WORKED_ON")
+  const issuesWith = (change: (copy: { model_Tasks: { tasks: Array<{ heads: Array<{ version: string, path: string }> }> }, jobs: Array<{ version: string, path: string }> }) => void) => {
+    const copy = JSON.parse(JSON.stringify(saved))
+    change(copy)
+    const checked = modelOf__Saved_Shell({ saved: copy })
+    return checked.kind === "INVALID" ? checked.issues : checked.kind
+  }
+  const head = saved.model_Tasks.tasks[index_Task]?.heads[0]
+  const job = saved.jobs[index_Job]
+  expect([
+    index_Task >= 0 && index_Job >= 0,
+    issuesWith((copy) => {
+      const head_Copy = copy.model_Tasks.tasks[index_Task]?.heads[0]
+      if (head_Copy !== undefined) head_Copy.version = "never"
+    }),
+    issuesWith((copy) => {
+      const job_Copy = copy.jobs[index_Job]
+      if (job_Copy !== undefined) job_Copy.version = "never"
+    })
+  ]).toEqual([
+    true,
+    [`saved.model_Tasks.tasks[${index_Task}].heads[0].version is never, which ${head.path} as doctor keeps it never was, or was too long ago to carry from`],
+    [`saved.jobs[${index_Job}].version is never, which ${job.path} as doctor keeps it never was, or was too long ago to carry from`]
+  ])
+})
