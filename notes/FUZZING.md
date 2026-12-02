@@ -108,9 +108,65 @@ its state kept here, the figures in the corners below.
    line after, which framed a line short before.
 6. **What nothing loads,** each needing a harness of its own: VS Code's
    adapter, `vscode/`, with a stand-in for VS Code's API; the program's
-   agent endpoint over HTTP; the real page's socket, `ui/page`. Not begun.
+   agent endpoint over HTTP; the real page's socket, `ui/page`. Done, from
+   the user's: do the new fuzz harnesses now, 2026-12-02, three properties
+   that await, through `checkedFuzz_Async`, each saying what a run costs:
+   - **`served`,** `tests/served.ts`: the world's own runs, `runsWorld`,
+     through doctor's real program, opened as `doctor open` opens it in a
+     git project of its own: its pages' real sockets, each page the world's
+     host and editor, what it sends and is sent held till the run delivers
+     it; the agent over HTTP, its working copy the program's git worktree,
+     changed in its folder; the world's file changed, renamed or deleted on
+     disk, the program's watcher hearing it; a page reloaded; the program
+     stopped and opened again on the same port; and up to three of an
+     agent's calls gone wrong, a token not the project's, a route or a job
+     there isn't, a body that isn't JSON, a wait given up on, a socket asked
+     for with the page's token wrong. What must hold, at every quiet
+     moment: every page agreeing with the core, as in the world; every file
+     doctor keeps there on disk as it keeps it, and doctor listing just the
+     project's files; nothing logged as gone wrong; every answer to the
+     agent the endpoint's, said with its status. About a second a run; 40
+     runs, the agent's whole path walked, 59 hand backs, previews and
+     verifies; nothing found in the program, the one failure the harness's
+     own, a watcher hearing a rename by its new name only.
+   - **`paged`,** `tests/Paged.test.ts`: the same runs, with Chromium on the
+     program's own page beside the world's pages, a person on it clicking,
+     typing and pressing keys among the world's events, the page opened
+     again at the program's new token after a restart. What must hold
+     besides: nothing thrown on the page; in manual, its editor drawing
+     just the text the core keeps. Ten runs, 36 comparisons, holding.
+   - **`adapted`,** `tests/Adapted.test.ts`: VS Code's adapter answering
+     the page's asks, its theme, a file's language and a grammar, through
+     `tests/StandIn_VsCode.ts`, from extensions drawn at random, folders of
+     their own, themes by id or label in JSON with comments, one including
+     another, grammars for a language or none, contributions VS Code
+     wouldn't read; your theme setting by id, old id, label or one none
+     has, followed as light or dark or not; and your customizations, or any
+     JSON at all. Every ask answered once, as asked, in two seconds; the
+     theme named told with its own colours; your customizations after its
+     rules; a language its first grammar; a grammar its file. Four hundred
+     runs, 970 asks, holding. Found building it: a theme including itself,
+     or one including it back, read without end, an endless loop in VS
+     Code's extension host and the page never told its theme; and a theme
+     whose include, or whose own file, wasn't there or wasn't JSON, which
+     threw, so the page's ask was never answered. Fixed, from the user's:
+     yes fix both theme issues: each file read once, an include back passed
+     over, and what doesn't read read as nothing, the rest of the theme
+     kept, so the page's always told one; drawn since, includes of any file
+     of the extension's or one not there, files not JSON and themes whose
+     file isn't there, each failure kept in `tests/corpus/adapted/`, tested
+     in `tests/Languages_VsCode.test.ts`; two thousand runs after, holding.
+   - **`jsonc`,** what had been fast-check's own in
+     `tests/Languages_VsCode.test.ts`, now `checkedFuzz`'s: any JSON written
+     with space, line and block comments between any two tokens, and
+     commas left before closing brackets, read back the same; twenty
+     thousand, holding.
 
-Next: the harnesses for what nothing loads.
+Next: campaigns on `served` and `paged`, still finding new paths at ten
+runs; the adapter's opening a file, `resolved`, which needs the stand-in
+to hold workspace folders, trust and VS Code's commands; the page's own
+source counted in Chromium, the program's page built with the measure's
+plugin; and the open list.
 
 ## the engine, and what's borrowed
 
@@ -425,8 +481,13 @@ lines and branches, above:
   never loaded, the world playing the program's side of a page's socket by
   a copy of it, so a fix there is made twice, as acknowledging every edit
   was. **Reached, 2026-12-02,** its pages' sockets, `_Pages_Program_`,
-  the world's own; still not its agent's endpoint, the watcher, the lock,
-  the working copies;
+  the world's own; and since, by `served`, the program itself, its
+  endpoint, its watcher, its working copies and its restarts: `Program`
+  from 2% of its lines to 61%, none of its branches to 38%; the working
+  copies, `Copy_Program`, from none to 68% and 52%; the watcher from 3% to
+  82% and 61%, and at a thousand inputs, the port kept on a restart, the
+  program 70% and 50%, the copies 68% and 58%, the watcher 85% and 76%;
+  still not `doctor.ts`, the command, run as a process;
 - **coming back from what doctor kept,** `Saved_Shell`, `core/check`,
   `Check_Documents`, `Check_Tasks`, at 0 to 3%: nothing restarts, nothing
   reads back what was saved, nothing hands the checks what's broken.
@@ -572,7 +633,12 @@ lines and branches, above:
   selection drawn nowhere, now moved to the folded block's start;
 - **VS Code,** `vscode/`, 1,700 lines: the adapter keeping VS Code's own
   copy of a file and doctor's in step, another writer racing the pages and
-  the agent, as the world races them; never loaded;
+  the agent, as the world races them; never loaded. **Reached, 2026-12-02,**
+  by `adapted`: the languages and themes, `Languages_VsCode`, 100% of their
+  lines and 94% of their branches; the adapter, `Adapter.ts`, 16% and 9%,
+  its answers to the page, not yet its opening a file; `bun run coverage`
+  had counted only `source/`, so `vscode/` read as never loaded whatever
+  ran it, and counts it too since;
 - **the real page and the board,** `ui/page`, its socket and VS Code's
   webview messages, and `ui/board`: the browser runs the playground's page;
 - **highlighting,** `ui/languages`: run in the browser, its output never

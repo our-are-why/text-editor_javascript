@@ -1,0 +1,53 @@
+{
+ "message": "an ask wasn't answered in two seconds",
+ "input": {
+  "extensions": [
+   {
+    "themes": [
+     {
+      "id": "Dark Modern",
+      "label": "Fancy",
+      "file": 0
+     }
+    ],
+    "grammars": [],
+    "junk": [],
+    "files_Theme": [
+     {
+      "name": null,
+      "include": 0,
+      "colors": {},
+      "tokenColors": [],
+      "isWhole": true
+     },
+     {
+      "name": null,
+      "include": null,
+      "colors": {},
+      "tokenColors": [],
+      "isWhole": false
+     },
+     {
+      "name": null,
+      "include": null,
+      "colors": {},
+      "tokenColors": [],
+      "isWhole": true
+     }
+    ],
+    "picks": [
+     0
+    ]
+   }
+  ],
+  "name_Theme": "Dark Modern",
+  "isDetected": false,
+  "kind_Theme": 1,
+  "customizations": null,
+  "asks": [
+   {
+    "kind": "THEME"
+   }
+  ]
+ }
+}

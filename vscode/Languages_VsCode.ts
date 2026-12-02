@@ -36,6 +36,8 @@ export {
   type _File_Theme_,
   fileOf__Theme,
   isTokenColors,
+  tokenColorsOf__Path,
+  type _Api___tokenColorsOf__Path_,
   tokenColorsOf__TmTheme,
   type _Api___tokenColorsOf__TmTheme_,
   parsedOf__Jsonc,
@@ -247,44 +249,56 @@ async function themeOf__Name({
         contributed.extension.path,
         contributed.theme.path
       ),
+      paths_Including: [],
       textOf
     })
 }
 
 interface _Api___themeOf__File_ {
   path: string
+  paths_Including: Array<string>
   textOf: (path: string) => Promise<string>
 }
 
 // a theme's file read as VS Code reads it: JSON with comments; the theme
 // it includes read first, its own colours over that one's, its own token
-// colours after; token colours a .tmTheme file's where it names one
+// colours after; token colours a .tmTheme file's where it names one. As far
+// as it reads: a file that isn't there, or isn't what it should be, read as
+// nothing, the rest of the theme kept, so the page's always told one; and an
+// include of itself, or of a theme including it, passed over, so each file's
+// read once
 async function themeOf__File({
   path,
+  paths_Including,
   textOf
 }: _Api___themeOf__File_): Promise<_ColorTheme_> {
-  const file_Theme = fileOf__Theme(parsedOf__Jsonc({
-    text: await textOf(path)
-  }))
-  const included = file_Theme.include === undefined
+  const file_Theme = fileOf__Theme(await textOf(path).then((text) => parsedOf__Jsonc({
+    text
+  })).catch((): unknown => ({})))
+  const paths_Read = [
+    ...paths_Including,
+    path
+  ]
+  const path_Included = file_Theme.include === undefined
+    ? undefined
+    : join(
+      dirname(path),
+      file_Theme.include
+    )
+  const included = path_Included === undefined || paths_Read.includes(path_Included)
     ? {}
     : await themeOf__File({
-      path: join(
-        dirname(path),
-        file_Theme.include
-      ),
+      path: path_Included,
+      paths_Including: paths_Read,
       textOf
     })
   const tokenColors = typeof file_Theme.tokenColors === "string"
-    ? tokenColorsOf__TmTheme({
-      text: await textOf(join(
-        dirname(path),
-        file_Theme.tokenColors
-      )),
+    ? await tokenColorsOf__Path({
       path: join(
         dirname(path),
         file_Theme.tokenColors
-      )
+      ),
+      textOf
     })
     : file_Theme.tokenColors
   const name = file_Theme.name ?? included.name
@@ -344,6 +358,23 @@ function isTokenColors(
   value: unknown
 ): value is Array<_TokenColor_ColorTheme_> {
   return Array.isArray(value) && value.every((tokenColor) => isRecord(tokenColor))
+}
+
+interface _Api___tokenColorsOf__Path_ {
+  path: string
+  textOf: (path: string) => Promise<string>
+}
+
+// a .tmTheme file's token colours, read from where a theme names it; none
+// where it isn't there or doesn't read
+async function tokenColorsOf__Path({
+  path,
+  textOf
+}: _Api___tokenColorsOf__Path_): Promise<Array<_TokenColor_ColorTheme_>> {
+  return await textOf(path).then((text) => tokenColorsOf__TmTheme({
+    text,
+    path
+  })).catch((): Array<_TokenColor_ColorTheme_> => [])
 }
 
 interface _Api___tokenColorsOf__TmTheme_ {

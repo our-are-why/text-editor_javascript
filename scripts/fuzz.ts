@@ -64,7 +64,7 @@ function filesOf__Properties(): Array<string> {
       file
     ),
     "utf8"
-  ).includes("checkedFuzz(")).map((file) => `tests/${file}`)
+  ).match(/checkedFuzz(_Async)?\(/) !== null).map((file) => `tests/${file}`)
 }
 
 const examplesBrowser = [

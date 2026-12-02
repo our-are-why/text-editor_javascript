@@ -14,6 +14,8 @@ import {
   isMatch__Scope_Theme,
   type _Extension_VsCode_
 } from "../vscode/Languages_VsCode.ts"
+import { checkedFuzz } from "./fuzzing.ts"
+import { jsoncOf__Value } from "./jsonc.ts"
 
 // what doctor's page asks VS Code of its languages, answered from the
 // extensions installed, here extensions written for the test, their files
@@ -144,6 +146,74 @@ test("a theme with an id not found by its label, as VS Code finds it only by its
   expect(await themeOf__Name({ extensions, name: "%childLabel%", textOf })).toEqual({})
 })
 
+// themes that don't read as they should, an extension of their own: one
+// including itself; two including each other; one including a file that
+// isn't there, one a file that isn't JSON, which is itself contributed; one
+// whose file isn't there; and one whose .tmTheme isn't. Each read through a
+// count, so a theme read without end fails rather than hangs
+const filesBroken = new Map<string, string>([
+  ["/ext/broken/themes/self.json", `{ "include": "./self.json", "colors": { "editor.foreground": "#333333" }, "tokenColors": [{ "scope": "string", "settings": { "foreground": "#aa0000" } }] }`],
+  ["/ext/broken/themes/ping.json", `{ "include": "./pong.json", "colors": { "editor.foreground": "#444444" }, "tokenColors": [{ "scope": "keyword", "settings": { "foreground": "#0000aa" } }] }`],
+  ["/ext/broken/themes/pong.json", `{ "include": "./ping.json", "colors": { "editor.foreground": "#000000", "editor.background": "#ffffff" }, "tokenColors": [{ "scope": "comment", "settings": { "foreground": "#00aa00" } }] }`],
+  ["/ext/broken/themes/orphan.json", `{ "include": "./gone.json", "colors": { "editor.foreground": "#555555" }, "tokenColors": [{ "scope": "string", "settings": { "foreground": "#aa0000" } }] }`],
+  ["/ext/broken/themes/broken.json", `{ "colors": { "editor.foreground": `],
+  ["/ext/broken/themes/child-of-broken.json", `{ "include": "./broken.json", "colors": { "editor.foreground": "#666666" } }`],
+  ["/ext/broken/themes/lost-classic.json", `{ "name": "Lost Classic", "colors": { "editor.foreground": "#777777" }, "tokenColors": "./lost.tmTheme" }`]
+])
+const extensionBroken = extensionOf__Manifest({
+  path: "/ext/broken",
+  manifest: {
+    contributes: {
+      themes: [
+        { id: "Self", label: "Self", path: "./themes/self.json" },
+        { id: "Ping", label: "Ping", path: "./themes/ping.json" },
+        { id: "Orphan", label: "Orphan", path: "./themes/orphan.json" },
+        { id: "Broken", label: "Broken", path: "./themes/broken.json" },
+        { id: "Child Of Broken", label: "Child Of Broken", path: "./themes/child-of-broken.json" },
+        { id: "Gone", label: "Gone", path: "./themes/gone.json" },
+        { id: "Lost Classic", label: "Lost Classic", path: "./themes/lost-classic.json" }
+      ]
+    }
+  }
+})
+const brokenRead = async (name: string) => {
+  const paths: Array<string> = []
+  const theme = await themeOf__Name({
+    extensions: [extensionBroken],
+    name,
+    textOf: async (path) => {
+      paths.push(path)
+      if (paths.length > 100) throw new Error(`${name} read ${paths.length} times, without end`)
+      const text = filesBroken.get(path)
+      if (text === undefined) throw new Error(`no file ${path}`)
+      return text
+    }
+  })
+  return { theme, paths }
+}
+
+test("a theme including itself, or one that includes it back, each file read once, the include back passed over: its own colours over the other's, its rules after; where it had been read without end, and the page never told its theme", async () => {
+  expect(await brokenRead("Self")).toEqual({
+    theme: { colors: { "editor.foreground": "#333333" }, tokenColors: [{ scope: "string", settings: { foreground: "#aa0000" } }] },
+    paths: ["/ext/broken/themes/self.json"]
+  })
+  expect(await brokenRead("Ping")).toEqual({
+    theme: {
+      colors: { "editor.foreground": "#444444", "editor.background": "#ffffff" },
+      tokenColors: [{ scope: "comment", settings: { foreground: "#00aa00" } }, { scope: "keyword", settings: { foreground: "#0000aa" } }]
+    },
+    paths: ["/ext/broken/themes/ping.json", "/ext/broken/themes/pong.json"]
+  })
+})
+
+test("a theme read as far as it reads: its include not there, or not JSON, read as nothing, its own colours and rules kept; its own file not there, or not JSON, a theme of nothing of its own; its .tmTheme not there, no rules from it; where each had thrown, and the page was told no theme", async () => {
+  expect((await brokenRead("Orphan")).theme).toEqual({ colors: { "editor.foreground": "#555555" }, tokenColors: [{ scope: "string", settings: { foreground: "#aa0000" } }] })
+  expect((await brokenRead("Child Of Broken")).theme).toEqual({ colors: { "editor.foreground": "#666666" }, tokenColors: [] })
+  expect((await brokenRead("Broken")).theme).toEqual({ colors: {}, tokenColors: [] })
+  expect((await brokenRead("Gone")).theme).toEqual({ colors: {}, tokenColors: [] })
+  expect((await brokenRead("Lost Classic")).theme).toEqual({ name: "Lost Classic", colors: { "editor.foreground": "#777777" }, tokenColors: [] })
+})
+
 test("the theme a setting names by an id VS Code has renamed found by its new one where a theme has it, as in this VS Code; by its old one where none does, as in an older VS Code, its themes keeping theirs; any other name as it's written; a name no theme installed has, old or new, the theme VS Code falls back to", () => {
   const extensionOf = (id: string) => extensionOf__Manifest({
     path: "/ext/defaults",
@@ -163,21 +233,36 @@ test("the theme a setting names by an id VS Code has renamed found by its new on
   expect(settingsIdOf__Name({ extensions: [extensionOf("Dark 2026")], name: "Default Dark Modern", id_Fallback: "Dark 2026" })).toBe("Dark 2026")
 })
 
-test("JSON with comments read as the JSON it holds: any value written with a comment on every line and a comma before every closing bracket, read back the same, its strings left as they are, slashes and brackets in them too", () => {
-  fc.assert(
-    fc.property(
+test("JSON with comments read as the JSON it holds: any value written with space, line comments and block comments between any two of its tokens, a comma left before some closing brackets, read back the same, its strings left as they are, slashes, stars, quotes and brackets in them too", () => {
+  checkedFuzz({
+    name: "jsonc",
+    arbitrary: fc.tuple(
       fc.jsonValue(),
-      (value) => {
-        const text = JSON.stringify(value, null, 2)
-          .replace(/([^[{,\s])(\n\s*[}\]])/g, "$1,$2")
-          .replace(/\n/g, " // a comment, with \"quotes\" and ] and }\n")
-        expect(JSON.stringify(parsedOf__Jsonc({ text }))).toBe(JSON.stringify(value))
-      }
+      fc.array(
+        fc.nat({
+          max: 64
+        }),
+        {
+          minLength: 1,
+          maxLength: 16
+        }
+      )
     ),
-    {
-      numRuns: 500
-    }
-  )
+    predicate: ([
+      value,
+      picks
+    ]) => {
+      const text = jsoncOf__Value({
+        value,
+        picks
+      })
+      const text_Read = JSON.stringify(parsedOf__Jsonc({
+        text
+      }))
+      if (text_Read !== JSON.stringify(value)) throw new Error(`${JSON.stringify(text)} read as ${text_Read}, not ${JSON.stringify(value)}`)
+    },
+    numRuns: 500
+  })
   expect(parsedOf__Jsonc({ text: "{ \"a\": \"// not a comment, /* nor this */ ,]\" /* but this is */, }" })).toEqual({ a: "// not a comment, /* nor this */ ,]" })
 })
 

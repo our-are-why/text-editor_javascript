@@ -19,14 +19,15 @@ export {
 }
 
 // doctor's source counted as it runs, for `bun run coverage`: each file under
-// source/, as it's loaded, given istanbul's counters, for its statements, its
-// branches, each way of each, and its functions; parsed by Babel's TypeScript
-// parser, so what's counted is the TypeScript as written, at its own lines
-// and columns, Bun transpiling what's given back as it would the file. In
-// Bun, through the tests' preload, preloadCoverage.ts; in Chromium, through
-// the playground's bundle, as servePlayground serves it covering. What's
-// counted is in globalThis.__coverage__, which each writer keeps in a file of
-// its own in COVERAGE_DIR, for scripts/coverage.ts to put together, as what
+// source/, and VS Code's adapter's under vscode/, as it's loaded, given
+// istanbul's counters, for its statements, its branches, each way of each,
+// and its functions; parsed by Babel's TypeScript parser, so what's counted
+// is the TypeScript as written, at its own lines and columns, Bun transpiling
+// what's given back as it would the file. In Bun, through the tests' preload,
+// preloadCoverage.ts; in Chromium, through the playground's bundle, as
+// servePlayground serves it covering. What's counted is in
+// globalThis.__coverage__, which each writer keeps in a file of its own in
+// COVERAGE_DIR, for scripts/coverage.ts to put together, as what
 // instrumentPaths.ts traces is kept beside it
 
 const dirProject = join(
@@ -39,10 +40,20 @@ const dirSource = join(
   "source"
 )
 
-const regexpSource = new RegExp(`^${dirSource.replace(
+const dirVsCode = join(
+  dirProject,
+  "vscode"
+)
+
+// a file of doctor's own, under source/ or vscode/, as pathsOf__Doctor in
+// scripts/coverage.ts lists them
+const regexpSource = new RegExp(`^(${[
+  dirSource,
+  dirVsCode
+].map((dir) => dir.replace(
   /[.*+?^${}()|[\]\\]/g,
   "\\$&"
-)}/.*\\.tsx?$`)
+)).join("|")})/.*\\.tsx?$`)
 
 const pluginCoverage: BunPlugin = {
   name: "coverage",

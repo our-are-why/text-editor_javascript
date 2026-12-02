@@ -22,18 +22,19 @@ export {
 }
 
 // doctor's source traced as it runs, for `bun run coverage`: each file under
-// source/, as it's loaded, given calls to the tracer, tracePaths.ts, parsed by
-// Babel's TypeScript parser and given back as TypeScript, its lines kept
-// where they were, so Bun transpiles it as it would the file. Each function's
-// body entered and left, left however it's left; each way each branch goes,
-// an if's either way, an else where there's none, a ternary's, a switch's
-// cases, a ?? taking its left or its right, a loop's body run; and each
-// decision, an && or || of conditions, its conditions' values and its
-// outcome, with nothing evaluated that wasn't, nor in another order. Each
-// thing named by its file and where it starts in it, as it's written, so
-// what Bun traces and what Chromium traces are said alike. In Bun through
-// the tests' preload, preloadPaths.ts; in Chromium through the playground
-// bundled with the same plugin, as servePlayground serves it tracing
+// source/, and VS Code's adapter's under vscode/, as it's loaded, given calls
+// to the tracer, tracePaths.ts, parsed by Babel's TypeScript parser and given
+// back as TypeScript, its lines kept where they were, so Bun transpiles it as
+// it would the file. Each function's body entered and left, left however it's
+// left; each way each branch goes, an if's either way, an else where there's
+// none, a ternary's, a switch's cases, a ?? taking its left or its right, a
+// loop's body run; and each decision, an && or || of conditions, its
+// conditions' values and its outcome, with nothing evaluated that wasn't, nor
+// in another order. Each thing named by its file and where it starts in it,
+// as it's written, so what Bun traces and what Chromium traces are said
+// alike. In Bun through the tests' preload, preloadPaths.ts; in Chromium
+// through the playground bundled with the same plugin, as servePlayground
+// serves it tracing
 
 const pathTracer = join(
   dirProject,

@@ -13,14 +13,29 @@ layer, starting a fuzz run or picking the next area to reach.
 - **Properties**, through `checkedFuzz` (`tests/fuzzing.ts`): a name, an
   arbitrary, a predicate, a budget. Each first replays every input kept in
   `tests/corpus/<name>/`, then draws its budget. They are `drawn`, `typed`,
-  `world`, `merged`, `handed`, `corrupted`, `highlighted` and `diffed`. Shared
-  generators: the editor's steps in `tests/steps.ts`, the world's events in
-  `tests/events.ts`, models in `tests/arbitraries.ts`.
+  `world`, `merged`, `handed`, `corrupted`, `highlighted`, `diffed`,
+  `jsonc`, and those that await, through `checkedFuzz_Async`: `served`,
+  `paged` and `adapted`. Shared generators: the editor's steps in
+  `tests/steps.ts`, the world's events in `tests/events.ts`, models in
+  `tests/arbitraries.ts`, JSON with comments in `tests/jsonc.ts`.
 - **The world**, `tests/world.ts`: the real core, the program's real side of
   its pages' sockets (`_Pages_Program_`), pages each a real host and the
   editor without a DOM, an agent through the real endpoint (`_Agent_`), the
   disk, a clock, restarts. Run deterministically by `tests/World.test.ts`
   and `tests/Corrupted.test.ts`.
+- **The world through the real program**, `tests/served.ts`: the same runs
+  through doctor's real program in a git project of its own, its endpoint
+  over HTTP, its pages' sockets, the agent's git worktree, the disk and its
+  watcher, restarts on the same port, and an agent's calls gone wrong;
+  `served` (`tests/Served.test.ts`), and `paged` (`tests/Paged.test.ts`),
+  Chromium on the program's own page beside the world's pages. Its inputs
+  are fixed, but the clock and the watcher are real, so a failure may not
+  replay exactly: note it, don't chase it.
+- **VS Code's adapter**, `adapted` (`tests/Adapted.test.ts`): the page's
+  asks answered through the stand-in, `tests/StandIn_VsCode.ts`, from
+  extensions and settings drawn at random. Bun runs every test file in one
+  process, so the stand-in's shared: a test that changes it puts it back,
+  `keptOf__StandIn` and `restored__StandIn`.
 - **The browser's fuzz**, `tests/browser/fuzz.ts`: real Chromium on the
   playground's javascript and markdown examples, its own generator and
   delta debugging. Not part of `bun test`.
@@ -52,6 +67,8 @@ layer, starting a fuzz run or picking the next area to reach.
   failures are kept in the corpus.
 - One property at length, while building or widening it:
   `FUZZ_RUNS=2000 FUZZ_SEED=<n> FUZZ_KEEP=1 FUZZ_CORPUS=0 bun test tests/X.test.ts`.
+  One that awaits runs FUZZ_RUNS divided by its `cost_Run`: `served` at
+  2000 runs 20, about half a minute; `paged` 7; `adapted` 400.
 - Browser sweeps: `bun tests/browser/fuzz.ts <example> <first seed> <runs> <steps> keep|shrink`;
   a finding is rerun by `bun tests/browser/fuzz.ts <example> replay <file>`.
 - Say what a long run costs before starting it, and stop what it started:
@@ -89,9 +106,10 @@ layer, starting a fuzz run or picking the next area to reach.
   `bun run coverage <inputs>` and write the figures into the notes; it's done
   when its property stops finding new paths and the area's branches and
   conditions have moved.
-- New properties go through `checkedFuzz`, so campaigns, the corpus and the
-  measure take them in: `scripts/fuzz.ts` finds every test file that calls
-  it.
+- New properties go through `checkedFuzz`, or `checkedFuzz_Async` where
+  the predicate awaits, given a `cost_Run`, how many of a quick property's
+  runs one of its costs, so campaigns, the corpus and the measure take them
+  in: `scripts/fuzz.ts` finds every test file that calls either.
 
 ## Measuring
 
@@ -119,6 +137,11 @@ layer, starting a fuzz run or picking the next area to reach.
   under it.
 - Counters and the tracer slow a property past `bun test`'s 5 seconds; the
   measure lifts the limit, a hand-run one needs `--timeout`.
+- The served world waits for the program's watcher to hear what it changes
+  on disk, by either name for a rename, as Linux's watcher may report only
+  the new one; a change that changes nothing isn't waited for.
+- The page `paged` drives runs in Chromium as the program builds it, so
+  `bun run coverage` counts the program around it but not the page itself.
 - In the world a page is behind the core: what it sends may name a file
   renamed since, or rest on an edit still on its way. The core takes that,
   and the world holds each page to the core on its own file and mode. A

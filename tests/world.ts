@@ -35,7 +35,12 @@ export {
   type _Api__World_Simulated_,
   _Page_Simulated_,
   type _Api__Page_Simulated_,
+  pagedOf__State,
+  type _Api___pagedOf__State_,
+  type _Paged_State_,
   type _Change_Agent_,
+  changeOf__Agent,
+  type _Api___changeOf__Agent_,
   type _How_Said_,
   type _How_Disk_,
   type _Call_Agent_,
@@ -810,66 +815,101 @@ class _Page_Simulated_ {
     pages_Program.connected(this.socket)
     const data_First = this.inbox.shift()
     if (data_First === undefined) throw new Error(`page ${index} was sent nothing as it connected`)
-    const message_First: _STATE_Message_Shell_ = JSON.parse(data_First)
-    this.editor = new _Editor_Simulated_({
-      proposed_Model: {
-        model_TextEditor: {
-          document: {
-            lines: parseTexts_Line(""),
-            marks: []
-          },
-          proposed: []
-        },
-        proposals: []
-      },
-      isHeld_Document: true,
-      observers: [
-        {
-          applied: (applied_Edit) => this.host.edited(applied_Edit),
-          asked: (asked_Host) => this.host.asked(asked_Host)
-        }
-      ]
+    const paged = pagedOf__State({
+      index,
+      path,
+      message_First: JSON.parse(data_First),
+      outbox: this.outbox
     })
-    let count_Request = 0
-    this.host = new _Host_({
-      at: message_First.at,
-      name_Document: path,
-      target_Mode: {
-        kind: "TASK",
-        id: "T-1"
-      },
-      files: message_First.files,
-      attributes: new Map(),
-      state_Shell: message_First.state_Shell,
-      idOf__Request_New: () => {
-        count_Request = count_Request + 1
-        return `r-${index}-${count_Request}`
-      },
-      observers: [
-        {
-          sent: (command_Shell) => this.outbox.push(JSON.stringify({
-            kind: "COMMAND",
-            command_Shell
-          })),
-          opening: (path_Opening) => this.outbox.push(JSON.stringify({
-            kind: "OPEN",
-            path: path_Opening
-          })),
-          gone: () => {},
-          shown: (update_Host) => this.editor.update(update_Host),
-          boarded: () => {}
-        }
-      ],
-      mailbox: message_First.mailbox
-    })
-    const update_Host = this.host.showing()?.update_Host
-    if (update_Host === undefined) throw new Error(`page ${index} shows nothing`)
-    this.editor.update(update_Host)
+    this.editor = paged.editor
+    this.host = paged.host
   }
 
   // what the page's host last showed
   shown(): _Update_Host_ | undefined {
     return this.host.showing()?.update_Host
+  }
+}
+
+interface _Api___pagedOf__State_ {
+  index: number
+  path: string
+  message_First: _STATE_Message_Shell_
+  outbox: Array<string>
+}
+
+interface _Paged_State_ {
+  editor: _Editor_Simulated_
+  host: _Host_
+}
+
+// a page's editor and host, made from the first state it's sent, as a page
+// makes them: the editor's edits and asks sent on by the host, the host's
+// updates taken by the editor, and what the host sends put in the page's
+// outbox, in the task, its new requests numbered by the page
+function pagedOf__State({
+  index,
+  path,
+  message_First,
+  outbox
+}: _Api___pagedOf__State_): _Paged_State_ {
+  const editor: _Editor_Simulated_ = new _Editor_Simulated_({
+    proposed_Model: {
+      model_TextEditor: {
+        document: {
+          lines: parseTexts_Line(""),
+          marks: []
+        },
+        proposed: []
+      },
+      proposals: []
+    },
+    isHeld_Document: true,
+    observers: [
+      {
+        applied: (applied_Edit) => host.edited(applied_Edit),
+        asked: (asked_Host) => host.asked(asked_Host)
+      }
+    ]
+  })
+  let count_Request = 0
+  const host: _Host_ = new _Host_({
+    at: message_First.at,
+    name_Document: path,
+    target_Mode: {
+      kind: "TASK",
+      id: "T-1"
+    },
+    files: message_First.files,
+    attributes: new Map(),
+    state_Shell: message_First.state_Shell,
+    idOf__Request_New: () => {
+      count_Request = count_Request + 1
+      return `r-${index}-${count_Request}`
+    },
+    observers: [
+      {
+        sent: (command_Shell) => outbox.push(JSON.stringify({
+          kind: "COMMAND",
+          command_Shell
+        })),
+        opening: (path_Opening) => outbox.push(JSON.stringify({
+          kind: "OPEN",
+          path: path_Opening
+        })),
+        gone: () => {},
+        shown: (update_Host) => editor.update(update_Host),
+        boarded: () => {}
+      }
+    ],
+    mailbox: message_First.mailbox
+  })
+  const update_Host = host.showing()?.update_Host
+  if (update_Host === undefined) throw new Error(`page ${index} shows nothing`)
+  editor.update(update_Host)
+  return {
+    editor,
+    host
   }
 }
 

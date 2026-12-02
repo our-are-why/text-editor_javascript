@@ -7,14 +7,19 @@ import {
 } from "./steps.ts"
 import {
   _World_Simulated_,
-  _Page_Simulated_,
   type _Change_Agent_,
   type _How_Said_,
   type _How_Disk_,
   type _Call_Agent_,
   type _Copy_Agent_Simulated_
 } from "./world.ts"
-import type { _Asked_Host_ } from "../source/ui/editor/index.ts"
+import type {
+  _Asked_Host_,
+  _Update_Host_
+} from "../source/ui/editor/index.ts"
+import type { _Shell_ } from "../source/core/shell/index.ts"
+import type { _Host_ } from "../source/ui/host/index.ts"
+import type { _Editor_Simulated_ } from "./simulated.ts"
 
 export {
   type _Run_World_,
@@ -27,6 +32,13 @@ export {
   eventsSwarmed,
   textsFile,
   happenedIn__World,
+  type _World_Held_,
+  type _Page_Held_,
+  askedsOf__Person,
+  type _Api___askedsOf__Person_,
+  type _Kind_Person_,
+  doneOn__Page,
+  type _Api___doneOn__Page_,
   expectAgreed,
   modelOf__Page
 }
@@ -662,6 +674,27 @@ function happenedIn__World({
   if (event_World.kind === "RELOAD") world.reloaded(page)
   if (event_World.kind === "OUT") world.deliveredOut(page)
   if (event_World.kind === "IN") world.deliveredIn(page)
+  doneOn__Page({
+    world,
+    page,
+    event_World
+  })
+}
+
+interface _Api___doneOn__Page_ {
+  world: _World_Held_
+  page: _Page_Held_
+  event_World: _Event_World_
+}
+
+// what a person does on a page, as it happens there, in either world: a step,
+// an action on a proposal it's shown, or what a person asks of a task; nothing
+// for what isn't a page's
+function doneOn__Page({
+  world,
+  page,
+  event_World
+}: _Api___doneOn__Page_): void {
   if (event_World.kind === "STEP") doneOn__Editor({
     editor: page.editor,
     step: event_World.step
@@ -695,9 +728,25 @@ function happenedIn__World({
   }
 }
 
+// a world as holding its pages to the core needs it: its pages, its core,
+// and the project's files, the simulated world's or the real program's
+interface _World_Held_ {
+  pages: Array<_Page_Held_>
+  shell: _Shell_
+  files(): Array<string>
+}
+
+// a page as holding it to the core needs it: its host and its editor
+interface _Page_Held_ {
+  index: number
+  host: _Host_
+  editor: _Editor_Simulated_
+  shown(): _Update_Host_ | undefined
+}
+
 interface _Api___askedsOf__Person_ {
-  world: _World_Simulated_
-  page: _Page_Simulated_
+  world: _World_Held_
+  page: _Page_Held_
   which: _Kind_Person_
   pick: number
 }
@@ -832,7 +881,7 @@ function askedsOf__Person({
 // or none, the task one the core holds, and drawing its text as proposed;
 // or what doesn't, said, its words quoted
 function expectAgreed(
-  world: _World_Simulated_
+  world: _World_Held_
 ): void {
   for (const page of world.pages) {
     const mode = page.shown()?.mode
@@ -853,8 +902,8 @@ function expectAgreed(
 }
 
 interface _Api___modelOf__Page_ {
-  world: _World_Simulated_
-  page: _Page_Simulated_
+  world: _World_Held_
+  page: _Page_Held_
 }
 
 // what the core holds of a page's file, as the page should show it: in the
