@@ -16,7 +16,6 @@ import {
   cleanedOf__Comparison,
   shiftedBy__Position,
   landedOf__Move,
-  piecesWith__Sources,
   parseTexts_Line,
   type _Stale_Change_,
   pairOf__Stale,
@@ -24,8 +23,10 @@ import {
   type _Text_Line_NonTerminated_,
   type _Selected_Text_,
   type _Piece_Text_,
-  framesOf__Changes,
-  type _Lines_End_,
+  grownOf__Frames,
+  outerOf__Change,
+  sourcesOf__Frame,
+  proposedOf__Frame_Drawn,
   type _Frame_Drawn_,
   linesOf__Span,
   linesOf__Landing,
@@ -221,11 +222,16 @@ function viewModelOf__Model<State>({
     model_TextEditor,
     changes_Placed,
     ranges_Frame,
+    source_Yours
+  }).map((frame_Model) => drawnOf__Frame({
+    model_TextEditor,
+    frame_Model,
+    changes_Placed,
     lines_Document,
     rounds_Landed,
     source_Yours,
     module_Language
-  })
+  }))
   const blocks: Array<_Block_ViewModel_> = framesOf__Renames({
     model_TextEditor,
     proposals,
@@ -290,70 +296,6 @@ function viewModelOf__Model<State>({
       isListening_Agent,
       notice
     })
-  }
-}
-
-interface _Api___grownOf__Frames_<State> {
-  model_TextEditor: _Model_TextEditor_
-  changes_Placed: Array<_Placed_Change_>
-  ranges_Frame: Array<_Range_Lines_>
-  lines_Document: Array<_Line_Run_>
-  rounds_Landed: Array<_Landed_Round_>
-  source_Yours: string
-  module_Language: _Module_Language_<State>
-}
-
-function grownOf__Frames<State>({
-  model_TextEditor,
-  changes_Placed,
-  ranges_Frame,
-  lines_Document,
-  rounds_Landed,
-  source_Yours,
-  module_Language
-}: _Api___grownOf__Frames_<State>): Array<_Drawn_Frame_> {
-  const drawnWith = (ranges_Grown: Array<_Lines_End_>) => framesOf__Changes({
-    model_TextEditor,
-    changes_Placed,
-    ranges_Frame,
-    ranges_Grown,
-    source_Yours
-  }).map((frame_Model) => drawnOf__Frame({
-    model_TextEditor,
-    frame_Model,
-    changes_Placed,
-    lines_Document,
-    rounds_Landed,
-    source_Yours,
-    module_Language
-  }))
-  const linesOf = (frames_Drawn: Array<_Drawn_Frame_>) => frames_Drawn.map((frame_Drawn) => `${frame_Drawn.frame_Model.first}-${frame_Drawn.frame_Model.last}`).join(" ")
-  let ranges_Grown: Array<_Lines_End_> = []
-  let frames_Drawn = drawnWith(ranges_Grown)
-  for (;;) {
-    const line_Last = model_TextEditor.document.lines.length - 1
-    const ranges_More = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.lines_Grown === null
-      ? []
-      : [
-        {
-          first: Math.max(
-            0,
-            frame_Drawn.lines_Grown.first
-          ),
-          last: Math.min(
-            line_Last,
-            frame_Drawn.lines_Grown.last
-          )
-        }
-      ]).filter((range_More) => range_More.first <= range_More.last)
-    if (ranges_More.length === 0) return frames_Drawn
-    const frames_Before = frames_Drawn
-    ranges_Grown = [
-      ...ranges_Grown,
-      ...ranges_More
-    ]
-    frames_Drawn = drawnWith(ranges_Grown)
-    if (linesOf(frames_Drawn) === linesOf(frames_Before)) return frames_Drawn
   }
 }
 
@@ -1693,7 +1635,7 @@ function placedOf__Changes({
     })
   return changes_Compared.map((change_Compared) => ({
     ...change_Compared,
-    outer: outerOf__Change({
+    outer: outerOf__Compared({
       change_Compared,
       changes_Compared
     })
@@ -1811,33 +1753,20 @@ function orderOf__Positions({
   return position.line - position_Other.line || position.offset - position_Other.offset
 }
 
-interface _Api___outerOf__Change_ {
+interface _Api___outerOf__Compared_ {
   change_Compared: _Compared_Change_
   changes_Compared: Array<_Compared_Change_>
 }
 
-function outerOf__Change({
+function outerOf__Compared({
   change_Compared,
   changes_Compared
-}: _Api___outerOf__Change_): _Outer_Change_ | null {
+}: _Api___outerOf__Compared_): _Outer_Change_ | null {
   const range = change_Compared.change.range
-  const change_Outer = changes_Compared
-    .filter((change_Other) => change_Other.isApplied && change_Other.source !== change_Compared.source && isInside__Span({
-      range,
-      range_Outer: change_Other.change.range
-    }))
-    .reduce<_Compared_Change_ | null>(
-      (
-        change_Innermost,
-        change_Other
-      ) => change_Innermost === null || orderOf__Positions({
-        position: change_Other.change.range.from,
-        position_Other: change_Innermost.change.range.from
-      }) > 0
-        ? change_Other
-        : change_Innermost,
-      null
-    )
+  const change_Outer = outerOf__Change({
+    change_Placed: change_Compared,
+    changes_Placed: changes_Compared
+  })
   if (change_Outer === null) return null
   if (change_Outer.change.kind === "MOVE") return {
     kind: "CARRIED",
@@ -1855,34 +1784,6 @@ function outerOf__Change({
       kind: "WITHIN",
       source: change_Outer.source
     }
-}
-
-interface _Api___isInside__Span_ {
-  range: _Range_Text_
-  range_Outer: _Range_Text_
-}
-
-function isInside__Span({
-  range,
-  range_Outer
-}: _Api___isInside__Span_): boolean {
-  const order_From = orderOf__Positions({
-    position: range_Outer.from,
-    position_Other: range.from
-  })
-  const order_To = orderOf__Positions({
-    position: range.to,
-    position_Other: range_Outer.to
-  })
-  return orderOf__Positions({
-    position: range.from,
-    position_Other: range.to
-  }) === 0
-    ? order_From < 0 && orderOf__Positions({
-      position: range.from,
-      position_Other: range_Outer.to
-    }) < 0
-    : order_From <= 0 && order_To <= 0 && !(order_From === 0 && order_To === 0)
 }
 
 interface _Frame_Model_ extends _Frame_Drawn_<_Placed_Change_> {}
@@ -1910,7 +1811,6 @@ interface _Drawn_Frame_ {
   run_Proposed: _Run_Lines_
   ranges_Shown: Array<_Range_Change_>
   places_Edge: _Places_Edge_
-  lines_Grown: _Lines_End_ | null
 }
 
 interface _Places_Edge_ {
@@ -1960,19 +1860,14 @@ function drawnOf__Frame<State>({
       }),
       underlays_Notch: []
     })
-  const sources = [
-    ...new Set([
-      ...frame_Model.ends.map((end_Change) => end_Change.change_Placed.source),
-      ...changes_Placed
-        .filter((change_Placed) => change_Placed.outer?.kind === "CARRIED" && frame_Model.ends.some((end_Change) => end_Change.kind === "LANDING" && end_Change.change_Placed.source === change_Placed.outer?.source))
-        .map((change_Placed) => change_Placed.source)
-    ])
-  ]
+  const sources = sourcesOf__Frame({
+    frame_Model,
+    changes_Placed
+  })
   const proposed = proposedOf__Frame({
     model_TextEditor,
     frame_Model,
     changes_Placed,
-    sources: sources.filter((source) => changes_Placed.some((change_Placed) => change_Placed.source === source && change_Placed.isApplied)),
     isPoint,
     isEnd_Document,
     texts_Current,
@@ -2010,8 +1905,7 @@ function drawnOf__Frame<State>({
       ...ranges_Current,
       ...proposed.ranges_Change
     ],
-    places_Edge: proposed.places_Edge,
-    lines_Grown: proposed.lines_Grown
+    places_Edge: proposed.places_Edge
   }
 }
 
@@ -2662,7 +2556,6 @@ interface _Api___proposedOf__Frame_<State> {
   model_TextEditor: _Model_TextEditor_
   frame_Model: _Frame_Model_
   changes_Placed: Array<_Placed_Change_>
-  sources: Array<string>
   isPoint: boolean
   isEnd_Document: boolean
   texts_Current: Array<string>
@@ -2674,97 +2567,30 @@ interface _Proposed_Frame_ {
   run_Proposed: _Run_Lines_
   ranges_Change: Array<_Range_Change_>
   places_Edge: _Places_Edge_
-  lines_Grown: _Lines_End_ | null
 }
 
 function proposedOf__Frame<State>({
   model_TextEditor,
   frame_Model,
   changes_Placed,
-  sources,
   isPoint,
   isEnd_Document,
   texts_Current,
   run_Current,
   module_Language
 }: _Api___proposedOf__Frame_<State>): _Proposed_Frame_ {
-  const positions_End = frame_Model.ends.flatMap((end_Change) => {
-    const change = end_Change.change_Placed.change
-    return end_Change.kind === "LANDING" && change.kind === "MOVE"
-      ? [
-        change.at
-      ]
-      : [
-        change.range.from,
-        change.range.to
-      ]
-  })
-  const from = [
-    ...(isPoint
-      ? []
-      : [
-        {
-          line: frame_Model.first,
-          offset: 0
-        }
-      ]),
-    ...positions_End
-  ].reduce((
-    position_Least,
-    position
-  ) => orderOf__Positions({
-    position,
-    position_Other: position_Least
-  }) < 0 ? position : position_Least)
-  const to = [
-    ...(isPoint
-      ? []
-      : [
-        isEnd_Document
-          ? {
-            line: frame_Model.last,
-            offset: countOf__CodePoints(texts_Current.at(-1) ?? "")
-          }
-          : {
-            line: frame_Model.last + 1,
-            offset: 0
-          }
-      ]),
-    ...positions_End
-  ].reduce((
-    position_Most,
-    position
-  ) => orderOf__Positions({
-    position,
-    position_Other: position_Most
-  }) > 0 ? position : position_Most)
-  const isPut_At = (position: _Position_Text_) => frame_Model.ends.some((end_Change) => {
-    const change = end_Change.change_Placed.change
-    const position_Put = end_Change.kind === "LANDING" && change.kind === "MOVE"
-      ? change.at
-      : orderOf__Positions({
-        position: change.range.from,
-        position_Other: change.range.to
-      }) === 0
-        ? change.range.from
-        : null
-    return position_Put !== null && orderOf__Positions({
-      position: position_Put,
-      position_Other: position
-    }) === 0
-  })
-  const pieces_Placed = placedOf__Pieces(piecesWith__Sources({
+  const {
+    from,
+    to,
+    pieces,
+    text,
+    isBreak_Leading
+  } = proposedOf__Frame_Drawn({
     model_TextEditor,
-    sources,
-    isOpen_Start: !isPoint && !isPut_At(from),
-    isOpen_End: !isPoint && !isEnd_Document && !isPut_At(to),
-    range: {
-      from,
-      to
-    }
-  }))
-  const text = pieces_Placed.map((piece_Placed) => piece_Placed.piece_Applied.text).join("")
-  const isBreak_Leading = text.startsWith("\n") && from.line < frame_Model.first
+    frame_Model,
+    changes_Placed
+  })
+  const pieces_Placed = placedOf__Pieces(pieces)
   const text_Inner = isBreak_Leading ? text.slice(1) : text
   const isBreak_Trailing = text_Inner.endsWith("\n") && (isPoint ? from.offset === 0 || (to.offset === 0 && to.line > from.line) : !isEnd_Document)
   const text_Shown = isBreak_Trailing
@@ -2778,24 +2604,6 @@ function proposedOf__Frame<State>({
     : isEnd_Document
       ? from.line < frame_Model.first && text === ""
       : text_Inner === ""
-  const lines_Grown: _Lines_End_ | null = isPoint
-    ? text !== "" && (frame_Model.first === from.line ? !text.endsWith("\n") : !text.startsWith("\n"))
-      ? {
-        first: from.line,
-        last: from.line
-      }
-      : null
-    : from.line < frame_Model.first && !isBreak_Leading && (text !== "" || !isEnd_Document)
-      ? {
-        first: from.line,
-        last: frame_Model.last
-      }
-      : !isEnd_Document && text_Inner !== "" && !text_Inner.endsWith("\n")
-        ? {
-          first: frame_Model.first,
-          last: frame_Model.last + 1
-        }
-        : null
   const texts = isNone
     ? []
     : parseTexts_Line(text_Shown)
@@ -2928,8 +2736,7 @@ function proposedOf__Frame<State>({
         })
     }),
     ranges_Change,
-    places_Edge,
-    lines_Grown
+    places_Edge
   }
 }
 

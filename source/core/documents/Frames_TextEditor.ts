@@ -4,10 +4,16 @@ import {
   type _Model_TextEditor_,
   type _Change_,
   type _MOVE_Change_,
-  type _Position_Text_
+  type _Position_Text_,
+  type _Range_Text_,
+  piecesWith__Sources,
+  type _Piece_Applied_
 } from "./Model_TextEditor.ts"
 
 export {
+  type _Applied_Change_,
+  type _Api___grownOf__Frames_,
+  grownOf__Frames,
   type _Sourced_Change_,
   type _Api___framesOf__Changes_,
   type _Frame_Drawn_,
@@ -33,7 +39,77 @@ export {
   type _Api___yoursJoinedOf__Frames_,
   yoursJoinedOf__Frames,
   type _Api___joinedOf__Frames_,
-  joinedOf__Frames
+  joinedOf__Frames,
+  type _Api___proposedOf__Frame_Drawn_,
+  type _Proposed_Frame_Drawn_,
+  proposedOf__Frame_Drawn,
+  type _Api___sourcesOf__Frame_,
+  sourcesOf__Frame,
+  type _Api___outerOf__Change_,
+  outerOf__Change,
+  type _Api___isInside__Span_,
+  isInside__Span
+}
+
+interface _Applied_Change_ extends _Sourced_Change_ {
+  isApplied: boolean
+}
+
+interface _Api___grownOf__Frames_<Placed extends _Applied_Change_> {
+  model_TextEditor: _Model_TextEditor_
+  changes_Placed: Array<Placed>
+  ranges_Frame: Array<_Lines_End_>
+  source_Yours: string
+}
+
+function grownOf__Frames<Placed extends _Applied_Change_>({
+  model_TextEditor,
+  changes_Placed,
+  ranges_Frame,
+  source_Yours
+}: _Api___grownOf__Frames_<Placed>): Array<_Frame_Drawn_<Placed>> {
+  const framesWith = (ranges_Grown: Array<_Lines_End_>) => framesOf__Changes({
+    model_TextEditor,
+    changes_Placed,
+    ranges_Frame,
+    ranges_Grown,
+    source_Yours
+  })
+  const linesOf = (frames_Model: Array<_Frame_Drawn_<Placed>>) => frames_Model.map((frame_Model) => `${frame_Model.first}-${frame_Model.last}`).join(" ")
+  const line_Last = model_TextEditor.document.lines.length - 1
+  let ranges_Grown: Array<_Lines_End_> = []
+  let frames_Model = framesWith(ranges_Grown)
+  for (;;) {
+    const ranges_More = frames_Model.flatMap((frame_Model) => {
+      const lines_Grown = proposedOf__Frame_Drawn({
+        model_TextEditor,
+        frame_Model,
+        changes_Placed
+      }).lines_Grown
+      return lines_Grown === null
+        ? []
+        : [
+          {
+            first: Math.max(
+              0,
+              lines_Grown.first
+            ),
+            last: Math.min(
+              line_Last,
+              lines_Grown.last
+            )
+          }
+        ]
+    }).filter((range_More) => range_More.first <= range_More.last)
+    if (ranges_More.length === 0) return frames_Model
+    const frames_Before = frames_Model
+    ranges_Grown = [
+      ...ranges_Grown,
+      ...ranges_More
+    ]
+    frames_Model = framesWith(ranges_Grown)
+    if (linesOf(frames_Model) === linesOf(frames_Before)) return frames_Model
+  }
 }
 
 interface _Sourced_Change_ {
@@ -477,4 +553,216 @@ function joinedOf__Frames<Placed extends _Sourced_Change_>({
     ),
     ends
   }
+}
+
+interface _Api___proposedOf__Frame_Drawn_<Placed extends _Applied_Change_> {
+  model_TextEditor: _Model_TextEditor_
+  frame_Model: _Frame_Drawn_<Placed>
+  changes_Placed: Array<Placed>
+}
+
+interface _Proposed_Frame_Drawn_ {
+  from: _Position_Text_
+  to: _Position_Text_
+  pieces: Array<_Piece_Applied_>
+  text: string
+  isBreak_Leading: boolean
+  lines_Grown: _Lines_End_ | null
+}
+
+function proposedOf__Frame_Drawn<Placed extends _Applied_Change_>({
+  model_TextEditor,
+  frame_Model,
+  changes_Placed
+}: _Api___proposedOf__Frame_Drawn_<Placed>): _Proposed_Frame_Drawn_ {
+  const isPoint = frame_Model.last < frame_Model.first
+  const isEnd_Document = frame_Model.last === model_TextEditor.document.lines.length - 1
+  const positions_End = frame_Model.ends.flatMap((end_Drawn) => {
+    const change = end_Drawn.change_Placed.change
+    return end_Drawn.kind === "LANDING" && change.kind === "MOVE"
+      ? [
+        change.at
+      ]
+      : [
+        change.range.from,
+        change.range.to
+      ]
+  })
+  const from = [
+    ...(isPoint
+      ? []
+      : [
+        {
+          line: frame_Model.first,
+          offset: 0
+        }
+      ]),
+    ...positions_End
+  ].reduce((
+    position_Least,
+    position
+  ) => orderOf__Positions({
+    position,
+    position_Other: position_Least
+  }) < 0 ? position : position_Least)
+  const to = [
+    ...(isPoint
+      ? []
+      : [
+        isEnd_Document
+          ? {
+            line: frame_Model.last,
+            offset: countOf__CodePoints(model_TextEditor.document.lines[frame_Model.last] ?? "")
+          }
+          : {
+            line: frame_Model.last + 1,
+            offset: 0
+          }
+      ]),
+    ...positions_End
+  ].reduce((
+    position_Most,
+    position
+  ) => orderOf__Positions({
+    position,
+    position_Other: position_Most
+  }) > 0 ? position : position_Most)
+  const isPut_At = (position: _Position_Text_) => frame_Model.ends.some((end_Drawn) => {
+    const change = end_Drawn.change_Placed.change
+    const position_Put = end_Drawn.kind === "LANDING" && change.kind === "MOVE"
+      ? change.at
+      : orderOf__Positions({
+        position: change.range.from,
+        position_Other: change.range.to
+      }) === 0
+        ? change.range.from
+        : null
+    return position_Put !== null && orderOf__Positions({
+      position: position_Put,
+      position_Other: position
+    }) === 0
+  })
+  const pieces = piecesWith__Sources({
+    model_TextEditor,
+    sources: sourcesOf__Frame({
+      frame_Model,
+      changes_Placed
+    }).filter((source) => changes_Placed.some((change_Placed) => change_Placed.source === source && change_Placed.isApplied)),
+    isOpen_Start: !isPoint && !isPut_At(from),
+    isOpen_End: !isPoint && !isEnd_Document && !isPut_At(to),
+    range: {
+      from,
+      to
+    }
+  })
+  const text = pieces.map((piece_Applied) => piece_Applied.text).join("")
+  const isBreak_Leading = text.startsWith("\n") && from.line < frame_Model.first
+  const text_Inner = isBreak_Leading ? text.slice(1) : text
+  return {
+    from,
+    to,
+    pieces,
+    text,
+    isBreak_Leading,
+    lines_Grown: isPoint
+      ? text !== "" && (frame_Model.first === from.line ? !text.endsWith("\n") : !text.startsWith("\n"))
+        ? {
+          first: from.line,
+          last: from.line
+        }
+        : null
+      : from.line < frame_Model.first && !isBreak_Leading && (text !== "" || !isEnd_Document)
+        ? {
+          first: from.line,
+          last: frame_Model.last
+        }
+        : !isEnd_Document && text_Inner !== "" && !text_Inner.endsWith("\n")
+          ? {
+            first: frame_Model.first,
+            last: frame_Model.last + 1
+          }
+          : null
+  }
+}
+
+interface _Api___sourcesOf__Frame_<Placed extends _Applied_Change_> {
+  frame_Model: _Frame_Drawn_<Placed>
+  changes_Placed: Array<Placed>
+}
+
+function sourcesOf__Frame<Placed extends _Applied_Change_>({
+  frame_Model,
+  changes_Placed
+}: _Api___sourcesOf__Frame_<Placed>): Array<string> {
+  return [
+    ...new Set([
+      ...frame_Model.ends.map((end_Drawn) => end_Drawn.change_Placed.source),
+      ...changes_Placed
+        .filter((change_Placed) => {
+          const change_Outer = outerOf__Change({
+            change_Placed,
+            changes_Placed
+          })
+          return change_Outer !== null && change_Outer.change.kind === "MOVE" && frame_Model.ends.some((end_Drawn) => end_Drawn.kind === "LANDING" && end_Drawn.change_Placed.source === change_Outer.source)
+        })
+        .map((change_Placed) => change_Placed.source)
+    ])
+  ]
+}
+
+interface _Api___outerOf__Change_<Placed extends _Applied_Change_> {
+  change_Placed: Placed
+  changes_Placed: Array<Placed>
+}
+
+function outerOf__Change<Placed extends _Applied_Change_>({
+  change_Placed,
+  changes_Placed
+}: _Api___outerOf__Change_<Placed>): Placed | null {
+  const range = change_Placed.change.range
+  return changes_Placed
+    .filter((change_Other) => change_Other.isApplied && change_Other.source !== change_Placed.source && isInside__Span({
+      range,
+      range_Outer: change_Other.change.range
+    }))
+    .reduce<Placed | null>(
+      (
+        change_Innermost,
+        change_Other
+      ) => change_Innermost === null || orderOf__Positions({
+        position: change_Other.change.range.from,
+        position_Other: change_Innermost.change.range.from
+      }) > 0
+        ? change_Other
+        : change_Innermost,
+      null
+    )
+}
+
+interface _Api___isInside__Span_ {
+  range: _Range_Text_
+  range_Outer: _Range_Text_
+}
+
+function isInside__Span({
+  range,
+  range_Outer
+}: _Api___isInside__Span_): boolean {
+  const order_From = orderOf__Positions({
+    position: range_Outer.from,
+    position_Other: range.from
+  })
+  const order_To = orderOf__Positions({
+    position: range.to,
+    position_Other: range_Outer.to
+  })
+  return orderOf__Positions({
+    position: range.from,
+    position_Other: range.to
+  }) === 0
+    ? order_From < 0 && orderOf__Positions({
+      position: range.from,
+      position_Other: range_Outer.to
+    }) < 0
+    : order_From <= 0 && order_To <= 0 && !(order_From === 0 && order_To === 0)
 }

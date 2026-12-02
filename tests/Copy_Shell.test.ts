@@ -461,6 +461,26 @@ test("a preview, how a hand back will be drawn: each file's frames its proposals
   ] }] }])
 })
 
+// the frames the editor draws, through the host, as a page would
+const rangesDrawnOf = (shell: _Shell_, path: string) => {
+  const host = new _Host_({ name_Document: path, target_Mode: { kind: "TASK", id: "T-1" }, files: ["retry.js"], at: Date.now(), attributes: new Map(), state_Shell: shell.state(), idOf__Request_New: idsCounted(), observers: [{ sent: () => {}, opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }], mailbox: { waits: 0, called: 0, waits_Job: [] } })
+  const update_Host = host.showing()?.update_Host
+  if (update_Host === undefined) throw new Error("nothing shown")
+  const viewModel = viewModelOf__Model({ ...update_Host, source_Yours: "yours", ranges_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT })
+  return viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [block.range] : [])
+}
+
+test("a preview frames what the editor will: a proposal taking out a line's break and changing the line after it framed from the line it joins onto, as the editor frames it, where the preview had framed without the editor's growing and left the joined line out", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
+  const { job_Shell, givens } = takenOf(shell, "j-1")
+  const landing: _Landing_Handed_ = { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Joined", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", range: { from: { line: 1, offset: 21 }, to: { line: 2, offset: 0 } }, next: textOf("") }, { kind: "REPLACE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 6 } }, next: textOf(" // joined\nexport default") }], ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]), frames: [] }
+  const preview = previewOf__Landing({ task: shell.taskOf("T-1")!, job_Shell, files: [{ given: givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: givens[0]!.text }], landing })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing })
+  expect(preview.flatMap((file) => file.frames.map((frame) => frame.lines))).toEqual([{ first: 2, last: 4 }])
+  expect(rangesDrawnOf(shell, "retry.js")).toEqual([{ first: 2, last: 4 }])
+})
+
 test("a frame said wrong, each said: on a file the job wasn't given and didn't change, and on lines that aren't the file's", () => {
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })

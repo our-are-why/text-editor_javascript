@@ -95,13 +95,22 @@ its state kept here, the figures in the corners below.
    own fuzz: 10 differ, every one the same way, the editor's frame a line
    wider, as the editor grows a frame to take in a line a change's text runs
    onto, `grownOf__Frames`, and the preview doesn't, its `ranges_Grown`
-   empty. Put to the user, in open, below.
+   empty. Done, from the user's: yes move the growing into the core,
+   2026-12-02: the growing is the core's now, `grownOf__Frames` in
+   `core/documents/Frames_TextEditor.ts`, with what it needs, the text a
+   frame proposes and the sources it shows, and the preview and the editor
+   both frame by it, a proposal counted applied by each alike, open or
+   accepted and not rejected or withdrawn; the editor draws each frame once,
+   where it drew every frame again each time round the growing. The editor
+   draws just what it drew before on 6,000 of its fuzz's models, frames
+   from its host among them; and tests/Copy_Shell.test.ts holds a preview
+   to the editor on a proposal taking out a line's break and changing the
+   line after, which framed a line short before.
 6. **What nothing loads,** each needing a harness of its own: VS Code's
    adapter, `vscode/`, with a stand-in for VS Code's API; the program's
    agent endpoint over HTTP; the real page's socket, `ui/page`. Not begun.
 
-Next: the harnesses for what nothing loads; the preview's framing waits on
-the user, in open.
+Next: the harnesses for what nothing loads.
 
 ## the engine, and what's borrowed
 
@@ -579,7 +588,8 @@ lines and branches, above:
   editor, so the browser's fuzz has nothing to type in there;
 - **the agent's preview,** `Preview_Shell`, at 0%, known to frame some
   edges otherwise than the editor does; run since 2026-12-02 by the world's
-  agent, 74% of its lines, nothing yet holding it to the editor's framing.
+  agent, 74% of its lines; framed by the editor's own growing since
+  2026-12-02, moved to the core for both, so the two can't drift apart.
 
 **To be reached, from the user's: yes do all three in that order,**
 2026-12-02: the program's handling of a page's socket run by the world
@@ -620,14 +630,3 @@ user says, each with its repro:
   after a composition put away, a click and an é typed: once in a sweep
   under coverage, 2026-12-02, seed 935783, never again on its own, so
   noted, not chased.
-- **the agent's preview frames a line short of the editor,** in about 1 in
-  300 of the editor's fuzz's models: the editor grows a frame to take in a
-  line a change's text runs onto, as a frame shouldn't leave a joined line
-  outside it, and the preview frames without that growing, as the growing's
-  worked out in the editor's drawing, `grownOf__Frames` in
-  `ui/editor/Projection_TextEditor.ts`, which the core can't import. E.g.
-  "👍🏽\n\n\nb👍🏽éab", lines 1 to 3 joined by a stretch replaced with a space
-  and the third line's break moved to the start: the editor frames lines 1
-  to 4, the preview 1 to 3. Recommended: the growing moved to the core's
-  frames, `core/documents/Frames_TextEditor.ts`, and used by both, so the
-  agent previews just what the person will see; the user's call.

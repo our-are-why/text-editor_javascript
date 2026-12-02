@@ -1,6 +1,6 @@
 import {
   mergedOf__Frames,
-  framesOf__Changes,
+  grownOf__Frames,
   linesOf__Span,
   linesOf__Landing,
   indexOf__Position,
@@ -175,11 +175,12 @@ function previewOf__Landing({
     const whoseOf = (source: string): _Whose_Preview_ => ids_Landing.includes(source)
       ? given.proposed.some((changes_Source) => changes_Source.source === source) ? "REVISED" : "NEW"
       : task.proposals.find((proposal) => proposal.id === source)?.decision.kind ?? "YOURS"
-    const frames = framesOf__Changes({
+    const frames = grownOf__Frames({
       model_TextEditor,
       changes_Placed: proposed.flatMap((changes_Source) => changes_Source.changes.map((change) => ({
         source: changes_Source.source,
-        change
+        change,
+        isApplied: ISAPPLIEDMAP__WHOSE_PREVIEW[whoseOf(changes_Source.source)]
       }))),
       ranges_Frame: mergedOf__Frames([
         ...given.frames,
@@ -196,7 +197,6 @@ function previewOf__Landing({
         first: frame.first + 1,
         last: frame.last + 1
       })),
-      ranges_Grown: [],
       source_Yours: proposed.find((changes_Source) => whoseOf(changes_Source.source) === "YOURS")?.source ?? ""
     })
     return [
@@ -267,6 +267,20 @@ function linesIn__Copy({
     first,
     last: lines.last < lines.first ? first - 1 : lineOf(lines.last)
   }
+}
+
+type _IsAppliedMap__Whose_Preview_ = {
+  [Whose in _Whose_Preview_]: boolean
+}
+
+const ISAPPLIEDMAP__WHOSE_PREVIEW: _IsAppliedMap__Whose_Preview_ = {
+  NEW: true,
+  REVISED: true,
+  YOURS: true,
+  OPEN: true,
+  ACCEPTED: true,
+  REJECTED: false,
+  WITHDRAWN: false
 }
 
 interface _Api___changeOf__End_ {
