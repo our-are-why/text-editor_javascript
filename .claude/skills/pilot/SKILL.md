@@ -65,7 +65,9 @@ split a variable holding it into words.
       line. Changes are by lines, each a run of lines changed between lines
       kept: say a rewrite `{"change": n, "as": "rewritten"}`, and where
       doctor's blocks aren't what you did, a new function's body matched
-      to a line you took out, read your own `"units"`, as `changes` says.
+      to a line you took out, read your own `"units"`, as `changes` says;
+      where one stretch holds two ideas, each a proposal, read it in
+      `"steps"`, what stands alone first.
 - [ ] `doctor verify <job> $P/<file>` till it's clean; read its reports too.
       Every request of the job is answered by a proposal, with a note to it,
       or said under `"nothing"`, a revision's own request included; `done`

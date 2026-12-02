@@ -585,7 +585,12 @@ into proposals and into frames, which leans on what it reads, 5, and on
    change within sits landed one side of it, the caret the other; a frame a
    move lands in left out what's within the changes it carries; and a
    change framed by its own words, not as drawn with what's within them, a
-   line short. Next: telling the agent of steps.
+   line short. **Then telling the agent:** what `changes` says next says
+   where one stretch of lines holds two ideas, each a proposal, to read it
+   in steps, the first idea alone its text between, each step a proposal
+   apart applying only with the one before, what stands alone first; `help`
+   that `changes` numbers each step; the pilot's steps the same. Threading
+   built, the last of the reading of changes.
 
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff

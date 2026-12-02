@@ -46,7 +46,8 @@ const USAGE = `doctor, the agent's side. Working through it is a loop: run \`${C
   ${COMMAND_DOCTOR} changes <job> [<file>]
       what you've changed in your copy, by lines, numbered, and how to hand
       it back; with your proposals' file, the units you read your changes
-      as, and the edits inside each move it says, numbered too
+      as, each step of one read in steps, and the edits inside each move it
+      says, numbered too
   ${COMMAND_DOCTOR} verify <job> <file>
       check how you've grouped your changes into proposals, written as JSON
       to a file outside your copy, or - to read it from standard input

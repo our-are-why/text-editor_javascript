@@ -168,7 +168,7 @@ test("a hand back's notes read from its file, \"notes\" a list of each request's
   expect(issuesOf({ ...grouping, notes: [{ note: "Three." }] })).toContain("\"notes\" 1 names no request")
 })
 
-test("asked what it changed with its moves said, each change says its part in a move, the edits in the text one moves numbered after the rest; a move that can't be, said why; and every answer of what it changed telling the agent to say its moves, how each change reads, and how to read its changes itself, as units, a move's too", () => {
+test("asked what it changed with its moves said, each change says its part in a move, the edits in the text one moves numbered after the rest; a move that can't be, said why; and every answer of what it changed telling the agent to say its moves, how each change reads, and how to read its changes itself, as units, a move's too, and in steps, where a stretch holds two ideas", () => {
   const { shell, agent } = wired()
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("function attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n\nfunction sleep(ms) {\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n"), isPresent: true })
@@ -187,7 +187,7 @@ test("asked what it changed with its moves said, each change says its part in a 
   expect(listedOf(moved)).toEqual({ stamp: "decdc6d2", changes: [[1, "move 2 to 1 puts its text here", "1", 0, SLEEP], [2, "move 2 to 1 takes its text from here", "13–16", 83, ""], [3, "an edit in the text move 2 to 1 moves", "15", 0, " // moved"]], issues: [] })
   expect(listedOf(wrong)).toEqual({ stamp: "decdc6d2", changes: [[1, "", "1", 0, SLEEP], [2, "", "13–16", 83, ""]], issues: ["move 2 isn't {\"from\": <the change taking its text out>, \"to\": <the change putting it in>}", "change 1 isn't only text taken out, so move 1 to 1 can't take its text from there", "change 1 is in more than one move, or both sides of one"] })
   expect(plain.kind === "CHANGES" && plain.next.includes("say every move, edited or not, under \"moves\"")).toBe(true)
-  expect(plain.kind === "CHANGES" && plain.next.includes("{\"change\": 3, \"as\": \"rewritten\"}") && plain.next.includes("read them yourself, under \"units\"") && plain.next.includes("read its lines removed and new as units")).toBe(true)
+  expect(plain.kind === "CHANGES" && plain.next.includes("{\"change\": 3, \"as\": \"rewritten\"}") && plain.next.includes("read them yourself, under \"units\"") && plain.next.includes("read its lines removed and new as units") && plain.next.includes("read it in steps, \"steps\" in place of its \"as\"") && plain.next.includes("put first what stands alone")).toBe(true)
 })
 
 test("the agent's side reads the core's state as it acts, never a copy told it, so a job started after it was made is offered with no word to it; and it answers from what came of what it sent: an offer or a check-in the core declines is refused, with why, never said taken", () => {
