@@ -7,6 +7,11 @@ import {
 } from "node:fs"
 import { join } from "node:path"
 
+export {
+  filesOf__Properties,
+  examplesBrowser
+}
+
 // doctor fuzzed at length, as FUZZING.md's fifth layer: for as many minutes
 // as it's given, round after round, every property the suite fuzzes runs with
 // far more inputs than the suite's budget, from fresh seeds, what's kept not
@@ -45,11 +50,21 @@ const dirCorpus = join(
   "corpus"
 )
 
-const filesProperties = [
-  "tests/Drawn.test.ts",
-  "tests/Typed.test.ts",
-  "tests/World.test.ts"
-]
+// every file of the suite's that fuzzes a property, checkedFuzz's, so a
+// property added is fuzzed at length as soon as it's in the suite
+function filesOf__Properties(): Array<string> {
+  return readdirSync(join(
+    dirProject,
+    "tests"
+  )).filter((file) => file.endsWith(".test.ts") && readFileSync(
+    join(
+      dirProject,
+      "tests",
+      file
+    ),
+    "utf8"
+  ).includes("checkedFuzz(")).map((file) => `tests/${file}`)
+}
 
 const examplesBrowser = [
   "javascript",
@@ -77,11 +92,12 @@ interface _Api___roundOf__Properties_ {
 async function roundOf__Properties({
   count_Round
 }: _Api___roundOf__Properties_): Promise<boolean> {
+  const files_Properties = filesOf__Properties()
   const process_Test = Bun.spawn(
     [
       "bun",
       "test",
-      ...filesProperties
+      ...files_Properties
     ],
     {
       cwd: dirProject,
@@ -98,7 +114,7 @@ async function roundOf__Properties({
   const output = `${await new Response(process_Test.stdout).text()}${await new Response(process_Test.stderr).text()}`
   const code = await process_Test.exited
   const failed = output.split("\n").filter((line) => line.startsWith("(fail)"))
-  console.log(`round ${count_Round}: ${filesProperties.length} files, ${runsRound} runs each property, ${failed.length === 0 ? "every one held" : `${failed.length} failed`}`)
+  console.log(`round ${count_Round}: ${files_Properties.length} files, ${runsRound} runs each property, ${failed.length === 0 ? "every one held" : `${failed.length} failed`}`)
   for (const line of failed) console.log(`  ${line.slice(0, 160)}`)
   return code === 0
 }

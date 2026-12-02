@@ -1,0 +1,92 @@
+{
+ "seed": 61325,
+ "width": 1024,
+ "kind": "CLICK_ROW",
+ "at": 54,
+ "detail": "a click on a line's text at y 731 put the caret on the row 713 to 728",
+ "shrunk": "a click on a line's text at y 731 put the caret on the row 713 to 728",
+ "steps": [
+  "CLICK line 0.010 x 0.473 y 0.735",
+  "TYPE \"\\t\"",
+  "KEY Tab",
+  "KEY Tab",
+  "KEY End",
+  "TYPE \"the \" by keys",
+  "COMPOSE ㅎ → 하 → 한, committed 한",
+  "DRAG line 0.855 x 0.117 y 0.222 → line 0.872 x 0.712 y 0.742 in 7",
+  "WHEEL 101",
+  "CLICK line 0.865 x 0.648 y 0.311"
+ ],
+ "actions": [
+  {
+   "kind": "CLICK",
+   "point": {
+    "line": 0.010014588246122003,
+    "x": 0.4732529055792838,
+    "y": 0.7349048333708197
+   },
+   "count": 1,
+   "isShift": false
+  },
+  {
+   "kind": "TYPE",
+   "text": "\t",
+   "isKeys": false
+  },
+  {
+   "kind": "KEY",
+   "key": "Tab"
+  },
+  {
+   "kind": "KEY",
+   "key": "Tab"
+  },
+  {
+   "kind": "KEY",
+   "key": "End"
+  },
+  {
+   "kind": "TYPE",
+   "text": "the ",
+   "isKeys": true
+  },
+  {
+   "kind": "COMPOSE",
+   "texts": [
+    "ㅎ",
+    "하",
+    "한"
+   ],
+   "text_Committed": "한"
+  },
+  {
+   "kind": "DRAG",
+   "from": {
+    "line": 0.8552781185135245,
+    "x": 0.11742657134309412,
+    "y": 0.22180598359555007
+   },
+   "to": {
+    "line": 0.872196132550016,
+    "x": 0.7121976668946445,
+    "y": 0.7419834043830633
+   },
+   "steps": 7
+  },
+  {
+   "kind": "WHEEL",
+   "delta_Y": 101
+  },
+  {
+   "kind": "CLICK",
+   "point": {
+    "line": 0.8648169450461864,
+    "x": 0.6478658797219395,
+    "y": 0.31068673748523
+   },
+   "count": 1,
+   "isShift": false
+  }
+ ],
+ "example": "markdown"
+}

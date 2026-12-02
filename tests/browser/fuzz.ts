@@ -585,16 +585,18 @@ interface _Api___runOf__Actions_ {
   actions: Array<_Action_Fuzz_>
 }
 
-// a run of steps on the example opened again, as it was first opened,
-// stopped at the first that fails; the page kept on the example while its
-// steps go, a link's click, by the mouse or by Enter, not followed, as Tab
-// can take the focus to one of the playground's links, which are the
+// a run of steps on the example opened again, as it was first opened, what its
+// source counted before kept first, under `bun run coverage`, as the page
+// counts afresh; stopped at the first that fails; the page kept on the example
+// while its steps go, a link's click, by the mouse or by Enter, not followed,
+// as Tab can take the focus to one of the playground's links, which are the
 // playground's, not the editor's
 async function runOf__Actions({
   opened,
   actions
 }: _Api___runOf__Actions_): Promise<_Run_Fuzz_> {
   const page = opened.page
+  await opened.covered()
   await page.reload()
   await page.waitForSelector(".htmlView_editor .line_htmlView")
   await settledOn(page)

@@ -9,3 +9,6 @@ node_modules/
 
 # what scripts/buildExtension.ts builds: the VS Code adapter and its .vsix
 build/
+
+# what bun run coverage counts and reports, scripts/coverage.ts
+.coverage/

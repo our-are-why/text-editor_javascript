@@ -1,7 +1,16 @@
 import type { HTMLBundle } from "bun"
 import { chromium, type Page } from "playwright-core"
 import type { _Entry_Log_ } from "../../playground/example.ts"
-import { servePlayground } from "../../scripts/servePlayground.ts"
+import {
+  servePlayground,
+  type _Serving_Playground_
+} from "../../scripts/servePlayground.ts"
+import {
+  createCoverageMap,
+  type CoverageMap,
+  type CoverageMapData
+} from "istanbul-lib-coverage"
+import { kept__Coverage } from "../../scripts/instrumentCoverage.ts"
 
 export {
   type _Opened_Example_,
@@ -15,6 +24,12 @@ export {
 
 // Debian's Chromium, which .environment/Containerfile installs
 const executablePath = "/usr/bin/chromium"
+
+// the playground as it's served to the browser tests, its source counted
+// where what's counted is kept, under `bun run coverage`
+const servingPlayground: _Serving_Playground_ = process.env["COVERAGE_DIR"] === undefined
+  ? "testing"
+  : "covering"
 
 interface _Opened_Example_ {
   page: Page
@@ -38,6 +53,10 @@ interface _Opened_Example_ {
     delta_X: number,
     delta_Y: number
   ) => Promise<void>
+  // what the page's source has counted so far, under `bun run coverage`,
+  // put with what it counted before, as a page reloaded counts afresh, all of
+  // it kept as the example's closed; nothing where it isn't counted
+  covered: () => Promise<void>
   // every error the page reports, in order, from the moment it was opened:
   // what it throws, and what the browser reports to it, as a resize
   // observer's loop
@@ -57,7 +76,8 @@ async function openExample(
   name: string,
   scale_Device: number
 ): Promise<_Opened_Example_> {
-  const server = servePlayground(0, "testing")
+  const server = servePlayground(0, servingPlayground)
+  const coverage_Example = createCoverageMap({})
   const browser = await openedOrClosed({
     opening: () => chromium.launch({ executablePath }),
     close: () => server.stop(true)
@@ -79,6 +99,10 @@ async function openExample(
       await page.exposeFunction("reportError_Page", (message: string) => errors.push(message))
       await page.addInitScript(() => window.addEventListener("error", (event) => (window as unknown as { reportError_Page: (message: string) => void }).reportError_Page(event.message)))
       await page.goto(`http://localhost:${server.port}/?example=${encodeURIComponent(name)}&held`)
+      const covered = () => coveredOf__Page({
+        page,
+        coverage: coverage_Example
+      })
       return {
         page,
         logged: () => page.evaluate(() => window.logged),
@@ -178,12 +202,56 @@ async function openExample(
           await heard.dispose()
           if (!isHeard) throw new Error(`the wheel was never heard, or its scroll never ended, turned on ${at_Caller.trim()}`)
         },
+        covered,
         errors,
-        close
+        close: () => closedOf__Covered({
+          covered,
+          coverage: coverage_Example,
+          close
+        })
       }
     },
     close
   })
+}
+
+interface _Api___coveredOf__Page_ {
+  page: Page
+  coverage: CoverageMap
+}
+
+// what a page's source has counted, put with what's been counted before;
+// nothing where the playground isn't served counted
+async function coveredOf__Page({
+  page,
+  coverage
+}: _Api___coveredOf__Page_): Promise<void> {
+  if (servingPlayground !== "covering") return
+  coverage.merge(await page.evaluate(() => (globalThis as { __coverage__?: CoverageMapData }).__coverage__ ?? {}))
+}
+
+interface _Api___closedOf__Covered_ {
+  covered: () => Promise<void>
+  coverage: CoverageMap
+  close: () => Promise<void>
+}
+
+// what was opened closed, once what its page counted is kept, closed even
+// where it can't be, as a page that's crashed
+async function closedOf__Covered({
+  covered,
+  coverage,
+  close
+}: _Api___closedOf__Covered_): Promise<void> {
+  try {
+    await covered()
+    await kept__Coverage({
+      where: "CHROMIUM",
+      coverage: coverage.toJSON()
+    })
+  } finally {
+    await close()
+  }
 }
 
 interface _Api___openedOrClosed_<Opened> {
@@ -235,7 +303,8 @@ async function settledOn(
 async function openDocument(
   name: string
 ): Promise<_Opened_Document_> {
-  const server = servePlayground(0, "testing")
+  const server = servePlayground(0, servingPlayground)
+  const coverage_Document = createCoverageMap({})
   const browser = await openedOrClosed({
     opening: () => chromium.launch({ executablePath }),
     close: () => server.stop(true)
@@ -253,7 +322,14 @@ async function openDocument(
       return {
         page,
         errors,
-        close
+        close: () => closedOf__Covered({
+          covered: () => coveredOf__Page({
+            page,
+            coverage: coverage_Document
+          }),
+          coverage: coverage_Document,
+          close
+        })
       }
     },
     close

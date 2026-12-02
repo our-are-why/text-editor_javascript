@@ -198,6 +198,54 @@ focus; and, 640 wide, a click on a line's text leaving the editor
 unfocused, which no longer happens once the wheel turns only where the
 editor can scroll, the page's own scroll having moved what was clicked.
 
+## what's reached, measured
+
+`bun run coverage <inputs> [browser]`, `scripts/coverage.ts`, from the
+user's: how are you measuring these percentages, and then: yes add branch
+coverage and chromium coverage too. The corners below were first mapped by
+Bun's own coverage, which says lines and functions only, a line reached
+where anything on it ran, so both ways of a ternary on one line count as
+one; and which can't see the browser, whose bundle the playground serves
+minified, with no map back to the source. Now istanbul counts both, the same
+way: each file under `source/` given its counters as it's loaded,
+`scripts/instrumentCoverage.ts`, parsed as the TypeScript it is, so what's
+counted is at its own lines; in Bun through the tests' preload,
+`scripts/preloadCoverage.ts`; in Chromium through the playground bundled
+with the same plugin and served covering, each page's counts collected
+before it's reloaded and as it's closed. A line's reached where a statement
+on it ran; a branch is each way an if, a ternary, an `&&` or `||`, a `??`
+or a switch can go, reached where it went that way; a function, where it
+was called. It runs every property the suite fuzzes, `checkedFuzz`'s, with
+as many inputs as it's given, and with browser the browser's fuzz on each
+example, eight runs of 150 steps; and says each file's lines, branches and
+functions, the branches the model's layers and the browser each reach, and
+the files nothing loads, those that only declare types left out; istanbul's
+report in `.coverage/report/`, each branch never taken marked, and its
+`lcov.info`. What it isn't: a check. A branch reached ran once; whether
+what it did was right is what the properties say.
+
+Measured 2026-12-02, 2000 inputs each property, and the browser's: 65% of
+the lines, 58% of the branches, 66% of the functions; the model's layers
+36% of the branches, the browser 47%, as only the browser draws. Well
+reached: the frames, `Frames_TextEditor`, 100% of their lines, 92% of their
+branches; the projection 98 and 86; editing 92 and 87; the viewer 83 and
+79, the model's layers 61% of its branches, the browser 58%; the view, the
+controls, the board's view and the keyboard's and mouse's modules only by
+the browser. Where lines say more than branches: what doctor saved, read
+back, `Saved_Shell`, 96% of its lines, 55% of its branches, and the checks,
+`Check`, 82 and 50, as nothing reads back something broken; the host, 64
+and 57. And highlighting, `ui/languages`, at none of its branches, even in
+the browser: only the playground's grammar example draws with it, and the
+browser's fuzz sweeps the javascript and markdown examples, which colour by
+the playground's own syntax.
+
+Found by the measuring, kept in `tests/corpus/browser/`, open: a click on a
+line's text, 1024 wide, after the wheel and Control+ArrowUp, put the caret
+on the row above, every time it's run again, markdown-61325; and once in a
+sweep under coverage, not again, the EditContext's caret a character past
+the drawn caret after a composition put away, a click and an é typed,
+javascript-935783.
+
 ## the corners it can't reach
 
 Mapped 2026-12-02, from the user's: what corners exist in source and vscode
@@ -205,7 +253,9 @@ that we cant react with our fuzz coverage. The model's layers run under
 Bun's coverage at 3000 inputs each property reach the projection, editing
 and the core's merge well, frames at 98% of their lines, editing at 92%;
 the browser's reaches the playground, which runs the real core, host,
-editor and board. What none of them reaches, roughly by risk:
+editor and board. What none of them reaches, roughly by risk, the figures
+Bun's lines where they're not said otherwise; measured since by istanbul,
+lines and branches, above:
 
 - **the program itself,** `source/program/`, 3,300 lines: its sockets, the
   agent's endpoint, saving, the watcher, the lock, the working copies;
@@ -246,9 +296,11 @@ editor and board. What none of them reaches, roughly by risk:
 - **a task beyond its plainest course:** questions and answers, a stop, a
   rerun, a task ended, applied or discarded, more than one task or file, a
   file renamed or deleted, `Model_Tasks` at 41%, `Jobs_Shell` at 47%,
-  `Changed_Shell` at 11%, `Renames_Documents` at 0%; requests sent and
-  decisions made through the editor's own commands reach the core in the
-  world now, the rest of it still not;
+  `Changed_Shell` at 11%, `Renames_Documents` at 0%, by istanbul 48% of
+  `Model_Tasks`' lines and 35% of its branches, `Jobs_Shell`'s 68 and 47,
+  `Changed_Shell`'s 10 and 5, `Renames_Documents`' 4 and none; requests
+  sent and decisions made through the editor's own commands reach the core
+  in the world now, the rest of it still not;
 - **time:** a job gone quiet, a wait timed out, a job given out and never
   acknowledged queued again; the world's clock moves, but no timer fires;
 - **the editor beyond typing:** of the viewer's 62 commands the editor's
@@ -283,7 +335,8 @@ editor and board. What none of them reaches, roughly by risk:
   webview messages, and `ui/board`: the browser runs the playground's page;
 - **highlighting,** `ui/languages`: run in the browser, its output never
   checked, where what's highlighted again after an edit should be what's
-  highlighted from nothing;
+  highlighted from nothing; measured, not even run, as the browser's fuzz
+  never opens the grammar example, the only one that draws with it;
 - **the agent's preview,** `Preview_Shell`, at 0%, known to frame some
   edges otherwise than the editor does.
 
