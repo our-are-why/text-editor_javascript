@@ -2152,6 +2152,10 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         kind: "OUTSIDE"
       }
     })
+    shell.carried({
+      path: command_Shell.path_To,
+      ids_Except: []
+    })
     shell.tasksHandled({
       kind: "MOVE_FILE",
       path: command_Shell.path,

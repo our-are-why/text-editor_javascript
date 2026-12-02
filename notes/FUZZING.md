@@ -56,8 +56,11 @@ its state kept here, the figures in the corners below.
    entries `993eee6`, every version carried from `1fccc86`.
 2. **A task's whole course** in the world: people starting, stopping,
    ending, switching, rerunning, settling, answering; the disk. Done,
-   `993eee6`. Still: more than one task or file at once, a file deleted and
-   back, the program's pairing of renames by their text.
+   `993eee6`. More than one task and file at once since: a second file kept
+   and a third read in when a page opens it, a person opening any file, a
+   third of runs steered to a new task's request from another file and the
+   agent working both jobs, taken, previewed, verified, handed back. Still:
+   a file deleted and back, the program's pairing of renames by their text.
 3. **Time:** offers lapsing, an agent falling quiet. Mostly done,
    `1fccc86`. Still: a wait for an answer timing out.
 4. **The agent's own path** through `doctor`'s endpoint. Partly, `dde284f`
@@ -73,9 +76,9 @@ its state kept here, the figures in the corners below.
    adapter, `vscode/`, with a stand-in for VS Code's API; the program's
    agent endpoint over HTTP; the real page's socket, `ui/page`. Not begun.
 
-Next, as the tool's used most: more than one file at once in the world,
-pages on different files and a task and the agent's proposals across them;
-then the rest of the agent's path; then the harnesses.
+Next: the rest of the agent's path, the brief's diffs, a proposal revised,
+files the agent makes or removes; then the preview held to the editor's
+framing; then the harnesses.
 
 ## the engine, and what's borrowed
 
@@ -491,7 +494,17 @@ lines and branches, above:
   50%; jobs 39% to 55%; the documents 46% to 64%. Still not: more than one
   task or file at once, a file deleted and back again, `Renames_Documents`,
   the program's pairing of a file gone with one made by its text, as the
-  world says a rename outright, and `Changed_Shell`, the agent's copy's;
+  world says a rename outright, and `Changed_Shell`, the agent's copy's.
+  **More than one task and file, 2026-12-02,** as above, five hundred of
+  fifteen hundred worlds with two tasks and proposals on two files. Found,
+  fixed, kept in the corpus with a test failing without it: a file renamed
+  back onto its old path, where a task still had changes stated against the
+  file gone from there, left them against the gone file's version, and
+  applying the task threw; now a rename carries the changes already on the
+  path it lands on, the source's arriving at its own version, its text's.
+  Measured at 500 inputs: the host's conditions from 50% to 67%, the jobs'
+  37% to 50%, the preview reached every time, not by luck; the tasks'
+  branches 62% to 56%, as a third fewer runs are drawn evenly;
 - **time:** a job gone quiet, a wait timed out, a job given out and never
   acknowledged queued again; the world's clock moves, but no timer fires.
   **Reached, 2026-12-02, the most of it,** with the agent's endpoint in the

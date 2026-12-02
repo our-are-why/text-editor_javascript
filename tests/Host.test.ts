@@ -1081,3 +1081,21 @@ test("a proposal rerun by a page that hasn't heard its file's been renamed: the 
   expect([rerun, job?.path, job?.version === shell.documentOf("tries.js").version]).toEqual([{ kind: "DONE" }, "tries.js", true])
   expect(() => shell.handle({ kind: "TAKE", id_Job: "j-2", note: "again" })).not.toThrow()
 })
+
+test("a file renamed back onto its old path, where a task still has changes stated against the file that was there: those changes carried to the file as it is now, so the task applies, where they'd been left against the gone file's version and applying the task threw", () => {
+  const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
+  const shell = new _Shell_({
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
+    observers: []
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
+  shell.handle({ kind: "MOVE_FILE", path: "retry.js", path_To: "tries.js", text: textOf("let n = 1\n"), ending: "LF" })
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Say so", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("// gone\n") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "MOVE_FILE", path: "tries.js", path_To: "retry.js", text: textOf("let n = 1\n"), ending: "LF" })
+  const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
+  expect(head?.version).toBe(shell.documentOf("retry.js").version)
+  expect(() => shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })).not.toThrow()
+})

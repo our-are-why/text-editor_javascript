@@ -44,12 +44,13 @@ export {
 // the core; a page reloaded; the program restarted from what it saved; a
 // person asking a page for what a person asks of a task, to start or stop it,
 // end it, applied, cancelled or discarded, to show another task or none, to
-// rerun or settle a proposal, to answer the agent's question; the agent saying
-// something besides its proposals, a question, that it's still at it, that it
-// found nothing to do, a note; and the file changed on disk, its text, its
-// name, or gone; and an agent at doctor's endpoint, waiting for a job, calling
-// on it to take it or check in, preview, verify or hand back its copy's
-// changes, or ask; and the clock moved on by seconds or minutes
+// rerun or settle a proposal, to answer the agent's question, to open another
+// file; the agent saying something besides its proposals, a question, that
+// it's still at it, that it found nothing to do, a note; and the file changed
+// on disk, its text, its name, or gone; and an agent at doctor's endpoint,
+// waiting for a job, calling on it to take it or check in, preview, verify or
+// hand back its copy's changes, or ask; and the clock moved on by seconds or
+// minutes
 
 // a run: the file, where each page clicks first, the agent's first round if
 // any, and what happens
@@ -161,7 +162,7 @@ interface _PERSON_Event_World_ {
 }
 
 // what a person asks of a task
-type _Kind_Person_ = "START" | "STOP" | "END" | "SWITCH_MANUAL" | "SWITCH_TASK" | "RERUN" | "SETTLE" | "ANSWER"
+type _Kind_Person_ = "START" | "STOP" | "END" | "SWITCH_MANUAL" | "SWITCH_TASK" | "RERUN" | "SETTLE" | "ANSWER" | "OPEN_FILE"
 
 interface _SAID_Event_World_ {
   kind: "SAID"
@@ -305,7 +306,8 @@ const eventsOfKind: _EventsMap__Kind_ = {
         "SWITCH_TASK",
         "RERUN",
         "SETTLE",
-        "ANSWER"
+        "ANSWER",
+        "OPEN_FILE"
       ),
       pick: fc.nat()
     })
@@ -398,8 +400,97 @@ const textsFile = fc.array(
   }
 ).map((lines) => `${lines.join("\n")}\n`)
 
+// a run's first events where it's steered to more than one file and task: the
+// second page on another file, the second kept or the third, read in from
+// disk, and a new task's request sent from it, its job started, everything in
+// flight then delivered; then the agent at doctor's endpoint working both jobs
+// in turn, the first task's and the new one's, each waited for, taken,
+// previewed, verified and handed back, so there are proposals on both files
+// and the agent's whole path is walked; as a run drawn evenly seldom opens
+// another file, more seldom starts a task there, and the agent's first job is
+// always the first task's
+function eventsOf__Files(
+  pick_File: number
+): Array<_Event_World_> {
+  return [
+    {
+      kind: "PERSON",
+      page: 1,
+      which: "OPEN_FILE",
+      pick: pick_File
+    },
+    {
+      kind: "SETTLE"
+    },
+    {
+      kind: "STEP",
+      page: 1,
+      step: {
+        kind: "COMMAND",
+        which: "OPEN_REQUEST",
+        pick: 0.9,
+        pick_Other: 0,
+        isYes: false
+      }
+    },
+    {
+      kind: "STEP",
+      page: 1,
+      step: {
+        kind: "COMMAND",
+        which: "SEND_REQUEST",
+        pick: 0,
+        pick_Other: 0,
+        isYes: true
+      }
+    },
+    {
+      kind: "SETTLE"
+    },
+    ...[
+      0,
+      1
+    ].flatMap((): Array<_Event_World_> => [
+      {
+        kind: "WAIT"
+      },
+      {
+        kind: "CALL",
+        call: {
+          call: "CHECK",
+          pick: 0
+        }
+      },
+      {
+        kind: "CALL",
+        call: {
+          call: "PREVIEW",
+          pick: pick_File
+        }
+      },
+      {
+        kind: "CALL",
+        call: {
+          call: "VERIFY",
+          pick: pick_File
+        }
+      },
+      {
+        kind: "CALL",
+        call: {
+          call: "DONE",
+          pick: pick_File
+        }
+      }
+    ]),
+    {
+      kind: "SETTLE"
+    }
+  ]
+}
+
 // a run, drawn from its parts, declared after them as a value needs them
-// made first
+// made first; a third of runs steered to more than one file and task
 const runsWorld: fc.Arbitrary<_Run_World_> = fc.tuple(
   textsFile,
   fc.array(
@@ -415,7 +506,28 @@ const runsWorld: fc.Arbitrary<_Run_World_> = fc.tuple(
       freq: 3
     }
   ),
-  eventsSwarmed
+  fc.oneof(
+    {
+      weight: 2,
+      arbitrary: eventsSwarmed
+    },
+    {
+      weight: 1,
+      arbitrary: fc.tuple(
+        fc.constantFrom(
+          1,
+          2
+        ),
+        eventsSwarmed
+      ).map(([
+        pick_File,
+        events
+      ]) => [
+        ...eventsOf__Files(pick_File),
+        ...events
+      ])
+    }
+  )
 )
 
 interface _Api___happenedIn__World_ {
@@ -535,6 +647,11 @@ function askedsOf__Person({
     1,
     tasks.length
   )]
+  const files = world.files()
+  const file = files[pick % Math.max(
+    1,
+    files.length
+  )]
   const askedsOfKind: Record<_Kind_Person_, () => Array<_Asked_Host_>> = {
     START: () => [
       {
@@ -610,6 +727,14 @@ function askedsOf__Person({
           source: null,
           id: question.id,
           text: "This way."
+        }
+      ],
+    OPEN_FILE: () => file === undefined
+      ? []
+      : [
+        {
+          kind: "OPEN_FILE",
+          path: file
         }
       ]
   }

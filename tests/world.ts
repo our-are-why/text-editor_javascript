@@ -41,7 +41,8 @@ export {
 }
 
 // doctor's program behind its pages, as one world run deterministically: the
-// core, a shell over a file, and the program's own side of its pages' sockets,
+// core, a shell over a file, another kept beside it and a third on disk read
+// in once a page opens it, and the program's own side of its pages' sockets,
 // _Pages_Program_, as the program runs it; pages on the file, in the task,
 // each a host and an editor without a page wired as a page wires them, hearing
 // what's sent it by the page's own heard__Message_Shell; each socket two
@@ -69,6 +70,7 @@ interface _Api__World_Simulated_ {
 
 class _World_Simulated_ {
   path: string
+  texts_Disk: Map<string, string>
   at: number
   shell: _Shell_
   pages_Program: _Pages_Program_
@@ -84,6 +86,12 @@ class _World_Simulated_ {
     count_Pages
   }: _Api__World_Simulated_) {
     this.path = "world.txt"
+    this.texts_Disk = new Map([
+      [
+        "later.txt",
+        "read in later\n"
+      ]
+    ])
     this.at = 1_000_000
     this.pages = []
     this.count_Proposals = 0
@@ -122,6 +130,16 @@ class _World_Simulated_ {
       path: this.path,
       text: {
         lines: parseTexts_Line(text),
+        marks: []
+      },
+      isPresent: true
+    })
+    this.shell.handle({
+      kind: "OPEN_DOCUMENT",
+      ending: "LF",
+      path: "other.txt",
+      text: {
+        lines: parseTexts_Line("another file\nits second line\n"),
         marks: []
       },
       isPresent: true
@@ -172,15 +190,37 @@ class _World_Simulated_ {
     return new _Pages_Program_({
       shell: this.shell,
       said: () => ({
-        files: [
-          this.path
-        ],
+        files: this.files(),
         mailbox: this.mailbox,
         path_First: this.path,
         at: this.at
       }),
-      opened: () => null
+      opened: (path) => {
+        const text_Disk = this.texts_Disk.get(path)
+        if (text_Disk !== undefined && !this.shell.isKept(path)) {
+          this.shell.handle({
+            kind: "OPEN_DOCUMENT",
+            ending: "LF",
+            path,
+            text: {
+              lines: parseTexts_Line(text_Disk),
+              marks: []
+            },
+            isPresent: true
+          })
+        }
+        return null
+      }
     })
+  }
+
+  // the project's files, as the program lists them: those doctor keeps that
+  // are there, and those on disk it hasn't read in
+  files(): Array<string> {
+    return [
+      ...this.shell.model_Shell.model_Documents.documents.filter((document) => document.isPresent).map((document) => document.path),
+      ...[...this.texts_Disk.keys()].filter((path) => !this.shell.isKept(path))
+    ]
   }
 
   // a page opened on the file, in the task, connected, made from the first
@@ -268,7 +308,7 @@ class _World_Simulated_ {
   }
 
   // the agent's next move: a job waiting taken, or one taken handed back,
-  // its round the changes given, against the file as it is
+  // its round the changes given, against its job's file as it is
   moved(
     changes_Agent: Array<_Change_Agent_>
   ): void {
@@ -282,7 +322,8 @@ class _World_Simulated_ {
       })
       return
     }
-    const document = this.shell.documentOf(this.path)
+    const path_Job = this.shell.isKept(job.path) ? job.path : this.path
+    const document = this.shell.documentOf(path_Job)
     this.shell.handle({
       kind: "HAND_BACK",
       id_Job: job.id,
@@ -291,7 +332,7 @@ class _World_Simulated_ {
           this.count_Proposals += 1
           return {
             id: `${job.id}.${this.count_Proposals}`,
-            path: this.path,
+            path: path_Job,
             effect: {
               kind: "CHANGE" as const
             },

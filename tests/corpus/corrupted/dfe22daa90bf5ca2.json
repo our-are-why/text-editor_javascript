@@ -1,0 +1,48 @@
+{
+ "message": "what was read back, task \"T-1\" ended, threw: a head stated against e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 isn't on world.txt as it is, 97b5634fd37fd0da9764bd9eefb75c1b45f0d78e30d72ddba404289850e66084",
+ "input": [
+  [
+   "let n = 1\n",
+   [
+    0,
+    0
+   ],
+   null,
+   [
+    {
+     "kind": "DISK",
+     "how": "RENAMED",
+     "pick": 0
+    },
+    {
+     "kind": "AGENT",
+     "changes_Agent": [
+      {
+       "line": 0,
+       "from": 0,
+       "length": 0,
+       "text": ""
+      }
+     ]
+    },
+    {
+     "kind": "AGENT",
+     "changes_Agent": [
+      {
+       "line": 0,
+       "from": 0,
+       "length": 0,
+       "text": ""
+      }
+     ]
+    },
+    {
+     "kind": "DISK",
+     "how": "RENAMED",
+     "pick": 0
+    }
+   ]
+  ],
+  []
+ ]
+}
