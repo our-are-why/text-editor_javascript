@@ -406,9 +406,12 @@ const textsFile = fc.array(
 // flight then delivered; then the agent at doctor's endpoint working both jobs
 // in turn, the first task's and the new one's, each waited for, taken,
 // previewed, verified and handed back, so there are proposals on both files
-// and the agent's whole path is walked; as a run drawn evenly seldom opens
-// another file, more seldom starts a task there, and the agent's first job is
-// always the first task's
+// and the agent's whole path is walked; then the first file changed on disk, a
+// proposal of the new task's rerun and another request sent on the first task,
+// and the agent working those two jobs, so it comes back to a task whose files
+// changed since it saw them, its brief saying how, and revises a proposal of
+// its own; as a run drawn evenly seldom opens another file, more seldom starts
+// a task there, and the agent's first job is always the first task's
 function eventsOf__Files(
   pick_File: number
 ): Array<_Event_World_> {
@@ -447,6 +450,43 @@ function eventsOf__Files(
     {
       kind: "SETTLE"
     },
+    ...eventsOf__Jobs(pick_File),
+    {
+      kind: "DISK",
+      how: "CHANGED",
+      pick: pick_File
+    },
+    {
+      kind: "PERSON",
+      page: 1,
+      which: "RERUN",
+      pick: 0
+    },
+    {
+      kind: "STEP",
+      page: 0,
+      step: {
+        kind: "COMMAND",
+        which: "SEND_REQUEST",
+        pick: 0,
+        pick_Other: 0,
+        isYes: true
+      }
+    },
+    {
+      kind: "SETTLE"
+    },
+    ...eventsOf__Jobs(pick_File + 1)
+  ]
+}
+
+// the agent at doctor's endpoint working the next two jobs in turn, each
+// waited for, taken, previewed, verified and handed back, then everything in
+// flight delivered
+function eventsOf__Jobs(
+  pick: number
+): Array<_Event_World_> {
+  return [
     ...[
       0,
       1
@@ -465,21 +505,21 @@ function eventsOf__Files(
         kind: "CALL",
         call: {
           call: "PREVIEW",
-          pick: pick_File
+          pick
         }
       },
       {
         kind: "CALL",
         call: {
           call: "VERIFY",
-          pick: pick_File
+          pick
         }
       },
       {
         kind: "CALL",
         call: {
           call: "DONE",
-          pick: pick_File
+          pick
         }
       }
     ]),
@@ -636,6 +676,13 @@ function askedsOf__Person({
     1,
     sources.length
   )]
+  // a rerun asked only of the agent's proposals, as a person's own changes have
+  // none to ask
+  const sources_Agent = sources.filter((source_Each) => source_Each !== "yours")
+  const source_Agent = sources_Agent[pick % Math.max(
+    1,
+    sources_Agent.length
+  )]
   const tasks = world.shell.model_Shell.model_Tasks.tasks
   const task_Shown = shown?.mode.kind === "TASK" ? world.shell.taskOf(shown.mode.task.id) : undefined
   const questions = task_Shown?.questions ?? []
@@ -698,12 +745,12 @@ function askedsOf__Person({
           }
         }
       ],
-    RERUN: () => source === undefined
+    RERUN: () => source_Agent === undefined
       ? []
       : [
         {
           kind: "RERUN",
-          source
+          source: source_Agent
         }
       ],
     SETTLE: () => source === undefined

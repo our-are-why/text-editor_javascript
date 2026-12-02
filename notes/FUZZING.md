@@ -67,9 +67,12 @@ its state kept here, the figures in the corners below.
    (`tests/Handed.test.ts`) and `1fccc86` (the world's agent). The brief's
    diffs held to what a unified diff means, `tests/Diffed.test.ts`: headers
    counting their lines, lines where they say, applied giving the file
-   after; fifteen thousand inputs holding. Still: the brief itself, an agent
-   back at a task after its files changed, a proposal revised, files the
-   agent makes or removes.
+   after; fifteen thousand inputs holding. And in the world's steered runs,
+   an agent back at a task after its file changed on disk, its brief saying
+   how, and revising a proposal of its own a person reran: the brief from
+   20% of its branches to 70%, `Changed_Shell` from 7% to 59%, the preview
+   28% to 77% and its conditions none to 93%. Still: files the agent makes
+   or removes, a wait for an answer.
 5. **Two things that should agree, held to each other.** Highlighting kept
    edit by edit and worked out afresh, done, `7bb9118`. The agent's preview
    and the editor's framing, known to differ at some edges: the preview runs
@@ -79,9 +82,8 @@ its state kept here, the figures in the corners below.
    adapter, `vscode/`, with a stand-in for VS Code's API; the program's
    agent endpoint over HTTP; the real page's socket, `ui/page`. Not begun.
 
-Next: the rest of the agent's path, the brief's diffs, a proposal revised,
-files the agent makes or removes; then the preview held to the editor's
-framing; then the harnesses.
+Next: files the agent makes or removes; then the preview held to the
+editor's framing; then the harnesses.
 
 ## the engine, and what's borrowed
 
