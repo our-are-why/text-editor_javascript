@@ -2407,11 +2407,12 @@ function positionIn__Run({
             line,
             offset
           },
-          isEmpty: origin_Line.from === origin_Line.to
+          isEmpty: origin_Line.from === origin_Line.to,
+          isShadowed: origin_Line.from === origin_Line.to && line_Run.origins.some((origin_Other) => origin_Other.from === origin_Line.from && origin_Other.from < origin_Other.to)
         }
       ]
   }))
-  return (positions.find((position) => !position.isEmpty) ?? positions[0])?.position ?? null
+  return (positions.find((position) => !position.isEmpty) ?? positions.find((position) => !position.isShadowed) ?? positions[0])?.position ?? null
 }
 
 interface _Api___offsetIn__Origin_ {

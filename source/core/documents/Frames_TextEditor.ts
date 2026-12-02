@@ -45,6 +45,7 @@ interface _Api___framesOf__Changes_<Placed extends _Sourced_Change_> {
   model_TextEditor: _Model_TextEditor_
   changes_Placed: Array<Placed>
   ranges_Frame: Array<_Lines_End_>
+  ranges_Grown: Array<_Lines_End_>
   source_Yours: string
 }
 
@@ -65,6 +66,7 @@ function framesOf__Changes<Placed extends _Sourced_Change_>({
   model_TextEditor,
   changes_Placed,
   ranges_Frame,
+  ranges_Grown,
   source_Yours
 }: _Api___framesOf__Changes_<Placed>): Array<_Frame_Drawn_<Placed>> {
   return yoursJoinedOf__Frames({
@@ -105,6 +107,11 @@ function framesOf__Changes<Placed extends _Sourced_Change_>({
       ...ranges_Frame.map((range_Frame) => ({
         first: range_Frame.first - 1,
         last: range_Frame.last - 1,
+        ends: []
+      })),
+      ...ranges_Grown.map((range_Grown) => ({
+        first: range_Grown.first,
+        last: range_Grown.last,
         ends: []
       }))
     ]).filter((frame_Model) => frame_Model.ends.length > 0),
@@ -268,10 +275,16 @@ function isSharing__Frames<Placed extends _Sourced_Change_>({
   if (isPoint) return isAt__Frame({
     line: lineOf__Point(frame_Model),
     frame_Model: frame_Other
+  }) || isMeeting__Point({
+    frame_Point: frame_Model,
+    frame_Other
   })
   if (isPoint_Other) return isAt__Frame({
     line: lineOf__Point(frame_Other),
     frame_Model
+  }) || isMeeting__Point({
+    frame_Point: frame_Other,
+    frame_Other: frame_Model
   })
   return Math.max(
     frame_Model.first,
@@ -279,7 +292,62 @@ function isSharing__Frames<Placed extends _Sourced_Change_>({
   ) <= Math.min(
     frame_Model.last,
     frame_Other.last
+  ) || isReaching__Frame({
+    frame_Model,
+    frame_Other
+  }) || isReaching__Frame({
+    frame_Model: frame_Other,
+    frame_Other: frame_Model
+  })
+}
+
+interface _Api___isMeeting__Point_<Placed extends _Sourced_Change_> {
+  frame_Point: _Frame_Drawn_<Placed>
+  frame_Other: _Frame_Drawn_<Placed>
+}
+
+function isMeeting__Point<Placed extends _Sourced_Change_>({
+  frame_Point,
+  frame_Other
+}: _Api___isMeeting__Point_<Placed>): boolean {
+  const positionsOf = (frame_Model: _Frame_Drawn_<Placed>, isPoint: boolean) => frame_Model.ends.flatMap((end_Change) => {
+    const change = end_Change.change_Placed.change
+    return end_Change.kind === "LANDING" && change.kind === "MOVE"
+      ? [
+        change.at
+      ]
+      : isPoint
+        ? [
+          change.range.from
+        ]
+        : [
+          change.range.from,
+          change.range.to
+        ]
+  })
+  const positions_Point = positionsOf(
+    frame_Point,
+    true
   )
+  return positionsOf(
+    frame_Other,
+    false
+  ).some((position) => positions_Point.some((position_Point) => position.line === position_Point.line && position.offset === position_Point.offset))
+}
+
+interface _Api___isReaching__Frame_<Placed extends _Sourced_Change_> {
+  frame_Model: _Frame_Drawn_<Placed>
+  frame_Other: _Frame_Drawn_<Placed>
+}
+
+function isReaching__Frame<Placed extends _Sourced_Change_>({
+  frame_Model,
+  frame_Other
+}: _Api___isReaching__Frame_<Placed>): boolean {
+  return frame_Model.ends.some((end_Change) => end_Change.kind === "SPAN" && [
+    end_Change.change_Placed.change.range.from.line,
+    end_Change.change_Placed.change.range.to.line
+  ].some((line) => frame_Other.first <= line && line <= frame_Other.last))
 }
 
 function lineOf__Point<Placed extends _Sourced_Change_>(

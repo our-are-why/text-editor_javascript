@@ -196,6 +196,7 @@ function previewOf__Landing({
         first: frame.first + 1,
         last: frame.last + 1
       })),
+      ranges_Grown: [],
       source_Yours: proposed.find((changes_Source) => whoseOf(changes_Source.source) === "YOURS")?.source ?? ""
     })
     return [

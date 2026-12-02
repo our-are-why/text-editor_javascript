@@ -2819,6 +2819,52 @@ failing seeds run again.
   fast Playwright is, a line put in, typed into, then ArrowUp, End and a
   letter; failing without the change, every time.
 
+**Frames' edges, found by the model's own fuzz, 2026-12-02,** from the
+user's: yes, the first layer of `FUZZING.md`, `tests/Drawn.test.ts`.
+Documents and proposals drawn at random, checked that the lines drawn as
+proposed are the text as proposed, that every place in a change's words is
+drawn, and that a click anywhere puts the caret there. Every check failed
+within a hundred models, each at a frame's edge, a frame worked out a change
+at a time. Now, so that every one holds:
+
+- **a decided proposal's lines put in draw nothing:** a rejected or
+  withdrawn one's line break put in, or a move's landing, had drawn an
+  empty line the text hasn't;
+- **what's put in at a frame's very end, the next line's start, is the
+  next line's,** the frame's span open there, `piecesWith__Sources`'s
+  `isOpen_End`, but for what the frame itself puts in there: it had been
+  drawn in both frames;
+- **a frame takes in a line its text runs on to, and runs on from,**
+  `lines_Grown`, a point frame too, grown and merged again till none
+  grows, `grownOf__Frames`, through `framesOf__Changes`'s `ranges_Grown`,
+  joined as a host's are but never holding yours: a line break taken out
+  by one change and words put on the next line by another, "aa" and "x"
+  drawn as two lines where the text has "aax"; or a move landing with its
+  own line break taken out; but at the document's end, where nothing
+  follows, a change of nothing joins nothing;
+- **frames are one where a change of one reaches a line of the other,** or
+  starts or ends just where the other's words are put in,
+  `isReaching__Frame` and `isMeeting__Point`: a change's range lies in one
+  frame;
+- **a point frame drops the line break it starts with only where it's
+  after a line, and the one it ends with where it ends at a later line's
+  start,** read from where its span is, not from whether its line is empty;
+- **a line beside a frame with no lines holds its changes at the end of
+  the line before** where the span starts there, as at the document's end;
+  **a frame with nothing to draw from draws the document's** lines, their
+  places with them; and **the document's own empty last line, in a frame at
+  its end, has the document's place at its end,** as a moved line's empty
+  tail there names where it came from;
+- **a point frame after a line is named for it apart,**
+  `frame-N-after-proposed`, as lines put in both before and after one line
+  had made two runs of one name, a click on one landing in the other;
+- **a place drawn only empty is drawn where it stands alone,** not where
+  another text's words start at the same point, `positionIn__Run`.
+
+The hand-drawn snapshots are as they were. The agent's preview, which draws
+nothing, frames as before, with nothing grown. `stateOf__ViewModel` gives the
+viewer's state before anything's done, the viewer's own and the tests'.
+
 ## asking, from a menu
 
 A right-click in the editor, or the menu key, or Shift+F10, at the caret,

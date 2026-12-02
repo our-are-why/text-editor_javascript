@@ -97,6 +97,7 @@ export {
   type _Module_TextEditor_,
   type _Adapter_Event_,
   type _State__Viewer_TextEditor_,
+  stateOf__ViewModel,
   type _Command_TextEditor_,
   type __BASE_Command_,
   type _POINT_Command_,
@@ -242,37 +243,7 @@ class _Viewer_TextEditor_ {
     })
     this.modules = modules
     this.module_Words = module_Words
-    this.state = {
-      viewModel_TextEditor,
-      source_Pointed: null,
-      place_Pointed: null,
-      target_Pointed: null,
-      target_Revealed: null,
-      ranges_Folded: [],
-      range_Peeked: null,
-      items_Drafted: [],
-      focus_Draft: null,
-      visit_Item: null,
-      selection: null,
-      isSelecting: false,
-      x_Goal: null,
-      isRevealing_Caret: false,
-      isHolding_Caret: false,
-      isFocusing_Input: false,
-      isShutting_Switcher: false,
-      menu: null,
-      request: null,
-      focus_Asking: null,
-      confirm_Item: null,
-      editing_Request: null,
-      focus_Edited: null,
-      answering_Said: null,
-      unfolded_Requests: [],
-      words_Pointed: null,
-      words_Shown: null,
-      isRevealing_Words: false,
-      edge_Dragged: null
-    }
+    this.state = stateOf__ViewModel(viewModel_TextEditor)
     this.request_Draw = null
     this.resolves_Drawn = []
     this.point_Screen = null
@@ -1053,6 +1024,42 @@ interface _State__Viewer_TextEditor_ {
   words_Shown: _Id_Request_ | null
   isRevealing_Words: boolean
   edge_Dragged: _Edge_Dragged_ | null
+}
+
+function stateOf__ViewModel(
+  viewModel_TextEditor: _ViewModel_TextEditor_
+): _State__Viewer_TextEditor_ {
+  return {
+    viewModel_TextEditor,
+    source_Pointed: null,
+    place_Pointed: null,
+    target_Pointed: null,
+    target_Revealed: null,
+    ranges_Folded: [],
+    range_Peeked: null,
+    items_Drafted: [],
+    focus_Draft: null,
+    visit_Item: null,
+    selection: null,
+    isSelecting: false,
+    x_Goal: null,
+    isRevealing_Caret: false,
+    isHolding_Caret: false,
+    isFocusing_Input: false,
+    isShutting_Switcher: false,
+    menu: null,
+    request: null,
+    focus_Asking: null,
+    confirm_Item: null,
+    editing_Request: null,
+    focus_Edited: null,
+    answering_Said: null,
+    unfolded_Requests: [],
+    words_Pointed: null,
+    words_Shown: null,
+    isRevealing_Words: false,
+    edge_Dragged: null
+  }
 }
 
 interface _Edge_Dragged_ {

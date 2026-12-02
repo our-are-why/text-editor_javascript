@@ -222,7 +222,27 @@ test("lines put in at a frame's first line's start, or at its last line's end, a
   expect(drawnWith(spanOf([1, 0], [1, 0], "x\n"))).toEqual(["frame-2-current b", "frame-2-proposed x/B"])
   expect(drawnWith(spanOf([1, 0], [1, 0], "\n"))).toEqual(["frame-2-current b", "frame-2-proposed /B"])
   expect(drawnWith(spanOf([1, 1], [1, 1], "\ny"))).toEqual(["frame-2-current b", "frame-2-proposed B/y"])
-  expect(drawnWith(spanOf([2, 1], [2, 1], "\nz"))).toEqual(["frame-2-current b", "frame-2-proposed B", "frame-3-proposed z"])
+  expect(drawnWith(spanOf([2, 1], [2, 1], "\nz"))).toEqual(["frame-2-current b", "frame-2-proposed B", "frame-3-after-proposed z"])
+  // lines put in both before a line no frame holds and after it: two frames,
+  // two names, where both had been named for the line, one run's id twice
+  const model_Both = modelOf("éb", [{ source: "one", changes: [spanOf([0, 0], [0, 0], "\n"), spanOf([0, 2], [0, 2], "\nx")] }])
+  const ids_Both = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: model_Both,
+    name_Document: "notes/digits.txt",
+    proposals: [proposalOf("one", "One", "")],
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  }).runs.map((run_Lines) => run_Lines.id)
+  expect(ids_Both).toEqual(["frame-1-proposed", "lines-1", "frame-1-after-proposed"])
 })
 
 test("a change ending at a line's very start, its words running on to that line, takes the line into its frame, drawn as one line, where its words had been drawn as a line of their own and the rest after the frame; and one starting at a line's very end, its words running on from it, takes that line in; ending, or starting, with a line break, the line's left out, as before", () => {

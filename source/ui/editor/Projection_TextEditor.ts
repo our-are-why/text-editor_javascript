@@ -25,6 +25,7 @@ import {
   type _Selected_Text_,
   type _Piece_Text_,
   framesOf__Changes,
+  type _Lines_End_,
   type _Frame_Drawn_,
   linesOf__Span,
   linesOf__Landing,
@@ -216,21 +217,15 @@ function viewModelOf__Model<State>({
     rounds_Landed,
     module_Reading
   })
-  const frames_Model = framesOf__Changes({
+  const frames_Drawn = grownOf__Frames({
     model_TextEditor,
     changes_Placed,
     ranges_Frame,
-    source_Yours
-  })
-  const frames_Drawn = frames_Model.map((frame_Model) => drawnOf__Frame({
-    model_TextEditor,
-    frame_Model,
-    changes_Placed,
     lines_Document,
     rounds_Landed,
     source_Yours,
     module_Language
-  }))
+  })
   const blocks: Array<_Block_ViewModel_> = framesOf__Renames({
     model_TextEditor,
     proposals,
@@ -295,6 +290,60 @@ function viewModelOf__Model<State>({
       isListening_Agent,
       notice
     })
+  }
+}
+
+interface _Api___grownOf__Frames_<State> {
+  model_TextEditor: _Model_TextEditor_
+  changes_Placed: Array<_Placed_Change_>
+  ranges_Frame: Array<_Range_Lines_>
+  lines_Document: Array<_Line_Run_>
+  rounds_Landed: Array<_Landed_Round_>
+  source_Yours: string
+  module_Language: _Module_Language_<State>
+}
+
+function grownOf__Frames<State>({
+  model_TextEditor,
+  changes_Placed,
+  ranges_Frame,
+  lines_Document,
+  rounds_Landed,
+  source_Yours,
+  module_Language
+}: _Api___grownOf__Frames_<State>): Array<_Drawn_Frame_> {
+  const drawnWith = (ranges_Grown: Array<_Lines_End_>) => framesOf__Changes({
+    model_TextEditor,
+    changes_Placed,
+    ranges_Frame,
+    ranges_Grown,
+    source_Yours
+  }).map((frame_Model) => drawnOf__Frame({
+    model_TextEditor,
+    frame_Model,
+    changes_Placed,
+    lines_Document,
+    rounds_Landed,
+    source_Yours,
+    module_Language
+  }))
+  const linesOf = (frames_Drawn: Array<_Drawn_Frame_>) => frames_Drawn.map((frame_Drawn) => `${frame_Drawn.frame_Model.first}-${frame_Drawn.frame_Model.last}`).join(" ")
+  let ranges_Grown: Array<_Lines_End_> = []
+  let frames_Drawn = drawnWith(ranges_Grown)
+  for (;;) {
+    const ranges_More = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.lines_Grown === null
+      ? []
+      : [
+        frame_Drawn.lines_Grown
+      ])
+    if (ranges_More.length === 0) return frames_Drawn
+    const frames_Before = frames_Drawn
+    ranges_Grown = [
+      ...ranges_Grown,
+      ...ranges_More
+    ]
+    frames_Drawn = drawnWith(ranges_Grown)
+    if (linesOf(frames_Drawn) === linesOf(frames_Before)) return frames_Drawn
   }
 }
 
@@ -1851,6 +1900,7 @@ interface _Drawn_Frame_ {
   run_Proposed: _Run_Lines_
   ranges_Shown: Array<_Range_Change_>
   places_Edge: _Places_Edge_
+  lines_Grown: _Lines_End_ | null
 }
 
 interface _Places_Edge_ {
@@ -1950,7 +2000,8 @@ function drawnOf__Frame<State>({
       ...ranges_Current,
       ...proposed.ranges_Change
     ],
-    places_Edge: proposed.places_Edge
+    places_Edge: proposed.places_Edge,
+    lines_Grown: proposed.lines_Grown
   }
 }
 
@@ -2613,6 +2664,7 @@ interface _Proposed_Frame_ {
   run_Proposed: _Run_Lines_
   ranges_Change: Array<_Range_Change_>
   places_Edge: _Places_Edge_
+  lines_Grown: _Lines_End_ | null
 }
 
 function proposedOf__Frame<State>({
@@ -2679,26 +2731,59 @@ function proposedOf__Frame<State>({
   const pieces_Placed = placedOf__Pieces(piecesWith__Sources({
     model_TextEditor,
     sources,
+    isOpen_End: !isPoint && !isEnd_Document && !frame_Model.ends.some((end_Change) => {
+      const change = end_Change.change_Placed.change
+      const position_Put = end_Change.kind === "LANDING" && change.kind === "MOVE"
+        ? change.at
+        : orderOf__Positions({
+          position: change.range.from,
+          position_Other: change.range.to
+        }) === 0
+          ? change.range.from
+          : null
+      return position_Put !== null && orderOf__Positions({
+        position: position_Put,
+        position_Other: to
+      }) === 0
+    }),
     range: {
       from,
       to
     }
   }))
   const text = pieces_Placed.map((piece_Placed) => piece_Placed.piece_Applied.text).join("")
-  const isBreak_Leading = text.startsWith("\n") && (isPoint
-    ? !(from.offset === 0 && text.endsWith("\n"))
-    : from.line < frame_Model.first)
+  const isBreak_Leading = text.startsWith("\n") && from.line < frame_Model.first
   const text_Inner = isBreak_Leading ? text.slice(1) : text
-  const isBreak_Trailing = text_Inner.endsWith("\n") && (isPoint ? from.offset === 0 : !isEnd_Document)
+  const isBreak_Trailing = text_Inner.endsWith("\n") && (isPoint ? from.offset === 0 || (to.offset === 0 && to.line > from.line) : !isEnd_Document)
   const text_Shown = isBreak_Trailing
     ? text_Inner.slice(
       0,
       -1
     )
     : text_Inner
-  const isNone = !isPoint && (isEnd_Document
-    ? from.line < frame_Model.first && text === ""
-    : text_Inner === "")
+  const isNone = isPoint
+    ? text === ""
+    : isEnd_Document
+      ? from.line < frame_Model.first && text === ""
+      : text_Inner === ""
+  const lines_Grown: _Lines_End_ | null = isPoint
+    ? text !== "" && (frame_Model.first === from.line ? !text.endsWith("\n") : !text.startsWith("\n"))
+      ? {
+        first: from.line,
+        last: from.line
+      }
+      : null
+    : from.line < frame_Model.first && !isBreak_Leading && (text !== "" || !isEnd_Document)
+      ? {
+        first: from.line,
+        last: frame_Model.last
+      }
+      : !isEnd_Document && text_Inner !== "" && !text_Inner.endsWith("\n")
+        ? {
+          first: frame_Model.first,
+          last: frame_Model.last + 1
+        }
+        : null
   const texts = isNone
     ? []
     : parseTexts_Line(text_Shown)
@@ -2725,9 +2810,10 @@ function proposedOf__Frame<State>({
       }
     }))
   })
+  const isLeading_None = texts.length === 0 && from.line < frame_Model.first
   const places_Edge: _Places_Edge_ = {
-    leading: places_Off.filter((place_Off) => place_Off.line < 0).map((place_Off) => place_Off.place_Text),
-    trailing: places_Off.filter((place_Off) => place_Off.line >= texts.length).map((place_Off) => place_Off.place_Text)
+    leading: places_Off.filter((place_Off) => place_Off.line < 0 || (isLeading_None && place_Off.line >= texts.length)).map((place_Off) => place_Off.place_Text),
+    trailing: places_Off.filter((place_Off) => place_Off.line >= texts.length && !isLeading_None).map((place_Off) => place_Off.place_Text)
   }
   const marks_Proposed = pieces_Placed
     .flatMap((piece_Placed) => piece_Placed.piece_Applied.marks.map((mark) => ({
@@ -2772,7 +2858,9 @@ function proposedOf__Frame<State>({
   )
   return {
     run_Proposed: runOf__Side({
-      id: `frame-${(isPoint ? lineOf__Point(frame_Model) : frame_Model.first) + 1}-proposed`,
+      id: isPoint && frame_Model.first > lineOf__Point(frame_Model)
+        ? `frame-${lineOf__Point(frame_Model) + 1}-after-proposed`
+        : `frame-${(isPoint ? lineOf__Point(frame_Model) : frame_Model.first) + 1}-proposed`,
       side: "AFTER",
       number_First: frame_Model.first + 1,
       isEnd_Document,
@@ -2789,11 +2877,26 @@ function proposedOf__Frame<State>({
         texts,
         marks: marks_Proposed
       }),
-      origins_Lines: originsOf__Pieces({
-        pieces_Placed,
-        isBreak_Leading,
-        texts
-      }),
+      origins_Lines: pieces_Placed.length === 0
+        ? texts.map((): Array<_Origin_Line_> => [
+          {
+            from: 0,
+            to: 0,
+            id_Text: {
+              kind: "DOCUMENT"
+            },
+            position: from
+          }
+        ])
+        : endedOf__Origins({
+          origins_Lines: originsOf__Pieces({
+            pieces_Placed,
+            isBreak_Leading,
+            texts
+          }),
+          texts,
+          position_End: isEnd_Document && !isPoint ? to : null
+        }),
       notes_Placed: notesLanding__Frame({
         model_TextEditor,
         frame_Model,
@@ -2813,8 +2916,41 @@ function proposedOf__Frame<State>({
         })
     }),
     ranges_Change,
-    places_Edge
+    places_Edge,
+    lines_Grown
   }
+}
+
+interface _Api___endedOf__Origins_ {
+  origins_Lines: Array<Array<_Origin_Line_>>
+  texts: Array<string>
+  position_End: _Position_Text_ | null
+}
+
+function endedOf__Origins({
+  origins_Lines,
+  texts,
+  position_End
+}: _Api___endedOf__Origins_): Array<Array<_Origin_Line_>> {
+  const origins_Last = origins_Lines.at(-1)
+  if (position_End === null || origins_Last === undefined || texts.at(-1) !== "" || origins_Last.some((origin_Line) => origin_Line.id_Text.kind === "DOCUMENT" && origin_Line.position.line === position_End.line && origin_Line.position.offset === position_End.offset)) return origins_Lines
+  return [
+    ...origins_Lines.slice(
+      0,
+      -1
+    ),
+    [
+      ...origins_Last,
+      {
+        from: 0,
+        to: 0,
+        id_Text: {
+          kind: "DOCUMENT"
+        },
+        position: position_End
+      }
+    ]
+  ]
 }
 
 interface _Place_Off_ {
