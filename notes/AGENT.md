@@ -579,7 +579,29 @@ into proposals and into frames, which leans on what it reads, 5, and on
    your edits and what's compared from texts edited; the editor's word
    comparison run for an edited one, one changed run for a rewritten one, so
    its reading draws one box each side; the fuzz drawing both. Every change
-   an agent hands back lands edited till it reads its own, next.
+   an agent hands back lands edited till it reads its own, next. **Then,
+   the same day,** a reading itself, the documents part's
+   `Reading_Documents.ts`: a unit its lines before and after, 0-based, a
+   side with none an empty range at the line it comes before, and its
+   reading; the line pass's reading, `unitsOf__Lines`, each run of lines
+   the line diff doesn't keep one unit, edited; the check,
+   `issuesOf__Units`, its units in bounds, in order and apart either side,
+   the lines between them the same either side, each changing something,
+   and each run of units with no line kept between them placeable; the
+   lines a reading keeps, paired, `keptOf__Units`; two readings composed,
+   `composedOf__Units`, a line kept where both keep it, a unit rewritten
+   where the second reads it so, for a revision's next version; and each
+   unit's change on the text before, `changesOf__Units`, an edited one
+   narrowed to the words at its ends that differ, a rewritten one its whole
+   lines. A unit taking out or putting in whole lines takes a line break
+   from beside it, after it where there's a line after it either side,
+   else before it; a run of units with no line kept between them takes
+   them all from the same side, as one after and the next before had
+   overlapped on the break between them, found fuzzing, kept in the corpus;
+   one with no line beside it either side, as a text's only line taken
+   out and put back, refused, to be read with the unit next to it.
+   Properties: `read`, `read-checked` and `read-composed`, held to what
+   the units' changes do applied, worked out apart.
 
    **Decided 2026-11-26,** for frames: a task's, built up over its life,
    established rather than final. **Fixed:** a file's lines are divided into

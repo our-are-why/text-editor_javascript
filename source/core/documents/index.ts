@@ -107,6 +107,18 @@ import {
   type _Lines_End_
 } from "./Frames_TextEditor.ts"
 import {
+  type _Unit_Reading_,
+  type _Lines_Unit_,
+  unitsOf__Lines,
+  issuesOf__Units,
+  nameOf__Lines_Unit,
+  type _Pair_Kept_,
+  keptOf__Units,
+  composedOf__Units,
+  type _Change_Unit_,
+  changesOf__Units
+} from "./Reading_Documents.ts"
+import {
   renamesOf__Files,
   type _File_Renamed_,
   type _Rename_Files_
@@ -255,6 +267,16 @@ export {
   type _End_Drawn_,
   type _Kind_End_Drawn_,
   type _Lines_End_,
+  type _Unit_Reading_,
+  type _Lines_Unit_,
+  unitsOf__Lines,
+  issuesOf__Units,
+  nameOf__Lines_Unit,
+  type _Pair_Kept_,
+  keptOf__Units,
+  composedOf__Units,
+  type _Change_Unit_,
+  changesOf__Units,
   renamesOf__Files,
   type _File_Renamed_,
   type _Rename_Files_,

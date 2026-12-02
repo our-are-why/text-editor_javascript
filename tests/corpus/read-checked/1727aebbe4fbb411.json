@@ -1,0 +1,51 @@
+{
+ "message": "[\"\",\"b\",\"return y;\"] to [\"\",\"b\",\"  x = 1;\",\"}\"], read [{\"before\":{\"first\":3,\"last\":2},\"after\":{\"first\":3,\"last\":3},\"reading\":\"EDITED\"},{\"before\":{\"first\":1,\"last\":2},\"after\":{\"first\":3,\"last\":2},\"reading\":\"EDITED\"},{\"before\":{\"first\":1,\"last\":0},\"after\":{\"first\":1,\"last\":2},\"reading\":\"EDITED\"}], taken, gives \"b\\nreturn y;\\n}\"",
+ "input": [
+  [
+   "",
+   "b",
+   "return y;"
+  ],
+  [
+   "",
+   "b",
+   "  x = 1;",
+   "}"
+  ],
+  [
+   {
+    "before": [
+     3,
+     0
+    ],
+    "after": [
+     3,
+     1
+    ],
+    "isRewritten": false
+   },
+   {
+    "before": [
+     1,
+     2
+    ],
+    "after": [
+     3,
+     0
+    ],
+    "isRewritten": false
+   },
+   {
+    "before": [
+     1,
+     0
+    ],
+    "after": [
+     1,
+     2
+    ],
+    "isRewritten": false
+   }
+  ]
+ ]
+}
