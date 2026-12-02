@@ -1,0 +1,42 @@
+{
+ "message": "\"\" to \"a\\n\\na\", read [], grouped [[1,2]], proposal j-1.1 alone gives \"a\\n\\na\", not \"\\naa\\n\"",
+ "input": [
+  [
+   ""
+  ],
+  [
+   {
+    "kind": "WORD",
+    "line": 0,
+    "at": 0,
+    "length": 0,
+    "text": "a"
+   },
+   {
+    "kind": "LINE",
+    "line": 0,
+    "text": ""
+   },
+   {
+    "kind": "LINE",
+    "line": 0,
+    "text": "a"
+   }
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  []
+ ]
+}

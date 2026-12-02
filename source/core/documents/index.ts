@@ -115,6 +115,7 @@ import {
   type _Pair_Kept_,
   keptOf__Units,
   composedOf__Units,
+  aloneOf__Units,
   type _Change_Unit_,
   changesOf__Units
 } from "./Reading_Documents.ts"
@@ -275,6 +276,7 @@ export {
   type _Pair_Kept_,
   keptOf__Units,
   composedOf__Units,
+  aloneOf__Units,
   type _Change_Unit_,
   changesOf__Units,
   renamesOf__Files,

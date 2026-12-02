@@ -21,6 +21,7 @@ export {
   keptOf__Units,
   type _Api___composedOf__Units_,
   composedOf__Units,
+  aloneOf__Units,
   type _Api___changesOf__Units_,
   type _Change_Unit_,
   changesOf__Units
@@ -393,6 +394,23 @@ function composedOf__Units({
     line_After = line_After_Kept + 1
   }
   return units
+}
+
+function aloneOf__Units(
+  units: Array<_Unit_Reading_>
+): Array<_Unit_Reading_> {
+  let count_Grown = 0
+  return orderedOf__Units(units).map((unit) => {
+    const first = unit.before.first + count_Grown
+    count_Grown = count_Grown + (unit.after.last - unit.after.first) - (unit.before.last - unit.before.first)
+    return {
+      ...unit,
+      after: {
+        first,
+        last: first + unit.after.last - unit.after.first
+      }
+    }
+  })
 }
 
 interface _Api___changesOf__Units_ {

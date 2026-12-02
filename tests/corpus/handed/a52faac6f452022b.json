@@ -1,0 +1,42 @@
+{
+ "message": "\"\" to \"a\\n\\na\", grouped [[2],[1]], every proposal applied gives \"\\naa\\n\"",
+ "input": [
+  [
+   ""
+  ],
+  [
+   {
+    "kind": "WORD",
+    "line": 0,
+    "at": 0,
+    "length": 0,
+    "text": "a"
+   },
+   {
+    "kind": "LINE",
+    "line": 0,
+    "text": ""
+   },
+   {
+    "kind": "LINE",
+    "line": 0,
+    "text": "a"
+   }
+  ],
+  [
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  []
+ ]
+}

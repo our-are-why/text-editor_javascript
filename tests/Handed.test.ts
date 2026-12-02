@@ -4,11 +4,14 @@ import {
   parseTexts_Line,
   flatOf__Text,
   textWith__Sources,
-  indexOf__Position
+  indexOf__Position,
+  unitsOf__Lines,
+  type _Unit_Reading_
 } from "../source/core/documents/index.ts"
 import {
   _Shell_,
   changesOf__Copy,
+  readOf__Grouping,
   type _File_Copy_,
   type _Change_Copy_
 } from "../source/core/shell/index.ts"
@@ -19,21 +22,26 @@ import {
   type _Kind_Call_
 } from "../source/agent/protocol/Protocol_Agent.ts"
 import { checkedFuzz } from "./fuzzing.ts"
+import { joinedOf__Units } from "./units.ts"
 
 // what an agent changes in its working copy, made proposals through the
-// doctor command, as an agent's calls are answered: drawn at random, a
-// file's text, and edits of it as an agent makes them in its copy, words put
-// in or replaced, lines put in or taken out, a line joined to the next, a
-// line broken in two, a line moved; `doctor changes` asked, as the agent
-// asks it, every line taken out and put in again elsewhere said a move; the
-// file the agent writes, each change framed by its own lines as given, as an
-// agent says the narrowest unit each's read in, the changes grouped any way
-// into proposals, a move's two in one, each answering the job's request, a
-// note on it; and `doctor done` with it, its commands handed to the core.
-// What must hold: it's handed back, the core taking every command; the file
-// with every proposal applied is the copy's text; and, where nothing's
-// moved, with any one proposal applied alone, the file is its own text with
-// just that proposal's changes made
+// doctor command, as an agent's calls are answered: drawn at random, a file's
+// text, and edits of it as an agent makes them in its copy, words put in or
+// replaced, lines put in or taken out, a line joined to the next, a line
+// broken in two, a line moved; at times the agent reading its changes its own
+// way, doctor's blocks joined over the lines kept between them, each read
+// edited or rewritten, new or removed where it has no lines one side, said as
+// its units; `doctor changes` asked, as the agent asks it, every line taken
+// out and put in again elsewhere said a move; the file the agent writes, each
+// change framed by its own lines as given, as an agent says the narrowest
+// unit each's read in, the changes grouped any way into proposals, a move's
+// two in one, and two putting text in at one place in one, as which comes
+// first is only known with both, each answering the job's request, a note on
+// it; and `doctor done` with it, its commands handed to the core. What must
+// hold: it's handed back, the core taking every command; the file with every
+// proposal applied is the copy's text; and, where nothing's moved, with any
+// one proposal applied alone, the file is its own text with just that
+// proposal's changes made, each landed read as the agent read it
 
 type _Edit_Copy_ =
   | _WORD_Edit_Copy_
@@ -178,6 +186,21 @@ const editsMoving = fc.array(
   }
 )
 
+// how the agent reads its changes: nothing, as doctor read them, or the
+// picks joining doctor's blocks and reading each
+const readsDrawn = fc.oneof(
+  fc.constant<Array<number>>([]),
+  fc.array(
+    fc.nat({
+      max: 60
+    }),
+    {
+      minLength: 1,
+      maxLength: 6
+    }
+  )
+)
+
 const groupsDrawn = fc.array(
   fc.nat({
     max: 2
@@ -312,19 +335,24 @@ interface _Api___appliedOf__Changes_Copy_ {
   changes: Array<_Change_Copy_>
 }
 
-// a text with a copy's changes made, from the last back
+// a text with a copy's changes made, from the last back, two at one place,
+// as a line put in before an empty file's only line and one after it are,
+// the one later in the copy first
 function appliedOf__Changes_Copy({
   text,
   changes
 }: _Api___appliedOf__Changes_Copy_): string {
   const text_Model = textOf(text)
-  return changes.toSorted((change, change_Other) => indexOf__Position({
+  return changes.toSorted((
+    change,
+    change_Other
+  ) => indexOf__Position({
     text_Model,
     position: change_Other.range.from
   }) - indexOf__Position({
     text_Model,
     position: change.range.from
-  })).reduce(
+  }) || change_Other.unit.after.first - change.unit.after.first).reduce(
     (codePoints, change) => [
       ...codePoints.slice(
         0,
@@ -352,7 +380,8 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
         arbitrary: fc.tuple(
           linesFile,
           editsCopy,
-          groupsDrawn
+          groupsDrawn,
+          readsDrawn
         )
       },
       {
@@ -360,14 +389,16 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
         arbitrary: fc.tuple(
           linesDistinct,
           editsMoving,
-          groupsDrawn
+          groupsDrawn,
+          readsDrawn
         )
       }
     ),
     predicate: ([
       lines_File,
       edits,
-      groups
+      groups,
+      reads
     ]) => {
       const text_File = lines_File.join("\n")
       const text_Copy = edits.reduce(
@@ -465,9 +496,57 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
         clashesOf: () => [],
         command_Agent: "doctor"
       })
-      const moves = changes.flatMap((change_From) => {
+      const units_Read: Array<_Unit_Reading_> = reads.length === 0
+        ? []
+        : joinedOf__Units(
+          unitsOf__Lines({
+            lines_Before: document.text.lines.map((line) => `${line}`),
+            lines_After: files[0]?.text_Copy.lines.map((line) => `${line}`) ?? []
+          }),
+          reads
+        )
+      const units_Said = units_Read.map((unit) => ({
+        path,
+        before: [
+          unit.before.first + 1,
+          unit.before.last + 1
+        ],
+        after: [
+          unit.after.first + 1,
+          unit.after.last + 1
+        ],
+        as: unit.reading === "EDITED"
+          ? "edited"
+          : unit.before.last < unit.before.first
+            ? "new"
+            : unit.after.last < unit.after.first
+              ? "removed"
+              : "rewritten"
+      }))
+      const read = readOf__Grouping({
+        files,
+        changes,
+        units: units_Read.map((unit) => ({
+          path,
+          ...unit
+        })),
+        proposals: []
+      })
+      if (read.issues.length > 0) throw new Error(`${JSON.stringify(text_File)} to ${JSON.stringify(text_Copy)}, read ${JSON.stringify(units_Said)}, refused: ${read.issues.join("; ")}`)
+      const answer_Read = called(
+        "CHANGES",
+        {
+          units: units_Said
+        }
+      ).answer_Agent
+      if (answer_Read.kind !== "CHANGES" || answer_Read.issues.length > 0) throw new Error(`${JSON.stringify(text_File)} to ${JSON.stringify(text_Copy)}, read ${JSON.stringify(units_Said)}, asking what changed was answered ${JSON.stringify(answer_Read).slice(
+        0,
+        400
+      )}`)
+      const changes_Read = answer_Read.changes
+      const moves = changes_Read.flatMap((change_From) => {
         const change_To = change_From.after === "" && change_From.before !== ""
-          ? changes.find((change_Each) => change_Each.before === "" && change_Each.after === change_From.before)
+          ? changes_Read.find((change_Each) => change_Each.before === "" && change_Each.after === change_From.before)
           : undefined
         return change_To === undefined
           ? []
@@ -481,6 +560,7 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
       const answer_Changes = called(
         "CHANGES",
         {
+          units: units_Said,
           moves
         }
       ).answer_Agent
@@ -490,14 +570,23 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
       )}`)
       const groupOf = (number: number): number => {
         const move = moves.find((move_Each) => move_Each.to === number)
-        return move === undefined ? groups[(number - 1) % groups.length] ?? 0 : groupOf(move.from)
+        const change = read.changes.find((change_Each) => change_Each.number === number)
+        const change_Place = change === undefined || change.before !== ""
+          ? undefined
+          : read.changes.find((change_Each) => change_Each.number < number && change_Each.before === "" && change_Each.range.from.line === change.range.from.line && change_Each.range.from.offset === change.range.from.offset)
+        return move !== undefined
+          ? groupOf(move.from)
+          : change_Place !== undefined
+            ? groupOf(change_Place.number)
+            : groups[(number - 1) % groups.length] ?? 0
       }
       const numbers_Said = answer_Changes.changes.map((change) => change.number)
       const numbers_Groups = [0, 1, 2].map((group) => numbers_Said.filter((number) => groupOf(number) === group)).filter((numbers) => numbers.length > 0)
       const said = {
         stamp: answer_Changes.stamp,
+        units: units_Said,
         moves,
-        frames: changes.map((change) => {
+        frames: read.changes.map((change) => {
             const count_Lines = document.text.lines.length
             const last = change.range.to.offset === 0 && change.range.to.line > change.range.from.line ? change.range.to.line : change.range.to.line + 1
             return {
@@ -535,7 +624,7 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
         "DONE",
         said
       )
-      if (done.answer_Agent.kind !== "HANDED_BACK") throw new Error(`${JSON.stringify(text_File)} to ${JSON.stringify(text_Copy)}, its changes ${JSON.stringify(answer_Changes.changes.map((change) => [change.number, change.move, change.before, change.after]))}, moves ${JSON.stringify(moves)}, grouped ${JSON.stringify(numbers_Groups)}, handed back, answered ${JSON.stringify(done.answer_Agent).slice(
+      if (done.answer_Agent.kind !== "HANDED_BACK") throw new Error(`${JSON.stringify(text_File)} to ${JSON.stringify(text_Copy)}, read ${JSON.stringify(units_Said)}, its changes ${JSON.stringify(answer_Changes.changes.map((change) => [change.number, change.move, change.before, change.after]))}, moves ${JSON.stringify(moves)}, grouped ${JSON.stringify(numbers_Groups)}, handed back, answered ${JSON.stringify(done.answer_Agent).slice(
         0,
         800
       )}`)
@@ -563,11 +652,19 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
             source
           ]
         }))
+        const changes_Own = read.changes.filter((change) => numbers_Groups[index]?.includes(change.number) === true)
         const text_Expected = appliedOf__Changes_Copy({
           text: text_File,
-          changes: changes.filter((change) => numbers_Groups[index]?.includes(change.number) === true)
+          changes: changes_Own
         })
-        if (text_Alone !== text_Expected) throw new Error(`${JSON.stringify(text_File)} to ${JSON.stringify(text_Copy)}, grouped ${JSON.stringify(numbers_Groups)}, proposal ${source} alone gives ${JSON.stringify(text_Alone)}, not ${JSON.stringify(text_Expected)}`)
+        if (text_Alone !== text_Expected) throw new Error(`${JSON.stringify(text_File)} to ${JSON.stringify(text_Copy)}, read ${JSON.stringify(units_Said)}, grouped ${JSON.stringify(numbers_Groups)}, proposal ${source} alone gives ${JSON.stringify(text_Alone)}, not ${JSON.stringify(text_Expected)}`)
+        const readings_Landed = (head?.proposed.find((changes_Source) => changes_Source.source === source)?.changes ?? []).flatMap((change) => change.kind === "REPLACE"
+          ? [
+            change.reading
+          ]
+          : []).toSorted()
+        const readings_Read = changes_Own.map((change) => change.unit.reading).toSorted()
+        if (JSON.stringify(readings_Landed) !== JSON.stringify(readings_Read)) throw new Error(`${JSON.stringify(text_File)} to ${JSON.stringify(text_Copy)}, read ${JSON.stringify(units_Said)}, grouped ${JSON.stringify(numbers_Groups)}, proposal ${source} landed read ${JSON.stringify(readings_Landed)}, not ${JSON.stringify(readings_Read)}`)
       }
     },
     numRuns: 300

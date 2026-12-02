@@ -527,6 +527,16 @@ lines and branches, above:
   at a line's start, which the core lands rotated, the line put before the
   one it was meant to follow; now `shapeOf__Move` matches what the core
   lands, `landedOf`, the core's rotation, not the text put in as it was.
+  **Widened, 2026-12-02,** with the reading of changes: in half its runs
+  the agent reads its changes its own way, doctor's blocks joined over the
+  lines kept between them, each read edited or rewritten, new or removed,
+  said as `"units"`, its moves found among the changes as read; and it
+  holds too that each change lands read as the agent read it. It found,
+  fixed, two changes putting text in at one place, a line put before an
+  empty file's only line and one after it, in two proposals: accepted both,
+  they went in the wrong way round; now refused, so they go in one. Its own
+  oracle had applied such two in the wrong order, fixed; both inputs kept.
+  150,000 runs on six seeds after, holding.
   `Protocol_Agent` at 42% of its lines, `Copy_Shell` at 63%, twenty-four
   thousand runs holding. Still not: the brief, `Brief_Agent` and
   `Diff_Agent`, a file made, deleted or renamed, more than one file, a

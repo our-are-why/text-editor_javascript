@@ -602,6 +602,37 @@ into proposals and into frames, which leans on what it reads, 5, and on
    out and put back, refused, to be read with the unit next to it.
    Properties: `read`, `read-checked` and `read-composed`, held to what
    the units' changes do applied, worked out apart.
+   **Then, the same day, the copy's pipeline on it:** what `changes` lists
+   is the line pass's blocks, each with its unit, an edited one narrowed as
+   the reading says, and its lines in the copy, `copy`, beside its lines as
+   given, a change's lines never counting a line it only reaches at its
+   start; a file made or deleted one unit, rewritten, its whole lines. The
+   agent's own reading goes at the top of what it hands back, `"units"`,
+   each `{"path", "before": [first, last], "after": [first, last], "as":
+   "edited", "rewritten", "new" or "removed"}`, 1-based, a side with none
+   `[n, n - 1]`, numbered after doctor's changes in the order given, so
+   `changes`, given them as it's given moves, numbers them the same. A unit
+   reads in it every block of doctor's it meets; where the agent's units
+   alone read every change in a file, they read all its blocks, as where
+   the line pass and the agent align a file differently, `a` moved down
+   where the agent moved `b` up; the file's whole reading checked, every
+   rule the check's, before anything lands. Proposals name changes by
+   number, or a change and how it reads, `{"change": 3, "as":
+   "rewritten"}`; a block read in units, named, is refused, saying which
+   units hold it. Moves name changes as read, so a function moved and
+   edited at its edge, which the line pass reads into the lines around it,
+   the agent reads as its lines removed and new, and moves one to the
+   other. A revision's next version is the proposal's old one and the
+   revision composed, `composedOf__Units`, the revision's units taken
+   alone; where that doesn't hold, the line pass's. What lands carries its
+   unit's reading. A line's changes are one unit's: words changed far apart
+   on a line are one change, which a proposal can't split till one can be
+   threaded through another's, the build's last step. Two changes putting
+   text in at one place, as a line put before an empty file's only line and
+   one after it, go in one proposal, as which comes first is only known
+   with both, found fuzzing. Held by `handed`, its agent reading its
+   changes its own way at times, and each change landing read as it read
+   it. Next: telling the agent, `changes` and `help`.
 
    **Decided 2026-11-26,** for frames: a task's, built up over its life,
    established rather than final. **Fixed:** a file's lines are divided into

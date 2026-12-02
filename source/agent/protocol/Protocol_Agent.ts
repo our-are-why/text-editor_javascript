@@ -18,6 +18,9 @@ import {
   type _Frame_Grouped_,
   type _Frame_Listed_,
   type _Proposal_Grouped_,
+  type _Unit_Grouped_,
+  type _Change_Grouped_,
+  readOf__Grouping,
   type _Nothing_Grouped_,
   type _Note_Grouped_,
   type _Checked_Landing_,
@@ -28,6 +31,10 @@ import {
   type _Change_Preview_,
   type _Lines_Preview_
 } from "../../core/shell/index.ts"
+import type {
+  _Lines_Unit_,
+  _Reading_Change_
+} from "../../core/documents/index.ts"
 import {
   pathsOf__Task,
   type _Task_Tasks_,
@@ -251,6 +258,7 @@ interface _Change_Said_ {
   file: string
   move: string
   lines: string
+  copy: string
   before: string
   after: string
 }
@@ -437,12 +445,21 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
     const changes = changesOf__Copy({
       files: copy.files
     })
+    const said_Units = unitsOf__Said({
+      said
+    })
+    const read = readOf__Grouping({
+      files: copy.files,
+      changes,
+      units: said_Units.units,
+      proposals: []
+    })
     const said_Moves = movesOf__Said({
       said
     })
     const moved = movedOf__Changes({
       files: copy.files,
-      changes,
+      changes: read.changes,
       moves: said_Moves.moves
     })
     return {
@@ -463,6 +480,8 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
           })
         }),
         issues: [
+          ...said_Units.issues,
+          ...read.issues,
           ...said_Moves.issues,
           ...moved.issues
         ],
@@ -939,7 +958,9 @@ function saidOf__Change({
   moves
 }: _Api___saidOf__Change_): _Change_Said_ {
   const line_From = change.range.from.line + 1
-  const line_To = change.range.to.line + 1
+  const line_To = change.range.to.offset === 0 && change.range.to.line > change.range.from.line
+    ? change.range.to.line
+    : change.range.to.line + 1
   const move = moves.find((move_Each) => move_Each.change_From.number === change.number || move_Each.change_To.number === change.number || move_Each.numbers_Inside.includes(change.number))
   const name_Move = move === undefined ? "" : `move ${move.change_From.number} to ${move.change_To.number}`
   return {
@@ -960,9 +981,22 @@ function saidOf__Change({
       : line_From === line_To
         ? String(line_From)
         : `${line_From}–${line_To}`,
+    copy: change.effect.kind === "RENAME" || change.effect.kind === "REMOVE" || move?.numbers_Inside.includes(change.number) === true
+      ? ""
+      : saidOf__Lines_Unit(change.unit.after),
     before: change.before,
     after: change.after
   }
+}
+
+function saidOf__Lines_Unit(
+  lines: _Lines_Unit_
+): string {
+  return lines.last < lines.first
+    ? `before ${lines.first + 1}`
+    : lines.first === lines.last
+      ? String(lines.first + 1)
+      : `${lines.first + 1}–${lines.last + 1}`
 }
 
 interface _Api___saidOf__Effect_<Kind extends _Effect_Proposal_Tasks_["kind"]> {
@@ -1011,6 +1045,9 @@ function groupingOf__Said({
     value: said
   })
   const isGrouped = "proposals" in record || "nothing" in record
+  const said_Units = unitsOf__Said({
+    said
+  })
   const said_Moves = movesOf__Said({
     said
   })
@@ -1025,7 +1062,10 @@ function groupingOf__Said({
     const proposal_Record = recordOf({
       value: proposal_Said
     })
-    const numbers = Array.isArray(proposal_Record["changes"]) ? proposal_Record["changes"].filter((number): number is number => Number.isInteger(number)) : []
+    const changes_Said = (Array.isArray(proposal_Record["changes"]) ? proposal_Record["changes"] : []).map((change_Said) => changeOf__Said({
+      change_Said,
+      index_Proposal: index
+    }))
     const ids_Request = Array.isArray(proposal_Record["answers"]) ? proposal_Record["answers"].filter((id): id is string => typeof id === "string") : []
     const revises = stringOf(proposal_Record["revises"])
     return {
@@ -1039,10 +1079,11 @@ function groupingOf__Said({
         },
       title: stringOf(proposal_Record["title"]),
       why: stringOf(proposal_Record["why"]),
-      numbers,
+      changes: changes_Said.flatMap((change_Said) => change_Said.changes),
       ids_Request,
       issues: [
-        ...Array.isArray(proposal_Record["changes"]) && numbers.length === proposal_Record["changes"].length ? [] : [`proposal ${index + 1}'s "changes" isn't a list of change numbers`],
+        ...Array.isArray(proposal_Record["changes"]) ? [] : [`proposal ${index + 1}'s "changes" isn't a list of its changes`],
+        ...changes_Said.flatMap((change_Said) => change_Said.issues),
         ...Array.isArray(proposal_Record["answers"]) && ids_Request.length === proposal_Record["answers"].length ? [] : [`proposal ${index + 1}'s "answers" isn't a list of request ids`]
       ]
     }
@@ -1072,6 +1113,7 @@ function groupingOf__Said({
       ..."proposals" in record && !Array.isArray(record["proposals"]) ? ["\"proposals\" isn't a list"] : [],
       ..."nothing" in record && !Array.isArray(record["nothing"]) ? ["\"nothing\" isn't a list"] : [],
       ..."notes" in record && !Array.isArray(record["notes"]) ? ["\"notes\" isn't a list"] : [],
+      ...said_Units.issues,
       ...said_Moves.issues,
       ...said_Frames.issues,
       ...proposals.flatMap((proposal) => proposal.issues),
@@ -1080,19 +1122,192 @@ function groupingOf__Said({
     ],
     grouping: {
       stamp: stringOf(record["stamp"]),
+      units: said_Units.units,
       moves: said_Moves.moves,
       frames: said_Frames.frames,
       proposals: proposals.map((proposal) => ({
         aim: proposal.aim,
         title: proposal.title,
         why: proposal.why,
-        numbers: proposal.numbers,
+        changes: proposal.changes,
         ids_Request: proposal.ids_Request
       })),
       nothings,
       notes
     }
   }
+}
+
+interface _Api___changeOf__Said_ {
+  change_Said: unknown
+  index_Proposal: number
+}
+
+interface _Change_Said_Grouped_ {
+  changes: Array<_Change_Grouped_>
+  issues: Array<string>
+}
+
+function changeOf__Said({
+  change_Said,
+  index_Proposal
+}: _Api___changeOf__Said_): _Change_Said_Grouped_ {
+  const name = `proposal ${index_Proposal + 1}'s "changes"`
+  if (typeof change_Said === "number" && Number.isInteger(change_Said)) {
+    return {
+      changes: [
+        {
+          number: change_Said,
+          reading: "AS_READ"
+        }
+      ],
+      issues: []
+    }
+  }
+  const record = recordOf({
+    value: change_Said
+  })
+  const number = record["change"]
+  const as = record["as"]
+  return typeof number === "number" && Number.isInteger(number) && (as === "edited" || as === "rewritten")
+    ? {
+      changes: [
+        {
+          number,
+          reading: READINGMAP__AS_SAID[as]
+        }
+      ],
+      issues: []
+    }
+    : {
+      changes: [],
+      issues: [
+        `${name} holds ${JSON.stringify(change_Said)}, which isn't a change's number, or a change's number and how it reads, {"change": 3, "as": "edited"} or {"change": 3, "as": "rewritten"}`
+      ]
+    }
+}
+
+type _As_Said_ = "edited" | "rewritten" | "new" | "removed"
+
+type _ReadingMap__As_Said_ = {
+  [As in _As_Said_]: _Reading_Change_
+}
+
+const READINGMAP__AS_SAID: _ReadingMap__As_Said_ = {
+  edited: "EDITED",
+  rewritten: "REWRITTEN",
+  new: "REWRITTEN",
+  removed: "REWRITTEN"
+}
+
+interface _Api___unitsOf__Said_ {
+  said: unknown
+}
+
+interface _Said_Units_ {
+  units: Array<_Unit_Grouped_>
+  issues: Array<string>
+}
+
+function unitsOf__Said({
+  said
+}: _Api___unitsOf__Said_): _Said_Units_ {
+  const record = recordOf({
+    value: said
+  })
+  const units_Said = Array.isArray(record["units"]) ? record["units"] : []
+  const read = units_Said.map((unit_Said, index) => unitOf__Said({
+    unit_Said,
+    index
+  }))
+  return {
+    units: read.flatMap((unit) => unit.units),
+    issues: [
+      ..."units" in record && !Array.isArray(record["units"]) ? ["\"units\" isn't a list"] : [],
+      ...read.flatMap((unit) => unit.issues)
+    ]
+  }
+}
+
+interface _Api___unitOf__Said_ {
+  unit_Said: unknown
+  index: number
+}
+
+interface _Unit_Said_ {
+  units: Array<_Unit_Grouped_>
+  issues: Array<string>
+}
+
+function unitOf__Said({
+  unit_Said,
+  index
+}: _Api___unitOf__Said_): _Unit_Said_ {
+  const name = `unit ${index + 1}`
+  const record = recordOf({
+    value: unit_Said
+  })
+  const path = record["path"]
+  const as = record["as"]
+  const isAs = isAs__Said(as)
+  const before = linesOf__Said({
+    value: record["before"]
+  })
+  const after = linesOf__Said({
+    value: record["after"]
+  })
+  const isEmpty_Before = before !== undefined && before.last < before.first
+  const isEmpty_After = after !== undefined && after.last < after.first
+  const issues = [
+    ...typeof path === "string" && path !== "" ? [] : [`${name} doesn't say the file its lines are in, "path"`],
+    ...before === undefined ? [`${name} doesn't say its lines as you were given them, "before": [first, last], or [n, n - 1] for none, before line n`] : [],
+    ...after === undefined ? [`${name} doesn't say its lines in your copy, "after": [first, last], or [n, n - 1] for none, before line n`] : [],
+    ...isAs ? [] : [`${name} doesn't say how it reads, "as": "edited", "rewritten", "new" or "removed"`],
+    ...as === "new" && before !== undefined && after !== undefined && (!isEmpty_Before || isEmpty_After) ? [`${name} reads as new lines, which have none before, "before": [n, n - 1], and some in your copy`] : [],
+    ...as === "removed" && before !== undefined && after !== undefined && (isEmpty_Before || !isEmpty_After) ? [`${name} reads as removed lines, which had some before and have none in your copy, "after": [n, n - 1]`] : []
+  ]
+  return issues.length > 0 || typeof path !== "string" || before === undefined || after === undefined || !isAs
+    ? {
+      units: [],
+      issues
+    }
+    : {
+      units: [
+        {
+          path,
+          before,
+          after,
+          reading: READINGMAP__AS_SAID[as]
+        }
+      ],
+      issues: []
+    }
+}
+
+function isAs__Said(
+  as: unknown
+): as is _As_Said_ {
+  return typeof as === "string" && Object.hasOwn(READINGMAP__AS_SAID, as)
+}
+
+interface _Api___linesOf__Said_ {
+  value: unknown
+}
+
+function linesOf__Said({
+  value
+}: _Api___linesOf__Said_): _Lines_Unit_ | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined
+  const [
+    first,
+    last
+  ] = value
+  return typeof first === "number" && typeof last === "number" && Number.isInteger(first) && Number.isInteger(last) && first >= 1 && last >= first - 1
+    ? {
+      first: first - 1,
+      last: last - 1
+    }
+    : undefined
 }
 
 interface _Api___movesOf__Said_ {

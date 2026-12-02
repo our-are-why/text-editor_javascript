@@ -17,7 +17,8 @@ layer, starting a fuzz run or picking the next area to reach.
   `jsonc`, `read`, `read-checked`, `read-composed`, and those that await, through `checkedFuzz_Async`: `served`,
   `paged` and `adapted`. Shared generators: the editor's steps in
   `tests/steps.ts`, the world's events in `tests/events.ts`, models in
-  `tests/arbitraries.ts`, JSON with comments in `tests/jsonc.ts`.
+  `tests/arbitraries.ts`, JSON with comments in `tests/jsonc.ts`, an agent's
+  readings of the line pass's units in `tests/units.ts`.
 - **The world**, `tests/world.ts`: the real core, the program's real side of
   its pages' sockets (`_Pages_Program_`), pages each a real host and the
   editor without a DOM, an agent through the real endpoint (`_Agent_`), the
