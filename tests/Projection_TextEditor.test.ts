@@ -1217,3 +1217,44 @@ test("a replacement read as rewritten drawn as one box each side, all it takes o
   expect([stretchesOf("EDITED", "-current"), stretchesOf("EDITED", "-proposed")]).toEqual([["0:16-0:24 replaced", "0:33-0:34 replaced"], ["0:16-0:29 replaced", "0:38-0:39 replaced"]])
   expect([stretchesOf("REWRITTEN", "-current"), stretchesOf("REWRITTEN", "-proposed")]).toEqual([["0:2-0:40 replaced"], ["0:2-0:45 replaced"]])
 })
+
+test("a change stated on another's words, stale against them, as the change it's on was revised over its words: drawn stale where it's drawn, its proposal's change of that index on the file not, and above it in the proposed lines the pair, the words it was written on, it ringed whole on them, and those words now, ringed for what changed, its item saying whose words it was written on, and, accepted, a conflict saying what they changed in its words, not a line of the file's, where a stale entry was matched by its index alone, on the file", () => {
+  const text = (multilineText: string) => ({ lines: parseTexts_Line(multilineText), marks: [] })
+  const parsed = parseModel_TextEditor({
+    multilineText: "const DELAY_MS = 100;\nlet d = DELAY_MS * 2;",
+    marks: [],
+    proposed: [
+      { source: "cap", changes: [{ kind: "REPLACE", reading: "EDITED", within: [{ source: "rename", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 9 }, to: { line: 0, offset: 14 } }, multilineText: "BASE_DELAY_MS", marks: [] }] }], range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 20 } }, multilineText: "Math.min(DELAY * 2, MAX)", marks: [] }] },
+      { source: "rename", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 14 } }, multilineText: "BASE_DELAY_MS", marks: [] }] }
+    ]
+  })
+  if (parsed.kind === "REFUSED") throw new Error(`refused: ${JSON.stringify(parsed)}`)
+  const over: _Over_Change_ = { kind: "RANGE", version: "", text: text("DELAY_MS"), written: { lines: text("Math.min(DELAY_MS * 2, MAX)"), change: { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 9 }, to: { line: 0, offset: 17 } }, next: text("BASE_DELAY_MS") } } }
+  const viewModelOf = (state: "OPEN" | "ACCEPTED") => viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor: parsed.model_TextEditor,
+    name_Document: "backoff.js",
+    proposals: [["cap", "Cap the delay"], ["rename", "Name the base delay"]].map(([source, title]) => ({ source: source!, title: title!, state, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] })),
+    source_Yours: "yours",
+    rounds_Landed: [{ source: "rename", changes_Stale: [{ on: { kind: "CHANGE" as const, source: "cap", index: 0, on: { kind: "DOCUMENT" as const } }, index: 0, over }], count_Dropped: 0 }],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  })
+  const staleOf = (viewModel: _ViewModel_TextEditor_) => viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? block.parts : []).flatMap((part) => part.kind === "PROPOSAL_LIST" ? part.items.flatMap((item) => item.stale === null ? [] : [[item.source, item.stale.kind, item.stale.label]]) : [])
+  const staleDrawnOf = (viewModel: _ViewModel_TextEditor_) => viewModel.runs.flatMap((run) => run.groups.flatMap((group) => group.underlays.flatMap((underlay) => "data-stale" in underlay.attributes && underlay.kind === "STRETCH" ? [[run.id.split("-").at(-1), underlay.attributes["data-source"], underlay.from.line, underlay.from.offset, underlay.to.offset]] : [])))
+  const open = viewModelOf("OPEN")
+  expect([...new Set(staleOf(open).map((stale) => JSON.stringify(stale)))]).toEqual([JSON.stringify(["rename", "STALE", "written on “Cap the delay” as it was"])])
+  expect(staleDrawnOf(open)).toEqual([["proposed", "rename", 2, 17, 30], ["proposed", "rename", 0, 17, 25]])
+  const proposed = open.runs.find((run) => run.id === "frame-2-proposed")
+  expect(proposed?.lines.map((line) => [line.layer, line.segments.map((segment) => segment.text).join("")])).toEqual([["WRITTEN_ON", "let d = Math.min(DELAY_MS * 2, MAX);"], ["MOVED_SINCE", "let d = Math.min(DELAY * 2, MAX);"], ["DOCUMENT", "let d = Math.min(BASE_DELAY_MS * 2, MAX);"]])
+  expect(proposed?.groups.flatMap((group) => group.underlays.flatMap((underlay) => "data-since" in underlay.attributes && underlay.kind === "STRETCH" ? [[underlay.from, underlay.to, underlay.attributes["data-change"]]] : []))).toEqual([[{ line: 1, offset: 17 }, { line: 1, offset: 22 }, "replaced"]])
+  const accepted = viewModelOf("ACCEPTED")
+  expect([...new Set(staleOf(accepted).map((stale) => JSON.stringify(stale)))]).toEqual([JSON.stringify(["rename", "CONFLICT", "“Cap the delay” changed “DELAY_MS” to “DELAY” in its words"])])
+  expect(staleDrawnOf(accepted)).toEqual([["proposed", "rename", 2, 17, 30], ["proposed", "rename", 0, 17, 25]])
+})

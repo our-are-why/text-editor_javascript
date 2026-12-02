@@ -2184,6 +2184,21 @@ decided one's, "Conflict" and what the file did, both words in the file's
 teal, with its ways out, `KEEP`, `TAKE`, `BOTH` where both can stand,
 and `RERUN`, each asked of the host.
 
+Decided 2026-12-02, of threads as a tree, a change stale against the text
+it's on, whichever that is: one stated on another proposal's words, stale
+against them, is drawn where those words are, in the proposed lines, as
+the file's pair is drawn in the lines as they are. Above the line it's
+drawn in, the line as it was written on, the other's words as they were,
+it ringed whole there, `WRITTEN_ON`, numbered no line; under it the line
+as their words are now, `MOVED_SINCE`, hatched in the file's teal, the
+colour of what's stale, ringed for what changed since, `data-since`; then
+the proposed line itself, its ring marked stale, `data-stale`. A stale
+entry says the text it's on, so it's matched by that and its index, never
+its index alone. Its item's note says whose words it was written on,
+"written on “<title>” as it was", and, a conflict, what they did, “<title>”
+changed “DELAY_MS” to “DELAY” in its words, not a line of the file's. The
+gallery's scene `proposals-stale-within` draws it.
+
 Deciding is a command, on the current proposal or one named: accept, reject,
 revise, amend; an item's actions are the editor's buttons for them, or,
 where a host wants controls of its own by a change, the editor says where

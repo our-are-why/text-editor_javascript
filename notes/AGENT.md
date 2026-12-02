@@ -655,9 +655,17 @@ into proposals and into frames, which leans on what it reads, 5, and on
    without: a landing's stale marks pointed at copies the restate replaced,
    so they were lost; and a nested change named what it's on by its place
    in the list, so a new edit of yours before it moved it onto that one.
-   Held by `restated`, `tests/Restated.test.ts`. Next, the editor:
-   stale changes at any depth drawn, listed and settled; then properties
-   revising and settling any proposal on trees through the protocol.
+   Held by `restated`, `tests/Restated.test.ts`.
+   **And the editor, the same day:** a stale entry matched by the text
+   it's on and its index, where it had been by its index alone, so a
+   change stale on another's words had marked its proposal's change of
+   that index on the file; a change within marked stale where it's drawn,
+   and its pair drawn where the words it's on are, in the proposed lines,
+   above its line, EDITOR-COMPONENT.md's; its item saying whose words it was
+   written on, a conflict what they changed in its words; settled as any
+   stale change is, by its proposal, the core settling at any depth. Next:
+   properties revising and settling any proposal on trees through the
+   protocol.
 
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff

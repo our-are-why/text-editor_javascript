@@ -74,6 +74,7 @@ import {
   type _Action_Item_,
   type _Attributes_Element_,
   type _Line_Run_,
+  type _Gutter_Line_,
   type _Block_ViewModel_,
   type _FRAME_Block__ViewModel_,
   type _Part_Frame_,
@@ -225,6 +226,7 @@ function viewModelOf__Model<State>({
   const changes_Within = withinOf__Placed({
     changes_Placed,
     proposals,
+    rounds_Landed,
     module_Reading
   })
   const sources_Applied = proposals.flatMap((proposal_Host) => ISAPPLIEDMAP__DECISION_PROPOSAL[proposal_Host.state]
@@ -1702,7 +1704,7 @@ function placedOf__Changes({
         },
         change,
         isApplied,
-        isStale: rounds_Landed.some((round_Landed) => round_Landed.source === change_Model.source && round_Landed.changes_Stale.some((stale_Change) => stale_Change.index === change_Model.index)),
+        isStale: rounds_Landed.some((round_Landed) => round_Landed.source === change_Model.source && round_Landed.changes_Stale.some((stale_Change) => stale_Change.on.kind === "DOCUMENT" && stale_Change.index === change_Model.index)),
         runs,
         ranges_Kept: runs_Comparison.flatMap((run_Comparison) => run_Comparison.kind === "KEPT"
           ? [
@@ -1726,12 +1728,14 @@ function placedOf__Changes({
 interface _Api___withinOf__Placed_ {
   changes_Placed: Array<_Placed_Change_>
   proposals: Array<_Proposal_Host_>
+  rounds_Landed: Array<_Landed_Round_>
   module_Reading: _Module_Reading_
 }
 
 function withinOf__Placed({
   changes_Placed,
   proposals,
+  rounds_Landed,
   module_Reading
 }: _Api___withinOf__Placed_): Array<_Placed_Change_> {
   const places_Source = new Map<
@@ -1785,7 +1789,10 @@ function withinOf__Placed({
         on,
         change: change_Within,
         isApplied,
-        isStale: false,
+        isStale: rounds_Landed.some((round_Landed) => round_Landed.source === changes_Source.source && round_Landed.changes_Stale.some((stale_Change) => stale_Change.index === index && isSame__Id_Text({
+          id_Text: stale_Change.on,
+          id_Text_Other: on
+        }))),
         runs: runs_Change.map((run_Change) => {
           const place = (places_Source.get(changes_Source.source) ?? 0) + 1
           places_Source.set(
@@ -2103,6 +2110,8 @@ function drawnOf__Frame<State>({
     isEnd_Document,
     texts_Current,
     run_Current,
+    rounds_Landed,
+    sources,
     module_Language
   })
   const pairs = pairsIn__Frame({
@@ -2814,6 +2823,8 @@ interface _Api___proposedOf__Frame_<State> {
   isEnd_Document: boolean
   texts_Current: Array<string>
   run_Current: _Run_Lines_ | null
+  rounds_Landed: Array<_Landed_Round_>
+  sources: Array<string>
   module_Language: _Module_Language_<State>
 }
 
@@ -2833,6 +2844,8 @@ function proposedOf__Frame<State>({
   isEnd_Document,
   texts_Current,
   run_Current,
+  rounds_Landed,
+  sources,
   module_Language
 }: _Api___proposedOf__Frame_<State>): _Proposed_Frame_ {
   const {
@@ -2938,66 +2951,435 @@ function proposedOf__Frame<State>({
     frame_Model.first
   )
   return {
-    run_Proposed: runOf__Side({
-      id: isPoint && frame_Model.first > lineOf__Point(frame_Model)
-        ? `frame-${lineOf__Point(frame_Model) + 1}-after-proposed`
-        : `frame-${(isPoint ? lineOf__Point(frame_Model) : frame_Model.first) + 1}-proposed`,
-      side: "AFTER",
-      number_First: frame_Model.first + 1,
-      isEnd_Document,
-      texts,
-      ranges_Change,
-      lines_Syntax: markedOf__Lines({
-        lines: parseLines_ViewModel({
-          multilineText: [
-            ...lines_Before,
-            ...texts
-          ].join("\n"),
-          module_Language
-        }).slice(lines_Before.length),
+    run_Proposed: pairedWithin__Run({
+      run_Lines: runOf__Side({
+        id: isPoint && frame_Model.first > lineOf__Point(frame_Model)
+          ? `frame-${lineOf__Point(frame_Model) + 1}-after-proposed`
+          : `frame-${(isPoint ? lineOf__Point(frame_Model) : frame_Model.first) + 1}-proposed`,
+        side: "AFTER",
+        number_First: frame_Model.first + 1,
+        isEnd_Document,
         texts,
-        marks: marks_Proposed
-      }),
-      origins_Lines: pieces_Placed.length === 0
-        ? texts.map((): Array<_Origin_Line_> => [
-          {
-            from: 0,
-            to: 0,
-            id_Text: {
-              kind: "DOCUMENT"
-            },
-            position: from
-          }
-        ])
-        : endedOf__Origins({
-          origins_Lines: originsOf__Pieces({
-            pieces_Placed,
-            isBreak_Leading,
-            texts
-          }),
-          texts,
-          position_End: isEnd_Document && !isPoint ? to : null
-        }),
-      notes_Placed: notesLanding__Frame({
-        model_TextEditor,
-        frame_Model,
         ranges_Change,
+        lines_Syntax: markedOf__Lines({
+          lines: parseLines_ViewModel({
+            multilineText: [
+              ...lines_Before,
+              ...texts
+            ].join("\n"),
+            module_Language
+          }).slice(lines_Before.length),
+          texts,
+          marks: marks_Proposed
+        }),
+        origins_Lines: pieces_Placed.length === 0
+          ? texts.map((): Array<_Origin_Line_> => [
+            {
+              from: 0,
+              to: 0,
+              id_Text: {
+                kind: "DOCUMENT"
+              },
+              position: from
+            }
+          ])
+          : endedOf__Origins({
+            origins_Lines: originsOf__Pieces({
+              pieces_Placed,
+              isBreak_Leading,
+              texts
+            }),
+            texts,
+            position_End: isEnd_Document && !isPoint ? to : null
+          }),
+        notes_Placed: notesLanding__Frame({
+          model_TextEditor,
+          frame_Model,
+          ranges_Change,
+          texts
+        }),
+        underlays_Notch: texts.length === 0 || run_Current === null
+          ? []
+          : notchesOf__Removals({
+            pieces_Placed,
+            changes_Placed,
+            isBreak_Leading,
+            texts_Current,
+            texts,
+            line_First: frame_Model.first,
+            run_Current
+          })
+      }),
+      pairs_Within: withinPairsOf__Frame({
+        model_TextEditor,
+        rounds_Landed,
+        sources,
+        pieces_Placed,
+        isBreak_Leading,
         texts
       }),
-      underlays_Notch: texts.length === 0 || run_Current === null
-        ? []
-        : notchesOf__Removals({
-          pieces_Placed,
-          changes_Placed,
-          isBreak_Leading,
-          texts_Current,
-          texts,
-          line_First: frame_Model.first,
-          run_Current
-        })
+      module_Language
     }),
     ranges_Change,
     places_Edge
+  }
+}
+
+interface _Api___pairedWithin__Run_<State> {
+  run_Lines: _Run_Lines_
+  pairs_Within: Array<_Pair_Within_>
+  module_Language: _Module_Language_<State>
+}
+
+function pairedWithin__Run<State>({
+  run_Lines,
+  pairs_Within,
+  module_Language
+}: _Api___pairedWithin__Run_<State>): _Run_Lines_ {
+  return pairs_Within
+    .toSorted((
+      pair_One,
+      pair_Other
+    ) => pair_Other.row_At - pair_One.row_At)
+    .reduce(
+      (
+        run_Paired,
+        pair_Within
+      ) => pairedWith__Within({
+        run_Lines: run_Paired,
+        pair_Within,
+        module_Language
+      }),
+      run_Lines
+    )
+}
+
+interface _Api___withinPairsOf__Frame_ {
+  model_TextEditor: _Model_TextEditor_
+  rounds_Landed: Array<_Landed_Round_>
+  sources: Array<string>
+  pieces_Placed: Array<_Placed_Piece_>
+  isBreak_Leading: boolean
+  texts: Array<_Text_Line_NonTerminated_>
+}
+
+interface _Pair_Within_ {
+  source: string
+  row_At: number
+  texts_Written: Array<_Text_Line_NonTerminated_>
+  texts_Now: Array<_Text_Line_NonTerminated_>
+  range_Written: _Range_Text_
+  runs_Since: Array<_Run_Comparison_>
+}
+
+function withinPairsOf__Frame({
+  model_TextEditor,
+  rounds_Landed,
+  sources,
+  pieces_Placed,
+  isBreak_Leading,
+  texts
+}: _Api___withinPairsOf__Frame_): Array<_Pair_Within_> {
+  return rounds_Landed
+    .filter((round_Landed) => sources.includes(round_Landed.source))
+    .flatMap((round_Landed) => round_Landed.changes_Stale.flatMap((stale_Change): Array<_Pair_Within_> => {
+      const on = stale_Change.on
+      if (on.kind === "DOCUMENT") return []
+      const owner = changeAt__Id({
+        model_TextEditor,
+        id_Text: on
+      })
+      const change = changeAt__Id({
+        model_TextEditor,
+        id_Text: {
+          kind: "CHANGE",
+          source: round_Landed.source,
+          index: stale_Change.index,
+          on
+        }
+      })
+      if (owner?.kind !== "REPLACE" || change === undefined) return []
+      const pair = pairOf__Stale({
+        text_Model: owner.next,
+        change,
+        over: stale_Change.over
+      })
+      const runs_Changed = pair.runs.filter((run) => run.kind === "CHANGED")
+      const lines_Now = linesOf__Ranges([
+        ...runs_Changed.map((run) => run.range_After),
+        {
+          from: {
+            line: change.range.from.line - pair.line_First,
+            offset: change.range.from.offset
+          },
+          to: {
+            line: change.range.to.line - pair.line_First,
+            offset: change.range.to.offset
+          }
+        }
+      ])
+      const lines_Written = linesOf__Ranges([
+        ...runs_Changed.map((run) => run.range_Before),
+        stale_Change.over.written.change.range
+      ])
+      const line_Start = pair.line_First + lines_Now.first
+      const line_End = pair.line_First + lines_Now.last
+      const pieces_Owner = pieces_Placed.filter((piece_Placed) => piece_Placed.piece_Applied.kind === "CHANGE" && piece_Placed.piece_Applied.source === on.source && piece_Placed.piece_Applied.index === on.index && isSame__Id_Text({
+        id_Text: piece_Placed.piece_Applied.on,
+        id_Text_Other: on.on
+      }))
+      const isIn = (piece_Placed: _Placed_Piece_, position: _Position_Text_) => orderOf__Positions({
+        position: piece_Placed.piece_Applied.range.from,
+        position_Other: position
+      }) <= 0 && orderOf__Positions({
+        position,
+        position_Other: piece_Placed.piece_Applied.range.to
+      }) <= 0
+      const rowOf = (piece_Placed: _Placed_Piece_ | undefined, position: _Position_Text_) => {
+        if (piece_Placed === undefined) return undefined
+        const at = movedTo__Position({
+          position,
+          from: piece_Placed.piece_Applied.range.from,
+          to: piece_Placed.position
+        })
+        return {
+          line: at.line - (isBreak_Leading ? 1 : 0),
+          offset: at.offset
+        }
+      }
+      const position_Start = {
+        line: line_Start,
+        offset: 0
+      }
+      const position_End = {
+        line: line_End,
+        offset: Array.from(owner.next.lines[line_End] ?? "").length
+      }
+      const start = rowOf(
+        pieces_Owner.find((piece_Placed) => isIn(
+          piece_Placed,
+          position_Start
+        )),
+        position_Start
+      )
+      const end = rowOf(
+        pieces_Owner.findLast((piece_Placed) => isIn(
+          piece_Placed,
+          position_End
+        )),
+        position_End
+      )
+      const text_Start = start === undefined ? undefined : texts[start.line]
+      const text_End = end === undefined ? undefined : texts[end.line]
+      if (start === undefined || end === undefined || text_Start === undefined || text_End === undefined) return []
+      const prefix = Array.from(text_Start).slice(
+        0,
+        start.offset
+      ).join("")
+      const suffix = Array.from(text_End).slice(end.offset).join("")
+      const count_Prefix = start.offset
+      const framed = (texts_Owner: Array<string>) => parseTexts_Line(texts_Owner.map((text_Owner, index) => `${index === 0 ? prefix : ""}${text_Owner}${index === texts_Owner.length - 1 ? suffix : ""}`).join("\n"))
+      const shifted = (position: _Position_Text_, line_Base: number): _Position_Text_ => ({
+        line: position.line - line_Base,
+        offset: position.offset + (position.line === line_Base ? count_Prefix : 0)
+      })
+      const range_Written = stale_Change.over.written.change.range
+      return [
+        {
+          source: round_Landed.source,
+          row_At: start.line,
+          texts_Written: framed(stale_Change.over.written.lines.lines.slice(
+            lines_Written.first,
+            lines_Written.last + 1
+          )),
+          texts_Now: framed(owner.next.lines.slice(
+            line_Start,
+            line_End + 1
+          )),
+          range_Written: {
+            from: shifted(
+              range_Written.from,
+              lines_Written.first
+            ),
+            to: shifted(
+              range_Written.to,
+              lines_Written.first
+            )
+          },
+          runs_Since: runs_Changed.map((run) => ({
+            ...run,
+            range_After: {
+              from: shifted(
+                {
+                  line: run.range_After.from.line + pair.line_First,
+                  offset: run.range_After.from.offset
+                },
+                line_Start
+              ),
+              to: shifted(
+                {
+                  line: run.range_After.to.line + pair.line_First,
+                  offset: run.range_After.to.offset
+                },
+                line_Start
+              )
+            }
+          }))
+        }
+      ]
+    }))
+}
+
+interface _Api___pairedWith__Within_<State> {
+  run_Lines: _Run_Lines_
+  pair_Within: _Pair_Within_
+  module_Language: _Module_Language_<State>
+}
+
+function pairedWith__Within<State>({
+  run_Lines,
+  pair_Within,
+  module_Language
+}: _Api___pairedWith__Within_<State>): _Run_Lines_ {
+  const row_At = pair_Within.row_At
+  const count_Written = pair_Within.texts_Written.length
+  const count_Now = pair_Within.texts_Now.length
+  const syntaxOf = (texts_Pair: Array<_Text_Line_NonTerminated_>) => parseLines_ViewModel({
+    multilineText: texts_Pair.join("\n"),
+    module_Language
+  })
+  const lines_Written = syntaxOf(pair_Within.texts_Written)
+  const lines_Now = syntaxOf(pair_Within.texts_Now)
+  const attributes_Change = run_Lines.lines.slice(row_At).flatMap((line_Run) => line_Run.segments).find((segment_Line) => segment_Line.attributes["data-source"] === pair_Within.source)?.attributes ?? null
+  const gutter: _Gutter_Line_ = {
+    label: "",
+    marker: "none",
+    pointed: "none"
+  }
+  const lines = [
+    ...run_Lines.lines.slice(
+      0,
+      row_At
+    ),
+    ...pair_Within.texts_Written.map((
+      text,
+      index
+    ): _Line_Run_ => ({
+      layer: "WRITTEN_ON",
+      gutter,
+      note: null,
+      segments: segmentsOf__Stretches({
+        text,
+        stretches: [
+          ...stretchesOf__Segments(lines_Written[index]?.segments ?? []),
+          ...stretchesOf__Written({
+            range: pair_Within.range_Written,
+            line: index,
+            text,
+            attributes: attributes_Change
+          })
+        ]
+      }),
+      origins: []
+    })),
+    ...pair_Within.texts_Now.map((
+      text,
+      index
+    ): _Line_Run_ => ({
+      layer: "MOVED_SINCE",
+      gutter,
+      note: null,
+      segments: segmentsOf__Stretches({
+        text,
+        stretches: stretchesOf__Segments(lines_Now[index]?.segments ?? [])
+      }),
+      origins: []
+    })),
+    ...run_Lines.lines.slice(row_At)
+  ]
+  const texts = lines.map((line_Run) => line_Run.segments.map((segment_Line) => segment_Line.text).join(""))
+  const underlay_Stale = run_Lines.groups.flatMap((group_Underlay) => group_Underlay.underlays.filter((underlay) => underlay.kind === "STRETCH" && underlay.attributes["data-source"] === pair_Within.source && "data-stale" in underlay.attributes))[0]
+  const positionOf = (position: _Position_Text_, row_First: number) => rowOf__Position({
+    position,
+    line_First: 0,
+    row_First,
+    texts
+  })
+  const underlays_Written: Array<_Underlay_Text_> = underlay_Stale === undefined
+    ? []
+    : [
+      trimmed__Underlay({
+        texts,
+        underlay: {
+          kind: "STRETCH",
+          from: positionOf(
+            pair_Within.range_Written.from,
+            row_At
+          ),
+          to: positionOf(
+            pair_Within.range_Written.to,
+            row_At
+          ),
+          attributes: underlay_Stale.attributes
+        }
+      })
+    ]
+  const underlays_Since = pair_Within.runs_Since.map((run): _Underlay_Text_ => {
+    const from = positionOf(
+      run.range_After.from,
+      row_At + count_Written
+    )
+    return isEmpty__Range(run.range_After)
+      ? {
+        kind: "POINT",
+        at: from,
+        attributes: {
+          "data-change": "removed",
+          "data-since": ""
+        }
+      }
+      : trimmed__Underlay({
+        texts,
+        underlay: {
+          kind: "STRETCH",
+          from,
+          to: positionOf(
+            run.range_After.to,
+            row_At + count_Written
+          ),
+          attributes: {
+            "data-change": isEmpty__Range(run.range_Before) ? "inserted" : "replaced",
+            "data-since": ""
+          }
+        }
+      })
+  })
+  return {
+    id: run_Lines.id,
+    lines,
+    groups: [
+      ...run_Lines.groups.map((group_Underlay) => ({
+        attributes: group_Underlay.attributes,
+        underlays: [
+          ...group_Underlay.underlays.map((underlay) => shiftedOf__Underlay({
+            underlay,
+            row_First: row_At,
+            count: count_Written + count_Now
+          })),
+          ...group_Underlay.attributes["data-source"] === pair_Within.source ? underlays_Written : []
+        ]
+      })),
+      ...underlays_Since.length === 0
+        ? []
+        : [
+          {
+            attributes: {
+              "data-since": ""
+            },
+            underlays: underlays_Since
+          }
+        ]
+    ]
   }
 }
 
@@ -3585,7 +3967,7 @@ function pairsIn__Frame({
   return rounds_Landed
     .filter((round_Landed) => sources.includes(round_Landed.source))
     .flatMap((round_Landed) => round_Landed.changes_Stale.flatMap((stale_Change): Array<_Pair_Frame_> => {
-      const change = model_TextEditor.proposed.find((changes_Source) => changes_Source.source === round_Landed.source)?.changes[stale_Change.index]
+      const change = stale_Change.on.kind === "DOCUMENT" ? model_TextEditor.proposed.find((changes_Source) => changes_Source.source === round_Landed.source)?.changes[stale_Change.index] : undefined
       if (change === undefined) return []
       const pair = pairOf__Stale({
         text_Model: model_TextEditor.document,
@@ -4208,7 +4590,8 @@ function framesOf__Renames({
     places: {
       kind: "NONE"
     },
-    rounds_Landed
+    rounds_Landed,
+    proposals
   }))
   return item_First === undefined
     ? []
@@ -4290,7 +4673,8 @@ function frameOf__Drawn({
         changes_Within,
         proposals
       }),
-      rounds_Landed
+      rounds_Landed,
+      proposals
     }))
   if (item_First === undefined) throw new Error(`a frame at line ${frame_Drawn.frame_Model.first + 1} lists no proposal`)
   const references_Frame = proposals
@@ -4383,13 +4767,15 @@ interface _Api___itemOf__Proposal_ {
   proposal_Host: _Proposal_Host_
   places: _Places_Item_
   rounds_Landed: Array<_Landed_Round_>
+  proposals: Array<_Proposal_Host_>
 }
 
 function itemOf__Proposal({
   model_TextEditor,
   proposal_Host,
   places,
-  rounds_Landed
+  rounds_Landed,
+  proposals
 }: _Api___itemOf__Proposal_): _Item_Proposals_ {
   const isOpen = proposal_Host.state === "OPEN"
   const isRunning = proposal_Host.requests.some((request_Host) => request_Host.status === "RUNNING" || request_Host.status === "QUESTION")
@@ -4453,7 +4839,8 @@ function itemOf__Proposal({
       round_Landed: rounds_Landed.find((round_Landed) => round_Landed.source === proposal_Host.source) ?? null,
       decision: proposal_Host.state,
       isRunning: isWithAgent,
-      model_TextEditor
+      model_TextEditor,
+      proposals
     }),
     actions: proposal_Host.actions,
     isDrafting: false,
@@ -4544,20 +4931,23 @@ interface _Api___staleOf__Round_ {
   decision: _Decision_Proposal_
   isRunning: boolean
   model_TextEditor: _Model_TextEditor_
+  proposals: Array<_Proposal_Host_>
 }
 
 function staleOf__Round({
   round_Landed,
   decision,
   isRunning,
-  model_TextEditor
+  model_TextEditor,
+  proposals
 }: _Api___staleOf__Round_): _Stale_Item_ | null {
   if (round_Landed === null || round_Landed.changes_Stale.length + round_Landed.count_Dropped === 0) return null
   return STALEMAP__KIND_STALE[decision === "ACCEPTED" ? "CONFLICT" : "STALE"]({
     round_Landed,
     decision,
     isRunning,
-    model_TextEditor
+    model_TextEditor,
+    proposals
   })
 }
 
@@ -4570,6 +4960,7 @@ interface _Api___itemOf__Stale_ {
   decision: _Decision_Proposal_
   isRunning: boolean
   model_TextEditor: _Model_TextEditor_
+  proposals: Array<_Proposal_Host_>
 }
 
 const STALEMAP__KIND_STALE: _StaleMap__Kind_Stale_ = {
@@ -4580,18 +4971,35 @@ const STALEMAP__KIND_STALE: _StaleMap__Kind_Stale_ = {
 function STALE_itemOf__Stale({
   round_Landed,
   decision,
-  isRunning
+  isRunning,
+  proposals
 }: _Api___itemOf__Stale_): _Stale_Item_ {
   return {
     kind: "STALE",
     head: "Stale",
     label: [
-      ...round_Landed.changes_Stale.length === 0 ? [] : ["written before your edits"],
+      ...round_Landed.changes_Stale.some((stale_Change) => stale_Change.on.kind === "DOCUMENT") ? ["written before your edits"] : [],
+      ...[...new Set(round_Landed.changes_Stale.flatMap((stale_Change) => stale_Change.on.kind === "CHANGE" ? [stale_Change.on.source] : []))].map((source) => `written on “${titleOf__Source({
+        proposals,
+        source
+      })}” as it was`),
       ...droppedOf__Round(round_Landed)
     ].join(" · "),
     isRerunnable: decision === "OPEN" && !isRunning,
     ways: []
   }
+}
+
+interface _Api___titleOf__Source_ {
+  proposals: Array<_Proposal_Host_>
+  source: string
+}
+
+function titleOf__Source({
+  proposals,
+  source
+}: _Api___titleOf__Source_): string {
+  return proposals.find((proposal_Host) => proposal_Host.source === source)?.title ?? source
 }
 
 function droppedOf__Round(
@@ -4604,17 +5012,37 @@ function droppedOf__Round(
 function CONFLICT_itemOf__Stale({
   round_Landed,
   isRunning,
-  model_TextEditor
+  model_TextEditor,
+  proposals
 }: _Api___itemOf__Stale_): _Stale_Item_ {
-  const changes = model_TextEditor.proposed.find((changes_Source) => changes_Source.source === round_Landed.source)?.changes ?? []
   const changes_Stale = round_Landed.changes_Stale.flatMap((stale_Change) => {
-    const change = changes[stale_Change.index]
-    return change === undefined
+    const change = changeAt__Id({
+      model_TextEditor,
+      id_Text: {
+        kind: "CHANGE",
+        source: round_Landed.source,
+        index: stale_Change.index,
+        on: stale_Change.on
+      }
+    })
+    const change_On = stale_Change.on.kind === "DOCUMENT"
+      ? undefined
+      : changeAt__Id({
+        model_TextEditor,
+        id_Text: stale_Change.on
+      })
+    const text_On = stale_Change.on.kind === "DOCUMENT"
+      ? model_TextEditor.document
+      : change_On?.kind === "REPLACE"
+        ? change_On.next
+        : null
+    return change === undefined || text_On === null
       ? []
       : [
         {
           change,
-          stale_Change
+          stale_Change,
+          text_On
         }
       ]
   })
@@ -4628,11 +5056,18 @@ function CONFLICT_itemOf__Stale({
         : [
           reasonOf__Pair({
             pair: pairOf__Stale({
-              text_Model: model_TextEditor.document,
+              text_Model: change_First.text_On,
               change: change_First.change,
               over: change_First.stale_Change.over
             }),
-            text_Written: change_First.stale_Change.over.written.lines
+            text_Written: change_First.stale_Change.over.written.lines,
+            name_Text: change_First.stale_Change.on.kind === "DOCUMENT"
+              ? "the file"
+              : `“${titleOf__Source({
+                proposals,
+                source: change_First.stale_Change.on.source
+              })}”`,
+            isLined: change_First.stale_Change.on.kind === "DOCUMENT"
           })
         ],
       ...droppedOf__Round(round_Landed)
@@ -4650,18 +5085,22 @@ function CONFLICT_itemOf__Stale({
 interface _Api___reasonOf__Pair_ {
   pair: _Pair_Stale_
   text_Written: _Text_Model_
+  name_Text: string
+  isLined: boolean
 }
 
 function reasonOf__Pair({
   pair,
-  text_Written
+  text_Written,
+  name_Text,
+  isLined
 }: _Api___reasonOf__Pair_): string {
   const runs_Changed = pair.runs.filter((run) => run.kind === "CHANGED")
   const [
     run_First,
     ...runs_Rest
   ] = runs_Changed
-  if (run_First === undefined) return "the file changed what it was written on"
+  if (run_First === undefined) return `${name_Text} changed what it was written on`
   const line = pair.line_First + run_First.range_After.from.line + 1
   const before = textIn__Range({
     text_Model: text_Written,
@@ -4673,13 +5112,18 @@ function reasonOf__Pair({
   }).lines.join("\n").trim()
   if (runs_Rest.length > 0 || !isShort__Words(before) || !isShort__Words(after)) {
     const line_Last = pair.line_First + linesOf__Ranges(runs_Changed.map((run) => run.range_After)).last + 1
-    return line_Last === line ? `the file changed line ${line}` : `the file changed lines ${line}–${line_Last}`
+    return !isLined
+      ? `${name_Text} changed its words`
+      : line_Last === line
+        ? `${name_Text} changed line ${line}`
+        : `${name_Text} changed lines ${line}–${line_Last}`
   }
+  const where = isLined ? `line ${line}` : "its words"
   return before === ""
-    ? `the file put “${after}” in line ${line}`
+    ? `${name_Text} put “${after}” in ${where}`
     : after === ""
-      ? `the file took “${before}” out of line ${line}`
-      : `the file changed “${before}” to “${after}” in line ${line}`
+      ? `${name_Text} took “${before}” out of ${where}`
+      : `${name_Text} changed “${before}” to “${after}” in ${where}`
 }
 
 function isShort__Words(
@@ -4900,7 +5344,10 @@ function placesOf__Source({
     kind: kind_Outer,
     count: places.length,
     source: source_Outer,
-    title: proposals.find((proposal_Host) => proposal_Host.source === source_Outer)?.title ?? source_Outer
+    title: titleOf__Source({
+      proposals,
+      source: source_Outer
+    })
   })))
   return ranges_Here.length === count_All && conditions.length === 0
     ? {
