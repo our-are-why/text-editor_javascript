@@ -1139,7 +1139,15 @@ the document or its changes changing:
   It reads each text out of the lines round it, so a change inside a fence
   of code is read as Markdown too. To come: several readings drawn at once,
   showing another only an attribute set, as a look is, however different
-  their boxes; for now, showing another projects again.
+  their boxes; for now, showing another projects again. **Decided
+  2026-12-02,** with the reading of changes, `AGENT.md`'s question 4: an
+  agent's change comes read, its units its edges, each new, removed or
+  replaced, and a replaced one marked by the agent edited or rewritten; a
+  reading's boxes are worked out only inside an edited unit, its word
+  comparison never moving the unit's edges, so a rename lights up its word
+  alone; a rewritten one's one box each side, as marking a rewrite's words
+  scatters it into fragments; a new or removed unit one box. What the
+  agent said decides a change's boxes, not the editor's comparison afresh.
 - **a setup** is what a host puts together for the editor,
   `_Setup_TextEditor_`, a slot for each concern, each filled once: its
   components, `componentMap`; its modules of input, `modules`; its language

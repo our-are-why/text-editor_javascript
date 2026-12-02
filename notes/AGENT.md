@@ -489,6 +489,90 @@ into proposals and into frames, which leans on what it reads, 5, and on
    decision calls rare, the agent meanwhile keeping two ideas on the same
    characters in one proposal, which works as it is.
 
+   **The reading of changes, decided 2026-12-02,** from the user's, test
+   driving it in VS Code: we need to fix 2... im wondering if our diff
+   pipeline is either a little too ambitious or not ambitous enough... maybe
+   the intial diff step needs to be as unassuming as possible and only
+   identify changed text... then maybe the agent needs to do a semantic
+   sort/grouping step... not just for proposals but also change boxes
+   themselves; then: starting with a line first approach seems
+   reasonable... macro to micro in this case is sane and logical... we
+   still need a robust default handler; and, of a replaced unit drawn with
+   its words marked or whole: agent marks it. **Found:** a revision taking
+   the branch out of `backoff`, its last line's work moved into a new
+   function, `withJitter`, whose body is byte for byte that line,
+   `return delay + Math.random() * (delay / 2);`. The comparison keeps the
+   most text it can, so it kept that line, and the new function was drawn
+   as `backoff`'s old line now inside `withJitter`, not as a function
+   that's new; and nothing after could undo it, as the agent groups only
+   the changes the pipeline cut, and the editor compares each change's
+   before and after afresh, word by word, deciding its boxes again. A
+   minimal diff, git's too, reads a restructuring so, as it knows nothing
+   of what an edit meant; a heuristic on top, a line kept only where its
+   block is, judged by indentation, was offered and let go as shallow. So
+   the pipeline stays dumb, as decided, but says less, and the agent says
+   what its changes are, not only how they're grouped:
+
+   - **Doctor finds what changed, by lines, and nothing finer.** The copy
+     compared with what it was given line by line, a **block** a run of
+     changed lines between lines kept, numbered and stamped as changes are
+     now; no word-level comparison at this pass, nor the clean-ups on it, a
+     stretch kept between two replacements taken into them, a change
+     narrowed to the words that differ, which decide meaning by guessing.
+     Macro first: what changed, where; the micro, what each word did, is
+     drawing's, inside what the agent says, below. This is the robust
+     default, the core's, complete for every file with nothing else:
+     a block the agent says nothing of is read as one unit.
+   - **The agent reads its blocks into units.** Each **unit** a kind:
+     **replaced**, **new** or **removed**, with its lines before, in what it
+     was given, and after, in its copy; a replaced unit marked by the agent
+     **edited**, a few words changed, or **rewritten**, made anew. A unit
+     may reach over lines the line pass called kept, reading them as part
+     of the change, as `withJitter`'s body, the old line removed with
+     `backoff`'s and the function new whole; a block may be read as
+     several units, or several neighbours as one. A move is as now, a
+     removed unit and a new one said to be one text moved, its edits units
+     of their own. Units are what proposals group, as numbered changes are
+     now, and what a frame takes in.
+   - **The checker holds the reading to the text,** deterministic, as
+     every rule the agent's held to: its units in order, none overlapping,
+     each's lines before the given's and after the copy's; every line
+     outside them the same on both sides, in the same order; so the units
+     applied to what was given give the copy, exactly. A reading that
+     doesn't is refused, saying where, as `verify` and `done` say what's
+     wrong now; the agent can't misstate its work, only say what it meant.
+   - **What lands carries its reading:** each unit's change on the file,
+     its lines before replaced by its text after, as a change is now, and
+     how it's read, edited or rewritten, with it, kept and checked as the
+     change is, so the editor draws what the agent said, wherever the
+     change goes, carried, nested or revised.
+   - **The editor draws the units as read.** A new unit as new lines, a
+     removed one as removed, each one box; a replaced one its before and
+     its after: **edited,** the words that differ marked inside it, the
+     editor's word comparison run only inside the unit, never moving its
+     edges, as a rename lights up `DELAY_MS` alone; **rewritten,** one box
+     each side, as marking a rewrite's words scatters it into fragments,
+     as `backoff`'s frame showed. The editor's own comparison of a change
+     is no longer what decides its boxes, only what's marked inside an
+     edited one. Its notes, `EDITOR-COMPONENT.md`, say so.
+
+   **Not now:** you correcting a reading on the page, show this as new,
+   as no clean way of it is in sight; maybe later. **Later, as help, never
+   a decider:** a file kind's module suggesting units in what `changes`
+   answers, a whole new function by its grammar, a paragraph rewritten by
+   its lines, so the agent confirms a reading more than works it out, to
+   ease and speed it; the user isn't convinced it's the way, and the
+   default needs none. Where it'd sit: where changes are worked out, the
+   core's, given to it for a file's kind by the program, not in the
+   editor's readings, `ui/editor/readings/`, which come too late to
+   shape a unit. **To build, in order:** the line pass and the reading,
+   its checker and its landing with the reading on the change; then the
+   editor's drawing of units, edited and rewritten; then telling the
+   agent, `changes` and `help` saying how to read its blocks; each held
+   by a property: a reading the checker takes, applied, gives the copy;
+   what's drawn is the units read; the world's agent reading its own
+   changes, now and then otherwise than the default.
+
    **Decided 2026-11-26,** for frames: a task's, built up over its life,
    established rather than final. **Fixed:** a file's lines are divided into
    frames and lines no frame holds, no line in two frames, frames never
