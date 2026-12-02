@@ -19,20 +19,22 @@ export {
 }
 
 // the program's side of its pages' sockets, whatever carries them: each page
-// told the core's state as it connects; what it sends heard, a command
-// handled by the core, an edit counted, the page whose edit told nobody,
-// having changed nothing, sent the state all the same, so it's told its
-// edit was handled, a result sent back only where it isn't done; a file it
-// opens read in by the program, an echo answered once every file being read
-// in is; every state the core changes to told every page, with its count of
-// edits handled; the mailbox, as it changes; and every socket closed as
-// doctor stops. The program gives it Bun's sockets; the tests' world, its
-// own
+// told the core's state as it connects; what it sends heard, a command handled
+// by the core, an edit counted, the page whose edit told nobody, having
+// changed nothing, sent the state all the same, so it's told its edit was
+// handled, a result sent back only where it isn't done; a file it opens read
+// in by the program, an echo answered once every file being read in is; every
+// state the core changes to told every page, with its count of edits handled;
+// the mailbox, as it changes; and every socket closed as doctor stops; and a
+// message it couldn't take, as the core threw on it, told to whoever made it,
+// the program logging it, the tests' world failing on it. The program gives it
+// Bun's sockets; the tests' world, its own
 
 interface _Api__Pages_Program_ {
   shell: _Shell_
   said: () => _Said_Program_
   opened: (path: string) => Promise<void> | null
+  failed: (error: unknown) => void
 }
 
 // what a state says besides the core's, the program's: the project's
@@ -59,6 +61,7 @@ class _Pages_Program_ {
   shell: _Shell_
   said: () => _Said_Program_
   opened: (path: string) => Promise<void> | null
+  failed: (error: unknown) => void
   sockets: Set<_Socket_Page_>
   openings: Set<Promise<void>>
   count_Told: number
@@ -66,11 +69,13 @@ class _Pages_Program_ {
   constructor({
     shell,
     said,
-    opened
+    opened,
+    failed
   }: _Api__Pages_Program_) {
     this.shell = shell
     this.said = said
     this.opened = opened
+    this.failed = failed
     this.sockets = new Set()
     this.openings = new Set()
     this.count_Told = 0
@@ -105,7 +110,7 @@ class _Pages_Program_ {
         message_Page
       })
     } catch (error) {
-      console.error("doctor couldn't take a page's message:", error)
+      this.failed(error)
     }
   }
 

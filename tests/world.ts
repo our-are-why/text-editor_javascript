@@ -1,5 +1,6 @@
 import {
   parseTexts_Line,
+  versionOf__Text,
   type _Change_
 } from "../source/core/documents/index.ts"
 import {
@@ -37,7 +38,8 @@ export {
   type _Change_Agent_,
   type _How_Said_,
   type _How_Disk_,
-  type _Call_Agent_
+  type _Call_Agent_,
+  type _Copy_Agent_Simulated_
 }
 
 // doctor's program behind its pages, as one world run deterministically: the
@@ -210,6 +212,9 @@ class _World_Simulated_ {
           })
         }
         return null
+      },
+      failed: (error) => {
+        throw error
       }
     })
   }
@@ -496,29 +501,23 @@ class _World_Simulated_ {
   // the agent calling doctor on the job it was last offered: to take it or
   // check in; to preview, verify or hand back what it changed in its copy,
   // what changed asked first, as an agent asks it, every change made one
-  // proposal answering the job's requests; or to ask, on the task
+  // proposal answering the job's requests, or, where the job revises one, its
+  // revision, only lines changed, as a file made, removed or renamed goes in a
+  // proposal of its own; or to ask, on the task
   called({
     call,
-    pick
+    pick,
+    copy
   }: _Call_Agent_): void {
     const id_Job = this.ids_Offered.at(-1)
     if (id_Job === undefined) return
     this.heardFrom()
     const job_Shell = this.shell.model_Shell.jobs.find((job_Each) => job_Each.id === id_Job)
-    const files: Array<_File_Copy_> = job_Shell?.state.kind === "BEING_WORKED_ON"
-      ? job_Shell.state.givens.map((given) => {
-        const lines = given.text.lines.map((line) => `${line}`)
-        const index = pick % lines.length
-        return {
-          given,
-          effect: {
-            kind: "CHANGE" as const
-          },
-          text_Copy: {
-            lines: parseTexts_Line(lines.map((line, index_Line) => index_Line === index ? `${line} changed` : line).join("\n")),
-            marks: []
-          }
-        }
+    const files = job_Shell?.state.kind === "BEING_WORKED_ON"
+      ? this.filesOf({
+        givens: job_Shell.state.givens,
+        pick,
+        copy: job_Shell.sources.length > 0 ? "CHANGE" : copy
       })
       : []
     const callOf = (kind_Call: _Kind_Call_, said: unknown) => this.agent.called({
@@ -577,18 +576,127 @@ class _World_Simulated_ {
       proposals: answer_Changes.changes.length === 0
         ? []
         : [
-          {
-            title: "Changed",
-            why: "Asked for.",
-            changes: answer_Changes.changes.map((change) => change.number),
-            answers: ids_Request
-          }
+          job_Shell?.sources[0] === undefined
+            ? {
+              title: "Changed",
+              why: "Asked for.",
+              changes: answer_Changes.changes.map((change) => change.number),
+              answers: ids_Request
+            }
+            : {
+              revises: job_Shell.sources[0],
+              why: "Revised as asked.",
+              changes: answer_Changes.changes.map((change) => change.number),
+              answers: ids_Request
+            }
         ],
       notes: ids_Request.map((id_Request) => ({
         request: id_Request,
         note: "Done."
       }))
     })
+  }
+
+  // the agent's copy's files as the program reads them from its worktree: a
+  // line of each file it was given changed; a file made, kept empty and
+  // absent first, as the program keeps one, where none's kept there; the
+  // first file given removed; or renamed
+  filesOf({
+    givens,
+    pick,
+    copy
+  }: _Api___filesOf__World_Simulated_): Array<_File_Copy_> {
+    const given_First = givens[pick % Math.max(
+      1,
+      givens.length
+    )]
+    const filesOfCopy: Record<_Copy_Agent_Simulated_, () => Array<_File_Copy_>> = {
+      CHANGE: () => givens.map((given) => {
+        const lines = given.text.lines.map((line) => `${line}`)
+        const index = pick % lines.length
+        return {
+          given,
+          effect: {
+            kind: "CHANGE" as const
+          },
+          text_Copy: {
+            lines: parseTexts_Line(lines.map((line, index_Line) => index_Line === index ? `${line} changed` : line).join("\n")),
+            marks: []
+          }
+        }
+      }),
+      MAKE: () => {
+        const path_Made = `made-${pick % 2}.txt`
+        if (!this.shell.isKept(path_Made)) {
+          this.shell.handle({
+            kind: "OPEN_DOCUMENT",
+            path: path_Made,
+            text: {
+              lines: parseTexts_Line(""),
+              marks: []
+            },
+            ending: "LF",
+            isPresent: false
+          })
+        }
+        if (this.shell.documentOf(path_Made).isPresent) return []
+        const text_Empty = {
+          lines: parseTexts_Line(""),
+          marks: []
+        }
+        return [
+          {
+            given: {
+              path: path_Made,
+              version: versionOf__Text({
+                text_Model: text_Empty
+              }),
+              text_Document: text_Empty,
+              ending: "LF",
+              proposed: [],
+              sources: [],
+              text: text_Empty,
+              isPresent: false,
+              frames: []
+            },
+            effect: {
+              kind: "MAKE"
+            },
+            text_Copy: {
+              lines: parseTexts_Line("made by the agent\n"),
+              marks: []
+            }
+          }
+        ]
+      },
+      REMOVE: () => given_First === undefined
+        ? []
+        : [
+          {
+            given: given_First,
+            effect: {
+              kind: "REMOVE"
+            },
+            text_Copy: {
+              lines: parseTexts_Line(""),
+              marks: []
+            }
+          }
+        ],
+      RENAME: () => given_First === undefined
+        ? []
+        : [
+          {
+            given: given_First,
+            effect: {
+              kind: "RENAME",
+              path_To: `renamed-${pick % 2}.txt`
+            },
+            text_Copy: given_First.text
+          }
+        ]
+    }
+    return filesOfCopy[copy]()
   }
 
   // the agent heard from, as the program hears it, every page told
@@ -625,11 +733,22 @@ interface _Api___changedOnDisk__World_Simulated_ {
 // what an agent says besides a round of proposals
 type _How_Said_ = "QUESTION" | "CHECK_IN" | "NOTHING" | "NOTE"
 
-// an agent's call on doctor's endpoint, and which line of each file its copy
-// changes
+// an agent's call on doctor's endpoint, which line or file it's about, and
+// how its copy changes
 interface _Call_Agent_ {
   call: "CHECK" | "PREVIEW" | "VERIFY" | "DONE" | "ASK"
   pick: number
+  copy: _Copy_Agent_Simulated_
+}
+
+// how an agent's copy changes: a line of each file it was given, a file
+// made, one removed, one renamed
+type _Copy_Agent_Simulated_ = "CHANGE" | "MAKE" | "REMOVE" | "RENAME"
+
+interface _Api___filesOf__World_Simulated_ {
+  givens: Array<_File_Copy_["given"]>
+  pick: number
+  copy: _Copy_Agent_Simulated_
 }
 
 // how the file changes on disk

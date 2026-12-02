@@ -331,11 +331,21 @@ function grownOf__Frames<State>({
   let ranges_Grown: Array<_Lines_End_> = []
   let frames_Drawn = drawnWith(ranges_Grown)
   for (;;) {
+    const line_Last = model_TextEditor.document.lines.length - 1
     const ranges_More = frames_Drawn.flatMap((frame_Drawn) => frame_Drawn.lines_Grown === null
       ? []
       : [
-        frame_Drawn.lines_Grown
-      ])
+        {
+          first: Math.max(
+            0,
+            frame_Drawn.lines_Grown.first
+          ),
+          last: Math.min(
+            line_Last,
+            frame_Drawn.lines_Grown.last
+          )
+        }
+      ]).filter((range_More) => range_More.first <= range_More.last)
     if (ranges_More.length === 0) return frames_Drawn
     const frames_Before = frames_Drawn
     ranges_Grown = [

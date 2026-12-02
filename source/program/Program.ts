@@ -212,7 +212,8 @@ class _Program_ {
       }),
       opened: (path) => this.files.includes(path)
         ? this.kept(path).catch((error: unknown) => console.error(`doctor couldn't open ${path}:`, error))
-        : null
+        : null,
+      failed: (error) => console.error("doctor couldn't take a page's message:", error)
     })
     this.agent = new _Agent_({
       modelOf: () => this.shell.model_Shell,

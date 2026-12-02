@@ -1,0 +1,302 @@
+{
+ "message": "a frame given past the text grew a line past its end every time round, without end, and the page froze",
+ "input": [
+  "\né👍🏽\n",
+  [
+   0.9989999999999997,
+   0.000013119087078059469
+  ],
+  null,
+  [
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "OPEN_FILE",
+    "pick": 2
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "COMMAND",
+     "which": "OPEN_REQUEST",
+     "pick": 0.9,
+     "pick_Other": 0,
+     "isYes": false
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "COMMAND",
+     "which": "SEND_REQUEST",
+     "pick": 0,
+     "pick_Other": 0,
+     "isYes": true
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "DISK",
+    "how": "CHANGED",
+    "pick": 2
+   },
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "RERUN",
+    "pick": 0
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "COMMAND",
+     "which": "SEND_REQUEST",
+     "pick": 0,
+     "pick_Other": 0,
+     "isYes": true
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 3,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 3,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 3,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 3,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 3,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 3,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "DISK",
+    "how": "CHANGED",
+    "pick": 629189488
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "COMMAND",
+     "which": "NUDGE_EDGE",
+     "pick": 1.1259538195609084e-147,
+     "pick_Other": 2.956551260415982e-36,
+     "isYes": false
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "TYPE",
+     "text": "two\nlines",
+     "how": "PASTED"
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "MOVE",
+     "isExtending": true,
+     "by": "WORD",
+     "direction": "FORWARD"
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "CLICK",
+     "line": 4.633429758496351e-90,
+     "offset": 9.40657966031178e-218,
+     "isExtending": true
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "MOVE",
+     "isExtending": false,
+     "by": "LINE",
+     "direction": "FORWARD"
+    }
+   },
+   {
+    "kind": "TICK",
+    "ms": 300000
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "COMMAND",
+     "which": "STEP_MENU",
+     "pick": 6.195783048277161e-48,
+     "pick_Other": 1.3698220554785914e-113,
+     "isYes": false
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "TYPE",
+     "text": "\n",
+     "how": "PASTED"
+    }
+   },
+   {
+    "kind": "DISK",
+    "how": "RENAMED",
+    "pick": 1057804179
+   }
+  ]
+ ]
+}

@@ -1,0 +1,267 @@
+{
+ "message": "world.txt's edits from cd328698c76eab26d0e6f25a1879e270dc7e1469e59e9f62202e50bedd8d38e6 aren't kept",
+ "input": [
+  "\nlet n = 1\n",
+  [
+   9.185319850775384e-98,
+   5.117222873244589e-266
+  ],
+  [
+   {
+    "line": 4.0205495776534236e-36,
+    "from": 4.885281889184578e-237,
+    "length": 1.8628665765825727e-109,
+    "text": "z"
+   }
+  ],
+  [
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "OPEN_FILE",
+    "pick": 1
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "COMMAND",
+     "which": "OPEN_REQUEST",
+     "pick": 0.9,
+     "pick_Other": 0,
+     "isYes": false
+    }
+   },
+   {
+    "kind": "STEP",
+    "page": 1,
+    "step": {
+     "kind": "COMMAND",
+     "which": "SEND_REQUEST",
+     "pick": 0,
+     "pick_Other": 0,
+     "isYes": true
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 1,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 1,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 1,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 1,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 1,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 1,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "DISK",
+    "how": "CHANGED",
+    "pick": 1
+   },
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "RERUN",
+    "pick": 0
+   },
+   {
+    "kind": "STEP",
+    "page": 0,
+    "step": {
+     "kind": "COMMAND",
+     "which": "SEND_REQUEST",
+     "pick": 0,
+     "pick_Other": 0,
+     "isYes": true
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 2,
+     "copy": "CHANGE"
+    }
+   },
+   {
+    "kind": "WAIT"
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "CHECK",
+     "pick": 0,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "PREVIEW",
+     "pick": 2,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "VERIFY",
+     "pick": 2,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "CALL",
+    "call": {
+     "call": "DONE",
+     "pick": 2,
+     "copy": "REMOVE"
+    }
+   },
+   {
+    "kind": "SETTLE"
+   },
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "SWITCH_TASK",
+    "pick": 2123365200
+   },
+   {
+    "kind": "PERSON",
+    "page": 0,
+    "which": "RERUN",
+    "pick": 1471989704
+   },
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "START",
+    "pick": 1213370439
+   },
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "START",
+    "pick": 1341681949
+   },
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "SWITCH_MANUAL",
+    "pick": 482979867
+   },
+   {
+    "kind": "PERSON",
+    "page": 0,
+    "which": "STOP",
+    "pick": 1210077381
+   },
+   {
+    "kind": "PERSON",
+    "page": 1,
+    "which": "END",
+    "pick": 991178674
+   }
+  ]
+ ]
+}

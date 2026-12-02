@@ -108,12 +108,19 @@ layer, starting a fuzz run or picking the next area to reach.
 
 ## Gotchas
 
-- `pgrep -f "tests/browser/fuzz.ts"` matches the shell that runs it, so a
-  wait on it never ends: match `^bun tests/browser`.
+- `pgrep -f` and `pkill -f` match the shell that runs them when the
+  pattern's in its own command line: a wait never ends, a kill kills its
+  own shell. Match the start, `^bun tests/browser`, or find the pid first.
+- A world that hangs can't be stopped from inside: find it by writing each
+  run's index, then each event, to a file before running it; find the loop
+  with the tracer's instrumentation and a stand-in that counts calls and
+  throws with the stack.
 - Don't install packages while a measure is running: `node_modules` moves
   under it.
 - Counters and the tracer slow a property past `bun test`'s 5 seconds; the
   measure lifts the limit, a hand-run one needs `--timeout`.
 - In the world a page is behind the core: what it sends may name a file
   renamed since, or rest on an edit still on its way. The core takes that,
-  and the world holds each page to the core on its own file and mode.
+  and the world holds each page to the core on its own file and mode. A
+  page's message the core throws on fails the world: the program's side
+  says it to `failed`, never only to the log.

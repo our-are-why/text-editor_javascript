@@ -1099,3 +1099,25 @@ test("a file renamed back onto its old path, where a task still has changes stat
   expect(head?.version).toBe(shell.documentOf("retry.js").version)
   expect(() => shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })).not.toThrow()
 })
+
+test("a task started from a page on another of its files, with a proposal's rerun waiting: the rerun's work started on the proposal's own file, at its version, its round too, where it had been started on the page's file, the round stated against that file's version, and the core threw letting go of edits", () => {
+  const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
+  const shell = new _Shell_({
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    clock: () => Date.now(),
+    observers: []
+  })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf("# retry\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
+  shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }], ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" })
+  shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
+  const started = shell.handle({ kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "README.md" })
+  const job = shell.model_Shell.jobs.findLast((job_Each) => job_Each.sources.includes("j-1.1"))
+  const proposal = shell.taskOf("T-1")?.proposals.find((proposal_Each) => proposal_Each.id === "j-1.1")
+  const version_Retry = shell.documentOf("retry.js").version
+  expect([started, job?.state.kind, job?.path, job?.version === version_Retry, proposal?.round.kind === "ASKED" && proposal.round.version === version_Retry]).toEqual([{ kind: "DONE" }, "QUEUED", "retry.js", true, true])
+  expect(() => shell.handle({ kind: "TAKE", id_Job: job?.id ?? "", note: "again" })).not.toThrow()
+})

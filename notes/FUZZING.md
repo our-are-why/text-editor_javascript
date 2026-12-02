@@ -71,8 +71,23 @@ its state kept here, the figures in the corners below.
    an agent back at a task after its file changed on disk, its brief saying
    how, and revising a proposal of its own a person reran: the brief from
    20% of its branches to 70%, `Changed_Shell` from 7% to 59%, the preview
-   28% to 77% and its conditions none to 93%. Still: files the agent makes
-   or removes, a wait for an answer.
+   28% to 77% and its conditions none to 93%. And files the agent makes,
+   removes or renames in its copy, as the program reads them from its
+   worktree, a job revising a proposal changing only lines, as the endpoint
+   asks: each landing in a third of steered runs. Found, fixed, each kept
+   with a test failing without it: a task started from a page on another of
+   its files, a proposal's rerun waiting, started the rerun on the page's
+   file, its round stated against that file's version, and the core threw
+   letting go of edits; now a start makes a job for each file its work is
+   on, a rerun on its proposal's own. A frame the host gave past the end of
+   its editor's text, as the core's newer state and an editor ahead with an
+   older text can, grew a line past the end every time round, without end,
+   and the page froze; now a frame grows only as far as the text's last
+   line. And the world couldn't see either: the program's side of a page's
+   socket caught what the core threw on a page's message and logged it, so
+   nothing failed; now it tells whoever made it, `failed`, the program
+   logging it as before, the world failing on it. Still: a wait for an
+   answer.
 5. **Two things that should agree, held to each other.** Highlighting kept
    edit by edit and worked out afresh, done, `7bb9118`. The agent's preview
    and the editor's framing, known to differ at some edges: the preview runs
@@ -82,8 +97,8 @@ its state kept here, the figures in the corners below.
    adapter, `vscode/`, with a stand-in for VS Code's API; the program's
    agent endpoint over HTTP; the real page's socket, `ui/page`. Not begun.
 
-Next: files the agent makes or removes; then the preview held to the
-editor's framing; then the harnesses.
+Next: the preview held to the editor's framing, its differences listed
+for the user; then the harnesses.
 
 ## the engine, and what's borrowed
 

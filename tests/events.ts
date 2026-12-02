@@ -11,7 +11,8 @@ import {
   type _Change_Agent_,
   type _How_Said_,
   type _How_Disk_,
-  type _Call_Agent_
+  type _Call_Agent_,
+  type _Copy_Agent_Simulated_
 } from "./world.ts"
 import type { _Asked_Host_ } from "../source/ui/editor/index.ts"
 
@@ -342,7 +343,13 @@ const eventsOfKind: _EventsMap__Kind_ = {
           "DONE",
           "ASK"
         ),
-        pick: fc.nat()
+        pick: fc.nat(),
+        copy: fc.constantFrom<_Copy_Agent_Simulated_>(
+          "CHANGE",
+          "MAKE",
+          "REMOVE",
+          "RENAME"
+        )
       })
     })
   },
@@ -400,6 +407,11 @@ const textsFile = fc.array(
   }
 ).map((lines) => `${lines.join("\n")}\n`)
 
+interface _Api___eventsOf__Files_ {
+  pick_File: number
+  copy: _Copy_Agent_Simulated_
+}
+
 // a run's first events where it's steered to more than one file and task: the
 // second page on another file, the second kept or the third, read in from
 // disk, and a new task's request sent from it, its job started, everything in
@@ -410,11 +422,13 @@ const textsFile = fc.array(
 // proposal of the new task's rerun and another request sent on the first task,
 // and the agent working those two jobs, so it comes back to a task whose files
 // changed since it saw them, its brief saying how, and revises a proposal of
-// its own; as a run drawn evenly seldom opens another file, more seldom starts
-// a task there, and the agent's first job is always the first task's
-function eventsOf__Files(
-  pick_File: number
-): Array<_Event_World_> {
+// its own, then makes, removes or renames a file; as a run drawn evenly seldom
+// opens another file, more seldom starts a task there, and the agent's first
+// job is always the first task's
+function eventsOf__Files({
+  pick_File,
+  copy
+}: _Api___eventsOf__Files_): Array<_Event_World_> {
   return [
     {
       kind: "PERSON",
@@ -450,7 +464,10 @@ function eventsOf__Files(
     {
       kind: "SETTLE"
     },
-    ...eventsOf__Jobs(pick_File),
+    ...eventsOf__Jobs({
+      pick: pick_File,
+      copy: "CHANGE"
+    }),
     {
       kind: "DISK",
       how: "CHANGED",
@@ -476,16 +493,26 @@ function eventsOf__Files(
     {
       kind: "SETTLE"
     },
-    ...eventsOf__Jobs(pick_File + 1)
+    ...eventsOf__Jobs({
+      pick: pick_File + 1,
+      copy
+    })
   ]
 }
 
-// the agent at doctor's endpoint working the next two jobs in turn, each
-// waited for, taken, previewed, verified and handed back, then everything in
-// flight delivered
-function eventsOf__Jobs(
+interface _Api___eventsOf__Jobs_ {
   pick: number
-): Array<_Event_World_> {
+  copy: _Copy_Agent_Simulated_
+}
+
+// the agent at doctor's endpoint working the next two jobs in turn, each
+// waited for, taken, previewed, verified and handed back, its copy changed as
+// it's said to, a job revising a proposal changing only lines, then everything
+// in flight delivered
+function eventsOf__Jobs({
+  pick,
+  copy
+}: _Api___eventsOf__Jobs_): Array<_Event_World_> {
   return [
     ...[
       0,
@@ -498,28 +525,32 @@ function eventsOf__Jobs(
         kind: "CALL",
         call: {
           call: "CHECK",
-          pick: 0
+          pick: 0,
+          copy
         }
       },
       {
         kind: "CALL",
         call: {
           call: "PREVIEW",
-          pick
+          pick,
+          copy
         }
       },
       {
         kind: "CALL",
         call: {
           call: "VERIFY",
-          pick
+          pick,
+          copy
         }
       },
       {
         kind: "CALL",
         call: {
           call: "DONE",
-          pick
+          pick,
+          copy
         }
       }
     ]),
@@ -558,12 +589,21 @@ const runsWorld: fc.Arbitrary<_Run_World_> = fc.tuple(
           1,
           2
         ),
+        fc.constantFrom<_Copy_Agent_Simulated_>(
+          "MAKE",
+          "REMOVE",
+          "RENAME"
+        ),
         eventsSwarmed
       ).map(([
         pick_File,
+        copy,
         events
       ]) => [
-        ...eventsOf__Files(pick_File),
+        ...eventsOf__Files({
+          pick_File,
+          copy
+        }),
         ...events
       ])
     }

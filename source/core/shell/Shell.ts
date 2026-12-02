@@ -814,42 +814,49 @@ class _Shell_ {
       task: this.taskOf(id_Task)
     }).filter((id) => !ids_Before.includes(id))
     const requests_Started = (this.taskOf(id_Task)?.requests ?? []).filter((request) => ids_Started.includes(request.id))
-    const sources = task.proposals.flatMap((proposal) => requests_Started.some((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id) ? [proposal.id] : [])
-    if (requests_Started.length === 0) return
-    const job_Shell: _Job_Shell_ = {
-      id: idOf__Job_Next({
-        jobs: this.model_Shell.jobs
-      }),
-      id_Task,
-      scope,
-      requests: requests_Started,
-      sources,
-      path: path_Now,
-      version: this.documentOf(path_Now).version,
-      proposed: (this.headOf({
-        task,
-        path: path_Now
-      })?.proposed ?? []).filter((changes_Source) => sources.includes(changes_Source.source)),
-      queued: this.at,
-      state: {
-        kind: "QUEUED",
-        offer: {
-          kind: "NONE"
-        }
-      },
-      ids_Question: []
+    const pathOf__Request = (request: _Request_Tasks_) => {
+      const proposal = request.aim.kind === "PROPOSAL" ? task.proposals.find((proposal_Each) => request.aim.kind === "PROPOSAL" && proposal_Each.id === request.aim.id_Proposal) : undefined
+      return proposal !== undefined && this.isKept(proposal.path) ? proposal.path : path_Now
     }
-    this.jobsHandled({
-      kind: "QUEUE",
-      job_Shell
-    })
-    this.effects = [
-      ...this.effects,
-      {
-        kind: "STARTED",
-        job_Shell
+    const paths_Job = [...new Set(requests_Started.map(pathOf__Request))]
+    for (const path_Job of paths_Job) {
+      const requests_Job = requests_Started.filter((request) => pathOf__Request(request) === path_Job)
+      const sources = task.proposals.flatMap((proposal) => requests_Job.some((request) => request.aim.kind === "PROPOSAL" && request.aim.id_Proposal === proposal.id) ? [proposal.id] : [])
+      const job_Shell: _Job_Shell_ = {
+        id: idOf__Job_Next({
+          jobs: this.model_Shell.jobs
+        }),
+        id_Task,
+        scope,
+        requests: requests_Job,
+        sources,
+        path: path_Job,
+        version: this.documentOf(path_Job).version,
+        proposed: (this.headOf({
+          task,
+          path: path_Job
+        })?.proposed ?? []).filter((changes_Source) => sources.includes(changes_Source.source)),
+        queued: this.at,
+        state: {
+          kind: "QUEUED",
+          offer: {
+            kind: "NONE"
+          }
+        },
+        ids_Question: []
       }
-    ]
+      this.jobsHandled({
+        kind: "QUEUE",
+        job_Shell
+      })
+      this.effects = [
+        ...this.effects,
+        {
+          kind: "STARTED",
+          job_Shell
+        }
+      ]
+    }
   }
 
   stopped({

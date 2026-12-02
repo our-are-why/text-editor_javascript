@@ -1074,3 +1074,29 @@ test("a frame's edges: its top may go up to the document's first line and down t
   })
   expect(viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [[block.range, block.edges]] : [])).toEqual([[{ first: 1, last: 6 }, { first_Least: 1, first_Most: 2, last_Least: 5, last_Most: 7, cuts: [3, 4] }]])
 })
+
+test("a frame given past the end of the text, as a host gives one from the core's newer state while its editor's ahead with an older text, grows only as far as the text's last line, so drawing ends, where its growing had gone on a line past the end every time round, without end, and the page froze", () => {
+  const model_TextEditor = modelOf("\né👍🏽\nfrom disk\n", [
+    { source: "one", changes: [{ kind: "REPLACE", range: { from: { line: 3, offset: 0 }, to: { line: 3, offset: 0 } }, multilineText: "\n changed", marks: [] }] },
+    { source: "other", changes: [{ kind: "REPLACE", range: { from: { line: 0, offset: 0 }, to: { line: 3, offset: 0 } }, multilineText: "", marks: [] }] }
+  ])
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor,
+    name_Document: "world.txt",
+    proposals: [proposalOf("one", "One", ""), proposalOf("other", "Other", "")],
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [{ first: 1, last: 5 }],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  })
+  const frames = viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? [block.range] : [])
+  expect(frames.length).toBeGreaterThan(0)
+  expect(frames.every((range) => range.last <= 5)).toBe(true)
+})
