@@ -1039,9 +1039,11 @@
    document, shown only while its request's pointed at or the keyboard's
    in it, its room kept, so a list of requests isn't a column of
    ellipses, as a board task's ⋮ is; a group's, alone in its heading,
-   always there, and every one where nothing can point, below */
+   always there, and every one where nothing can point, below; a row of
+   Proposals the same, a document's, all (*), or the section's one line
+   where it lists none */
 @media (hover: hover) {
-  .htmlView_editor .said_htmlView:not(:hover, :has(:focus-visible)) > .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView {
+  .htmlView_editor :is(.said_htmlView:not(:hover, :has(:focus-visible)) > .row_Said_htmlView, .document_Card_htmlView:not(:hover, :has(:focus-visible)), .section_Card_htmlView[aria-label="Proposals"] > .line_Card_htmlView:not(:hover, :has(:focus-visible))) > .fold_Action_htmlView > .more_htmlView {
     visibility: hidden;
   }
 }
@@ -1100,6 +1102,14 @@
 }
 
 .htmlView_editor .document_Card_htmlView > .fold_Action_htmlView {
+  margin-left: auto;
+}
+
+/* Proposals' one line, where it lists no documents: its actions at the
+   line's right edge, opening back from it, as a document's row's are, its
+   ellipsis shown only while the line's pointed at */
+.htmlView_editor .section_Card_htmlView[aria-label="Proposals"] > .line_Card_htmlView > .fold_Action_htmlView {
+  justify-items: end;
   margin-left: auto;
 }
 
@@ -2633,8 +2643,7 @@
    tasks sit under it as a section's do under its label, where the
    heading's actions had set them 1px lower; its fold hugging Switch task,
    as every card heading's hugs what's before it; a section's the same,
-   its label with its own actions beside it, Proposals' Accept all, every
-   file's, a file's row keeping its own, what's under it, where it stands, as it was, where they sat
+   its label with its own actions beside it, as a card's is, what's under it, where it stands, as it was, where they sat
    after its figure, or on the all (*) row, at the line's right edge,
    opening back from it; its ellipsis in its meaning's ink, not the card
    heading's muted one */
@@ -3252,14 +3261,16 @@
   font-size: 0.92em;
 }
 
-/* the task's Proposals, where it touches more than one document: under its
-   figure, a faint rule fading at its ends, then the documents, each on a
-   line, the one shown first, its path in the editor's font, and, a dot
-   between, how far its own proposals have got, how many stand where when
-   it's hovered; its own actions on the right, Accept all for what's
-   waiting there; one with nothing left to decide muted, so the rest stand
-   out. Past six or so, the documents scroll in themselves, so tens of
-   them never take the card past the window */
+/* the task's Proposals, where it touches more than one document: all (*)
+   first, every document's, a hairline under it, then the documents, each
+   on a line, the one shown first, its path in the editor's font, and, a
+   dot between, how far its own proposals have got, how many stand where
+   when it's hovered; its own actions on the right, Accept all for what's
+   waiting there, its ellipsis shown only while its row's pointed at or
+   the keyboard's in it, as a request's is; one with nothing left to
+   decide muted, so the rest stand out. Past six or so, the documents
+   scroll in themselves, so tens of them never take the card past the
+   window */
 .htmlView_editor .list_Document_Card_htmlView {
   display: flex;
   flex-direction: column;
@@ -3453,13 +3464,20 @@
   font-size: 0.88em;
 }
 
-/* the task's own total, the last of its documents' rows, its name "all
+/* the task's own total, the first of its documents' rows, its name "all
    (*)", every document, in the files' font, muted; its actions, Accept
-   all for every document, folded as a row's are; outside their list, so
-   it stays as they scroll, as far under the last as each is under the one
-   before, the section's own gap taken back */
+   all for every document, folded as a row's are, where they'd sat by the
+   Proposals label; outside their list, so it stays as they scroll; a
+   hairline under it, the cards' edge, set apart from them as far as each
+   row is from the next, either side, where it had been their last */
 .htmlView_editor .total_Document_Card_htmlView {
-  margin: calc(0.3rem - 0.2rem) -0.4rem 0;
+  margin: 0 -0.4rem;
+}
+
+.htmlView_editor .total_Document_Card_htmlView + .list_Document_Card_htmlView {
+  margin-top: calc(0.3rem - 0.2rem);
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--view-menu-edge, color-mix(in srgb, CanvasText 16%, transparent));
 }
 
 .htmlView_editor .total_Document_Card_htmlView .name_Document_Card_htmlView {

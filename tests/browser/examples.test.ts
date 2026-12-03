@@ -1557,6 +1557,28 @@ const rowsOf_Task = () => opened_JavaScript.page.evaluate(async () => {
 await opened_JavaScript.page.keyboard.press("Escape")
 await opened_JavaScript.page.hover(".trigger_Task_htmlView")
 const rows_Before = await rowsOf_Task()
+// all (*) the first row, a hairline under it, before the documents; a
+// row's ellipsis hidden till the row's pointed at
+const ringOf_Readme = () => opened_JavaScript.page.evaluate(() => {
+  const ring = document.querySelector(".card_Task_htmlView .list_Document_Card_htmlView > .document_Card_htmlView:has(.name_Document_Card_htmlView[title]) .more_htmlView, .card_Task_htmlView .list_Document_Card_htmlView > .document_Card_htmlView .more_htmlView")
+  return ring === null ? null : getComputedStyle(ring).visibility
+})
+const ring_Away = await ringOf_Readme()
+const box_Row = await opened_JavaScript.page.locator(".card_Task_htmlView .list_Document_Card_htmlView > .document_Card_htmlView").first().boundingBox()
+if (box_Row !== null) await opened_JavaScript.page.mouse.move(box_Row.x + 4, box_Row.y + box_Row.height / 2)
+await opened_JavaScript.settled()
+const ring_On = await ringOf_Readme()
+const order_Rows = await opened_JavaScript.page.evaluate((rings) => {
+  const section = document.querySelector('.card_Task_htmlView .section_Card_htmlView[aria-label="Proposals"]')
+  const rows = [...section?.querySelectorAll(".document_Card_htmlView") ?? []]
+  const list = section?.querySelector(".list_Document_Card_htmlView")
+  return {
+    first: rows[0]?.querySelector(".name_Document_Card_htmlView")?.textContent ?? null,
+    hairline: list === null || list === undefined ? null : getComputedStyle(list).borderTopWidth,
+    ring_Away: rings[0],
+    ring_On: rings[1]
+  }
+}, [ring_Away, ring_On])
 const count_Accepting = (await opened_JavaScript.logged()).length
 await pressedAt(opened_JavaScript.page.locator(".card_Task_htmlView .document_Card_htmlView", { hasText: "README.md" }).locator(".actions_Document_Card_htmlView > button"))
 const rows_After = await rowsOf_Task()
@@ -1569,14 +1591,15 @@ const rows_Marked = await opened_JavaScript.page.evaluate(() => {
     words: active?.textContent?.includes("this document") ?? null
   }
 })
-await pressedAt(opened_JavaScript.page.locator('.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView [data-task]'))
+await pressedAt(opened_JavaScript.page.locator(".card_Task_htmlView .total_Document_Card_htmlView [data-task]"))
 const head_Accepted = await opened_JavaScript.page.evaluate(async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  return [...document.querySelectorAll('.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView [data-task], .card_Task_htmlView .total_Document_Card_htmlView [data-task]')].map((button) => button.textContent)
+  return [...document.querySelectorAll(".card_Task_htmlView .total_Document_Card_htmlView [data-task]")].map((button) => button.textContent)
 })
 const logged_Accepting = (await opened_JavaScript.logged()).slice(count_Accepting).filter((entry) => "task" in entry)
 
-test("the task's documents, each with its own Accept all on the right, for what's waiting there, the one this editor has open set apart by its row, not in words; another document's pressed, the host told, that document's proposals all decided, nothing more to accept there; the task's own Accept all, beside its Proposals label, where it had been on the all (*) row by its figure, accepting what's waiting everywhere, nothing left to offer it for", () => {
+test("the task's documents, each with its own Accept all on the right, for what's waiting there, the one this editor has open set apart by its row, not in words; another document's pressed, the host told, that document's proposals all decided, nothing more to accept there; the task's own Accept all, on the all (*) row, the list's first, a hairline under it, where it had been beside the Proposals label, and the all row last, accepting what's waiting everywhere, nothing left to offer it for; a row's ellipsis shown only while it's pointed at, as a request's is", () => {
+  expect(order_Rows).toEqual({ first: "all (*)", hairline: "1px", ring_Away: "hidden", ring_On: "visible" })
   expect(rows_Before.find((row) => row.name === "README.md")).toEqual({ name: "README.md", value: "2 of 6 decided", actions: ["Accept all (4)"] })
   expect(rows_Before.find((row) => row.name === "retry.js")?.actions.every((action) => action?.startsWith("Accept all ("))).toBe(true)
   expect(rows_After.find((row) => row.name === "README.md")).toEqual({ name: "README.md", value: "6 of 6 decided", actions: [] })
@@ -2980,7 +3003,7 @@ const opened_Request = await openedAround(".item_htmlView .said_htmlView > .row_
 const opened_Group = await openedAround(null, ...fold(".item_htmlView .head_Request_htmlView"))
 await opened_Discs.page.click(".trigger_Document_htmlView")
 await opened_Discs.page.waitForSelector(".card_Document_htmlView .said_htmlView")
-const opened_Head_Section = await openedAround(null, ...fold(".card_Document_htmlView .section_Card_htmlView > .head_Card_htmlView"))
+const opened_Line_Proposals = await openedAround('.card_Document_htmlView [aria-label="Proposals"] > .line_Card_htmlView', ...fold('.card_Document_htmlView [aria-label="Proposals"] > .line_Card_htmlView'))
 const opened_Group_Card = await openedAround(null, ...fold(".card_Document_htmlView .head_Request_htmlView"))
 const opened_Request_Card = await openedAround(".card_Document_htmlView .said_htmlView > .row_Said_htmlView", ...fold(".card_Document_htmlView .said_htmlView > .row_Said_htmlView"))
 await opened_Discs.page.keyboard.press("Escape")
@@ -2993,7 +3016,7 @@ test("an ellipsis, or a board task's ⋮, opens only with the pointer on its dis
   expect({
     request: opened_Request,
     group: opened_Group,
-    head_Section: opened_Head_Section,
+    line_Proposals: opened_Line_Proposals,
     group_Card: opened_Group_Card,
     request_Card: opened_Request_Card,
     resolved: opened_Resolved,
@@ -3001,7 +3024,7 @@ test("an ellipsis, or a board task's ⋮, opens only with the pointer on its dis
   }).toEqual({
     request: opened,
     group: opened,
-    head_Section: opened,
+    line_Proposals: opened,
     group_Card: opened,
     request_Card: opened,
     resolved: opened,

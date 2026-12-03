@@ -1124,13 +1124,9 @@ function Proposals_Card__Html({
       class="section_Card_htmlView"
       aria-label="Proposals"
     >
-      <p class="head_Card_htmlView">
-        <span class="label_Card_htmlView">Proposals</span>
-        {actions}
-      </p>
+      <p class="label_Card_htmlView">Proposals</p>
       {proposals_Card.documents.length > 0
         ? [
-          <Document$_Card__Html document$={proposals_Card.documents} />,
           <p
             class="document_Card_htmlView total_Document_Card_htmlView"
             title={proposals_Card.figure === null || proposals_Card.figure.more === "" ? undefined : proposals_Card.figure.more}
@@ -1146,11 +1142,32 @@ function Proposals_Card__Html({
             {proposals_Card.figure === null
               ? <span class="none_htmlView">None</span>
               : <span class="value_Document_Card_htmlView">{proposals_Card.figure.value}</span>}
-          </p>
+            {proposals_Card.actions.length > 0 && (
+              <Fold_Action$__Html>
+                <span
+                  class="actions_Document_Card_htmlView folded_htmlView"
+                  role="group"
+                  aria-label="Every file's actions"
+                >
+                  {proposals_Card.actions.map((action_Task) => (
+                    <button
+                      type="button"
+                      class="action_htmlView"
+                      data-task={action_Task.command}
+                    >
+                      {action_Task.label}
+                    </button>
+                  ))}
+                </span>
+              </Fold_Action$__Html>
+            )}
+          </p>,
+          <Document$_Card__Html document$={proposals_Card.documents} />
         ]
         : (
           <div class="line_Card_htmlView">
             {value}
+            {actions}
           </div>
         )}
     </section>

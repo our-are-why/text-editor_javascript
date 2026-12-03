@@ -1082,6 +1082,20 @@ faking the moves, so it can all be drawn before the parts above are built:
   ellipsis, the ring on the figure's capitals' middle, where they'd sat
   beside its label, and before that at the line's right edge; Proposals'
   kept beside its label;
+  **Decided 2026-12-03, after, from the user's:** the proposals' action
+  menu in the header should go down to the total, the all line; the all
+  line the top item, a hairline distinguishing it from the others; the
+  proposal items' menus not hugging, but hidden until their item's
+  hovered or focused, as request items' are; asked, the file card's one
+  line as its all line, yes. Proposals' Accept all back on all (*), and
+  all (*) the first of the documents' rows, a hairline under it, the
+  cards' edge, as far from the row over it as from the one under, where
+  it had been their last and the actions beside the Proposals label; a
+  file card's one line, listing no documents, its actions at its right
+  edge as a row's are; every row's ellipsis, a document's, all (*), or
+  that line's, shown only while its row's pointed at or the keyboard's
+  in it, its room kept, as a request's is, and always where nothing can
+  point;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

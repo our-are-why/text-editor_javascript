@@ -39,6 +39,23 @@ const openingsOf = async (selector_Folds: string): Promise<Array<_Opening_Fold_>
   const count = await opened.page.evaluate((selector) => document.querySelectorAll(selector).length, selector_Folds)
   const openings: Array<_Opening_Fold_> = []
   for (let index = 0; index < count; index += 1) {
+    // onto a card's fold's line first, as a person reaches one, so an
+    // ellipsis shown only while its line's pointed at, a document's row's
+    // in Proposals, shows
+    const box_Line = await opened.page.evaluate(({
+      selector,
+      index
+    }) => {
+      const fold = document.querySelectorAll(selector)[index]
+      return fold === undefined || fold.closest(".card_htmlView") === null ? null : fold.parentElement?.getBoundingClientRect().toJSON() ?? null
+    }, {
+      selector: selector_Folds,
+      index
+    })
+    if (box_Line !== null) {
+      await opened.page.mouse.move(box_Line.x + 2, box_Line.y + box_Line.height / 2)
+      await opened.page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    }
     const before = await opened.page.evaluate(({
       selector,
       index
@@ -217,7 +234,7 @@ test("the task's card in an editor too narrow for its rows' things on one line: 
   expect(openings_Card_Narrow.filter((opening) => !isWell(opening))).toEqual([])
 })
 
-test("in the task's card, its head's fold, Proposals' beside its label, Scope Revisions' on its figure's line, a document row's and a group's, the same", () => {
+test("in the task's card, its head's fold, Scope Revisions' on its figure's line, a document row's, all (*) the first, its ellipsis shown as its row's pointed at, and a group's, the same", () => {
   expect(new Set(openings_Card.map((opening) => opening.where))).toEqual(new Set([
     "head_Card_htmlView",
     "document_Card_htmlView",
