@@ -564,6 +564,19 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
     }
   },
   {
+    event: "pointerover",
+    commandOf__Event: (event) => {
+      const selector_Holder = ":is(.task_Header_htmlView, .switcher_Header_htmlView, .document_Header_htmlView, .picker_Header_htmlView)"
+      const element_Notes = event.target instanceof Element ? event.target.closest(".htmlView_editor")?.querySelector(".card_htmlView .asking_htmlView > .notes_htmlView") : null
+      const element_Over = event.target instanceof Element ? event.target.closest(selector_Holder) : null
+      return element_Notes instanceof HTMLTextAreaElement && element_Notes.value.trim() === "" && element_Over !== null && element_Over !== element_Notes.closest(selector_Holder)
+        ? {
+          kind: "LEAVE_REQUEST"
+        }
+        : null
+    }
+  },
+  {
     event: "keydown",
     commandOf__Event: (event) => {
       const element_Notes = event.target instanceof Element ? event.target.closest(".notes_htmlView") : null

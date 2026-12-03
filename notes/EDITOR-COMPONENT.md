@@ -1748,7 +1748,8 @@ the pointer does, `:has(.asking_htmlView)`, its link saying it's open,
 `aria-expanded`. Sent or put away, Add request's form gives the keyboard
 back to the link, the card still open, what was added in sight, where the
 others give it back to the text, `FOCUSMAP__KIND_PLACE`; left empty, the
-focus gone elsewhere in the editor, it's put away where the focus went,
+focus gone elsewhere in the editor, or another of the header's cards
+pointed at, it's put away where the focus went,
 `LEAVE_REQUEST`, as the prototype's was by a click outside it, its card
 shut with it, at once, unless pointed at or focused, `data-shut-cards`, as
 the two go together, and kept, the card with it, while something's written

@@ -983,6 +983,16 @@ faking the moves, so it can all be drawn before the parts above are built:
   its fold's actions the action's size, their middle a touch lower than
   the smaller label's, 8.02px to Switch task's 8.01px, where, on the
   baseline by its dots, its ring had hung 1.38px under;
+  **Decided 2026-12-03, after, from the user's:** if a request form is
+  expanded in a card and I leave the card and it no longer shows, the
+  form should go as well; then: I push New task in the switcher, then
+  hover or focus the task card, and going back to the switcher the form
+  is still expanded. Another of the header's cards pointed at leaves a
+  card's empty form, as clicking out of it or the keyboard going to
+  another does, `LEAVE_REQUEST`: the form put away and its card shut at
+  once, the one pointed at shown, where the form had stayed, its card
+  open under the one pointed at, there still coming back; one written in
+  kept, its words with it, its card waiting under the one pointed at;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

@@ -271,6 +271,28 @@ const drafted_Aside = await opened.page.evaluate(() => ({
   in: document.querySelector(".header_htmlView .name_Manual_htmlView, .header_htmlView .name_Task_htmlView")?.textContent ?? null,
   tasks: [...document.querySelectorAll('.choice_Switcher_htmlView[data-switch="TASK"] .label_Option_htmlView')].map((label) => label.textContent).filter((label) => label === "Say how retry gives up")
 }))
+// the switcher's New task opened, then No task's name pointed at, another
+// of the header's cards: left empty, the form put away and the switcher's
+// card shut, No task's shown; written in, the form kept, its words too
+const switcherWhenOver = async (typed: string) => {
+  await pressedInFold('[data-ask="NEW_TASK"]')
+  await opened.settled()
+  if (typed !== "") await opened.page.keyboard.type(typed)
+  await opened.page.hover(".manual_Header_htmlView > .trigger_Task_htmlView")
+  await opened.settled()
+  return opened.page.evaluate(() => {
+    const card_Switcher = document.querySelector(".card_Switcher_htmlView")
+    const card_Over = document.querySelector(".manual_Header_htmlView > .card_Task_htmlView")
+    const notes = card_Switcher?.querySelector<HTMLTextAreaElement>(".asking_htmlView > .notes_htmlView")
+    return {
+      form: notes === null || notes === undefined ? null : notes.value,
+      isShown_Switcher: card_Switcher !== null && getComputedStyle(card_Switcher).visibility === "visible",
+      isShown_Over: card_Over !== null && getComputedStyle(card_Over).visibility === "visible"
+    }
+  })
+}
+const over_Empty = await switcherWhenOver("")
+const over_Written = await switcherWhenOver("Say what retry logs")
 
 test("beside the switcher's heading, folded as a task card's ends are, New task, in the revision's plum, as Add request is, and View board, neutral, where they'd sat under its tasks, and View board had been All tasks…", () => {
   expect(actions.labels).toEqual([
@@ -409,5 +431,17 @@ test("No task's form offers Add, Start, Draft and Cancel, Draft as neutral as Ca
   expect(drafted_Aside).toEqual({
     in: "No task",
     tasks: ["Say how retry gives up"]
+  })
+})
+
+test("a card's empty form left for another of the header's cards, pointed at, is put away and its card shut, the switcher's New task's for No task's, as clicking out of it does, where it had stayed open under the card pointed at and was still there coming back; one written in is kept, its words with it", () => {
+  expect(over_Empty).toEqual({
+    form: null,
+    isShown_Switcher: false,
+    isShown_Over: true
+  })
+  expect(over_Written).toMatchObject({
+    form: "Say what retry logs",
+    isShown_Over: true
   })
 })
