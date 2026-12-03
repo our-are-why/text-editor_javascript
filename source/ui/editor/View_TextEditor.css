@@ -947,10 +947,6 @@
   grid-area: 1 / 1;
 }
 
-.htmlView_editor .document_Card_htmlView > .fold_Action_htmlView {
-  justify-items: end;
-}
-
 /* folded, nothing of the fold pointed at but its ellipsis, so the room a
    request's actions keep unseen, and the line the fold is as tall as,
    never unfold it; unfolded, its actions pointed at in its place */
@@ -1039,11 +1035,11 @@
    document, shown only while its request's pointed at or the keyboard's
    in it, its room kept, so a list of requests isn't a column of
    ellipses, as a board task's ⋮ is; a group's, alone in its heading,
-   always there, and every one where nothing can point, below; a row of
-   Proposals the same, a document's, all (*), or the section's one line
-   where it lists none */
+   always there, and every one where nothing can point, below; a file of
+   a task's Proposals the same, as its files are a group as its requests
+   are */
 @media (hover: hover) {
-  .htmlView_editor :is(.said_htmlView:not(:hover, :has(:focus-visible)) > .row_Said_htmlView, .document_Card_htmlView:not(:hover, :has(:focus-visible)), .section_Card_htmlView[aria-label="Proposals"] > .line_Card_htmlView:not(:hover, :has(:focus-visible))) > .fold_Action_htmlView > .more_htmlView {
+  .htmlView_editor .said_htmlView:not(:hover, :has(:focus-visible)) > .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView {
     visibility: hidden;
   }
 }
@@ -1099,18 +1095,6 @@
 
 .htmlView_editor .actions_Said_htmlView > button {
   margin-left: 0;
-}
-
-.htmlView_editor .document_Card_htmlView > .fold_Action_htmlView {
-  margin-left: auto;
-}
-
-/* Proposals' one line, where it lists no documents: its actions at the
-   line's right edge, opening back from it, as a document's row's are, its
-   ellipsis shown only while the line's pointed at */
-.htmlView_editor .section_Card_htmlView[aria-label="Proposals"] > .line_Card_htmlView > .fold_Action_htmlView {
-  justify-items: end;
-  margin-left: auto;
 }
 
 /* a section's figure with its own actions folded after it, Scope
@@ -1183,7 +1167,7 @@
    blinking, the request what you're on, `data-words`, its item still
    lit, as being in it; one sent with none pointing at its proposal, as
    the rest of its item does, being about the whole of it */
-.htmlView_editor .said_htmlView[data-request]:is(:hover, :has(:focus-visible))::before {
+.htmlView_editor :is(.said_htmlView[data-request], .document_Card_htmlView):is(:hover, :has(:focus-visible))::before {
   content: "";
   position: absolute;
   top: 0;
@@ -1225,6 +1209,16 @@
   margin-left: 0.75em;
 }
 
+/* in a card, every item's ellipsis, a file's and a request's, in from
+   its line's end, one column, by as much as a file's bullet's dot is in
+   from the group's rule, so the open file's wash, from the rule to the
+   line's end, has the ellipsis inside it as it has the bullet, room on
+   each side; where it had sat at the line's very end, its disc against
+   the wash's edge */
+.htmlView_editor .card_htmlView .row_Said_htmlView > .fold_Action_htmlView {
+  margin-right: calc(0.6rem - 0.08em);
+}
+
 .htmlView_editor .item_htmlView .row_Said_htmlView > .fold_Action_htmlView {
   justify-items: start;
   translate: var(--offset_Fold_htmlView, 0) 0;
@@ -1260,8 +1254,8 @@
    sent with, the chip the form quotes them in, a little smaller, and
    where they are, all on the one line, the chip giving up its room to
    the rest, cut shorter, so the line never wraps; in a card, ending short
-   of the column the ellipses are in, as wide as an ellipsis and its gap,
-   so nothing's under them. The words, as in
+   of the column the ellipses are in, as wide as an ellipsis and its gap
+   and the room after it, so nothing's under them. The words, as in
    the form, pointed at or the keyboard on them, lit where they are while
    the request waits or is under way, and peeked at where some of them
    can't be seen; once it's done with, only peeked at, what's there since
@@ -1277,7 +1271,7 @@
 }
 
 .htmlView_editor .card_htmlView .said_htmlView:has(> .row_Said_htmlView > .fold_Action_htmlView) > :is(.meta_Said_htmlView, .quote_Said_htmlView, .turn_Said_htmlView, .fold_Turns_htmlView, .answering_Said_htmlView) {
-  margin-right: calc((1.2em * 0.82 + 0.75em) / 0.85);
+  margin-right: calc((1.2em * 0.82 + 0.75em - 0.08em) / 0.85 + 0.6rem);
 }
 
 .htmlView_editor :is(.meta_Said_htmlView, .quote_Said_htmlView) > .reference_Said_htmlView {
@@ -3261,45 +3255,87 @@
   font-size: 0.92em;
 }
 
-/* the task's Proposals, where it touches more than one document: all (*)
-   first, every document's, a hairline under it, then the documents, each
-   on a line, the one shown first, its path in the editor's font, and, a
-   dot between, how far its own proposals have got, how many stand where
-   when it's hovered; its own actions on the right, Accept all for what's
-   waiting there, its ellipsis shown only while its row's pointed at or
-   the keyboard's in it, as a request's is; one with nothing left to
-   decide muted, so the rest stand out. Past six or so, the documents
-   scroll in themselves, so tens of them never take the card past the
-   window */
-.htmlView_editor .list_Document_Card_htmlView {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  max-height: calc(6.5lh + 6 * 0.3rem);
-  margin: 0.1rem -0.4rem 0;
-  padding: 0;
+/* the task's Proposals, where it touches more than one document: its
+   figure, then its files as a group, as a task's requests are, in the
+   proposals' indigo: "Files" over them, its own actions folded beside
+   it, Accept all for every file, its rule beside them, each file
+   bulleted, its path in the editor's font, the one this editor has open
+   first, its name bold, and after it, muted, how far its own proposals
+   have got, how many stand where when it's hovered; its own actions on
+   its line's right, Accept all for what's waiting there, its
+   ellipsis shown only while it's pointed at or the keyboard's in it, as
+   a request's is, the rule thicker beside it then; one with nothing left
+   to decide muted, so the rest stand out. Where all (*) had stood over
+   them, a row of its own, the open one on a band, its figure on the
+   row's line */
+.htmlView_editor .files_Proposals_htmlView {
+  --ink_state_htmlView: var(--accent_proposals_htmlView);
+}
+
+/* a file's path a box among the line's words, its folder cut from its
+   start where the path's too long, leaving its figure room on its line,
+   9em, so a file stays one line however deep its folder, its name whole */
+.htmlView_editor .files_Proposals_htmlView .path_Document_Card_htmlView {
+  display: inline-flex;
+  vertical-align: baseline;
+  max-width: calc(100% - 9em);
+}
+
+/* a file's line: its path, then how far its own proposals have got,
+   muted, a request status's size, on the same line, so tens of files take
+   as little room as they can, each a line, a little apart; where the line
+   is too narrow for both, as a card in a narrow editor leaves it, the
+   figure under the path, wrapping itself if it must, never past the
+   card's edge, the line's words flowing round its ellipsis as a
+   request's do; where it had been under the path always, as a request's
+   status is, two lines a file; a heading's gap between them, 0.45rem, as
+   between a label and its ellipsis, where 0.6rem had set them apart */
+.htmlView_editor .files_Proposals_htmlView .value_Document_Card_htmlView {
+  margin-left: 0.45rem;
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  font-size: 0.85em;
+}
+
+.htmlView_editor .files_Proposals_htmlView .said_htmlView + .said_htmlView {
+  margin-top: 0.35rem;
+}
+
+/* the file this editor has open, said by its line, not in words: a faint
+   wash of the proposals' indigo behind it, as its row had been on one,
+   from the group's rule, flush against it, as far as the list's indent
+   and the group's padding put the rule, to its line's end, its ellipsis
+   inside it, as every item's in a card is; where it had gone past the
+   line's end, out into the card's padding, which left it oddly far from
+   the card's edge; its name bold, as a list marks what's selected; a
+   file pointed at, or the keyboard in it, marked on the rule beside it
+   instead, so the two never look alike, the open one pointed at both.
+   Behind the line's words, drawn before them in a layer of the line's
+   own, as a box of its own, so an edge can take its place */
+.htmlView_editor .files_Proposals_htmlView .document_Card_htmlView[aria-current] {
+  isolation: isolate;
+}
+
+.htmlView_editor .files_Proposals_htmlView .document_Card_htmlView[aria-current] > .row_Said_htmlView::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: calc(-1.1em - 0.6rem);
+  right: 0;
+  background: color-mix(in srgb, var(--accent_proposals_htmlView) 11%, transparent);
+}
+
+/* past six files or so, its list scrolling in itself, so tens of them
+   never take the card past the window, nor push its other sections far
+   down it: its box out to the group's rule and a pixel past, its bullets
+   and the bar beside the one pointed at inside it, not cut off */
+.htmlView_editor .files_Proposals_htmlView > .list_Document_Card_htmlView {
+  max-height: calc(6.5lh + 6 * 0.35rem);
+  margin-left: calc(-0.6rem - 3px);
+  padding-left: calc(1.1em + 0.6rem + 3px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  list-style: none;
-}
-
-.htmlView_editor .document_Card_htmlView {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0 0.4rem;
-  border-radius: 3px;
-}
-
-/* the document this editor has open, said by its row, not in words: a
-   faint wash of the proposals' indigo behind it, out a little past its
-   words, its name bold, as a list marks what's selected; the band as
-   tall as the chip in it, exactly, a row's things centred, not set on
-   their baselines, and nothing padding it, so the chip's the tallest */
-.htmlView_editor .document_Card_htmlView[aria-current] {
-  background: color-mix(in srgb, var(--accent_proposals_htmlView) 11%, transparent);
 }
 
 .htmlView_editor .document_Card_htmlView[data-decided] {
@@ -3336,13 +3372,6 @@
 .htmlView_editor .value_Document_Card_htmlView {
   flex: none;
   font-variant-numeric: tabular-nums;
-}
-
-.htmlView_editor .actions_Document_Card_htmlView {
-  display: flex;
-  flex: none;
-  gap: 0.25rem 1rem;
-  margin-left: auto;
 }
 
 .htmlView_editor .document_Card_htmlView {
@@ -3457,31 +3486,11 @@
    document's name to its left, as a figure of it: a faint ground, its
    words a touch smaller, in the text's ink; the task's, by its label, at
    the label's size */
-.htmlView_editor .section_Card_htmlView[aria-label="Proposals"] :is(.value_Card_htmlView, .value_Document_Card_htmlView) {
+.htmlView_editor .section_Card_htmlView[aria-label="Proposals"] .value_Card_htmlView {
   padding: 0.05em 0.5em;
   border-radius: 999px;
   background: color-mix(in srgb, CanvasText 7%, transparent);
   font-size: 0.88em;
-}
-
-/* the task's own total, the first of its documents' rows, its name "all
-   (*)", every document, in the files' font, muted; its actions, Accept
-   all for every document, folded as a row's are, where they'd sat by the
-   Proposals label; outside their list, so it stays as they scroll; a
-   hairline under it, the cards' edge, set apart from them as far as each
-   row is from the next, either side, where it had been their last */
-.htmlView_editor .total_Document_Card_htmlView {
-  margin: 0 -0.4rem;
-}
-
-.htmlView_editor .total_Document_Card_htmlView + .list_Document_Card_htmlView {
-  margin-top: calc(0.3rem - 0.2rem);
-  padding-top: 0.3rem;
-  border-top: 1px solid var(--view-menu-edge, color-mix(in srgb, CanvasText 16%, transparent));
-}
-
-.htmlView_editor .total_Document_Card_htmlView .name_Document_Card_htmlView {
-  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
 }
 
 .htmlView_editor :is(.line_Card_htmlView, .head_Card_htmlView) .actions_Card_htmlView {
@@ -3893,12 +3902,12 @@
   --outline_htmlView: var(--edge_htmlView);
 }
 
-[data-contrast="more"] .htmlView_editor :is(.action_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView) > *), .value_Head_htmlView, .chip_Quote_htmlView, .figure_Option_htmlView, .reference_htmlView, .section_Card_htmlView[aria-label="Proposals"] :is(.value_Card_htmlView, .value_Document_Card_htmlView)):not(:focus-visible) {
+[data-contrast="more"] .htmlView_editor :is(.action_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView, .actions_Request_htmlView) > *), .value_Head_htmlView, .chip_Quote_htmlView, .figure_Option_htmlView, .reference_htmlView, .section_Card_htmlView[aria-label="Proposals"] .value_Card_htmlView):not(:focus-visible) {
   outline: 1px solid var(--outline_htmlView);
   outline-offset: -1px;
 }
 
-[data-contrast="more"] .htmlView_editor :is(.value_Head_htmlView, .chip_Quote_htmlView, .figure_Option_htmlView, .section_Card_htmlView[aria-label="Proposals"] :is(.value_Card_htmlView, .value_Document_Card_htmlView)) {
+[data-contrast="more"] .htmlView_editor :is(.value_Head_htmlView, .chip_Quote_htmlView, .figure_Option_htmlView, .section_Card_htmlView[aria-label="Proposals"] .value_Card_htmlView) {
   background: none;
 }
 
@@ -3911,7 +3920,7 @@
 
 /* Start, where it sits among buttons, on a ground tinted with its state's
    plum: an edge in that plum, its words bold in it, as they were */
-[data-contrast="more"] .htmlView_editor .start_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView) > *) {
+[data-contrast="more"] .htmlView_editor .start_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView, .actions_Request_htmlView) > *) {
   --outline_htmlView: var(--ink_state_htmlView);
   background: none;
 }
@@ -3925,8 +3934,8 @@
 }
 
 /* the card's document this editor has open, on a wash of the proposals'
-   indigo: an edge in it */
-[data-contrast="more"] .htmlView_editor .document_Card_htmlView[aria-current] {
+   indigo: an edge in it, as far out as the wash */
+[data-contrast="more"] .htmlView_editor .files_Proposals_htmlView .document_Card_htmlView[aria-current] > .row_Said_htmlView::before {
   background: none;
   outline: 1px solid var(--accent_proposals_htmlView);
   outline-offset: -1px;
@@ -3943,7 +3952,7 @@
 /* hovered, where a step deeper was: a dashed edge in its own colour, its
    words', Reject's indigo, a neutral one's ink; the main ones a step
    deeper still, as they were. Never where the keyboard's ring is */
-[data-contrast="more"] .htmlView_editor :is(.action_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView) > *), .neighbor_htmlView, .choice_htmlView, .drop_Quote_htmlView, .choice_Switcher_htmlView, .choice_Picker_htmlView, .tasks_Footer_htmlView, .trigger_Switcher_htmlView, .trigger_Picker_htmlView):hover:not(:disabled, :focus-visible) {
+[data-contrast="more"] .htmlView_editor :is(.action_htmlView:not(:is(.actions_Card_htmlView, .actions_Document_Card_htmlView, .actions_Request_htmlView) > *), .neighbor_htmlView, .choice_htmlView, .drop_Quote_htmlView, .choice_Switcher_htmlView, .choice_Picker_htmlView, .tasks_Footer_htmlView, .trigger_Switcher_htmlView, .trigger_Picker_htmlView):hover:not(:disabled, :focus-visible) {
   outline: 1px dashed currentColor;
   outline-offset: -1px;
 }
@@ -3966,28 +3975,25 @@
   outline: 1px solid var(--edge_htmlView);
 }
 
-/* a card in an editor too narrow for a row's things on one line, as a
-   split of VS Code's can make it: the row wrapping, its figure and its
-   fold onto the next line, a fold's actions onto the next as well, so
-   nothing runs past the card's edge, cut off by it, its ellipsis out of
-   reach; a fold no narrower than its widest action, a button's words
-   never broken. Where there's room, as ever, nothing wraps */
-.htmlView_editor :is(.document_Card_htmlView, .head_Request_htmlView, .actions_Document_Card_htmlView, .actions_Request_htmlView) {
+/* a card in an editor too narrow for a heading's things on one line, as a
+   split of VS Code's can make it: the heading wrapping, a fold's actions
+   onto the next line as well, so nothing runs past the card's edge, cut
+   off by it, its ellipsis out of reach; a fold no narrower than its
+   widest action, a button's words never broken. Where there's room, as
+   ever, nothing wraps */
+.htmlView_editor :is(.head_Request_htmlView, .actions_Document_Card_htmlView, .actions_Request_htmlView) {
   flex-wrap: wrap;
 }
 
-/* a document's path, in a row that wraps, breaking the row only where
-   even its least fits nowhere, its file's name and a sliver of its folder,
-   the name's width its count of characters, as the path's in the editor's
-   font, every character as wide, a sliver of folder only where there's one; its folder cut before the row's broken,
-   then given back all the room it wants where there's room, cut only as
-   far as it must be */
-.htmlView_editor .document_Card_htmlView > .path_Document_Card_htmlView {
-  flex: 1 1 0;
-  min-width: var(--widthName_htmlView);
-  max-width: max-content;
+/* a file's path never narrower than its least, its file's name and a
+   sliver of its folder, a sliver only where there's one, or the line if
+   that's narrower, where the figure goes under it; the name's width its
+   count of characters, as the path's in the editor's font, every
+   character as wide */
+.htmlView_editor .files_Proposals_htmlView .path_Document_Card_htmlView {
+  min-width: min(100%, var(--widthName_htmlView));
 }
 
-.htmlView_editor .document_Card_htmlView > .path_Document_Card_htmlView:has(> .folder_Document_Card_htmlView) {
-  min-width: calc(var(--widthName_htmlView) + 1.5ch);
+.htmlView_editor .files_Proposals_htmlView .path_Document_Card_htmlView:has(> .folder_Document_Card_htmlView) {
+  min-width: min(100%, calc(var(--widthName_htmlView) + 1.5ch));
 }

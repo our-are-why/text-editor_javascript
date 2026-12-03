@@ -1127,42 +1127,34 @@ function Proposals_Card__Html({
       <p class="label_Card_htmlView">Proposals</p>
       {proposals_Card.documents.length > 0
         ? [
-          <p
-            class="document_Card_htmlView total_Document_Card_htmlView"
-            title={proposals_Card.figure === null || proposals_Card.figure.more === "" ? undefined : proposals_Card.figure.more}
-          >
-            <span class="path_Document_Card_htmlView">
-              <span
-                class="name_Document_Card_htmlView"
-                title="Every file"
-              >
-                all (*)
-              </span>
-            </span>
-            {proposals_Card.figure === null
-              ? <span class="none_htmlView">None</span>
-              : <span class="value_Document_Card_htmlView">{proposals_Card.figure.value}</span>}
-            {proposals_Card.actions.length > 0 && (
-              <Fold_Action$__Html>
-                <span
-                  class="actions_Document_Card_htmlView folded_htmlView"
-                  role="group"
-                  aria-label="Every file's actions"
-                >
-                  {proposals_Card.actions.map((action_Task) => (
-                    <button
-                      type="button"
-                      class="action_htmlView"
-                      data-task={action_Task.command}
-                    >
-                      {action_Task.label}
-                    </button>
-                  ))}
-                </span>
-              </Fold_Action$__Html>
-            )}
-          </p>,
-          <Document$_Card__Html document$={proposals_Card.documents} />
+          <div class="line_Card_htmlView">
+            {value}
+          </div>,
+          <div class="request_htmlView files_Proposals_htmlView">
+            <p class="head_Request_htmlView">
+              <span class="label_Request_htmlView">Files</span>
+              {proposals_Card.actions.length > 0 && (
+                <Fold_Action$__Html>
+                  <span
+                    class="actions_Request_htmlView folded_htmlView"
+                    role="group"
+                    aria-label="Every file's actions"
+                  >
+                    {proposals_Card.actions.map((action_Task) => (
+                      <button
+                        type="button"
+                        class="action_htmlView"
+                        data-task={action_Task.command}
+                      >
+                        {action_Task.label}
+                      </button>
+                    ))}
+                  </span>
+                </Fold_Action$__Html>
+              )}
+            </p>
+            <Document$_Card__Html document$={proposals_Card.documents} />
+          </div>
         ]
         : (
           <div class="line_Card_htmlView">
@@ -1184,51 +1176,55 @@ function Document$_Card__Html({
   return document$.length === 0
     ? null
     : (
-      <ul class="list_Document_Card_htmlView">
+      <ol class="list_Request_htmlView list_Document_Card_htmlView">
         {document$.map((document_Card) => (
           <li
-            class="document_Card_htmlView"
+            class="said_htmlView document_Card_htmlView"
             aria-current={document_Card.isShown ? "true" : undefined}
             data-decided={document_Card.isDecided ? "" : undefined}
             title={document_Card.more === "" ? undefined : document_Card.more}
           >
-            <button
-              type="button"
-              class="path_Document_Card_htmlView open_Document_Card_htmlView"
-              data-path={document_Card.path}
-              title={document_Card.isShown ? undefined : document_Card.label_Open}
-              style={`--widthName_htmlView: ${document_Card.name.length}ch`}
-            >
-              {document_Card.folder !== "" && (
-                <span class="folder_Document_Card_htmlView">
-                  <bdi>{document_Card.folder}</bdi>
-                </span>
+            <div class="row_Said_htmlView">
+              {document_Card.actions.length > 0 && (
+                <Fold_Action$__Html>
+                  <span
+                    class="actions_Said_htmlView actions_Document_Card_htmlView folded_htmlView"
+                    role="group"
+                    aria-label={`${document_Card.folder}${document_Card.name} actions`}
+                  >
+                    {document_Card.actions.map((action_Task) => (
+                      <button
+                        type="button"
+                        class="action_htmlView"
+                        data-task={action_Task.command}
+                      >
+                        {action_Task.label}
+                      </button>
+                    ))}
+                  </span>
+                </Fold_Action$__Html>
               )}
-              <span class="name_Document_Card_htmlView">{document_Card.name}</span>
-            </button>
-            <span class="value_Document_Card_htmlView">{document_Card.value}</span>
-            {document_Card.actions.length > 0 && (
-              <Fold_Action$__Html>
-                <span
-                  class="actions_Document_Card_htmlView folded_htmlView"
-                  role="group"
-                  aria-label={`${document_Card.folder}${document_Card.name} actions`}
+              <div class="text_Said_htmlView">
+                <button
+                  type="button"
+                  class="path_Document_Card_htmlView open_Document_Card_htmlView"
+                  data-path={document_Card.path}
+                  title={document_Card.isShown ? undefined : document_Card.label_Open}
+                  style={`--widthName_htmlView: ${document_Card.name.length}ch`}
                 >
-                  {document_Card.actions.map((action_Task) => (
-                    <button
-                      type="button"
-                      class="action_htmlView"
-                      data-task={action_Task.command}
-                    >
-                      {action_Task.label}
-                    </button>
-                  ))}
-                </span>
-              </Fold_Action$__Html>
-            )}
+                  {document_Card.folder !== "" && (
+                    <span class="folder_Document_Card_htmlView">
+                      <bdi>{document_Card.folder}</bdi>
+                    </span>
+                  )}
+                  <span class="name_Document_Card_htmlView">{document_Card.name}</span>
+                </button>
+                <span class="value_Document_Card_htmlView">{document_Card.value}</span>
+              </div>
+            </div>
           </li>
         ))}
-      </ul>
+      </ol>
     )
 }
 

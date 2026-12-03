@@ -3931,7 +3931,7 @@ describe("beside it: what can't live in one document", () => {
     }
   })
 
-  test("a task's card, in its Proposals, lists the documents it touches, their total the last row, every document's, tens of them scrolling in the list, not past the window: the one shown first, as it's given, each path's folder muted and cut from its start, its file's name whole, and the files with nothing left to decide muted", async () => {
+  test("a task's card, in its Proposals, lists the documents it touches, a group of files under its figure, tens of them scrolling in the group's list, not past the window, its bullets and rule not cut off: the one shown first, as it's given, each path's folder muted and cut from its start, its file's name whole, and the files with nothing left to decide muted", async () => {
     const files = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3967,7 +3967,7 @@ describe("beside it: what can't live in one document", () => {
       const name = first?.querySelector(".name_Document_Card_htmlView")
       const inkOf = (element: Element | undefined) => element === undefined ? null : getComputedStyle(element).color
       return {
-        figure: containerElement.querySelector(".card_Task_htmlView .total_Document_Card_htmlView :is(.value_Document_Card_htmlView, .none_htmlView)")?.textContent ?? null,
+        figure: containerElement.querySelector('.card_Task_htmlView [aria-label="Proposals"] > .line_Card_htmlView :is(.value_Card_htmlView, .none_htmlView)')?.textContent ?? null,
         rows: rows.length,
         rowsSeen: list === null || first === undefined || rows[1] === undefined ? 0 : list.clientHeight / (rows[1].getBoundingClientRect().top - first.getBoundingClientRect().top),
         isScrolling: list !== null && list.scrollHeight > list.clientHeight,

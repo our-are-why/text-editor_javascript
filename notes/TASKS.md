@@ -1096,6 +1096,47 @@ faking the moves, so it can all be drawn before the parts above are built:
   that line's, shown only while its row's pointed at or the keyboard's
   in it, its room kept, as a request's is, and always where nothing can
   point;
+  **Decided 2026-12-03, after, from the user's:** something for proposals
+  like we have for requests, same structure and styling but in the indigo,
+  no more all line; mocked as a design canvas, two ways, a file's figure
+  inline or under its name: I like B, under. A task's Proposals, listing
+  its files: its figure, then its files as a group, as its requests are,
+  in the proposals' indigo, "Files" over them, its own Accept all for
+  every file folded beside it, the group's rule beside them, each file
+  bulleted, its path in the editor's font, the open one first and bold,
+  its own Accept all on its line's right, its ellipsis shown only while
+  it's pointed at, the rule thicker beside it then; where all (*) had
+  stood over them, a row of its own, the open one on a band. Built with
+  each figure under its path, as a request's status is; then, from the
+  user's: inline with stats, wrap or something, that scales better for n
+  files. Each file one line, its figure after its path, muted, a
+  status's size, under it only where the line's too narrow for both, a
+  long folder cut from its start first to leave it room. Past six or so
+  the list scrolls in itself, as the rows did, its box out to the rule
+  so its bullets and bar aren't cut off. Then, from the user's: tighter
+  spacing between file name and stats, not crazy, the same as header
+  labels and their menu icons; and the open file carrying over its
+  styling, a highlight distinct from hover's and focus's. A heading's gap,
+  0.45rem, between a file's name and its figure, where 0.6rem, and a
+  sliver kept for a folder it didn't have, had set them 17.5px apart;
+  the open file on a faint wash of the indigo again, its name bold, the
+  file pointed at marked on the rule, the open one pointed at both; in
+  more contrast, an edge in the indigo. Built from halfway between the
+  rule and its bullet; then, from the user's: extend all the way flush
+  to the bar. From the rule, flush against it, its wash meeting the
+  rule's last pixel at 4× in dark and light. Then, from the user's: the
+  action menu icon has no spacing on its right within the highlight;
+  either the highlight extends right, or every item's icon shifts left.
+  Extended first, the wash past the disc by as much as it leaves before
+  the bullet's dot; then, from the user's: go with the alternative, the
+  extension's awkward for the spacing between the highlight's edge and
+  the card's. The wash to the line's end, and every item's ellipsis in a
+  card, a file's and a request's, in from it, one column, by as much as
+  a file's bullet's dot is in from the rule, 8px each side at 4×, a
+  request's status line ending that much shorter with it; drawn as a box
+  of its own behind the line's words, so in more contrast its edge goes
+  as far out as the wash. A file's card, one file, its
+  figure alone, its Accept all hugging it as Scope Revisions' does;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

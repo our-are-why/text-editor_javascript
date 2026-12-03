@@ -234,10 +234,9 @@ test("the task's card in an editor too narrow for its rows' things on one line: 
   expect(openings_Card_Narrow.filter((opening) => !isWell(opening))).toEqual([])
 })
 
-test("in the task's card, its head's fold, Scope Revisions' on its figure's line, a document row's, all (*) the first, its ellipsis shown as its row's pointed at, and a group's, the same", () => {
+test("in the task's card, its head's fold, Scope Revisions' on its figure's line, and a group's, its requests' and its files', the same, a file's fold, in its row, as a request's is, tested with them", () => {
   expect(new Set(openings_Card.map((opening) => opening.where))).toEqual(new Set([
     "head_Card_htmlView",
-    "document_Card_htmlView",
     "line_Card_htmlView",
     "head_Request_htmlView"
   ]))

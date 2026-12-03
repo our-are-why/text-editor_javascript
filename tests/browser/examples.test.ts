@@ -436,7 +436,7 @@ const seeded_JavaScript = await opened_JavaScript.page.evaluate(async () => {
     }),
     document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView[data-request]")].map(saidOf),
     turns_Document: [...document.querySelectorAll(".card_Document_htmlView .said_htmlView[data-request]:has(> .turn_Said_htmlView)")].map((element) => [element.getAttribute("data-request"), [...element.querySelectorAll(":scope > .turn_Said_htmlView")].map((turn) => turn.textContent), element.querySelector(":scope > .row_Said_htmlView ~ .turn_Said_htmlView + .meta_Said_htmlView") !== null]),
-    task: [...document.querySelectorAll(".card_Task_htmlView .said_htmlView")].map(saidOf),
+    task: [...document.querySelectorAll(".card_Task_htmlView .said_htmlView[data-request]")].map(saidOf),
     dropped: [...new Set([...document.querySelectorAll(".item_htmlView[data-source=\"order\"] .stale_htmlView")].map((element) => element.textContent))],
     stale: ["header", "base", "status"].map((source) => document.querySelector(`.item_htmlView[data-source="${source}"] .stale_htmlView`)?.textContent ?? null),
     layers: [...document.querySelectorAll(".line_htmlView[data-layer]")].map((line) => line.getAttribute("data-layer")).filter((layer) => layer !== "DOCUMENT"),
@@ -862,7 +862,7 @@ const headerShown = () => opened_JavaScript.page.evaluate(async () => {
     parts: [...header?.querySelectorAll(".part_Header_htmlView") ?? []].map((element) => element.textContent),
     spinners: header?.querySelectorAll(".spinner_htmlView").length ?? 0,
     document: [header?.querySelector(".name_Document_htmlView")?.textContent ?? null, header?.querySelector(".trigger_Document_htmlView")?.getAttribute("data-state") ?? null, header?.querySelector(".state_Document_htmlView")?.textContent ?? null],
-    card: [...header?.querySelectorAll(".card_Task_htmlView :is(.actions_Card_htmlView, .total_Document_Card_htmlView .actions_Document_Card_htmlView) > button") ?? []].map((element) => element.textContent),
+    card: [...header?.querySelectorAll(".card_Task_htmlView :is(.actions_Card_htmlView, .files_Proposals_htmlView > .head_Request_htmlView .actions_Request_htmlView) > button") ?? []].map((element) => element.textContent),
     card_Document: [...header?.querySelectorAll(".card_Document_htmlView .actions_Card_htmlView > button") ?? []].map((element) => element.textContent),
     isSticky: header === null ? false : getComputedStyle(header).position === "sticky"
   }
@@ -1557,8 +1557,9 @@ const rowsOf_Task = () => opened_JavaScript.page.evaluate(async () => {
 await opened_JavaScript.page.keyboard.press("Escape")
 await opened_JavaScript.page.hover(".trigger_Task_htmlView")
 const rows_Before = await rowsOf_Task()
-// all (*) the first row, a hairline under it, before the documents; a
-// row's ellipsis hidden till the row's pointed at
+// the documents a group of files, as a task's requests are, "Files" over
+// them, no all (*) row, the one shown first, each file a line, its figure
+// on its path's line; a file's ellipsis hidden till it's pointed at
 const ringOf_Readme = () => opened_JavaScript.page.evaluate(() => {
   const ring = document.querySelector(".card_Task_htmlView .list_Document_Card_htmlView > .document_Card_htmlView:has(.name_Document_Card_htmlView[title]) .more_htmlView, .card_Task_htmlView .list_Document_Card_htmlView > .document_Card_htmlView .more_htmlView")
   return ring === null ? null : getComputedStyle(ring).visibility
@@ -1570,11 +1571,26 @@ await opened_JavaScript.settled()
 const ring_On = await ringOf_Readme()
 const order_Rows = await opened_JavaScript.page.evaluate((rings) => {
   const section = document.querySelector('.card_Task_htmlView .section_Card_htmlView[aria-label="Proposals"]')
-  const rows = [...section?.querySelectorAll(".document_Card_htmlView") ?? []]
-  const list = section?.querySelector(".list_Document_Card_htmlView")
+  const rows = [...section?.querySelectorAll(".files_Proposals_htmlView .document_Card_htmlView") ?? []]
   return {
+    heading: section?.querySelector(".files_Proposals_htmlView > .head_Request_htmlView > .label_Request_htmlView")?.textContent ?? null,
+    isNoAll: ![...section?.querySelectorAll(".name_Document_Card_htmlView") ?? []].some((name) => name.textContent === "all (*)"),
     first: rows[0]?.querySelector(".name_Document_Card_htmlView")?.textContent ?? null,
-    hairline: list === null || list === undefined ? null : getComputedStyle(list).borderTopWidth,
+    isInline: rows.length > 1 && rows.every((row) => {
+      const path = row.querySelector(".path_Document_Card_htmlView")?.getBoundingClientRect()
+      const value = row.querySelector(".value_Document_Card_htmlView")?.getBoundingClientRect()
+      return path !== undefined && value !== undefined && value.left >= path.right && value.top + value.height / 2 > path.top && value.top + value.height / 2 < path.bottom
+    }),
+    isHeadingGap: rows.length > 1 && rows.every((row) => {
+      const name = row.querySelector(".name_Document_Card_htmlView")
+      const value = row.querySelector(".value_Document_Card_htmlView")
+      if (name === null || value === null) return false
+      const range = document.createRange()
+      range.selectNodeContents(name)
+      const right = range.getBoundingClientRect().right
+      range.selectNodeContents(value)
+      return Math.abs(range.getBoundingClientRect().left - right - 0.45 * parseFloat(getComputedStyle(document.documentElement).fontSize)) < 1
+    }),
     ring_Away: rings[0],
     ring_On: rings[1]
   }
@@ -1583,27 +1599,50 @@ const count_Accepting = (await opened_JavaScript.logged()).length
 await pressedAt(opened_JavaScript.page.locator(".card_Task_htmlView .document_Card_htmlView", { hasText: "README.md" }).locator(".actions_Document_Card_htmlView > button"))
 const rows_After = await rowsOf_Task()
 const rows_Marked = await opened_JavaScript.page.evaluate(() => {
+  const bandOf = (row: Element) => getComputedStyle(row.querySelector(":scope > .row_Said_htmlView") ?? row, "::before")
   const rows = [...document.querySelectorAll(".card_Task_htmlView .section_Card_htmlView[aria-label=\"Proposals\"] .list_Document_Card_htmlView > .document_Card_htmlView")]
   const active = rows.find((row) => row.getAttribute("aria-current") === "true")
   const other = rows.find((row) => row.getAttribute("aria-current") !== "true")
   return {
-    isSetApart: active !== undefined && other !== undefined && getComputedStyle(active).backgroundColor !== getComputedStyle(other).backgroundColor,
+    isSetApart: active !== undefined && other !== undefined && bandOf(active).backgroundColor !== bandOf(other).backgroundColor,
+    isFlush: (() => {
+      const group = active?.closest(".files_Proposals_htmlView")
+      if (active === undefined || group === null || group === undefined) return false
+      const right_Rule = group.getBoundingClientRect().left + parseFloat(getComputedStyle(group).borderLeftWidth)
+      return Math.abs(active.getBoundingClientRect().left + parseFloat(bandOf(active).left) - right_Rule) < 0.5
+    })(),
+    // as much room after its ellipsis' disc as before its bullet's dot, a
+    // circle 0.16em across from its box's middle
+    isRoomy: (() => {
+      const ring = active?.querySelector(".more_htmlView")
+      if (active === undefined || ring === null || ring === undefined) return false
+      const box = active.getBoundingClientRect()
+      const bullet = getComputedStyle(active, "::after")
+      const left_Dot = box.left + parseFloat(bullet.left) + parseFloat(bullet.width) / 2 - 0.16 * parseFloat(bullet.fontSize)
+      const room_Left = left_Dot - (box.left + parseFloat(bandOf(active).left))
+      const room_Right = box.right - parseFloat(bandOf(active).right) - ring.getBoundingClientRect().right
+      return room_Right > 4 && Math.abs(room_Right - room_Left) < 1
+    })(),
+    isOneColumn: (() => {
+      const rights = [...document.querySelectorAll(".card_Task_htmlView .said_htmlView > .row_Said_htmlView > .fold_Action_htmlView > .more_htmlView")].map((ring) => ring.getBoundingClientRect().right)
+      return rights.length > 2 && rights.every((right) => Math.abs(right - (rights[0] ?? 0)) < 0.5)
+    })(),
     words: active?.textContent?.includes("this document") ?? null
   }
 })
-await pressedAt(opened_JavaScript.page.locator(".card_Task_htmlView .total_Document_Card_htmlView [data-task]"))
+await pressedAt(opened_JavaScript.page.locator(".card_Task_htmlView .files_Proposals_htmlView > .head_Request_htmlView [data-task]"))
 const head_Accepted = await opened_JavaScript.page.evaluate(async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  return [...document.querySelectorAll(".card_Task_htmlView .total_Document_Card_htmlView [data-task]")].map((button) => button.textContent)
+  return [...document.querySelectorAll(".card_Task_htmlView .files_Proposals_htmlView > .head_Request_htmlView [data-task]")].map((button) => button.textContent)
 })
 const logged_Accepting = (await opened_JavaScript.logged()).slice(count_Accepting).filter((entry) => "task" in entry)
 
-test("the task's documents, each with its own Accept all on the right, for what's waiting there, the one this editor has open set apart by its row, not in words; another document's pressed, the host told, that document's proposals all decided, nothing more to accept there; the task's own Accept all, on the all (*) row, the list's first, a hairline under it, where it had been beside the Proposals label, and the all row last, accepting what's waiting everywhere, nothing left to offer it for; a row's ellipsis shown only while it's pointed at, as a request's is", () => {
-  expect(order_Rows).toEqual({ first: "all (*)", hairline: "1px", ring_Away: "hidden", ring_On: "visible" })
+test("the task's documents a group of files, as a task's requests are, in the proposals' indigo: \"Files\" over them, its Accept all for every file beside it, where it had been on an all (*) row; each file bulleted, a line, its figure after its path, on its line, a heading's gap after its name, where it had been under it, its own Accept all for what's waiting there in its fold, shown only while it's pointed at, as a request's is, the one this editor has open first, on a band from the group's rule, flush against it, to its line's end, every item's ellipsis in the card, a file's and a request's, in one column in from it as far as a file's bullet's dot is from the rule, so the ellipsis has room in the band, its name bold, as its row had been, not in words; another's pressed, the host told, that file's proposals all decided, nothing more to accept there; the task's own, accepting what's waiting everywhere, nothing left to offer it for", () => {
+  expect(order_Rows).toEqual({ heading: "Files", isNoAll: true, first: "retry.js", isInline: true, isHeadingGap: true, ring_Away: "hidden", ring_On: "visible" })
   expect(rows_Before.find((row) => row.name === "README.md")).toEqual({ name: "README.md", value: "2 of 6 decided", actions: ["Accept all (4)"] })
   expect(rows_Before.find((row) => row.name === "retry.js")?.actions.every((action) => action?.startsWith("Accept all ("))).toBe(true)
   expect(rows_After.find((row) => row.name === "README.md")).toEqual({ name: "README.md", value: "6 of 6 decided", actions: [] })
-  expect(rows_Marked).toEqual({ isSetApart: true, words: false })
+  expect(rows_Marked).toEqual({ isSetApart: true, isFlush: true, isRoomy: true, isOneColumn: true, words: false })
   expect(head_Accepted).toEqual([])
   expect(logged_Accepting).toEqual([{ task: "accept-in:README.md" }, { task: "accept-task" }])
   expect(opened_JavaScript.errors).toEqual([])

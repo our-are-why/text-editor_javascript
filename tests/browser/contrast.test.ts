@@ -67,6 +67,17 @@ const drawnOf = () => opened.page.evaluate(() => {
     if (element === null) throw new Error(`nothing at ${selector}`)
     return getComputedStyle(element)
   }
+  // the edge of what's drawn behind an element, its ::before
+  const edgeOf_Before = (selector: string) => {
+    const element = document.querySelector(selector)
+    if (element === null) throw new Error(`nothing at ${selector}`)
+    const style = getComputedStyle(element, "::before")
+    return {
+      ground: style.backgroundColor,
+      outline: style.outlineStyle === "none" ? "none" : `${style.outlineStyle} ${style.outlineColor}`,
+      ink: style.color
+    }
+  }
   const edgeOf = (selector: string) => {
     const style = styleOf(selector)
     return {
@@ -98,8 +109,10 @@ const drawnOf = () => opened.page.evaluate(() => {
     start_Buttons,
     start_Card: edgeOf(".actions_Card_htmlView > .start_htmlView"),
     more_Proposals: edgeOf(".head_Proposals_htmlView > .fold_Action_htmlView > .more_htmlView"),
-    more_Request: edgeOf(".request_htmlView .more_htmlView"),
-    document_Current: edgeOf(".document_Card_htmlView[aria-current]"),
+    more_Request: edgeOf(".request_htmlView:not(.files_Proposals_htmlView) .more_htmlView"),
+    more_Files: edgeOf(".files_Proposals_htmlView > .head_Request_htmlView .more_htmlView"),
+    outline_Document_Current: styleOf(".document_Card_htmlView[aria-current]").outlineStyle,
+    document_Current: edgeOf_Before(".document_Card_htmlView[aria-current] > .row_Said_htmlView"),
     chip: edgeOf(".value_Head_htmlView"),
     header: styleOf(".header_htmlView").borderBottomColor,
     head: `${head.borderTopStyle} ${head.borderTopColor} ${head.backgroundColor}`,
@@ -172,7 +185,9 @@ test("a tint of a meaning an edge in it: Start among buttons edged in its plum, 
   expect(drawn.start_Card.outline).toBe("none")
   expect(drawn.more_Proposals).toMatchObject({ ground: "rgba(0, 0, 0, 0)", outline: `solid ${drawn.proposals}` })
   expect(drawn.more_Request.outline).toBe(`solid ${drawn.revision}`)
+  expect(drawn.more_Files.outline).toBe(`solid ${drawn.proposals}`)
   expect(drawn.document_Current).toMatchObject({ ground: "rgba(0, 0, 0, 0)", outline: `solid ${drawn.proposals}` })
+  expect(drawn.outline_Document_Current).toBe("none")
   expect(drawn.count.outline).toBe(`solid ${drawn.count.ink}`)
   expect(drawn.count.ground).toBe("rgba(0, 0, 0, 0)")
   expect(drawn.more_Tile.outline).toBe(`solid ${drawn.ink_More_Tile}`)
