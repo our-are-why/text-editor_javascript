@@ -2578,9 +2578,14 @@
    the action's larger letters, a button's padding round them, reaching
    past it above and below, not making it taller, so its None and its
    tasks sit under it as a section's do under its label, where the
-   heading's actions had set them 1px lower */
+   heading's actions had set them 1px lower; its fold hugging Switch task,
+   the heading's gap after it, opening from its ellipsis, as a group of
+   requests' does from its label, where it sat at the card's right edge,
+   opening back from it, far from what it's of */
 .htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView > .fold_Action_htmlView {
   margin-block: -0.3rem;
+  margin-left: 0;
+  justify-items: start;
 }
 
 /* Level Revisions' Add request, there while it has no requests, as far

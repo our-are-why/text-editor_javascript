@@ -75,6 +75,17 @@ const actions = await opened.page.evaluate((selector_Card) => {
     labels: [...document.querySelectorAll(`${selector_Card} .actions_Card_htmlView > .action_htmlView`)].map((element) => element.textContent),
     ink_Draft: getComputedStyle(document.querySelector(`${selector_Card} [data-ask="NEW_TASK"]`)!).color,
     ink_Board: getComputedStyle(document.querySelector(`${selector_Card} [data-board]`)!).color,
+    hug: (() => {
+      const head = document.querySelector(`${selector_Card} > .head_Card_htmlView`)
+      const label = head?.querySelector(":scope > .label_Card_htmlView")?.getBoundingClientRect()
+      const more = head?.querySelector(".more_htmlView")?.getBoundingClientRect()
+      const actions = head?.querySelector(".folded_htmlView")?.getBoundingClientRect()
+      if (head === null || head === undefined || label === undefined || more === undefined || actions === undefined) return null
+      return {
+        isAfterLabel: Math.abs(more.left - label.right - parseFloat(getComputedStyle(head).columnGap)) <= 0.5,
+        isOpeningFromIt: Math.abs(actions.left - more.left) <= 0.5
+      }
+    })(),
     revision: colorOf("var(--accent_revision_htmlView)"),
     neutral: colorOf("var(--view-action-ink, light-dark(#3b3b3b, #cccccc))")
   }
@@ -240,6 +251,13 @@ test("beside the switcher's heading, folded as a task card's ends are, New task,
   ])
   expect(actions.ink_Draft).toBe(actions.revision)
   expect(actions.ink_Board).toBe(actions.neutral)
+})
+
+test("the switcher's heading's actions hug Switch task: its ellipsis the heading's gap after it, the actions opening from it, where they sat at the card's right edge, opening back from it", () => {
+  expect(actions.hug).toEqual({
+    isAfterLabel: true,
+    isOpeningFromIt: true
+  })
 })
 
 test("View board shows the board, then says Close board, and pressed hides it, where pressed again it had still shown it; the footer's figures toggle it too, their chevron up while it's shown and down once it's shut, the host holding whether it's shown", () => {

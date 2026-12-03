@@ -962,6 +962,11 @@ faking the moves, so it can all be drawn before the parts above are built:
   tasks sit under it as a section's do under its label; the keyboard
   reaching New task and the board's before the tasks, the heading's
   actions first, as a task card's are;
+  **Decided 2026-12-03, after, from the user's:** can we have the switch
+  task header actions hug the label. The fold right after Switch task,
+  the heading's gap between, opening from its ellipsis, as a group of
+  requests' does from its label, where it sat at the card's right edge,
+  opening back from it, far from what it's of;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files
