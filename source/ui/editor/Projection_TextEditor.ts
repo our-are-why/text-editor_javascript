@@ -1901,11 +1901,11 @@ interface _Api___readOf__Change_ {
 // a change read into its places, as its reading module boxes it, then the
 // same for every reading and every kind of file: a space paired with a
 // space at the end of what's put in or taken out, which is then a box of
-// its own, spacedOf__Box; whole lines put in or taken out a box of their
-// own, apart from the part of a line at either end, linedOf__Box; and
-// boxes of only spacing, on both sides, the change's places only where
-// they're all the change is, else beside its places, marking the lines
-// they're on as changed, drawn round nothing and counted for nothing
+// its own, spacedOf__Box, what's put in beside it one box, a comma and the
+// lines after it alike; and boxes of only spacing, on both sides, the
+// change's places only where they're all the change is, else beside its
+// places, marking the lines they're on as changed, drawn round nothing and
+// counted for nothing
 function readOf__Change({
   module_Reading,
   text_Before,
@@ -1926,11 +1926,6 @@ function readOf__Change({
       text_After
     }))
     .flatMap((box_Indexed) => spacedOf__Box({
-      box_Indexed,
-      codePoints_Before,
-      codePoints_After
-    }))
-    .flatMap((box_Indexed) => linedOf__Box({
       box_Indexed,
       codePoints_Before,
       codePoints_After
@@ -2119,110 +2114,6 @@ function countOf__Spacing(
 ): number {
   const index = codePoints.findIndex((codePoint) => !REGEXP_SPACING.test(codePoint))
   return index === -1 ? codePoints.length : index
-}
-
-interface _Api___linedOf__Box_ {
-  box_Indexed: _Box_Indexed_
-  codePoints_Before: Array<string>
-  codePoints_After: Array<string>
-}
-
-// a box put in, or taken out, holding whole lines and part of a line at
-// either end, as a comma and the two lines after it: the whole lines a box
-// of their own, and each part of a line, so what's only whole lines is
-// read as lines; a box within a line, or replacing anything, as it is
-function linedOf__Box({
-  box_Indexed,
-  codePoints_Before,
-  codePoints_After
-}: _Api___linedOf__Box_): Array<_Box_Indexed_> {
-  const isPut = box_Indexed.from_Before === box_Indexed.to_Before
-  const isTaken = box_Indexed.from_After === box_Indexed.to_After
-  if (isPut === isTaken) return [box_Indexed]
-  const stretches = stretchesOf__Lines({
-    codePoints: isPut ? codePoints_After : codePoints_Before,
-    from: isPut ? box_Indexed.from_After : box_Indexed.from_Before,
-    to: isPut ? box_Indexed.to_After : box_Indexed.to_Before
-  })
-  return stretches.map((stretch) => isPut
-    ? {
-      ...box_Indexed,
-      from_After: stretch.from,
-      to_After: stretch.to
-    }
-    : {
-      ...box_Indexed,
-      from_Before: stretch.from,
-      to_Before: stretch.to
-    })
-}
-
-interface _Api___stretchesOf__Lines_ {
-  codePoints: Array<string>
-  from: number
-  to: number
-}
-
-interface _Stretch_Lines_ {
-  from: number
-  to: number
-}
-
-// from to to cut where its whole lines start and end: the part of a line
-// before them, them, and the part of a line after them, each there's any
-// of; all of it as one where it holds no whole line
-function stretchesOf__Lines({
-  codePoints,
-  from,
-  to
-}: _Api___stretchesOf__Lines_): Array<_Stretch_Lines_> {
-  const isStart_Line = (index: number) => index === 0 || codePoints[index - 1] === "\n"
-  const isEnd_Line = (index: number) => index === codePoints.length || codePoints[index] === "\n"
-  const indexOf_Break = codePoints.indexOf(
-    "\n",
-    from
-  )
-  const end_Head = isStart_Line(from) ? from : indexOf_Break
-  const start_Tail = isEnd_Line(to) ? to : codePoints.lastIndexOf(
-    "\n",
-    to - 1
-  ) + 1
-  if (end_Head === -1 || end_Head >= to || start_Tail <= end_Head) {
-    return [
-      {
-        from,
-        to
-      }
-    ]
-  }
-  const start_Line = isStart_Line(end_Head) && end_Head === from ? end_Head : end_Head + 1
-  const end_Line = codePoints.indexOf(
-    "\n",
-    start_Line
-  )
-  const isWhole = start_Line < start_Tail && (end_Line === -1 ? codePoints.length : end_Line) <= start_Tail
-  if (!isWhole) {
-    return [
-      {
-        from,
-        to
-      }
-    ]
-  }
-  return [
-    {
-      from,
-      to: end_Head
-    },
-    {
-      from: end_Head,
-      to: start_Tail
-    },
-    {
-      from: start_Tail,
-      to
-    }
-  ].filter((stretch) => stretch.from < stretch.to)
 }
 
 interface _Api___readingOf__Box_ {

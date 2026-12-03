@@ -4006,6 +4006,20 @@ changed in the gutter where it's over a character of them, on either
 side, `runs_Spacing`, `spacingBefore__Frame`, `spacingAfter__Pieces`.
 What's stored, decided and applied is as it was.
 
+Decided 2026-12-03, after, from the user's, looking at it: in this case i
+feel like the comma should be included with the two lines below it...
+since they are all green and in the same proposal... also the whitespace
+on the last line shouldnt be included. What's put in beside a space paired
+off stays one box, a comma and the lines after it one ring: the cut of
+whole lines from the part of a line beside them, `linedOf__Box`, taken
+away, as it only ever cut one proposal's change into pieces of one colour
+touching. And a ring's rows after its first start at their words, past
+their indents, `startOf__Words`, so lines at one indent share one side;
+where leaving the indents out would part the ring, a row no longer
+reaching under the row above where from their lines' starts each does,
+`countOf__Cuts`, every row takes its indent in, its left side straight,
+as a block moved whole, from its opening line to its }, is ringed.
+
 Decided 2026-12-02, from the user's: are you working on my revision...
 the app shows you are but you dont seemt to be working, and: that needs to
 be fixed. A proposal whose revision's started, its job queued with no agent

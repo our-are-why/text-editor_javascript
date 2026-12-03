@@ -1253,14 +1253,14 @@ function sidesOf(
   }
 }
 
-test("a call broken onto lines, a comma and two lines put in round what it keeps: the comma ringed, the two lines ringed as lines put in, the spacing round them, an indent and a line break, ringed nowhere, its lines marked changed, where the old space before } had been read as replaced by the comma, both lines and the line break, one ring, and the old space after { by the indent, another", () => {
+test("a call broken onto lines, a comma and two lines put in round what it keeps: the comma and the lines one ring, put in, the spacing round them, an indent and a line break, ringed nowhere, its lines marked changed, where the old space before } had been read as replaced by the comma, both lines and the line break, one ring, replaced, and the old space after { by the indent, another", () => {
   const line = "const user = await retry(() => fetchUser(id), { attempts: 3 });"
   const from = line.indexOf("{") + 1
   const to = line.indexOf("}")
   expect(sidesOf(modelOf(line, [{ source: "signal", changes: [spanOf([0, from], [0, to], "\n  attempts: 3,\n  signal: controller.signal,\n  onRetry: (error, n) => console.warn(`try ${n} failed`, error),\n")] }]))).toEqual({
     current: [{ rings: [], marks: ["changed"] }],
     proposed: [{
-      rings: ["\",\" inserted", "\"signal: controller.signal,\\n  onRetry: (error, n) => console.warn(`try ${n} failed`, error),\" inserted"],
+      rings: ["\",\\n  signal: controller.signal,\\n  onRetry: (error, n) => console.warn(`try ${n} failed`, error),\" inserted"],
       marks: ["none", "changed", "inserted", "inserted", "none"]
     }]
   })

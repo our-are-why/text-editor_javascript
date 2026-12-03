@@ -2390,6 +2390,67 @@ describe("beside it: what can't live in one document", () => {
     ])
   })
 
+  test("a ring's rows after its first start at their words, past their indent, so lines at one indent share one side, as a comma and the two lines put in after it; where leaving their indents out would part the ring, its rows take them in, all of them, as a ring from } over an indented line, so it stays one, where every row after the first had started at its line's start, indent and all", async () => {
+    const drawn = await opened.page.evaluate(() => {
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "60rem"
+      containerElement.style.setProperty("--view-underlay-inset-block", "1px")
+      containerElement.style.setProperty("--view-underlay-inset-inline", "-3px")
+      document.body.append(containerElement)
+      const lines = ["  attempts: 3,", "  signal: controller.signal,", "  onRetry: x,", "", "}", "    return x;"]
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(window.viewModelOf__Blocks([{
+        kind: "LINES",
+        run: {
+          id: "document",
+          lines: window.parseLines_ViewModel({ multilineText: lines.join("\n"), module_Language: window.MODULE_PLAINTEXT }),
+          groups: [
+            { attributes: {}, underlays: [
+              { kind: "STRETCH" as const, from: { line: 0, offset: 13 }, to: { line: 2, offset: 12 }, attributes: {} },
+              { kind: "STRETCH" as const, from: { line: 4, offset: 0 }, to: { line: 5, offset: 13 }, attributes: {} }
+            ] }
+          ]
+        }
+      }]))
+      const origin = containerElement.querySelector(".underlays_htmlView")?.getBoundingClientRect() ?? new DOMRect()
+      // a character's cell, on its line, its spaces a text of their own
+      const cellOf = (line: number, at: number) => {
+        const walker = document.createTreeWalker(containerElement.querySelectorAll(".text_htmlView")[line] ?? containerElement, NodeFilter.SHOW_TEXT)
+        let start = 0
+        for (let node = walker.nextNode(); node instanceof Text; node = walker.nextNode()) {
+          if (at < start + node.length) {
+            const range = document.createRange()
+            range.setStart(node, at - start)
+            range.setEnd(node, at - start + 1)
+            const rect = range.getBoundingClientRect()
+            return { left: rect.left - origin.left, right: rect.right - origin.left }
+          }
+          start += node.length
+        }
+        throw new Error(`line ${line} has no character at ${at}`)
+      }
+      const [lines_Put, bridged] = [...containerElement.querySelectorAll(".underlay_htmlView")].map((element) => {
+        const d = element.getAttribute("d") ?? ""
+        return { d, points: [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((match) => ({ x: Number(match[1]), y: Number(match[2]) })) }
+      })
+      if (lines_Put === undefined || bridged === undefined) throw new Error("the rings weren't drawn")
+      // the left sides of the rows under the comma's: every point left of
+      // their words' first cell, as no right end is
+      const indent = cellOf(1, 0)
+      const words = cellOf(1, 2)
+      containerElement.remove()
+      const lefts = [...new Set(lines_Put.points.filter((point) => point.x < words.left).map((point) => Math.round(point.x * 10) / 10))]
+      return {
+        lefts: lefts.length,
+        isPastIndent: lefts.every((left) => left > indent.left + 1),
+        bridged: { pieces: (bridged.d.match(/M/g) ?? []).length, isClosed: bridged.d.trim().endsWith("Z") }
+      }
+    })
+    expect(drawn).toEqual({ lefts: 1, isPastIndent: true, bridged: { pieces: 1, isClosed: true } })
+  })
+
   test("a ring whose first line starts after its indentation, the next line's row not reaching under it, takes in the indentation, so it's one shape, closed, with no seams, where it had been two rings; one alone on its line kept to its words; and one with words before it on its first line, not only space, still two rings", async () => {
     const rings = await opened.page.evaluate(async () => {
       const containerElement = document.createElement("div")

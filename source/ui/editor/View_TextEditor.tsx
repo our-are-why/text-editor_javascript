@@ -3916,20 +3916,41 @@ function box$Of__Underlay_Text({
     underlay_Text.from.line,
     underlay_Text.to.line + 1
   )
-  const box$_Line$ = indented$Of__Box$_Line$({
-    box$_Line$: divElement$_Stretch.map((
+  const box$Of = (
+    divElement_text: Element,
+    index: number,
+    from: number
+  ) => box$Of__Stretch_Line({
+    divElement_text,
+    line: underlay_Text.from.line + index,
+    from,
+    to: underlay_Text.from.line + index === underlay_Text.to.line ? underlay_Text.to.offset : Infinity,
+    isStart: index === 0,
+    isEnd: underlay_Text.from.line + index === underlay_Text.to.line,
+    origin,
+    ink$_Glyph_View
+  })
+  const box$_Line$_Words = divElement$_Stretch.map((
+    divElement_text,
+    index
+  ) => box$Of(
+    divElement_text,
+    index,
+    index === 0 ? underlay_Text.from.offset : startOf__Words(divElement_text)
+  ))
+  const count_Cuts_Words = countOf__Cuts(box$_Line$_Words)
+  const box$_Line$_Starts = count_Cuts_Words === 0
+    ? box$_Line$_Words
+    : divElement$_Stretch.map((
       divElement_text,
       index
-    ) => box$Of__Stretch_Line({
+    ) => box$Of(
       divElement_text,
-      line: underlay_Text.from.line + index,
-      from: index === 0 ? underlay_Text.from.offset : 0,
-      to: underlay_Text.from.line + index === underlay_Text.to.line ? underlay_Text.to.offset : Infinity,
-      isStart: index === 0,
-      isEnd: underlay_Text.from.line + index === underlay_Text.to.line,
-      origin,
-      ink$_Glyph_View
-    })),
+      index,
+      index === 0 ? underlay_Text.from.offset : 0
+    ))
+  const box$_Line$ = indented$Of__Box$_Line$({
+    box$_Line$: count_Cuts_Words > countOf__Cuts(box$_Line$_Starts) ? box$_Line$_Starts : box$_Line$_Words,
     divElement_text: divElement$_Stretch[0] ?? null,
     underlay_Text,
     origin,
@@ -3950,6 +3971,40 @@ function box$Of__Underlay_Text({
       box_Row_Below: box$_Line$.slice(index + 1).find((box$_Line_Below) => box$_Line_Below.length > 0)?.[0] ?? null,
       origin
     }))
+}
+
+// where a line's words start, past its indent: a ring's rows after its
+// first start there, their indents no part of what it's round, unless,
+// starting there, a row would no longer reach under the row above where
+// from their lines' starts each does, and the ring come apart, where every
+// row takes its indent in, its left side straight, as a block moved whole
+// is ringed; a line of only spacing has none of its own, as an empty line
+function startOf__Words(
+  divElement_text: Element
+): number {
+  const text_Line = text$Of__Element(divElement_text).map((text) => text.data).join("")
+  const index = indexOf__Visible({
+    text_Line,
+    from: 0,
+    step: 1
+  })
+  return index === -1 ? text_Line.length : index
+}
+
+// how many times a ring's rows, line by line, fail to reach under the
+// rows above them, empty lines passed over, each a place it comes apart
+function countOf__Cuts(
+  box$_Line$: Array<Array<_Box_Row_>>
+): number {
+  const box$_Line$_Drawn = box$_Line$.filter((box$_Line) => box$_Line.length > 0)
+  return box$_Line$_Drawn.filter((
+    box$_Line,
+    index
+  ) => {
+    const box_Above = box$_Line$_Drawn[index - 1]?.at(-1)
+    const box_Below = box$_Line[0]
+    return box_Above !== undefined && box_Below !== undefined && !(box_Below.left < box_Above.right && box_Above.left < box_Below.right)
+  }).length
 }
 
 interface _Api___indented$Of__Box$_Line$_ {
