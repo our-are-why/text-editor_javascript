@@ -228,6 +228,18 @@ class _View_TextEditor_ {
       )
     }
     this.containerElement.addEventListener(
+      "pointerover",
+      (event) => {
+        const selector_Holder = ":is(.task_Header_htmlView, .switcher_Header_htmlView, .document_Header_htmlView, .picker_Header_htmlView)"
+        const element_Focused = this.containerElement.ownerDocument.activeElement
+        const element_Over = event.target instanceof Element ? event.target.closest(selector_Holder) : null
+        const element_Held = element_Focused?.closest(selector_Holder) ?? null
+        if (element_Over === null || element_Held === null || element_Held === element_Over || !(element_Focused instanceof HTMLElement) || element_Focused instanceof HTMLTextAreaElement) return
+        element_Focused.blur()
+        this.left_Cards()
+      }
+    )
+    this.containerElement.addEventListener(
       "scroll",
       () => {
         this.isScrolled_Frame = true

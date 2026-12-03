@@ -993,6 +993,17 @@ faking the moves, so it can all be drawn before the parts above are built:
   once, the one pointed at shown, where the form had stayed, its card
   open under the one pointed at, there still coming back; one written in
   kept, its words with it, its card waiting under the one pointed at;
+  **Decided 2026-12-03, after, from the user's:** click one of the header
+  labels or actions and its card's more persistent, not closing as the
+  mouse leaves, which is okay; but the instant I view another header
+  card, any persisted header card can no longer be persistent. A card
+  held open by the keyboard alone, its name or an action clicked, gives
+  it up as another of the header's cards is pointed at, the keyboard
+  taken out of it and the card shut at once, so it stays shut once the
+  pointer's left the other, where it hid while the other was pointed at
+  and came back after, still held; a card whose form the keyboard's in
+  kept, the keys not going into a form out of sight, as decided just
+  before for a form written in;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

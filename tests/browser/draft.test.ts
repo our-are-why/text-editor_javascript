@@ -293,6 +293,34 @@ const switcherWhenOver = async (typed: string) => {
 }
 const over_Empty = await switcherWhenOver("")
 const over_Written = await switcherWhenOver("Say what retry logs")
+// the switcher's chevron clicked, its card kept open by the keyboard on
+// it, the pointer gone; then No task's name pointed at: the switcher's
+// card shut at once, the keyboard out of it, and still shut once the
+// pointer's left No task's
+await opened.page.keyboard.press("Escape")
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+await opened.page.click(".trigger_Switcher_htmlView")
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+const shownOf = () => opened.page.evaluate(async () => {
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  const visibilityOf = (selector: string) => {
+    const card = document.querySelector(selector)
+    return card === null ? null : getComputedStyle(card).visibility
+  }
+  return {
+    switcher: visibilityOf(".card_Switcher_htmlView"),
+    noTask: visibilityOf(".manual_Header_htmlView > .card_Task_htmlView"),
+    isKeyboardInSwitcher: document.activeElement?.closest(".switcher_Header_htmlView") !== null && document.activeElement?.closest(".switcher_Header_htmlView") !== undefined
+  }
+})
+const persisted_Held = await shownOf()
+await opened.page.hover(".manual_Header_htmlView > .trigger_Task_htmlView")
+const persisted_Over = await shownOf()
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+const persisted_After = await shownOf()
 
 test("beside the switcher's heading, folded as a task card's ends are, New task, in the revision's plum, as Add request is, and View board, neutral, where they'd sat under its tasks, and View board had been All tasks…", () => {
   expect(actions.labels).toEqual([
@@ -443,5 +471,23 @@ test("a card's empty form left for another of the header's cards, pointed at, is
   expect(over_Written).toMatchObject({
     form: "Say what retry logs",
     isShown_Over: true
+  })
+})
+
+test("a card held open by the keyboard alone, its chevron clicked, gives it up as another of the header's cards is pointed at, shut at once, and stays shut once the pointer's left that one, where it had stayed open beside it and after", () => {
+  expect(persisted_Held).toEqual({
+    switcher: "visible",
+    noTask: "hidden",
+    isKeyboardInSwitcher: true
+  })
+  expect(persisted_Over).toEqual({
+    switcher: "hidden",
+    noTask: "visible",
+    isKeyboardInSwitcher: false
+  })
+  expect(persisted_After).toEqual({
+    switcher: "hidden",
+    noTask: "hidden",
+    isKeyboardInSwitcher: false
   })
 })

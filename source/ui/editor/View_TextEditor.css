@@ -3109,7 +3109,11 @@
 
 /* shown while its trigger's hovered, or the focus is in it, and held open
    while Add request's form is in it, as the doctor prototype's was, whatever the
-   pointer does, till it's put away; the one pointed at over the other */
+   pointer does, till it's put away; the one pointed at over the other. One
+   held by the focus alone, its name or an action clicked, gives it up as
+   another's pointed at, shut at once, so only the one pointed at shows,
+   where it had stayed open, under or beside it, and after; one whose form
+   the keyboard's in kept, the keys not going into a form out of sight */
 .htmlView_editor :is(.task_Header_htmlView, .switcher_Header_htmlView, .document_Header_htmlView, .picker_Header_htmlView):is(:hover, :focus-within, :has(.asking_htmlView)) > .card_htmlView {
   visibility: visible;
   opacity: 1;
