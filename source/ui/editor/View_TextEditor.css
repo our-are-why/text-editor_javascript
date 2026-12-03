@@ -844,7 +844,9 @@
 /* a group of requests' heading, its label and its fold on one baseline,
    as a card's heading is, every action's words on the label's, its
    ellipsis on the label's capitals' middle by the font, the heading as
-   tall as its label; where, centred on each other, the label and the
+   tall as its label, the ellipsis a heading's gap after it, 0.45rem, as
+   every heading's is, where 0.6rem had set it 2.3px further off; where,
+   centred on each other, the label and the
    fold, a fold whose actions' baselines sat apart in their boxes, Add's
    a pixel under Start's, had set them 0.5px under the label, and, by
    baselines with the fold's its ellipsis', 0.67px under it */
@@ -852,7 +854,7 @@
   --size_Words_htmlView: 0.82;
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
+  gap: 0.45rem;
   margin: 0;
 }
 
@@ -945,7 +947,7 @@
   grid-area: 1 / 1;
 }
 
-.htmlView_editor :is(.line_Card_htmlView, .document_Card_htmlView) > .fold_Action_htmlView {
+.htmlView_editor .document_Card_htmlView > .fold_Action_htmlView {
   justify-items: end;
 }
 
@@ -990,12 +992,12 @@
   --size_Words_htmlView: 1;
 }
 
-.htmlView_editor :is(.head_Card_htmlView, .head_Request_htmlView) > .fold_Action_htmlView > .more_htmlView {
+.htmlView_editor :is(.head_Card_htmlView, .head_Request_htmlView, .line_Card_htmlView) > .fold_Action_htmlView > .more_htmlView {
   line-height: 0;
   translate: 0 calc(-0.5cap * var(--size_Words_htmlView) / var(--size_More_htmlView));
 }
 
-.htmlView_editor :is(.head_Card_htmlView, .head_Request_htmlView) > .fold_Action_htmlView > .more_htmlView::before {
+.htmlView_editor :is(.head_Card_htmlView, .head_Request_htmlView, .line_Card_htmlView) > .fold_Action_htmlView > .more_htmlView::before {
   content: "";
   display: inline-block;
   height: 0.6em;
@@ -1097,8 +1099,18 @@
   margin-left: 0;
 }
 
-.htmlView_editor :is(.value_Card_htmlView ~ .fold_Action_htmlView, .document_Card_htmlView > .fold_Action_htmlView) {
+.htmlView_editor .document_Card_htmlView > .fold_Action_htmlView {
   margin-left: auto;
+}
+
+/* a section's figure with its own actions folded after it, Scope
+   Revisions' Start all and Stop: hugging it, a heading's gap after it,
+   opening from its ellipsis, the ring on the figure's capitals' middle,
+   where they'd sat beside its label, and before at the line's right edge,
+   opening back from it */
+.htmlView_editor .line_Card_htmlView:has(> .fold_Action_htmlView) {
+  --size_Words_htmlView: 1;
+  column-gap: 0.45rem;
 }
 
 /* what a request came to, after where it stands, a dot between: "done ·
@@ -2621,9 +2633,8 @@
    tasks sit under it as a section's do under its label, where the
    heading's actions had set them 1px lower; its fold hugging Switch task,
    as every card heading's hugs what's before it; a section's the same,
-   its label with its own actions beside it, Scope Revisions' Start all
-   and Stop, or Proposals' Accept all, every file's, a file's row keeping
-   its own, what's under it, where it stands, as it was, where they sat
+   its label with its own actions beside it, Proposals' Accept all, every
+   file's, a file's row keeping its own, what's under it, where it stands, as it was, where they sat
    after its figure, or on the all (*) row, at the line's right edge,
    opening back from it; its ellipsis in its meaning's ink, not the card
    heading's muted one */

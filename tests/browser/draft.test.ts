@@ -99,7 +99,7 @@ const actions = await opened.page.evaluate((selector_Card) => {
       const placesOf = () => [
         [`${selector_Card} > .head_Card_htmlView > .label_Card_htmlView`, `${selector_Card} > .head_Card_htmlView .folded_htmlView > button`],
         [".card_Task_htmlView > .head_Card_htmlView > .state_Card_htmlView", ".card_Task_htmlView > .head_Card_htmlView .folded_htmlView > button"],
-        ['.card_Document_htmlView [aria-label="Scope Revisions"] > .head_Card_htmlView > .label_Card_htmlView', '.card_Document_htmlView [aria-label="Scope Revisions"] > .head_Card_htmlView .folded_htmlView > button'],
+        ['.card_Document_htmlView [aria-label="Scope Revisions"] > .line_Card_htmlView > .value_Card_htmlView', '.card_Document_htmlView [aria-label="Scope Revisions"] > .line_Card_htmlView .folded_htmlView > button'],
         ['.card_Document_htmlView [aria-label="Proposals"] > .head_Card_htmlView > .label_Card_htmlView', '.card_Document_htmlView [aria-label="Proposals"] > .head_Card_htmlView .folded_htmlView > button'],
         ['.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView > .label_Card_htmlView', '.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView .folded_htmlView > button'],
         [".card_Task_htmlView .head_Request_htmlView > .label_Request_htmlView", ".card_Task_htmlView .head_Request_htmlView .folded_htmlView > button"]
@@ -129,9 +129,10 @@ const actions = await opened.page.evaluate((selector_Card) => {
     hug: [
       [`${selector_Card} > .head_Card_htmlView`, ":scope > .label_Card_htmlView"],
       [".card_Task_htmlView > .head_Card_htmlView", ":scope > .state_Card_htmlView"],
-      ['.card_Document_htmlView [aria-label="Scope Revisions"] > .head_Card_htmlView', ":scope > .label_Card_htmlView"],
+      ['.card_Document_htmlView [aria-label="Scope Revisions"] > .line_Card_htmlView', ":scope > .value_Card_htmlView"],
       ['.card_Document_htmlView [aria-label="Proposals"] > .head_Card_htmlView', ":scope > .label_Card_htmlView"],
-      ['.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView', ":scope > .label_Card_htmlView"]
+      ['.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView', ":scope > .label_Card_htmlView"],
+      [".card_Task_htmlView .head_Request_htmlView", ":scope > .label_Request_htmlView"]
     ].map(([selector_Head, selector_Words]) => {
       const head = document.querySelector(selector_Head ?? "")
       const words = head?.querySelector(selector_Words ?? "")?.getBoundingClientRect()
@@ -139,7 +140,7 @@ const actions = await opened.page.evaluate((selector_Card) => {
       const actions = head?.querySelector(".folded_htmlView")?.getBoundingClientRect()
       if (head === null || head === undefined || words === undefined || more === undefined || actions === undefined) return null
       return {
-        isAfterWords: Math.abs(more.left - words.right - parseFloat(getComputedStyle(head).columnGap)) <= 0.5,
+        isAfterWords: Math.abs(more.left - words.right - 0.45 * parseFloat(getComputedStyle(document.documentElement).fontSize)) <= 0.5,
         isOpeningFromIt: Math.abs(actions.left - more.left) <= 0.5
       }
     }),
@@ -360,14 +361,14 @@ test("beside the switcher's heading, folded as a task card's ends are, New task,
   expect(actions.ink_Board).toBe(actions.neutral)
 })
 
-test("a card heading's actions hug the words before them, the switcher's Switch task, a task card's where it stands, a section's its label, Scope Revisions' and Proposals', a task's listing its files as a file's lists none: its ellipsis the heading's gap after them, the actions, Apply, Cancel and the like, opening from it, where they sat at the card's right edge, opening back from it", () => {
-  expect(actions.hug).toEqual(Array.from({ length: 5 }, () => ({
+test("a card heading's actions hug the words before them, the switcher's Switch task, a task card's where it stands, a section's its label, Proposals', a task's listing its files as a file's lists none, Scope Revisions' its figure, a group of requests' its label, each a heading's gap, 0.45rem, after them, where a group of requests' had been 0.6rem: its ellipsis the heading's gap after them, the actions, Apply, Cancel and the like, opening from it, where they sat at the card's right edge, opening back from it", () => {
+  expect(actions.hug).toEqual(Array.from({ length: 6 }, () => ({
     isAfterWords: true,
     isOpeningFromIt: true
   })))
 })
 
-test("a card heading's actions on the baseline of the words before them, the switcher's on Switch task's, a task card's on where it stands, a section's on its label's, where, centred on the heading's ellipsis, their larger letters had sat 0.73px under; and its ellipsis on the middle of those words' capitals, in the page's font and in another, where, centred on its actions, it had sat 1.13px under a task card's and apart in another font", () => {
+test("a card heading's actions on the baseline of the words before them, the switcher's on Switch task's, a task card's on where it stands, a section's on its label's, Scope Revisions' on its figure's, a group of requests' on its label's, where, centred on the heading's ellipsis, their larger letters had sat 0.73px under; and its ellipsis on the middle of those words' capitals, in the page's font and in another, where, centred on its actions, it had sat 1.13px under a task card's and apart in another font", () => {
   expect(actions.isOnBaseline).toEqual(Array.from({ length: 12 }, () => ({
     isActionOnBaseline: true,
     isEllipsisOnMiddle: true

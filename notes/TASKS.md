@@ -1071,6 +1071,17 @@ faking the moves, so it can all be drawn before the parts above are built:
   moves it; 0px in Liberation Sans and Serif, the heading 15.44px as it
   was; tests holding every action to the label's baseline, where they'd
   held only the first;
+  **Decided 2026-12-03, after, from the user's:** its horizontal spacing
+  seems a touch more than other header menu icon spacings; also I want
+  scope revisions' action inline, hugging the content rather than the
+  header. A group of requests' ellipsis a heading's gap, 0.45rem, after
+  its label, as every heading's is, 7.7px from the label's last letter's
+  ink to the ring's, where 0.6rem had set it 9.97px off, the switcher's
+  7.63px; Scope Revisions' Start all and Stop back on its figure's line,
+  hugging the figure, a heading's gap after it, opening from the
+  ellipsis, the ring on the figure's capitals' middle, where they'd sat
+  beside its label, and before that at the line's right edge; Proposals'
+  kept beside its label;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

@@ -1229,17 +1229,15 @@ function Revisions_Scope__Html({
       class="section_Card_htmlView"
       aria-label="Scope Revisions"
     >
-      <p class="head_Card_htmlView">
-        <span class="label_Card_htmlView">Scope Revisions</span>
-        <Action$_Scope__Html
-          revisions_Scope={revisions_Scope}
-          scope_Work={scope_Work}
-        />
-      </p>
+      <p class="label_Card_htmlView">Scope Revisions</p>
       <div class="line_Card_htmlView">
         {revisions_Scope.figure === null
           ? <span class="none_htmlView">None</span>
           : <span class="value_Card_htmlView">{revisions_Scope.figure.value}</span>}
+        <Action$_Scope__Html
+          revisions_Scope={revisions_Scope}
+          scope_Work={scope_Work}
+        />
       </div>
     </section>
   )
