@@ -1676,10 +1676,6 @@
   --ink_state_htmlView: var(--accent_revision_htmlView);
 }
 
-.htmlView_editor .item_htmlView[data-state="WAITING"] {
-  --ink_state_htmlView: var(--accent_revision_htmlView);
-}
-
 .htmlView_editor :is(.item_htmlView[data-state="WITHDRAWN"], .action_htmlView[data-state-after="WITHDRAWN"]) {
   --ink_state_htmlView: color-mix(in srgb, CanvasText 60%, transparent);
 }
@@ -1696,7 +1692,11 @@
   --icon_state_htmlView: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.2a5.8 5.8 0 1 1-5.8 5.8'/%3E%3C/svg%3E");
 }
 
+/* waiting for an agent, its ink and its icon in one rule, as the page's
+   build merges two rules of one selector into the later, and had taken
+   waiting's plum with it, leaving the proposals' indigo */
 .htmlView_editor .item_htmlView[data-state="WAITING"] {
+  --ink_state_htmlView: var(--accent_revision_htmlView);
   --icon_state_htmlView: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='5.8'/%3E%3Cpath d='M8 4.8V8l2.2 1.6'/%3E%3C/svg%3E");
 }
 

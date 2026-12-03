@@ -399,7 +399,7 @@ describe("beside it: what can't live in one document", () => {
     ])
   })
 
-  test("each state's item has its icon beside it, its status word after its title, the two in the proposals' indigo, decided by you, or their plum, a revision requested or under way, or a grey, withdrawn by the agent, never the item's words', an open one's other actions on their grey, their words the colour of the state each leads to, never a host's neutral ink for actions, which is a decided one's alone, one's with revisions staged or under way too, still to be decided, none of its the main one, neutral once it's decided, so colour keeps its meaning in the rings, or in a host's colour for its meaning, if it gives one, every state of the meaning taking it; an open one no icon; a revising one's word shimmering as its icon goes round, no dots after it, the word plain and the icon still where motion's asked to be reduced; its title the same whatever its state", async () => {
+  test("each state's item has its icon beside it, its status word after its title, the two in the proposals' indigo, decided by you, or their plum, a revision requested, waiting for an agent or under way, where a waiting one's had been the indigo, its rule's colour merged away as the page was built, or a grey, withdrawn by the agent, never the item's words', an open one's other actions on their grey, their words the colour of the state each leads to, never a host's neutral ink for actions, which is a decided one's alone, one's with revisions staged or under way too, still to be decided, none of its the main one, neutral once it's decided, so colour keeps its meaning in the rings, or in a host's colour for its meaning, if it gives one, every state of the meaning taking it; an open one no icon; a revising one's word shimmering as its icon goes round, no dots after it, the word plain and the icon still where motion's asked to be reduced; its title the same whatever its state", async () => {
     const inksOf = () => opened.page.evaluate(async () => {
       const containerElement = document.createElement("div")
       containerElement.dataset["look"] = "changes"
@@ -409,7 +409,7 @@ describe("beside it: what can't live in one document", () => {
       containerElement.style.setProperty("--view-action-ink", "rgb(4, 5, 6)")
       containerElement.style.setProperty("--view-action-ground", "rgb(7, 8, 9)")
       document.body.append(containerElement)
-      const itemOf = (state: "OPEN" | "REQUESTED" | "REVISING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN") => ({ source: state, title: state, state, status: state === "OPEN" ? "" : state, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
+      const itemOf = (state: "OPEN" | "REQUESTED" | "WAITING" | "REVISING" | "ACCEPTED" | "REJECTED" | "WITHDRAWN") => ({ source: state, title: state, state, status: state === "OPEN" ? "" : state, label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [], actions: [], isRunning: false, isStartable: false, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] })
       new window._View_TextEditor_({
         containerElement,
         componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
@@ -419,7 +419,7 @@ describe("beside it: what can't live in one document", () => {
         edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
         parts: [
           { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
-          { kind: "PROPOSAL_LIST", items: [itemOf("OPEN"), itemOf("REQUESTED"), itemOf("REVISING"), itemOf("ACCEPTED"), itemOf("REJECTED"), itemOf("WITHDRAWN")] }
+          { kind: "PROPOSAL_LIST", items: [itemOf("OPEN"), itemOf("REQUESTED"), itemOf("WAITING"), itemOf("REVISING"), itemOf("ACCEPTED"), itemOf("REJECTED"), itemOf("WITHDRAWN")] }
         ]
       }]))
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -474,6 +474,8 @@ describe("beside it: what can't live in one document", () => {
         toWithdraw: buttonOf("OPEN", false, "WITHDRAWN"),
         stagedFirst: buttonOf("REQUESTED", true, "ACCEPTED"),
         stagedToRevise: buttonOf("REQUESTED", false, "REQUESTED"),
+        waitingFirst: buttonOf("WAITING", true, "ACCEPTED"),
+        waitingToRevise: buttonOf("WAITING", false, "REQUESTED"),
         revisingFirst: buttonOf("REVISING", true, "ACCEPTED"),
         revisingToRevise: buttonOf("REVISING", false, "REQUESTED"),
         notOpen: [...new Set(["ACCEPTED", "REJECTED", "WITHDRAWN"].flatMap((state) => [buttonOf(state, true, "OPEN"), buttonOf(state, false, "REQUESTED"), buttonOf(state, false, null)]).map((button) => JSON.stringify(button)))]
@@ -489,6 +491,7 @@ describe("beside it: what can't live in one document", () => {
     expect(moving.inks).toEqual({
       OPEN: { title, icon: null, word: null },
       REQUESTED: { title, icon: revision, word: revision },
+      WAITING: { title, icon: revision, word: revision },
       REVISING: { title, icon: `${revision} revising_htmlView`, word: "shimmer_htmlView" },
       ACCEPTED: { title, icon: muted, word: muted },
       REJECTED: { title, icon: "rgb(1, 2, 3)", word: "rgb(1, 2, 3)" },
@@ -534,6 +537,8 @@ describe("beside it: what can't live in one document", () => {
     // main one
     expect(moving.buttons.stagedFirst).toEqual(onGrey(muted))
     expect(moving.buttons.stagedToRevise).toEqual(onGrey(revision))
+    expect(moving.buttons.waitingFirst).toEqual(onGrey(muted))
+    expect(moving.buttons.waitingToRevise).toEqual(onGrey(revision))
     expect(moving.buttons.revisingFirst).toEqual(onGrey(muted))
     expect(moving.buttons.revisingToRevise).toEqual(onGrey(revision))
     await opened.page.emulateMedia({ reducedMotion: "reduce" })
