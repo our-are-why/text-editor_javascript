@@ -585,6 +585,49 @@ describe("beside it: what can't live in one document", () => {
     ])
   })
 
+  test("a group of requests' heading, its label and its actions, folded behind its ellipsis, on one baseline, the ellipsis on the label's middle, where the heading had lined its fold up by the fold's baseline, its ellipsis', and the actions sat two thirds of a pixel under the label", async () => {
+    const drawn = await opened.page.evaluate(() => {
+      const containerElement = document.createElement("div")
+      document.body.prepend(containerElement)
+      const request = { id: "staged", notes: "Say why half a delay at random.", reference: null, turn$_Earlier: [], label_Earlier: "", isUnfolded: false, turn$: [], status: "STAGED" as const, progress: "staged", detail_Progress: null, isRunning: false, isStartable: true, isRemovable: true, isEditing: false, isStoppable: false, isDismissable: false, isAwaited: false, isAnswerable: false, isAnswering: false }
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(window.viewModelOf__Blocks([{
+        kind: "FRAME",
+        range: { first: 1, last: 1 },
+        edges: { first_Least: 1, first_Most: 1, last_Least: 1, last_Most: 1, cuts: [] },
+        parts: [
+          { kind: "CURRENT_LINES", run: { id: "current", lines: window.parseLines_ViewModel({ multilineText: "one", module_Language: window.MODULE_PLAINTEXT }), groups: [] } },
+          { kind: "PROPOSAL_LIST", items: [{ source: "asked", title: "Say why", state: "REQUESTED" as const, status: "", label_Effect: "", places: { kind: "NONE" as const }, rationale: "", requests: [request], actions: [], isRunning: false, isStartable: true, stale: null, isDrafting: false, confirming: null, neighbors: { range_Previous: null, range_Next: null }, attributes: {}, questions: [] }] }
+        ]
+      }]))
+      // where an element's text sits: the baseline a zero-height box finds
+      // in it, and its middle
+      const baselineOf = (element: Element | null) => {
+        if (element === null) throw new Error("not drawn")
+        const probe = document.createElement("span")
+        probe.style.cssText = "display: inline-block; width: 0; height: 0; vertical-align: baseline"
+        element.append(probe)
+        const baseline = probe.getBoundingClientRect().top
+        probe.remove()
+        return baseline
+      }
+      const head = containerElement.querySelector(".head_Request_htmlView")
+      const label = head?.querySelector(".label_Request_htmlView") ?? null
+      const start = head?.querySelector(".start_Request_htmlView") ?? null
+      const more = head?.querySelector(".more_htmlView")?.getBoundingClientRect()
+      const rect_Label = label?.getBoundingClientRect()
+      const result = {
+        baselines: Math.abs(baselineOf(label) - baselineOf(start)) < 0.1,
+        ellipsis: more !== undefined && rect_Label !== undefined && Math.abs((more.top + more.bottom) / 2 - (rect_Label.top + rect_Label.bottom) / 2) < 0.5
+      }
+      containerElement.remove()
+      return result
+    })
+    expect(drawn).toEqual({ baselines: true, ellipsis: true })
+  })
+
   test("a question waiting on a request: its status question, shimmering while the agent waits, Answer beside it; what was said before folded behind a count of it, unfolded in order; your answer in your words' ink, italic; answering, the request's own field under it, Answer held till something's written", async () => {
     const drawn = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
@@ -3583,7 +3626,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw(window.viewModelOf__Blocks([]))
       return {
         nodes: [...containerElement.querySelector(".htmlView_editor")?.childNodes ?? []].map((node) => node instanceof Element ? `${node.className} ${node.childNodes.length}` : "#text"),
-        switcher: [...containerElement.querySelectorAll(".card_Switcher_htmlView :is(.none_Switcher_htmlView, .choice_Switcher_htmlView, .action_htmlView)")].map((element) => element.textContent),
+        switcher: [...containerElement.querySelectorAll(".card_Switcher_htmlView :is(.none_htmlView, .choice_Switcher_htmlView, .action_htmlView)")].map((element) => element.textContent),
         footer: [...containerElement.querySelectorAll(".footer_htmlView > *")].map((element) => `${element.className} ${element.getAttribute("aria-expanded")} ${element.textContent}`)
       }
     })
@@ -3592,7 +3635,7 @@ describe("beside it: what can't live in one document", () => {
     expect(children.footer).toEqual(["tasks_Footer_htmlView false No tasks"])
   })
 
-  test("the footer's chevron, measured by ink at 4×: after the counts, as far from the last as each count is from the one before, and on their marks' middle, so it reads as theirs; after words, No tasks, as far from them as Revise's chevron is from its word, and a quarter pixel above the letters' middle, as Revise's is, where it had sat a mark's distance from the last count, reading as that count's, a pixel above the marks, and over a pixel above the words' middle", async () => {
+  test("the footer's chevron, measured by ink at 4×: after the counts, as far from the last as each count is from the one before, and on their marks' middle, so it reads as theirs; after words, No tasks, as far from them as Revise's chevron is from its word, and a quarter pixel above the letters' middle, as Revise's is, in their muted ink, as Revise's is in its word's, where it had sat a mark's distance from the last count, reading as that count's, a pixel above the marks, and over a pixel above the words' middle, in the footer's darker ink beside No tasks", async () => {
     const browser = opened.page.context().browser()
     if (browser === null) throw new Error("no browser")
     const page = await browser.newPage({ deviceScaleFactor: 4 })
@@ -3646,6 +3689,12 @@ describe("beside it: what can't live in one document", () => {
       const chevron_None = none.at(-1)
       const letter_Last = none.at(-2)
       const o = none[1]
+      const inks_None = await page.evaluate(() => {
+        const button = document.querySelector("#none .tasks_Footer_htmlView")
+        const label = button?.querySelector(".label_Footer_htmlView")
+        if (button === null || button === undefined || label === null || label === undefined) throw new Error("no footer")
+        return [getComputedStyle(button, "::after").borderRightColor, getComputedStyle(label).color]
+      })
       if (counted.length !== 9 || chevron_Counted === undefined || number_Last === undefined || chevron_None === undefined || letter_Last === undefined || o === undefined) throw new Error(`the footers' ink isn't as drawn: ${counted.length} runs`)
       // between counts: each number to the next mark; the marks, every
       // other run from the first
@@ -3659,7 +3708,8 @@ describe("beside it: what can't live in one document", () => {
         },
         none: {
           gap: chevron_None.from - letter_Last.to >= 4.5 && chevron_None.from - letter_Last.to <= 6,
-          middle: Math.abs(chevron_None.middle - (o.middle - 0.25)) <= 0.5
+          middle: Math.abs(chevron_None.middle - (o.middle - 0.25)) <= 0.5,
+          ink: inks_None[0] === inks_None[1]
         }
       }).toEqual({
         counted: {
@@ -3668,12 +3718,67 @@ describe("beside it: what can't live in one document", () => {
         },
         none: {
           gap: true,
-          middle: true
+          middle: true,
+          ink: true
         }
       })
     } finally {
       await page.close()
     }
+  })
+
+  test("every None, the switcher's and a card's proposals' and revisions staged, drawn as the board's columns draw theirs: muted, a touch smaller, leaning, in no chip, its baseline as far under its heading's as the board's is under its column's label's, 25.34px at 13px, measured off the board, so the space between them's the same whatever the heading's letters hang down to, where they'd been upright, in a chip or the text's ink, 22px to 24.6px under their headings", async () => {
+    const drawn = await opened.page.evaluate(() => {
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "60rem"
+      containerElement.style.height = "40rem"
+      document.body.append(containerElement)
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(window.viewModelOf__Blocks([]))
+      // the cards, shut till pointed at, shown to be looked at
+      for (const card of containerElement.querySelectorAll<HTMLElement>(".card_htmlView")) {
+        card.style.visibility = "visible"
+        card.style.opacity = "1"
+        card.style.transition = "none"
+      }
+      // where an element's text sits: the baseline a zero-height box finds
+      const baselineOf = (element: Element) => {
+        const probe = document.createElement("span")
+        probe.style.cssText = "display: inline-block; width: 0; height: 0; vertical-align: baseline"
+        element.append(probe)
+        const baseline = probe.getBoundingClientRect().top
+        probe.remove()
+        return baseline
+      }
+      const result = [
+        [".card_Switcher_htmlView", ":scope > .label_Card_htmlView", ".none_htmlView"],
+        [".card_htmlView:not(.card_Switcher_htmlView) [aria-label=\"Proposals\"]", ":scope > .label_Card_htmlView", ".none_htmlView"],
+        [".card_htmlView:not(.card_Switcher_htmlView) [aria-label=\"Scope Revisions\"]", ":scope > .label_Card_htmlView", ".none_htmlView"]
+      ].map(([scope, heading, none]) => {
+        const element_Scope = containerElement.querySelector(scope ?? "")
+        const element_Heading = element_Scope?.querySelector(heading ?? "")
+        const element_None = element_Scope?.querySelector(none ?? "")
+        if (element_Heading === null || element_Heading === undefined || element_None === null || element_None === undefined) throw new Error(`${scope} isn't drawn`)
+        const style = getComputedStyle(element_None)
+        return { size: style.fontSize, style: style.fontStyle, ground: style.backgroundColor, text: element_None.textContent, under: baselineOf(element_None) - baselineOf(element_Heading) }
+      })
+      containerElement.remove()
+      return result
+    })
+    // the board's, as far as the page's font lets it be, and each as far
+    // as the others, whatever the font
+    const unders = drawn.map((each) => each.under)
+    expect({
+      drawn: drawn.map(({ under: _, ...each }) => each),
+      isAsBoard: unders.every((under) => Math.abs(under - 25.34) <= 0.5),
+      isAsEach: Math.max(...unders) - Math.min(...unders) <= 0.25
+    }).toEqual({
+      drawn: Array.from({ length: 3 }, () => ({ size: "11.96px", style: "italic", ground: "rgba(0, 0, 0, 0)", text: "None" })),
+      isAsBoard: true,
+      isAsEach: true
+    })
   })
 
   test("a task's card, in its Proposals, lists the documents it touches, their total the last row, every document's, tens of them scrolling in the list, not past the window: the one shown first, as it's given, each path's folder muted and cut from its start, its file's name whole, and the files with nothing left to decide muted", async () => {
@@ -3712,7 +3817,7 @@ describe("beside it: what can't live in one document", () => {
       const name = first?.querySelector(".name_Document_Card_htmlView")
       const inkOf = (element: Element | undefined) => element === undefined ? null : getComputedStyle(element).color
       return {
-        figure: containerElement.querySelector(".card_Task_htmlView .total_Document_Card_htmlView .value_Document_Card_htmlView")?.textContent ?? null,
+        figure: containerElement.querySelector(".card_Task_htmlView .total_Document_Card_htmlView :is(.value_Document_Card_htmlView, .none_htmlView)")?.textContent ?? null,
         rows: rows.length,
         rowsSeen: list === null || first === undefined || rows[1] === undefined ? 0 : list.clientHeight / (rows[1].getBoundingClientRect().top - first.getBoundingClientRect().top),
         isScrolling: list !== null && list.scrollHeight > list.clientHeight,

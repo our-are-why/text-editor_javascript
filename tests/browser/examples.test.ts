@@ -877,7 +877,7 @@ const cardOf_Task = () => opened_JavaScript.page.evaluate(async () => {
     summary: card?.querySelector(".summary_Card_htmlView")?.textContent ?? null,
     id: card?.querySelector(".id_Card_htmlView")?.textContent ?? null,
     figures: [...card?.querySelectorAll(".section_Card_htmlView") ?? []].map((element) => {
-      const value = element.querySelector(":scope > .line_Card_htmlView > .value_Card_htmlView, :scope > .total_Document_Card_htmlView > .value_Document_Card_htmlView")
+      const value = element.querySelector(":scope > .line_Card_htmlView > :is(.value_Card_htmlView, .none_htmlView), :scope > .total_Document_Card_htmlView > :is(.value_Document_Card_htmlView, .none_htmlView)")
       const title = (value?.closest(".total_Document_Card_htmlView") ?? value)?.getAttribute("title")
       return `${element.querySelector(".label_Card_htmlView")?.textContent}: ${value?.textContent ?? ""}${title ? ` (${title})` : ""}`
     }),
@@ -893,7 +893,7 @@ const cardOf_Document = () => opened_JavaScript.page.evaluate(async () => {
     label: card?.getAttribute("aria-label") ?? null,
     summary: card?.querySelector(".summary_Card_htmlView")?.textContent ?? null,
     figures: [...card?.querySelectorAll(".section_Card_htmlView") ?? []].map((element) => {
-      const value = element.querySelector(":scope > .line_Card_htmlView > .value_Card_htmlView, :scope > .total_Document_Card_htmlView > .value_Document_Card_htmlView")
+      const value = element.querySelector(":scope > .line_Card_htmlView > :is(.value_Card_htmlView, .none_htmlView), :scope > .total_Document_Card_htmlView > :is(.value_Document_Card_htmlView, .none_htmlView)")
       const title = (value?.closest(".total_Document_Card_htmlView") ?? value)?.getAttribute("title")
       return `${element.querySelector(".label_Card_htmlView")?.textContent}: ${value?.textContent ?? ""}${title ? ` (${title})` : ""}`
     }),
@@ -1550,7 +1550,7 @@ const rowsOf_Task = () => opened_JavaScript.page.evaluate(async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   return [...document.querySelectorAll(".card_Task_htmlView .section_Card_htmlView[aria-label=\"Proposals\"] .list_Document_Card_htmlView > .document_Card_htmlView")].map((element) => ({
     name: element.querySelector(".name_Document_Card_htmlView")?.textContent ?? null,
-    value: element.querySelector(".value_Document_Card_htmlView")?.textContent ?? null,
+    value: element.querySelector(":is(.value_Document_Card_htmlView, .none_htmlView)")?.textContent ?? null,
     actions: [...element.querySelectorAll(".actions_Document_Card_htmlView > button")].map((button) => button.textContent)
   }))
 })
@@ -3195,7 +3195,7 @@ const headOf_Ends = async () => {
         [colorOf("var(--view-action-ink, light-dark(#3b3b3b, #cccccc))"), "neutral"]
       ])
       return {
-        staged: (document.querySelector(".card_Task_htmlView [aria-label=\"Scope Revisions\"] .value_Card_htmlView") as HTMLElement | null)?.textContent ?? null,
+        staged: (document.querySelector(".card_Task_htmlView [aria-label=\"Scope Revisions\"] :is(.value_Card_htmlView, .none_htmlView)") as HTMLElement | null)?.textContent ?? null,
         actions: [...document.querySelectorAll(".card_Task_htmlView .head_Card_htmlView .actions_Card_htmlView > button")].map((button) => `${button.textContent} ${inks.get(getComputedStyle(button).color) ?? getComputedStyle(button).color}${Number(getComputedStyle(button).fontWeight) >= 600 ? " bold" : ""}`)
       }
     })
@@ -3383,7 +3383,7 @@ await opened_Draft.settled()
 const draft_Made = await shownOf_Draft()
 await opened_Draft.page.hover(".trigger_Task_htmlView")
 await opened_Draft.settled()
-const staged_Draft = await opened_Draft.page.evaluate(() => document.querySelector(".card_Task_htmlView [aria-label=\"Scope Revisions\"] .value_Card_htmlView")?.textContent ?? null)
+const staged_Draft = await opened_Draft.page.evaluate(() => document.querySelector(".card_Task_htmlView [aria-label=\"Scope Revisions\"] :is(.value_Card_htmlView, .none_htmlView)")?.textContent ?? null)
 const more_Draft = await opened_Draft.page.locator(".card_Task_htmlView [aria-label=\"Scope Revisions\"] .more_htmlView").boundingBox()
 if (more_Draft === null) throw new Error("no ellipsis")
 await opened_Draft.page.mouse.move(more_Draft.x + more_Draft.width / 2, more_Draft.y + more_Draft.height / 2, { steps: 8 })

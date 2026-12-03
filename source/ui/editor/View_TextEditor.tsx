@@ -1014,14 +1014,16 @@ interface _Api___Proposals_Card__Html_ {
 function Proposals_Card__Html({
   proposals_Card
 }: _Api___Proposals_Card__Html_): JSX.Element {
-  const value = (
-    <span
-      class="value_Card_htmlView"
-      title={proposals_Card.figure === null || proposals_Card.figure.more === "" ? undefined : proposals_Card.figure.more}
-    >
-      {proposals_Card.figure === null ? "None" : proposals_Card.figure.value}
-    </span>
-  )
+  const value = proposals_Card.figure === null
+    ? <span class="none_htmlView">None</span>
+    : (
+      <span
+        class="value_Card_htmlView"
+        title={proposals_Card.figure.more === "" ? undefined : proposals_Card.figure.more}
+      >
+        {proposals_Card.figure.value}
+      </span>
+    )
   const actions = proposals_Card.actions.length > 0 && (
     <Fold_Action$__Html>
       <div
@@ -1062,7 +1064,9 @@ function Proposals_Card__Html({
                 all (*)
               </span>
             </span>
-            <span class="value_Document_Card_htmlView">{proposals_Card.figure === null ? "None" : proposals_Card.figure.value}</span>
+            {proposals_Card.figure === null
+              ? <span class="none_htmlView">None</span>
+              : <span class="value_Document_Card_htmlView">{proposals_Card.figure.value}</span>}
             {proposals_Card.actions.length > 0 && (
               <Fold_Action$__Html>
                 <span
@@ -1168,7 +1172,9 @@ function Revisions_Scope__Html({
     >
       <p class="label_Card_htmlView">Scope Revisions</p>
       <div class="line_Card_htmlView">
-        <span class="value_Card_htmlView">{revisions_Scope.figure === null ? "None" : revisions_Scope.figure.value}</span>
+        {revisions_Scope.figure === null
+          ? <span class="none_htmlView">None</span>
+          : <span class="value_Card_htmlView">{revisions_Scope.figure.value}</span>}
         <Action$_Scope__Html
           revisions_Scope={revisions_Scope}
           scope_Work={scope_Work}
@@ -1433,7 +1439,7 @@ function Switcher_Header__Html({
         aria-label={switcher_Header.label}
       >
         <p class="label_Card_htmlView">{switcher_Header.label}</p>
-        {switcher_Header.options.length === 0 && <p class="none_Switcher_htmlView">{switcher_Header.label_None}</p>}
+        {switcher_Header.options.length === 0 && <p class="none_htmlView">{switcher_Header.label_None}</p>}
         {switcher_Header.options.length > 0 && (
           <ul class="list_Switcher_htmlView">
             {switcher_Header.options.map((option_Switcher) => (

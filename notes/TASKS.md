@@ -842,6 +842,24 @@ faking the moves, so it can all be drawn before the parts above are built:
   mode, the task, `where`, `HERE`, the page in VS Code keeping it in its
   tab, whose label VS Code keeps the first file's; the picker's as it was,
   `HOST`, where the host decides, VS Code a tab of its own;
+  **Decided 2026-12-03, after, from the user's:** the footer task stats
+  arrow looks good with stats but not with No tasks. With nothing to count,
+  the tasks' button is muted, its words and its chevron in one ink, as
+  Revise's chevron is its word's, where the chevron had kept the footer's
+  darker ink beside the muted words;
+  **Decided 2026-12-03, after, from the user's:** im thinking we should
+  normalize the none styling everywhere even more so that they are all
+  like the boards nones... italicized with the same spacing below their
+  respective header... this means the proposals none shouldnt be in a
+  pill. Every None drawn as the board's columns draw theirs, `none_htmlView`:
+  muted, 0.92em, leaning, a note under its heading, never in a figure's
+  chip; its baseline as far under its heading's as the board's is under
+  its column's label's, 25.34px at 13px, measured by baselines so the
+  space between them's the same whatever the heading's letters hang down
+  to: the switcher's, 0.28em further down, and a card's proposals and its
+  revisions staged, their line 0.49em further down, where the switcher's
+  had been upright 22px under its label, a card's proposals in a chip and
+  its revisions staged upright in the text's ink, 24.6px under theirs;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

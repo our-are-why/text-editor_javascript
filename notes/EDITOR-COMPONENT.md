@@ -4020,6 +4020,14 @@ reaching under the row above where from their lines' starts each does,
 `countOf__Cuts`, every row takes its indent in, its left side straight,
 as a block moved whole, from its opening line to its }, is ringed.
 
+Decided 2026-12-03, from the user's: the requests header actions arent
+aligned correctly with the requests label. A group of requests' heading
+centres its label and its fold, as the fold centres its ellipsis and its
+actions, the two of one height, so the actions' words sit on the label's
+baseline and the ellipsis on its middle; lined up by baselines, the fold's
+was its ellipsis', the first in its grid, and its actions sat two thirds
+of a pixel under the label, a proposal's requests and a card's alike.
+
 Decided 2026-12-02, from the user's: are you working on my revision...
 the app shows you are but you dont seemt to be working, and: that needs to
 be fixed. A proposal whose revision's started, its job queued with no agent

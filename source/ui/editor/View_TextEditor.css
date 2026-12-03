@@ -841,9 +841,13 @@
   color: var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent));
 }
 
+/* a group of requests' heading, its label and its fold, centred, as the
+   fold centres its ellipsis and its actions, the two the same height, so
+   the actions' words sit on the label's line; by baselines, the fold's was
+   its ellipsis', and its actions sat 0.67px under the label */
 .htmlView_editor .head_Request_htmlView {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.6rem;
   margin: 0;
 }
@@ -2527,11 +2531,32 @@
   transition: none;
 }
 
-/* no tasks to switch to, said where they'd be listed, muted, as an empty
-   state is; Draft task under it, and no board, which would show none */
-.htmlView_editor .none_Switcher_htmlView {
+/* an empty state, None, wherever it's said, as the board's columns say
+   it: a note under its heading, not a figure, so never in a figure's chip;
+   muted, a touch smaller, leaning; its baseline as far under its
+   heading's as the board's is under its column's label's, 25.34px at
+   13px, so the space between them's the same, whatever the heading's
+   letters hang down to: the switcher's, under Switch task, Draft task
+   under it and no board, which would show none; a card's proposals and
+   its revisions staged, under their labels, where they'd said it in a
+   chip, or upright in the text's ink */
+.htmlView_editor .none_htmlView {
   margin: 0;
   color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  font-size: 0.92em;
+  font-style: italic;
+}
+
+/* a card's None, on its section's line, under its label: the line put
+   further down, 0.49em, the rest of the board's distance the section's
+   gap and the line's own leave; the switcher's, under its label, 0.28em
+   of its own size further */
+.htmlView_editor .section_Card_htmlView > .line_Card_htmlView:has(> .none_htmlView) {
+  margin-top: 0.49em;
+}
+
+.htmlView_editor .card_Switcher_htmlView > .none_htmlView {
+  margin-top: 0.28em;
 }
 
 .htmlView_editor :is(.list_Switcher_htmlView, .list_Picker_htmlView) {
@@ -2877,13 +2902,15 @@
 }
 
 /* none to count, the tasks said in words, seen: No tasks, or how many,
-   each needing nothing; the chevron after the words as Revise's is after
+   each needing nothing, muted, the chevron in their ink, as Revise's is in
+   its word's, where it had been the footer's darker ink beside them; the
+   chevron after the words as Revise's is after
    its, as far, the counts' gap taken back, on the letters' middle; after
    the counts, the chevron one more of them, as far from the last as each
    is from the one before, and on their marks' middle, a pixel under the
    words' at 13px, measured by ink, so it reads as theirs, all of them, not
    the last one's, as it did a mark's distance from its number */
-.htmlView_editor .label_Footer_htmlView {
+.htmlView_editor .tasks_Footer_htmlView:not(:has(> .count_Footer_htmlView)) {
   color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
 }
 
