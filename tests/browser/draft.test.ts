@@ -75,9 +75,10 @@ const actions = await opened.page.evaluate((selector_Card) => {
     labels: [...document.querySelectorAll(`${selector_Card} .actions_Card_htmlView > .action_htmlView`)].map((element) => element.textContent),
     ink_Draft: getComputedStyle(document.querySelector(`${selector_Card} [data-ask="NEW_TASK"]`)!).color,
     ink_Board: getComputedStyle(document.querySelector(`${selector_Card} [data-board]`)!).color,
-    // each heading's actions on its words' baseline, measured by zero
-    // height probes, folded, as they're laid out folded as open, and its
-    // ellipsis on its words' middle, the middle of their box
+    // each heading's actions on the baseline of the words before them,
+    // measured by zero height probes, folded, as they're laid out folded
+    // as open, and its ellipsis on the middle of their capitals, their
+    // baseline less half a 1cap probe, in the page's font and in another
     isOnBaseline: (() => {
       const baselineOf = (element: Element) => {
         const probe = document.createElement("span")
@@ -87,21 +88,38 @@ const actions = await opened.page.evaluate((selector_Card) => {
         probe.remove()
         return y
       }
-      return [
+      const capOf = (element: Element) => {
+        const probe = document.createElement("span")
+        probe.style.cssText = "display: inline-block; width: 0; height: 1cap; vertical-align: baseline"
+        element.append(probe)
+        const height = probe.getBoundingClientRect().height
+        probe.remove()
+        return height
+      }
+      const placesOf = () => [
         [`${selector_Card} > .head_Card_htmlView > .label_Card_htmlView`, `${selector_Card} > .head_Card_htmlView .folded_htmlView > button`],
-        [".card_Task_htmlView > .head_Card_htmlView > .id_Card_htmlView", ".card_Task_htmlView > .head_Card_htmlView .folded_htmlView > button"]
+        [".card_Task_htmlView > .head_Card_htmlView > .state_Card_htmlView", ".card_Task_htmlView > .head_Card_htmlView .folded_htmlView > button"]
       ].map(([words, action]) => {
         const element_Words = document.querySelector(words ?? "")
         const element_Action = document.querySelector(action ?? "")
-        const box_Words = element_Words?.getBoundingClientRect()
         const box_More = element_Action?.closest(".fold_Action_htmlView")?.querySelector(".more_htmlView")?.getBoundingClientRect()
-        return element_Words === null || element_Action === null || box_Words === undefined || box_More === undefined
-          ? null
-          : {
-            isActionOnBaseline: Math.abs(baselineOf(element_Words) - baselineOf(element_Action)) <= 0.25,
-            isEllipsisOnMiddle: Math.abs((box_More.top + box_More.bottom) / 2 - (box_Words.top + box_Words.bottom) / 2) <= 0.25
-          }
+        if (element_Words === null || element_Action === null || box_More === undefined) return null
+        const baseline = baselineOf(element_Words)
+        return {
+          isActionOnBaseline: Math.abs(baseline - baselineOf(element_Action)) <= 0.25,
+          isEllipsisOnMiddle: Math.abs((box_More.top + box_More.bottom) / 2 - (baseline - capOf(element_Words) / 2)) <= 0.25
+        }
       })
+      const places = placesOf()
+      const style = document.createElement("style")
+      style.textContent = '.htmlView_editor, .htmlView_editor * { font-family: "Liberation Serif", serif }'
+      document.head.append(style)
+      const places_Serif = placesOf()
+      style.remove()
+      return [
+        ...places,
+        ...places_Serif
+      ]
     })(),
     hug: [
       [`${selector_Card} > .head_Card_htmlView`, ":scope > .label_Card_htmlView"],
@@ -347,17 +365,11 @@ test("a card heading's actions hug the words before them, the switcher's Switch 
   ])
 })
 
-test("a card heading's actions on its words' baseline, the switcher's on Switch task's, a task card's on its id's, where, centred on the heading's ellipsis, their larger letters had sat 0.73px under; and its ellipsis on its words' middle, where, on the baseline by its dots, its ring had hung 1.38px under", () => {
-  expect(actions.isOnBaseline).toEqual([
-    {
-      isActionOnBaseline: true,
-      isEllipsisOnMiddle: true
-    },
-    {
-      isActionOnBaseline: true,
-      isEllipsisOnMiddle: true
-    }
-  ])
+test("a card heading's actions on the baseline of the words before them, the switcher's on Switch task's, a task card's on where it stands, where, centred on the heading's ellipsis, their larger letters had sat 0.73px under; and its ellipsis on the middle of those words' capitals, in the page's font and in another, where, centred on its actions, it had sat 1.13px under a task card's and apart in another font", () => {
+  expect(actions.isOnBaseline).toEqual(Array.from({ length: 4 }, () => ({
+    isActionOnBaseline: true,
+    isEllipsisOnMiddle: true
+  })))
 })
 
 test("View board shows the board, then says Close board, and pressed hides it, where pressed again it had still shown it; the footer's figures toggle it too, their chevron up while it's shown and down once it's shut, the host holding whether it's shown", () => {

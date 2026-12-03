@@ -1010,6 +1010,16 @@ faking the moves, so it can all be drawn before the parts above are built:
   opening from its ellipsis: a task card's after where it stands, Apply,
   Cancel and the like opening from it, as the switcher's did after Switch
   task, where they sat at the card's right edge, opening back from it;
+  **Decided 2026-12-03, after, from the user's:** is the menu icon
+  aligned relative to the label properly; measured, the switcher's on
+  Switch task's middle, a task card's 1.13px under its state's, and both
+  apart in another font; asked, yes, set it by the font. A card heading's
+  ellipsis on the middle of the capitals of the words before it, in
+  whatever font: its baseline its own middle, on the heading's baseline,
+  then lifted half the words' cap height, `cap`, the words' size against
+  its own; 0px from it in Liberation Sans and in Liberation Serif, for
+  the switcher's and a task card's, where the switcher's measured lift,
+  0.06em, held only in the font it was measured in;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

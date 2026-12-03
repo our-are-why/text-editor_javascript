@@ -967,12 +967,28 @@
 }
 
 /* on a card's heading, its ellipsis, a ring round its dots taller than the
-   heading's letters, on the heading's middle, as an icon beside words is,
-   its actions still on the baseline, where, on the baseline by its dots,
-   the ring hung 1.38px under the middle of Switch task, and of a task
-   card's id */
+   heading's letters, centred on the middle of the capitals of the words
+   before it, as an icon beside words is, in whatever font they're drawn
+   in: its baseline its own middle, an empty box half its height on its
+   line, so on the heading's baseline, its actions', then lifted half the
+   words' cap height, the words' size, --size_Words_htmlView, against its
+   own, --size_More_htmlView, as cap reads its own font; where, centred
+   on its actions, then lifted a measured 0.06em in the switcher, it had
+   sat as much as 1.13px under the middle of a task card's state, and
+   apart in another font */
+.htmlView_editor .head_Card_htmlView {
+  --size_Words_htmlView: 1;
+}
+
 .htmlView_editor .head_Card_htmlView > .fold_Action_htmlView > .more_htmlView {
-  align-self: center;
+  line-height: 0;
+  translate: 0 calc(-0.5cap * var(--size_Words_htmlView) / var(--size_More_htmlView));
+}
+
+.htmlView_editor .head_Card_htmlView > .fold_Action_htmlView > .more_htmlView::before {
+  content: "";
+  display: inline-block;
+  height: 0.6em;
 }
 
 .htmlView_editor .fold_Action_htmlView:is(:hover, :has(:focus-visible)) > .folded_htmlView {
@@ -1051,7 +1067,8 @@
     radial-gradient(circle at 72% 50%, var(--ink_More_htmlView) 0.065em, transparent 0.08em),
     color-mix(in srgb, var(--ink_More_htmlView) 13%, transparent);
   color: transparent;
-  font-size: 0.82em;
+  --size_More_htmlView: 0.82;
+  font-size: calc(var(--size_More_htmlView) * 1em);
   line-height: 1;
   vertical-align: middle;
 }
@@ -2598,11 +2615,9 @@
   margin-block: -0.3rem;
 }
 
-/* and its ellipsis lifted onto Switch task's middle, centred as it is on
-   actions the action's size, their middle a touch lower than the smaller
-   label's, their words on its baseline, 0.65px, where it sat under it */
-.htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView > .fold_Action_htmlView > .more_htmlView {
-  translate: 0 -0.06em;
+/* the words before its ellipsis Switch task, a card label's size */
+.htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView {
+  --size_Words_htmlView: 0.85;
 }
 
 /* Level Revisions' Add request, there while it has no requests, as far
