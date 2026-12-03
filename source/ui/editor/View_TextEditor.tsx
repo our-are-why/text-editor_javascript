@@ -1102,7 +1102,7 @@ function Proposals_Card__Html({
     )
   const actions = proposals_Card.actions.length > 0 && (
     <Fold_Action$__Html>
-      <div
+      <span
         class="actions_Card_htmlView folded_htmlView"
         role="group"
         aria-label="Proposal actions"
@@ -1116,7 +1116,7 @@ function Proposals_Card__Html({
             {action_Task.label}
           </button>
         ))}
-      </div>
+      </span>
     </Fold_Action$__Html>
   )
   return (
@@ -1124,7 +1124,10 @@ function Proposals_Card__Html({
       class="section_Card_htmlView"
       aria-label="Proposals"
     >
-      <p class="label_Card_htmlView">Proposals</p>
+      <p class="head_Card_htmlView">
+        <span class="label_Card_htmlView">Proposals</span>
+        {actions}
+      </p>
       {proposals_Card.documents.length > 0
         ? [
           <Document$_Card__Html document$={proposals_Card.documents} />,
@@ -1143,31 +1146,11 @@ function Proposals_Card__Html({
             {proposals_Card.figure === null
               ? <span class="none_htmlView">None</span>
               : <span class="value_Document_Card_htmlView">{proposals_Card.figure.value}</span>}
-            {proposals_Card.actions.length > 0 && (
-              <Fold_Action$__Html>
-                <span
-                  class="actions_Document_Card_htmlView folded_htmlView"
-                  role="group"
-                  aria-label="Every file's actions"
-                >
-                  {proposals_Card.actions.map((action_Task) => (
-                    <button
-                      type="button"
-                      class="action_htmlView"
-                      data-task={action_Task.command}
-                    >
-                      {action_Task.label}
-                    </button>
-                  ))}
-                </span>
-              </Fold_Action$__Html>
-            )}
           </p>
         ]
         : (
           <div class="line_Card_htmlView">
             {value}
-            {actions}
           </div>
         )}
     </section>
@@ -1246,15 +1229,17 @@ function Revisions_Scope__Html({
       class="section_Card_htmlView"
       aria-label="Scope Revisions"
     >
-      <p class="label_Card_htmlView">Scope Revisions</p>
-      <div class="line_Card_htmlView">
-        {revisions_Scope.figure === null
-          ? <span class="none_htmlView">None</span>
-          : <span class="value_Card_htmlView">{revisions_Scope.figure.value}</span>}
+      <p class="head_Card_htmlView">
+        <span class="label_Card_htmlView">Scope Revisions</span>
         <Action$_Scope__Html
           revisions_Scope={revisions_Scope}
           scope_Work={scope_Work}
         />
+      </p>
+      <div class="line_Card_htmlView">
+        {revisions_Scope.figure === null
+          ? <span class="none_htmlView">None</span>
+          : <span class="value_Card_htmlView">{revisions_Scope.figure.value}</span>}
       </div>
     </section>
   )
@@ -1273,7 +1258,7 @@ function Action$_Scope__Html({
     ? null
     : (
       <Fold_Action$__Html>
-        <div
+        <span
           class="actions_Card_htmlView folded_htmlView"
           role="group"
           aria-label="Scope revision actions"
@@ -1310,7 +1295,7 @@ function Action$_Scope__Html({
               {action_Task.label}
             </button>
           ))}
-        </div>
+        </span>
       </Fold_Action$__Html>
     )
 }

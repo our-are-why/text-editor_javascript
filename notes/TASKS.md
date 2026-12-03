@@ -1042,6 +1042,22 @@ faking the moves, so it can all be drawn before the parts above are built:
   the word in the proposals' indigo, its name, why muted, everything
   decided; the footer's notice of a declined command as it was, kept till
   dismissed or the next thing done, never on a timer;
+  **Decided 2026-12-03, after, from the user's:** make the scope
+  revisions menu actions hug the stats; then: or rather the sub-section
+  header label; asked, beside the label, yes. A section's own actions
+  beside its label, a heading as a card's is, folded behind its ellipsis
+  in its meaning's ink: Scope Revisions' Start all and Stop, Proposals'
+  Accept all where it lists no files, a file's row keeping its own and
+  all (*) its own where it lists them; the ellipsis the heading's gap
+  after the label, its actions on the label's baseline and the ring on
+  its capitals' middle, the heading as tall as the label alone, so what's
+  under it, where the section stands, as it was; where they sat after the
+  figure, at the line's right edge, opening back from it;
+  **Decided 2026-12-03, after, from the user's:** make the proposals menu
+  actions hug the label too. Proposals' Accept all, every file's, beside
+  its label wherever it's drawn, a task's card listing its files too,
+  where it had sat on the all (*) row, by its figure, at the row's right
+  edge; each file's row keeping its own, for that file;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

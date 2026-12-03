@@ -3767,9 +3767,9 @@ describe("beside it: what can't live in one document", () => {
         const under = isEmpty ? ".none_htmlView" : ":is(.choice_Switcher_htmlView, .value_Card_htmlView)"
         const pairs = [
           [".card_Switcher_htmlView > .head_Card_htmlView > .label_Card_htmlView", `.card_Switcher_htmlView ${under}`],
-          [".card_Document_htmlView [aria-label=\"Proposals\"] > .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Proposals\"] ${under}`],
-          [".card_Document_htmlView [aria-label=\"Scope Revisions\"] > .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Scope Revisions\"] ${under}`],
-          [".card_Document_htmlView [aria-label=\"Scope Revisions\"] > .label_Card_htmlView", ".card_Document_htmlView [aria-label=\"Level Revisions\"] > .label_Card_htmlView"]
+          [".card_Document_htmlView [aria-label=\"Proposals\"] .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Proposals\"] ${under}`],
+          [".card_Document_htmlView [aria-label=\"Scope Revisions\"] .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Scope Revisions\"] ${under}`],
+          [".card_Document_htmlView [aria-label=\"Scope Revisions\"] .label_Card_htmlView", ".card_Document_htmlView [aria-label=\"Level Revisions\"] > .label_Card_htmlView"]
         ]
         const places = pairs.map(([heading, each]) => {
           const element_Heading = containerElement.querySelector(heading ?? "")
@@ -3880,7 +3880,7 @@ describe("beside it: what can't live in one document", () => {
       const spaceOf = async (section: string, under: string) => {
         const selector_Section = `.card_Document_htmlView [aria-label="${section}"]`
         const baseline = await page.evaluate((selector) => {
-          const label = document.querySelector(`${selector} > .label_Card_htmlView`)
+          const label = document.querySelector(`${selector} > .label_Card_htmlView, ${selector} > .head_Card_htmlView > .label_Card_htmlView`)
           if (label === null) throw new Error(`${selector} isn't drawn`)
           const probe = document.createElement("span")
           probe.style.cssText = "display: inline-block; width: 0; height: 0; vertical-align: baseline"

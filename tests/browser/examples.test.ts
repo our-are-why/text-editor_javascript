@@ -1569,14 +1569,14 @@ const rows_Marked = await opened_JavaScript.page.evaluate(() => {
     words: active?.textContent?.includes("this document") ?? null
   }
 })
-await pressedAt(opened_JavaScript.page.locator(".card_Task_htmlView .total_Document_Card_htmlView [data-task]"))
+await pressedAt(opened_JavaScript.page.locator('.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView [data-task]'))
 const head_Accepted = await opened_JavaScript.page.evaluate(async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  return [...document.querySelectorAll(".card_Task_htmlView .total_Document_Card_htmlView [data-task]")].map((button) => button.textContent)
+  return [...document.querySelectorAll('.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView [data-task], .card_Task_htmlView .total_Document_Card_htmlView [data-task]')].map((button) => button.textContent)
 })
 const logged_Accepting = (await opened_JavaScript.logged()).slice(count_Accepting).filter((entry) => "task" in entry)
 
-test("the task's documents, each with its own Accept all on the right, for what's waiting there, the one this editor has open set apart by its row, not in words; another document's pressed, the host told, that document's proposals all decided, nothing more to accept there; the task's own Accept all, by its figure, accepting what's waiting everywhere, nothing left to offer it for", () => {
+test("the task's documents, each with its own Accept all on the right, for what's waiting there, the one this editor has open set apart by its row, not in words; another document's pressed, the host told, that document's proposals all decided, nothing more to accept there; the task's own Accept all, beside its Proposals label, where it had been on the all (*) row by its figure, accepting what's waiting everywhere, nothing left to offer it for", () => {
   expect(rows_Before.find((row) => row.name === "README.md")).toEqual({ name: "README.md", value: "2 of 6 decided", actions: ["Accept all (4)"] })
   expect(rows_Before.find((row) => row.name === "retry.js")?.actions.every((action) => action?.startsWith("Accept all ("))).toBe(true)
   expect(rows_After.find((row) => row.name === "README.md")).toEqual({ name: "README.md", value: "6 of 6 decided", actions: [] })
@@ -2980,7 +2980,7 @@ const opened_Request = await openedAround(".item_htmlView .said_htmlView > .row_
 const opened_Group = await openedAround(null, ...fold(".item_htmlView .head_Request_htmlView"))
 await opened_Discs.page.click(".trigger_Document_htmlView")
 await opened_Discs.page.waitForSelector(".card_Document_htmlView .said_htmlView")
-const opened_Line_Card = await openedAround(null, ...fold(".card_Document_htmlView .line_Card_htmlView"))
+const opened_Head_Section = await openedAround(null, ...fold(".card_Document_htmlView .section_Card_htmlView > .head_Card_htmlView"))
 const opened_Group_Card = await openedAround(null, ...fold(".card_Document_htmlView .head_Request_htmlView"))
 const opened_Request_Card = await openedAround(".card_Document_htmlView .said_htmlView > .row_Said_htmlView", ...fold(".card_Document_htmlView .said_htmlView > .row_Said_htmlView"))
 await opened_Discs.page.keyboard.press("Escape")
@@ -2993,7 +2993,7 @@ test("an ellipsis, or a board task's ⋮, opens only with the pointer on its dis
   expect({
     request: opened_Request,
     group: opened_Group,
-    line_Card: opened_Line_Card,
+    head_Section: opened_Head_Section,
     group_Card: opened_Group_Card,
     request_Card: opened_Request_Card,
     resolved: opened_Resolved,
@@ -3001,7 +3001,7 @@ test("an ellipsis, or a board task's ⋮, opens only with the pointer on its dis
   }).toEqual({
     request: opened,
     group: opened,
-    line_Card: opened,
+    head_Section: opened,
     group_Card: opened,
     request_Card: opened,
     resolved: opened,
@@ -3204,15 +3204,15 @@ const headOf_Ends = async () => {
   if (trigger === null) throw new Error("no task")
   await opened_Ends.page.mouse.move(trigger.x + 20, trigger.y + trigger.height / 2)
   await opened_Ends.settled()
-  const head = await opened_Ends.page.locator(".card_Task_htmlView .head_Card_htmlView").boundingBox()
+  const head = await opened_Ends.page.locator(".card_Task_htmlView > .head_Card_htmlView").boundingBox()
   if (head === null) throw new Error("no card")
   await opened_Ends.page.mouse.move(trigger.x + 20, head.y + head.height / 2, { steps: 4 })
   const shownOf = () => opened_Ends.page.evaluate(() => {
-    const actions = document.querySelector(".card_Task_htmlView .head_Card_htmlView .actions_Card_htmlView")
+    const actions = document.querySelector(".card_Task_htmlView > .head_Card_htmlView .actions_Card_htmlView")
     return actions !== null && getComputedStyle(actions).opacity !== "0"
   })
   const isShown_Before = await shownOf()
-  const more = await opened_Ends.page.locator(".card_Task_htmlView .head_Card_htmlView .more_htmlView").boundingBox()
+  const more = await opened_Ends.page.locator(".card_Task_htmlView > .head_Card_htmlView .more_htmlView").boundingBox()
   if (more === null) throw new Error("no ellipsis")
   await opened_Ends.page.mouse.move(more.x + more.width / 2, more.y + more.height / 2, { steps: 8 })
   await opened_Ends.settled()
@@ -3236,7 +3236,7 @@ const headOf_Ends = async () => {
       ])
       return {
         staged: (document.querySelector(".card_Task_htmlView [aria-label=\"Scope Revisions\"] :is(.value_Card_htmlView, .none_htmlView)") as HTMLElement | null)?.textContent ?? null,
-        actions: [...document.querySelectorAll(".card_Task_htmlView .head_Card_htmlView .actions_Card_htmlView > button")].map((button) => `${button.textContent} ${inks.get(getComputedStyle(button).color) ?? getComputedStyle(button).color}${Number(getComputedStyle(button).fontWeight) >= 600 ? " bold" : ""}`)
+        actions: [...document.querySelectorAll(".card_Task_htmlView > .head_Card_htmlView .actions_Card_htmlView > button")].map((button) => `${button.textContent} ${inks.get(getComputedStyle(button).color) ?? getComputedStyle(button).color}${Number(getComputedStyle(button).fontWeight) >= 600 ? " bold" : ""}`)
       }
     })
   }
@@ -3247,12 +3247,12 @@ const modeOf_Ends = () => opened_Ends.page.evaluate(() => ({
 }))
 await switchedTo_Ends("T-16")
 const head_Draft = await headOf_Ends()
-await opened_Ends.page.click(".card_Task_htmlView .head_Card_htmlView [data-end=\"DISCARD\"]")
+await opened_Ends.page.click(".card_Task_htmlView > .head_Card_htmlView [data-end=\"DISCARD\"]")
 await opened_Ends.settled()
 const mode_Discarded = await modeOf_Ends()
 await switchedTo_Ends("T-14")
 const head_Ready = await headOf_Ends()
-await opened_Ends.page.click(".card_Task_htmlView .head_Card_htmlView [data-end=\"APPLY\"]")
+await opened_Ends.page.click(".card_Task_htmlView > .head_Card_htmlView [data-end=\"APPLY\"]")
 await opened_Ends.settled()
 const mode_Applied = await modeOf_Ends()
 await switchedTo_Ends("T-17")
@@ -3265,7 +3265,7 @@ await opened_Ends.page.click(".card_Task_htmlView [aria-label=\"Scope Revisions\
 await opened_Ends.settled()
 const mode_Started = await modeOf_Ends()
 const head_Started = await headOf_Ends()
-await opened_Ends.page.click(".card_Task_htmlView .head_Card_htmlView [data-end=\"CANCEL\"]")
+await opened_Ends.page.click(".card_Task_htmlView > .head_Card_htmlView [data-end=\"CANCEL\"]")
 await opened_Ends.settled()
 const mode_Canceled = await modeOf_Ends()
 const logged_Ends = (await opened_Ends.logged()).filter((entry) => "ended" in entry || "started" in entry)

@@ -2610,13 +2610,20 @@
    past it above and below, not making it taller, so its None and its
    tasks sit under it as a section's do under its label, where the
    heading's actions had set them 1px lower; its fold hugging Switch task,
-   as every card heading's hugs what's before it */
-.htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView > .fold_Action_htmlView {
+   as every card heading's hugs what's before it; a section's the same,
+   its label with its own actions beside it, Scope Revisions' Start all
+   and Stop, or Proposals' Accept all, every file's, a file's row keeping
+   its own, what's under it, where it stands, as it was, where they sat
+   after its figure, or on the all (*) row, at the line's right edge,
+   opening back from it; its ellipsis in its meaning's ink, not the card
+   heading's muted one */
+.htmlView_editor .head_Card_htmlView:has(> .label_Card_htmlView) > .fold_Action_htmlView {
   margin-block: -0.3rem;
 }
 
-/* the words before its ellipsis Switch task, a card label's size */
-.htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView {
+/* the words before its ellipsis a card label, Switch task or a section's,
+   a card label's size */
+.htmlView_editor .head_Card_htmlView:has(> .label_Card_htmlView) {
   --size_Words_htmlView: 0.85;
 }
 
@@ -3332,7 +3339,7 @@
   justify-items: start;
 }
 
-.htmlView_editor .head_Card_htmlView .more_htmlView {
+.htmlView_editor .card_htmlView > .head_Card_htmlView .more_htmlView {
   --ink_More_htmlView: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
 }
 
