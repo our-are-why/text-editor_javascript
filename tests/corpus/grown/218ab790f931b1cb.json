@@ -1,0 +1,48 @@
+{
+ "message": "kept by hand, 2026-12-03: two new proposals over one span inside a third's words, the second landed, the tree refused, as the clash check looked only at the file",
+ "input": [
+  "a",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "👍🏽"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "WITHIN",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "WITHIN",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

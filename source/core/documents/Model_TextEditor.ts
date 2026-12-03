@@ -1499,20 +1499,30 @@ function carriedOf__Range({
     position: range.from,
     position_Other: range.to
   }) === 0
-  return {
-    from: carried__Position({
-      position: range.from,
-      range: range_Step,
-      next,
-      bias: isEmpty ? "BEFORE" : "AFTER"
-    }),
-    to: carried__Position({
-      position: range.to,
-      range: range_Step,
-      next,
-      bias: "BEFORE"
-    })
-  }
+  const from = carried__Position({
+    position: range.from,
+    range: range_Step,
+    next,
+    bias: isEmpty ? "BEFORE" : "AFTER"
+  })
+  const to = carried__Position({
+    position: range.to,
+    range: range_Step,
+    next,
+    bias: "BEFORE"
+  })
+  return orderOf__Positions({
+    position: from,
+    position_Other: to
+  }) > 0
+    ? {
+      from: to,
+      to
+    }
+    : {
+      from,
+      to
+    }
 }
 
 interface _Api___carried__Position_ {

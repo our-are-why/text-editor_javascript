@@ -570,7 +570,51 @@ lines and branches, above:
   over the words it was written on; and the check takes the tree as it
   took the one before. 60,000 runs on three seeds building it; carrying
   made by characters after, `transactionOf__Characters`, 20,000 runs on
-  three seeds, holding.
+  three seeds, holding. Since 2026-12-03, every other input hands the
+  restate the edits themselves, as a revision of a proposal's own words
+  does, so both ways of carrying are held.
+
+  `tests/Grown.test.ts`, `grown`, 2026-12-03, threads as a tree grown
+  through the doctor command's own answers and the core's commands,
+  `tests/grown.ts`: a file of a few short lines, then a few steps, each a
+  job on the file handed back as a new proposal, a job on an open
+  proposal handed back as a new proposal inside its words or as its
+  revision, a proposal accepted or rejected, or a stale one settled.
+  Holding that the core takes every command but a decision or a settle it
+  says why it declines; a job handed back gives its copy, with what it was
+  given and handed back applied; the tree's check takes it; every stale
+  entry names a change; and what's kept across a restart reads back. An
+  agent told what to change, a clash, a change in part of another's text,
+  a revision changing nothing, hands back nothing, as it would. Its
+  findings, each fixed and kept in `tests/corpus/grown/`, each a named
+  test in `tests/Copy_Shell.test.ts` failing without its fix: the clash
+  check looked only at the file, so two new proposals over one span inside
+  a third's words both landed, the tree refused; a revision's lines
+  compared afresh put its change beside an accepted insertion and refused
+  it, now a revision's edits inside its own words revise them in place,
+  `revisedIn__Words`, handing the landing the edits themselves, so what's
+  stated on its words is carried by what it did, not by the words compared
+  afresh, which had kept an accepted proposal whose words it took in whole;
+  a revision putting back words its proposal took out was put on the file
+  and lost, now an insertion touching the revised proposal's words goes on
+  them; a deletion at a proposal's edge read with the space after it, and
+  an insertion in a revision read at the line's end, slid to the
+  equivalent place inside the words, `slidOf__Change_Copy`; a change
+  taking in an accepted insertion at its edge, on the file or in a revised
+  proposal's words, landed without it, now refused, as the text can't say
+  it's inside; a revision taking in what's stated on its words whole was
+  put inside it, within itself, now on its own words, and one changing part
+  of it refused, `issuesOf__Descendants`. 2,000 runs on eleven seeds,
+  holding.
+
+  Fixed from what was open, 2026-12-03, the user's to decide: a proposal
+  carried across an edit of its line, not its words, made stale and its
+  line doubled, `carriedOf__Head` comparing the file's versions as drawing
+  does. Carried by characters now, a file read, a task applied, a file
+  deleted and the editor's history alike, `transactionOf__Characters`, and
+  a change an edit swallows collapsed where the edit begins, never
+  backwards, `carriedOf__Range`; each case of the walkthrough a line of a
+  named test in `tests/Model_Documents.test.ts`, failing without each fix.
 
   `tests/Handed.test.ts`: a file and an agent's edits of it in its copy,
   words, lines put in or taken out, joined, broken, moved; `doctor
@@ -766,17 +810,14 @@ user says, each with its repro:
   after a composition put away, a click and an é typed: once in a sweep
   under coverage, 2026-12-02, seed 935783, never again on its own, so
   noted, not chased;
-- **a proposal carried across an edit of its line, not of its words, made
-  stale and its line doubled,** `carriedOf__Head`: carrying a proposal onto
-  the file as read since compares the two versions with
-  `transactionOf__Texts`, the comparison made for drawing, by lines and
-  then words, short kept stretches taken into what changed, so an edit
-  anywhere on a line reads as the line replaced; a proposal changing `7`
-  to `3` in `const MAX_ATTEMPTS = 7;`, the file read again as `const
-  THE_MAX_ATTEMPTS = 7;`, comes out stale, and applied gives `const
-  THE_MAX_ATTEMPTS = 7;3const THE_MAX_ATTEMPTS = 7;`. Found building the
-  landing onto a tree, 2026-12-02, which carries a change onto what it
-  was stated on by characters, `transactionOf__Characters`, as the merge
-  does; there since before the reading of changes, at 66cf647~1 too. Its
-  repro: a shell, a proposal landed on that line, `READ_FILE` with the
-  new line, then the text with the proposal applied.
+- **a change around an accepted one picking it up again in its next
+  words,** `outputOf__Change_Flat`'s carrying: a proposal's change that
+  takes in an accepted change carries it into its own words wherever the
+  accepted change's words still are there, so a revision bringing those
+  words back has the accepted change apply to them again, where the
+  agent's copy, which showed the proposal's words without them, says
+  otherwise. In `bb 👍🏽`, `👍🏽` accepted as `a`, an open proposal over
+  the whole of it as `é`, revised to `👍🏽 a`: applied, `a a`, the copy
+  `👍🏽 a`. Found by `grown`, 2026-12-03, seed 101; there before
+  threading, as the old composition gave the same. `grown` doesn't hold
+  that shape to the copy till it's decided.

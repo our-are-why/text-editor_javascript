@@ -1,0 +1,59 @@
+{
+ "message": "\"é\", [{\"kind\":\"NEW\",\"target\":0,\"at\":0,\"length\":0,\"words\":[\"a\",\"a\"],\"choice\":0},{\"kind\":\"WITHIN\",\"target\":0,\"at\":0,\"length\":0,\"words\":[\"cc\"],\"choice\":0},{\"kind\":\"DECIDE\",\"target\":7,\"at\":0,\"length\":0,\"words\":[\"a\"],\"choice\":0},{\"kind\":\"REVISE\",\"target\":0,\"at\":0,\"length\":1,\"words\":[\"a\"],\"choice\":0},{\"kind\":\"NEW\",\"target\":0,\"at\":0,\"length\":0,\"words\":[\"a\"],\"choice\":0}]: step 3, landed, what it was given and handed back give \"cc\", not its copy, \"a\"; the tree [{\"source\":\"j-1.1\",\"changes\":[{\"kind\":\"REPLACE\",\"range\":{\"from\":{\"line\":0,\"offset\":0},\"to\":{\"line\":0,\"offset\":1}},\"reading\":\"EDITED\",\"within\":[{\"source\":\"j-2.1\",\"changes\":[{\"kind\":\"REPLACE\",\"range\":{\"from\":{\"line\":0,\"offset\":0},\"to\":{\"line\":0,\"offset\":1}},\"reading\":\"EDITED\",\"within\":[],\"next\":{\"lines\":[\"cc\"],\"marks\":[]}}]}],\"next\":{\"lines\":[\"a\"],\"marks\":[]}}]}]",
+ "input": [
+  "é",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a",
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "WITHIN",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "cc"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "DECIDE",
+    "target": 7,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "REVISE",
+    "target": 0,
+    "at": 0,
+    "length": 1,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

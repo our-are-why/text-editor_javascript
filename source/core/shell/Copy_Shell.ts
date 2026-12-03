@@ -14,7 +14,9 @@ import {
   type _Change_,
   type _Changes_Source_,
   type _Change_Landed_,
+  type _Edits_Landed_,
   type _Id_Text_,
+  type _CHANGE_Id_Text_,
   type _NonEmpty_,
   type _Piece_Applied_,
   type _Position_Text_,
@@ -31,6 +33,7 @@ import {
   sourcesOf__Proposed,
   landedOf__Source,
   textAt__Id,
+  changeAt__Id,
   proposedAt__Text,
   rootOf__Id_Text,
   nameOf__Lines_Unit,
@@ -2132,9 +2135,33 @@ function handedOf__Proposal({
   const groups = groupsOf__Texts({
     given: file.given,
     segments: segments_Given,
-    changes: changes_Own,
+    changes: changes_Own.map((change) => slidOf__Change_Copy({
+      given: file.given,
+      segments: segments_Given,
+      change,
+      sources_Transparent
+    })),
     sources_Transparent
   })
+  const isUnder__Revised = (id_Text: _Id_Text_): boolean => id_Text.kind === "CHANGE" && (sources_Transparent.includes(id_Text.source) || isUnder__Revised(id_Text.on))
+  const issues_Part = aim.kind === "REVISION"
+    ? issuesOf__Descendants({
+      task,
+      given: file.given,
+      segments: segments_Given,
+      changes: groups.flatMap((group) => group.changes),
+      source: id_Revised
+    })
+    : []
+  const issues_Under = groups.flatMap((group) => isUnder__Revised(group.on) && group.on.kind === "CHANGE"
+    ? group.changes.map((change) => `change ${change.number} is in part of what ${nameOf__Source({
+      task,
+      source: group.on.kind === "CHANGE" ? group.on.source : ""
+    })} states on ${nameOf__Source({
+      task,
+      source: id_Revised
+    })}'s words: a revision takes it in whole or leaves it; to change part of it, hand back a new proposal`)
+    : [])
   const numbers_Nested = groups.flatMap((group) => group.on.kind === "DOCUMENT" ? [] : group.changes.map((change) => change.number))
   const issues_Moved = moves.flatMap((move) => numbers_Nested.includes(move.change_From.number) || numbers_Nested.includes(move.change_To.number)
     ? [
@@ -2150,7 +2177,8 @@ function handedOf__Proposal({
     const placed_Group = given_Text === undefined
       ? {
         issues: group.changes.map((change) => `change ${change.number} is in text that isn't there to place it on`),
-        changes: []
+        changes: [],
+        edits: []
       }
       : aim.kind === "REVISION"
         ? revisedOf__Changes({
@@ -2181,9 +2209,10 @@ function handedOf__Proposal({
         })
     return {
       issues: placed_Group.issues,
-      changes: placed_Group.changes.map((change) => ({
+      changes: placed_Group.changes.map((change, index) => ({
         on: group.on,
-        change
+        change,
+        edits: placed_Group.edits[index] ?? EDITS_NONE
       }))
     }
   })
@@ -2199,6 +2228,8 @@ function handedOf__Proposal({
   }))
   const placed = {
     issues: [
+      ...issues_Part,
+      ...issues_Under.filter((issue) => !issues_Part.some((issue_Part) => issue_Part.startsWith(issue.split(" is in ")[0] ?? issue))),
       ...issues_Moved,
       ...placeds.flatMap((placed_Group) => placed_Group.issues)
     ],
@@ -2273,6 +2304,18 @@ function revisedOf__Changes({
   changes,
   idOf
 }: _Api___revisedOf__Changes_): _Placed_Changes_ {
+  const revised_Words = revisedIn__Words({
+    given,
+    source,
+    changes
+  })
+  if (revised_Words !== null) {
+    return {
+      issues: [],
+      changes: revised_Words.changes,
+      edits: revised_Words.edits
+    }
+  }
   const sources_Without = given.sources.filter((source_Each) => source_Each !== source)
   const given_Without: _Given_Job_ = {
     ...given,
@@ -2333,6 +2376,174 @@ function revisedOf__Changes({
   })
 }
 
+const EDITS_NONE: _Edits_Landed_ = {
+  kind: "NONE"
+}
+
+interface _Api___revisedIn__Words_ {
+  given: _Given_Job_
+  source: string
+  changes: Array<_Change_Copy_>
+}
+
+function revisedIn__Words({
+  given,
+  source,
+  changes
+}: _Api___revisedIn__Words_): _Revised_Words_ | null {
+  const changes_Source = given.proposed.find((changes_Source_Each) => changes_Source_Each.source === source)?.changes ?? []
+  if (changes.some((change) => change.steps.length > 0)) return null
+  const segments = segmentsOf__Given({
+    given
+  })
+  const keyOf = (id_Text: _Id_Text_) => JSON.stringify(id_Text)
+  const chainOf = (id_Text: _Id_Text_): Array<_CHANGE_Id_Text_> => id_Text.kind === "DOCUMENT"
+    ? []
+    : [
+      id_Text,
+      ...chainOf(id_Text.on)
+    ]
+  const ownOf = (segment: _Segment_Given_) => chainOf(segment.id_Text).find((id_Text) => id_Text.source === source && id_Text.on.kind === "DOCUMENT")
+  const topOf = (segment: _Segment_Given_) => {
+    const own = ownOf(segment)
+    return own === undefined ? undefined : chainOf(segment.id_Text).find((id_Text) => keyOf(id_Text.on) === keyOf(own))
+  }
+  const regionOf = (id_Top: _CHANGE_Id_Text_) => {
+    const under = segments.filter((segment) => chainOf(segment.id_Text).some((id_Text) => keyOf(id_Text) === keyOf(id_Top)))
+    return {
+      from: Math.min(...under.map((segment) => segment.from)),
+      to: Math.max(...under.map((segment) => segment.to))
+    }
+  }
+  const isOwn = (segment: _Segment_Given_) => segment.id_Text.kind === "CHANGE" && segment.id_Text.source === source && segment.id_Text.on.kind === "DOCUMENT"
+  const startOf = (segment: _Segment_Given_, index: number) => indexOf__Position({
+    text_Model: changeOf__Index(changes_Source, index),
+    position: segment.piece.range.from
+  })
+  const descendantOf = (id_Top: _CHANGE_Id_Text_, index: number) => {
+    const change_Own = changes_Source[index]
+    return change_Own?.kind === "REPLACE" ? change_Own.within.find((changes_Within) => changes_Within.source === id_Top.source)?.changes[id_Top.index] : undefined
+  }
+  const edits = changes.map((change) => {
+    const from = indexOf__Position({
+      text_Model: given.text,
+      position: change.range.from
+    })
+    const to = from + Array.from(change.before).length
+    if (from === to) {
+      const segment_Own = segments.find((segment) => isOwn(segment) && segment.from <= from && from <= segment.to)
+      const own = segment_Own === undefined ? undefined : ownOf(segment_Own)
+      return segment_Own === undefined || own === undefined
+        ? null
+        : {
+          index: own.index,
+          from: startOf(segment_Own, own.index) + from - segment_Own.from,
+          to: startOf(segment_Own, own.index) + from - segment_Own.from,
+          after: change.after,
+          reading: change.unit.reading
+        }
+    }
+    const touched = segments.filter((segment) => segment.from < to && from < segment.to)
+    const owns = [...new Set(touched.map((segment) => ownOf(segment)?.index ?? -1))]
+    const [index] = owns
+    if (index === undefined || index < 0 || owns.length > 1) return null
+    const tops = touched.flatMap((segment) => isOwn(segment) ? [] : [topOf(segment)])
+    if (tops.some((id_Top) => {
+      if (id_Top === undefined) return true
+      const region = regionOf(id_Top)
+      return region.from < from || to < region.to
+    })) return null
+    const positionOf = (at: number, isStart: boolean) => {
+      const segment_Own = segments.find((segment) => isOwn(segment) && ownOf(segment)?.index === index && (isStart ? segment.from <= at && at < segment.to : segment.from < at && at <= segment.to))
+      if (segment_Own !== undefined) return startOf(segment_Own, index) + at - segment_Own.from
+      const id_Top = tops.find((id_Each) => id_Each !== undefined && (isStart ? regionOf(id_Each).from === at : regionOf(id_Each).to === at))
+      const descendant = id_Top === undefined ? undefined : descendantOf(id_Top, index)
+      return descendant === undefined
+        ? null
+        : indexOf__Position({
+          text_Model: changeOf__Index(changes_Source, index),
+          position: isStart ? descendant.range.from : descendant.range.to
+        })
+    }
+    const from_Own = positionOf(from, true)
+    const to_Own = positionOf(to, false)
+    return from_Own === null || to_Own === null || to_Own < from_Own
+      ? null
+      : {
+        index,
+        from: from_Own,
+        to: to_Own,
+        after: change.after,
+        reading: change.unit.reading
+      }
+  })
+  if (edits.length === 0 || edits.some((edit) => edit === null)) return null
+  const changes_Revised = changes_Source.map((change_Source, index): _Change_ => {
+    const edits_Here = edits.flatMap((edit) => edit !== null && edit.index === index ? [edit] : [])
+    if (change_Source.kind !== "REPLACE") return change_Source
+    const [
+      edit_Only,
+      ...edits_Rest
+    ] = edits_Here
+    const codePoints = Array.from(flatOf__Text(change_Source.next))
+    for (const edit of edits_Here.toSorted((edit_One, edit_Other) => edit_Other.from - edit_One.from)) {
+      codePoints.splice(
+        edit.from,
+        edit.to - edit.from,
+        ...Array.from(edit.after)
+      )
+    }
+    return {
+      ...change_Source,
+      reading: edit_Only !== undefined && edits_Rest.length === 0 ? edit_Only.reading : change_Source.reading,
+      within: [],
+      next: {
+        lines: parseTexts_Line(codePoints.join("")),
+        marks: []
+      }
+    }
+  })
+  return changes_Revised.some((change) => change.kind === "REPLACE" && flatOf__Text(change.next) === flatOf__Text(textIn__Range({
+    text_Model: given.text_Document,
+    range: change.range
+  })))
+    ? null
+    : {
+      changes: changes_Revised,
+      edits: changes_Revised.map((_change, index): _Edits_Landed_ => ({
+        kind: "OF",
+        index,
+        steps: edits.flatMap((edit) => edit !== null && edit.index === index
+          ? [
+            {
+              from: edit.from,
+              to: edit.to,
+              text: edit.after
+            }
+          ]
+          : [])
+      }))
+    }
+}
+
+interface _Revised_Words_ {
+  changes: Array<_Change_>
+  edits: Array<_Edits_Landed_>
+}
+
+function changeOf__Index(
+  changes: Array<_Change_>,
+  index: number
+): _Text_Model_ {
+  const change = changes[index]
+  return change?.kind === "REPLACE"
+    ? change.next
+    : {
+      lines: parseTexts_Line(""),
+      marks: []
+    }
+}
+
 interface _Api___placedOf__Changes_ {
   task: _Task_Tasks_
   job_Shell: _Job_Shell_
@@ -2345,6 +2556,7 @@ interface _Api___placedOf__Changes_ {
 interface _Placed_Changes_ {
   issues: Array<string>
   changes: Array<_Change_>
+  edits: Array<_Edits_Landed_>
 }
 
 function placedOf__Changes({
@@ -2393,7 +2605,7 @@ function placedOf__Changes({
       }
     })
   }))
-  return {
+  const placed: Omit<_Placed_Changes_, "edits"> = {
     issues: [
       ...replaces.flatMap((replace) => replace.span.kind === "REFUSED" ? [replace.span.issue] : []),
       ...moveds.flatMap((moved) => [
@@ -2438,6 +2650,10 @@ function placedOf__Changes({
       change,
       change_Other
     ) => change.range.from.line - change_Other.range.from.line || change.range.from.offset - change_Other.range.from.offset || change.range.to.line - change_Other.range.to.line || change.range.to.offset - change_Other.range.to.offset)
+  }
+  return {
+    ...placed,
+    edits: placed.changes.map(() => EDITS_NONE)
   }
 }
 
@@ -2517,7 +2733,17 @@ function keptOf__Revised({
       : [
         {
           on: place.on,
-          change: place.change
+          change: place.change.kind === "REPLACE"
+            ? {
+              ...place.change,
+              within: []
+            }
+            : place.change,
+          edits: {
+            kind: "OF" as const,
+            index: place.index,
+            steps: []
+          }
         }
       ]
   })
@@ -2630,6 +2856,214 @@ function spanOf__Place({
   }
 }
 
+interface _Api___slidOf__Change_Copy_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  change: _Change_Copy_
+  sources_Transparent: Array<string>
+}
+
+function slidOf__Change_Copy({
+  given,
+  segments,
+  change,
+  sources_Transparent
+}: _Api___slidOf__Change_Copy_): _Change_Copy_ {
+  if (change.before === "" && change.after !== "" && change.steps.length === 0 && sources_Transparent.length > 0) {
+    return slidOf__Insertion({
+      given,
+      segments,
+      change,
+      sources_Transparent
+    })
+  }
+  if (change.after !== "" || change.before === "" || change.steps.length > 0) return change
+  const codePoints = Array.from(flatOf__Text(given.text))
+  const from = indexOf__Position({
+    text_Model: given.text,
+    position: change.range.from
+  })
+  const to = from + Array.from(change.before).length
+  const countOf = (from_Each: number) => new Set(segments.filter((segment) => segment.from < from_Each + to - from && from_Each < segment.to).map((segment) => JSON.stringify(segment.id_Text))).size
+  const froms = [
+    from
+  ]
+  for (let from_Left = from; from_Left > 0 && codePoints[from_Left - 1] === codePoints[from_Left - 1 + to - from]; from_Left = from_Left - 1) froms.push(from_Left - 1)
+  for (let from_Right = from; from_Right + to - from < codePoints.length && codePoints[from_Right] === codePoints[from_Right + to - from]; from_Right = from_Right + 1) froms.push(from_Right + 1)
+  const [
+    from_Best
+  ] = froms.toSorted((from_One, from_Other) => countOf(from_One) - countOf(from_Other) || Math.abs(from_One - from) - Math.abs(from_Other - from))
+  return from_Best === undefined || from_Best === from
+    ? change
+    : {
+      ...change,
+      range: {
+        from: positionOf__Index({
+          text_Model: given.text,
+          index: from_Best
+        }),
+        to: positionOf__Index({
+          text_Model: given.text,
+          index: from_Best + to - from
+        })
+      },
+      before: codePoints.slice(
+        from_Best,
+        from_Best + to - from
+      ).join("")
+    }
+}
+
+interface _Api___issuesOf__Descendants_ {
+  task: _Task_Tasks_
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  changes: Array<_Change_Copy_>
+  source: string
+}
+
+function issuesOf__Descendants({
+  task,
+  given,
+  segments,
+  changes,
+  source
+}: _Api___issuesOf__Descendants_): Array<string> {
+  const keyOf = (id_Text: _Id_Text_) => JSON.stringify(id_Text)
+  const chainOf = (id_Text: _Id_Text_): Array<_CHANGE_Id_Text_> => id_Text.kind === "DOCUMENT"
+    ? []
+    : [
+      id_Text,
+      ...chainOf(id_Text.on)
+    ]
+  const topOf = (segment: _Segment_Given_) => {
+    const chain = chainOf(segment.id_Text)
+    const id_Revised = chain.find((id_Text) => id_Text.source === source)
+    return id_Revised === undefined ? undefined : chain.find((id_Text) => keyOf(id_Text.on) === keyOf(id_Revised))
+  }
+  return changes.flatMap((change) => {
+    const from = indexOf__Position({
+      text_Model: given.text,
+      position: change.range.from
+    })
+    const to = from + Array.from(change.before).length
+    const tops = segments.flatMap((segment) => {
+      const id_Top = topOf(segment)
+      const isMet = from === to ? segment.from < from && from < segment.to : segment.from < to && from < segment.to
+      return id_Top === undefined || !isMet ? [] : [id_Top]
+    })
+    const regionOf = (id_Top: _CHANGE_Id_Text_) => {
+      const under = segments.filter((segment) => chainOf(segment.id_Text).some((id_Text) => keyOf(id_Text) === keyOf(id_Top)))
+      return {
+        from: Math.min(...under.map((segment) => segment.from)),
+        to: Math.max(...under.map((segment) => segment.to))
+      }
+    }
+    const id_Part = tops.find((id_Top) => {
+      const region = regionOf(id_Top)
+      return from === to || region.from < from || to < region.to
+    })
+    const id_Edge = tops.find((id_Top) => {
+      const region = regionOf(id_Top)
+      const change_Top = changeAt__Id({
+        proposed: given.proposed,
+        id_Text: id_Top
+      })
+      return change_Top !== undefined && change_Top.range.from.line === change_Top.range.to.line && change_Top.range.from.offset === change_Top.range.to.offset && (region.from === from || region.to === to)
+    })
+    if (id_Part === undefined && id_Edge !== undefined) {
+      return [
+        `change ${change.number} takes in what ${nameOf__Source({
+          task,
+          source: id_Edge.source
+        })} put in at its edge, where ${nameOf__Source({
+          task,
+          source
+        })}'s words can't say it's inside the change: take in a word beyond it too, or leave it out`
+      ]
+    }
+    return id_Part === undefined
+      ? []
+      : [
+        `change ${change.number} is in part of what ${nameOf__Source({
+          task,
+          source: id_Part.source
+        })} states on ${nameOf__Source({
+          task,
+          source
+        })}'s words: a revision takes it in whole or leaves it; to change part of it, hand back a new proposal`
+      ]
+  })
+}
+
+interface _Api___slidOf__Insertion_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  change: _Change_Copy_
+  sources_Transparent: Array<string>
+}
+
+function slidOf__Insertion({
+  given,
+  segments,
+  change,
+  sources_Transparent
+}: _Api___slidOf__Insertion_): _Change_Copy_ {
+  const codePoints = Array.from(flatOf__Text(given.text))
+  const at = indexOf__Position({
+    text_Model: given.text,
+    position: change.range.from
+  })
+  const isRevised = (id_Text: _Id_Text_): boolean => id_Text.kind === "CHANGE" && (sources_Transparent.includes(id_Text.source) || isRevised(id_Text.on))
+  const isAt__Revised = (at_Each: number) => segments.some((segment) => segment.from <= at_Each && at_Each <= segment.to && isRevised(segment.id_Text))
+  const candidates = [
+    {
+      at,
+      after: Array.from(change.after)
+    }
+  ]
+  for (let candidate = candidates[0]; candidate !== undefined && candidate.at > 0 && codePoints[candidate.at - 1] === candidate.after.at(-1);) {
+    candidate = {
+      at: candidate.at - 1,
+      after: [
+        candidate.after.at(-1) ?? "",
+        ...candidate.after.slice(
+          0,
+          -1
+        )
+      ]
+    }
+    candidates.push(candidate)
+  }
+  for (let candidate = candidates[0]; candidate !== undefined && candidate.at < codePoints.length && codePoints[candidate.at] === candidate.after[0];) {
+    candidate = {
+      at: candidate.at + 1,
+      after: [
+        ...candidate.after.slice(1),
+        candidate.after[0] ?? ""
+      ]
+    }
+    candidates.push(candidate)
+  }
+  if (isAt__Revised(at)) return change
+  const [
+    candidate_Best
+  ] = candidates.filter((candidate) => isAt__Revised(candidate.at)).toSorted((one, other) => Math.abs(one.at - at) - Math.abs(other.at - at))
+  if (candidate_Best === undefined) return change
+  const position = positionOf__Index({
+    text_Model: given.text,
+    index: candidate_Best.at
+  })
+  return {
+    ...change,
+    range: {
+      from: position,
+      to: position
+    },
+    after: candidate_Best.after.join("")
+  }
+}
+
 interface _Api___groupsOf__Texts_ {
   given: _Given_Job_
   segments: Array<_Segment_Given_>
@@ -2702,8 +3136,11 @@ function textOf__Change_Copy({
         ...pathOf(id_Text.on),
         id_Text
       ]
+  const isRevised = (id_Text: _Id_Text_): boolean => id_Text.kind === "CHANGE" && (sources_Transparent.includes(id_Text.source) || isRevised(id_Text.on))
+  const segments_Point = segments.filter((segment) => segment.from <= from && from <= segment.to)
+  const segments_Revised = segments_Point.filter((segment) => isRevised(segment.id_Text))
   const paths = from === to
-    ? segments.filter((segment) => segment.from <= from && from <= segment.to).map((segment) => pathOf(segment.id_Text)).toSorted((path, path_Other) => path.length - path_Other.length).slice(
+    ? (segments_Revised.length > 0 ? segments_Revised : segments_Point).map((segment) => pathOf(segment.id_Text)).toSorted((path, path_Other) => path.length - path_Other.length).slice(
       0,
       1
     )
@@ -2723,12 +3160,27 @@ function textOf__Change_Copy({
     while (depth_Shared < Math.min(depth, path_Other.length) && JSON.stringify(path_First[depth_Shared]) === JSON.stringify(path_Other[depth_Shared])) depth_Shared = depth_Shared + 1
     depth = depth_Shared
   }
-  return path_First[Math.max(
+  const on = path_First[Math.max(
     0,
     depth - 1
   )] ?? {
     kind: "DOCUMENT"
   }
+  const chainOf = (id_Text: _Id_Text_): Array<_CHANGE_Id_Text_> => id_Text.kind === "DOCUMENT"
+    ? []
+    : [
+      id_Text,
+      ...chainOf(id_Text.on)
+    ]
+  const id_Revised = chainOf(on).find((id_Text) => sources_Transparent.includes(id_Text.source))
+  const id_Top = id_Revised === undefined ? undefined : chainOf(on).find((id_Text) => JSON.stringify(id_Text.on) === JSON.stringify(id_Revised))
+  if (id_Revised === undefined || id_Top === undefined || from === to) return on
+  const under = segments.filter((segment) => chainOf(segment.id_Text).some((id_Text) => JSON.stringify(id_Text) === JSON.stringify(id_Top)))
+  return from <= Math.min(...under.map((segment) => segment.from)) && Math.max(...under.map((segment) => segment.to)) <= to
+    ? pathOf(id_Revised).at(-1) ?? {
+      kind: "DOCUMENT"
+    }
+    : on
 }
 
 interface _Api___givenAt__Text_ {
@@ -2890,18 +3342,21 @@ function spanOf__Change({
       const index = indexIn__Document(piece.range.from) - each.from
       return [
         index + Math.max(from, each.from),
-        index + Math.min(to, each.to)
+        index + Math.min(to, each.to),
+        ""
       ] as const
     }
     const change_Covered = given.proposed.find((changes_Source) => changes_Source.source === piece.source)?.changes[piece.index]
     return change_Covered === undefined
       ? [
         -1,
-        -1
+        -1,
+        piece.source
       ] as const
       : [
         indexIn__Document(change_Covered.range.from),
-        indexIn__Document(change_Covered.range.to)
+        indexIn__Document(change_Covered.range.to),
+        piece.source
       ] as const
   }).toSorted((interval, interval_Other) => interval[0] - interval_Other[0])
   const [
@@ -2923,6 +3378,16 @@ function spanOf__Change({
       }
     }
     span_To = Math.max(span_To, interval[1])
+  }
+  const interval_Edge = intervals.find((interval) => interval[2] !== "" && interval[0] === interval[1] && (interval[0] === interval_First[0] || interval[0] === span_To) && interval_First[0] < span_To)
+  if (interval_Edge !== undefined) {
+    return {
+      kind: "REFUSED",
+      issue: `change ${change.number} takes in what ${nameOf__Source({
+        task,
+        source: interval_Edge[2]
+      })} put in at its edge, where the file can't say it's inside the change: take in a word of the file's beyond it too, or leave it out`
+    }
   }
   return {
     kind: "PLACED",

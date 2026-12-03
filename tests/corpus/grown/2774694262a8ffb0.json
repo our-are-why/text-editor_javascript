@@ -1,0 +1,49 @@
+{
+ "message": "kept by hand, 2026-12-03: a change taking in an accepted insertion at its edge, landed without it, the copy not given",
+ "input": [
+  "a",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a",
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "DECIDE",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 1,
+    "words": [
+     "👍🏽"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

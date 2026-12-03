@@ -663,9 +663,27 @@ into proposals and into frames, which leans on what it reads, 5, and on
    and its pair drawn where the words it's on are, in the proposed lines,
    above its line, EDITOR-COMPONENT.md's; its item saying whose words it was
    written on, a conflict what they changed in its words; settled as any
-   stale change is, by its proposal, the core settling at any depth. Next:
-   properties revising and settling any proposal on trees through the
-   protocol.
+   stale change is, by its proposal, the core settling at any depth.
+   **And held, 2026-12-03:** `grown` grows trees through the doctor
+   command and the core, new proposals on the file and in others' words,
+   revisions, decisions and settles, each job's copy given back. What it
+   found is fixed, FUZZING.md's: a revision's edits inside its own words
+   revise them in place, handing the landing the edits, so what's stated
+   on them is carried by what was done; a revision takes what's stated on
+   its words in whole or leaves it, part of it refused, with a new
+   proposal for that; a change taking in an insertion at its edge
+   refused, as the text can't say it's inside; equivalent places slid
+   inside the words they belong to. Still open, the user's to decide: a
+   change around an accepted one picks it up again where its words come
+   back. **And carrying, the same day,** from the user's: i see it now and
+   agree they both need to be fixed... ill let you fix those bugs: a
+   proposal carried onto the file as read since, or as a task applied, by
+   what changed character by character, `transactionOf__Characters`,
+   where the comparison made for drawing had read an edit on its line as
+   the line replaced, made it stale and run its place backwards, the line
+   doubled; and a change swallowed by an edit collapses where the edit
+   begins, never backwards, `carriedOf__Range`. The walkthrough,
+   claude.ai/artifact/JqWmNxveXppxmwQgW5Uokk.
 
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff

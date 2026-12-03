@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test"
-import { parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sources, type _Text_Model_, type _Change_ } from "../source/core/documents/index.ts"
+import { parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sources, type _Text_Model_, type _Change_, type _Id_Text_, type _Changes_Source_ } from "../source/core/documents/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
 import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
 import { onFile } from "./threads.ts"
+import { grownOf, type _Step_Grown_ } from "./grown.ts"
 
 // an agent's working copy as the core sees it: what it's given, each file
 // of its task as the task has it; what it changed, numbered, narrowed to
@@ -757,8 +758,8 @@ test("around your edits, as the editor nests: a change taking in the whole of wh
   expect(flatOf__Text(job.givens[0]!.text).startsWith("const MAX_ATTEMPTS = 7 = 5;")).toBe(true)
   expect([around.checked.issues, around.clashes, around.checked.landing.proposals[0]?.changes.map((change_Landed) => change_Landed.change)]).toEqual([[], [], [replaceOf(0, 6, 18, "RETRIES = 3")]])
   const yours = { kind: "CHANGE" as const, source: "yours", index: 0, on: { kind: "DOCUMENT" as const } }
-  expect([same.checked.issues, same.clashes, same.checked.landing.proposals[0]?.changes]).toEqual([[], [], [{ on: yours, change: replaceOf(0, 0, 16, "TRIES") }]])
-  expect([part.checked.issues, part.clashes, part.checked.landing.proposals[0]?.changes]).toEqual([[], [], [{ on: yours, change: replaceOf(0, 15, 16, "3") }]])
+  expect([same.checked.issues, same.clashes, same.checked.landing.proposals[0]?.changes]).toEqual([[], [], [{ on: yours, change: replaceOf(0, 0, 16, "TRIES"), edits: { kind: "NONE" } }]])
+  expect([part.checked.issues, part.clashes, part.checked.landing.proposals[0]?.changes]).toEqual([[], [], [{ on: yours, change: replaceOf(0, 15, 16, "3"), edits: { kind: "NONE" } }]])
   const drawn = drawableAfter(shell, job.job_Shell, around.checked.landing)
   expect([drawn.refusals, drawn.sources_Drawn]).toEqual([[], ["j-1.1", "yours"]])
   for (const [edit, text] of [[(text_Given: string) => text_Given.replace("MAX_ATTEMPTS = 7", "TRIES"), "const TRIES = 5;"], [(text_Given: string) => text_Given.replace("= 7", "= 3"), "const MAX_ATTEMPTS = 3 = 5;"]] as const) {
@@ -885,4 +886,94 @@ test("a proposal's round on the proposal: starting a request on it begins its ro
   expect([round_Again?.kind === "ASKED" ? round_Again.number : null, requests_Again]).toEqual([2, [["j-1.1-again-2-1", "Two, not three.", "WITH_AGENT"]]])
   expect(shell.model_Shell.jobs.map((job) => job.id)).toEqual(["j-1", "j-2", "j-3"])
   expect([shell.taskOf("T-1")?.proposals[0]?.dismissal.kind, sourcesDrawnOf(shell)]).toEqual(["DISMISSED", []])
+})
+
+// a tree grown through the doctor command and the core, as grown does it,
+// each step's answer and the head after
+const stepOf = (kind: _Step_Grown_["kind"], words: Array<string>, at_Step = 0, length = 0, target = 0): _Step_Grown_ => ({ kind, target, at: at_Step, length, words, choice: 0 })
+const grownAt = (text_File: string, steps: Array<_Step_Grown_>) => {
+  const grown = grownOf({ text_File, steps })
+  const head = grown.shell.taskOf(grown.id_Task)?.heads.find((head_Each) => head_Each.path === "grown.txt")
+  return { answers: grown.answers.map((answer) => [answer.kind, answer.issues.join(" ")]), stale: (head?.stale ?? []).flatMap((stale_Source) => stale_Source.changes_Stale.length > 0 ? [stale_Source.source] : []) }
+}
+
+test("two new proposals over one span inside a third's words, the second refused as a clash, the editor unable to draw them, where the clash check had looked only at the file and let it land, the tree refused", () => {
+  const grown = grownAt("a", [stepOf("NEW", ["👍🏽"]), stepOf("WITHIN", ["a"]), stepOf("WITHIN", ["a"]), stepOf("NEW", ["a"])])
+  expect(grown.answers.map(([kind]) => kind)).toEqual(["HANDED_BACK", "HANDED_BACK", "TOLD", "HANDED_BACK"])
+  expect(grown.answers[2]?.[1]).toContain("can't be drawn with")
+})
+
+test("a revision of a proposal beside an accepted insertion, its edits inside its own words, handed back on its own range, where its lines compared afresh had put its change at the insertion and refused it as in part of the accepted text", () => {
+  expect(grownAt("a", [stepOf("NEW", ["a", "a"]), stepOf("DECIDE", ["a"]), stepOf("NEW", ["👍🏽"]), stepOf("REVISE", ["a", "a"]), stepOf("NEW", ["a"])]).answers[2]).toEqual(["HANDED_BACK", ""])
+})
+
+test("a revision putting back the words its proposal took out, read on its words, told it leaves its proposal changing nothing, where it had been put on the file and its change lost", () => {
+  const answer = grownAt("a", [stepOf("NEW", ["a", "a"]), stepOf("DECIDE", ["a"]), stepOf("NEW", ["a"], 0, 1), stepOf("REVISE", ["a"]), stepOf("NEW", ["a"])]).answers[2]
+  expect([answer?.[0], answer?.[1]]).toEqual(["TOLD", "the revision of j-2.1 leaves its proposal changing nothing"])
+})
+
+test("a change taking in an accepted insertion at its edge on the file told the file can't say it's inside the change, where it had landed without it, the copy not given", () => {
+  const answer = grownAt("a", [stepOf("NEW", ["a", "a"]), stepOf("DECIDE", ["a"]), stepOf("NEW", ["👍🏽"], 0, 1), stepOf("NEW", ["a"])]).answers[1]
+  expect(answer?.[0]).toBe("TOLD")
+  expect(answer?.[1]).toContain("put in at its edge, where the file can't say it's inside the change")
+})
+
+test("a word taken out at the end of a proposal's words, read with the space after it, slid to the space before, so it's inside them and lands stated on them, where it had reached into the file's text and been refused", () => {
+  expect(grownAt("a a", [stepOf("NEW", ["cc", "bb"]), stepOf("WITHIN", ["cc"], 0, 1), stepOf("NEW", ["a"])]).answers[1]).toEqual(["HANDED_BACK", ""])
+})
+
+test("a revision's word put in after its words, read at the line's end, slid to its words' end, so it lands as the revision, where it had landed on the file beside the old version", () => {
+  expect(grownAt("a a\n👍🏽 a a", [stepOf("NEW", ["a"], 12), stepOf("WITHIN", ["bb"]), stepOf("REVISE", ["bb", "a"], 0, 0, 3), stepOf("NEW", ["a"])]).answers[2]).toEqual(["HANDED_BACK", ""])
+})
+
+test("a revision taking in the whole of what an accepted proposal states on its words, carried by the revision's own edits, the accepted one stale over them, a conflict to settle, where its words compared afresh had read nothing changed there and kept it as it was", () => {
+  const grown = grownAt("é", [stepOf("NEW", ["a", "a"]), stepOf("WITHIN", ["cc"]), stepOf("DECIDE", ["a"], 0, 0, 7), stepOf("REVISE", ["a"], 0, 1), stepOf("NEW", ["a"])])
+  expect([grown.answers[2], grown.stale]).toEqual([["HANDED_BACK", ""], ["j-2.1"]])
+})
+
+test("a revision of a proposal whose change takes in the whole of what an accepted proposal states on its words lands on its own words, where it had been put inside the accepted one's, within itself, and lost", () => {
+  const grown = grownAt("a", [stepOf("NEW", ["bb"]), stepOf("WITHIN", ["a"]), stepOf("DECIDE", ["a"], 0, 0, 3), stepOf("WITHIN", ["bb"]), stepOf("REVISE", ["é"])])
+  expect([grown.answers[3], grown.stale]).toEqual([["HANDED_BACK", ""], ["j-2.1"]])
+})
+
+test("a revision's change in part of what an accepted proposal states on its words told it takes it in whole or leaves it, where it had been composed afresh and the accepted one kept where its words were taken", () => {
+  const answer = grownAt("a", [stepOf("NEW", ["cc", "bb"]), stepOf("WITHIN", ["cc", "a"]), stepOf("DECIDE", ["a"], 0, 0, 1), stepOf("REVISE", ["é"], 0, 1), stepOf("NEW", ["a"])]).answers[2]
+  expect(answer?.[0]).toBe("TOLD")
+  expect(answer?.[1]).toContain("a revision takes it in whole or leaves it")
+})
+
+test("a revision taking in an accepted insertion stated on its words, at its edge, told its words can't say it's inside the change, where the insertion had been kept", () => {
+  const answer = grownAt("a", [stepOf("NEW", ["cc", "bb"]), stepOf("WITHIN", ["cc", "a"]), stepOf("DECIDE", ["a"], 0, 0, 1), stepOf("REVISE", ["é"], 4, 1), stepOf("NEW", ["a"])]).answers[2]
+  expect(answer?.[0]).toBe("TOLD")
+  expect(answer?.[1]).toContain("put in at its edge, where j-1.1")
+})
+
+test("a revision of a proposal with a change on the file and one on another's words, revised on the file only, its change on the other's words kept, with what's stated on it once, carried by the landing, the kept change re-listed with nothing within it", () => {
+  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() }, clock: () => Date.now(), observers: [{ changed: () => {}, effected: () => {} }] })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "ab.txt", text: textOf("a b\n"), isPresent: true })
+  const landed = (id_Job: string, id_Proposal: string, changes: Array<{ on: _Id_Text_, change: _Change_ }>) => {
+    shell.handle({ kind: "TAKE", id_Job, note: "" })
+    shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: id_Proposal, path: "ab.txt", effect: { kind: "CHANGE" as const }, title: id_Proposal, rationale: "", version: shell.documentOf("ab.txt").version, changes: changes.map((change) => ({ ...change, edits: { kind: "NONE" as const } })), ids_Request: [] }], nothings: [], notes: notesFor([]), frames: [] } })
+  }
+  const asked = (id_Request: string) => shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: id_Request, notes: "Again.", aim: { kind: "DOCUMENT", path: "ab.txt", words: { kind: "ALL" } } }, isStarting: true, path: "ab.txt" })
+  const file = { kind: "DOCUMENT" as const }
+  const onQ = { kind: "CHANGE" as const, source: "q", index: 0, on: file }
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Grow b.", aim: { kind: "DOCUMENT", path: "ab.txt", words: { kind: "ALL" } } }, isStarting: true, path: "ab.txt" })
+  landed("j-1", "q", [{ on: file, change: replaceOf(0, 2, 3, "bbb") }])
+  asked("r-2")
+  landed("j-2", "p", [{ on: file, change: replaceOf(0, 0, 1, "aa") }, { on: onQ, change: replaceOf(0, 0, 1, "c") }])
+  asked("r-3")
+  landed("j-3", "d", [{ on: { kind: "CHANGE", source: "p", index: 0, on: onQ }, change: replaceOf(0, 0, 1, "dd") }])
+  const textWith = (sources: Array<string>) => flatOf__Text(textWith__Sources({ model_TextEditor: { document: shell.documentOf("ab.txt").text, proposed: shell.taskOf("T-1")?.heads[0]?.proposed ?? [] }, sources }))
+  expect(textWith(["q", "p", "d"])).toBe("aa ddbb\n")
+  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-4", notes: "Not aa.", aim: { kind: "PROPOSAL", id_Proposal: "p", words: { kind: "ALL" } } }, isStarting: true, path: "ab.txt" })
+  const { job_Shell } = takenOf(shell, "j-4")
+  const given = job_Shell.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
+  const text_Copy = flatOf__Text(given?.text ?? textOf("")).replace("aa", "ae")
+  const numbers = changesOf__Copy({ files: [{ given: given!, effect: { kind: "CHANGE" as const }, text_Copy: textOf(text_Copy) }] }).map((change) => change.number)
+  const revised = checkedOf(shell, job_Shell, text_Copy, () => ({ units: [], proposals: [{ aim: { kind: "REVISION", id_Proposal: "p" }, title: "", why: "Not aa.", changes: numbered(numbers), ids_Request: ["r-4"] }], nothings: [], notes: notesFor(["r-4"]) }))
+  expect([flatOf__Text(given?.text ?? textOf("")), revised.issues]).toEqual(["aa cbb\n", []])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-4", landing: revised.landing })
+  const countOf = (proposed: Array<_Changes_Source_>, source: string): number => proposed.reduce((count, changes_Source) => count + (changes_Source.source === source ? changes_Source.changes.length : 0) + changes_Source.changes.reduce((count_Within, change) => count_Within + (change.kind === "REPLACE" ? countOf(change.within, source) : 0), 0), 0)
+  expect([countOf(shell.taskOf("T-1")?.heads[0]?.proposed ?? [], "d"), textWith(["q", "p", "d"]), textWith(["q", "p"])]).toEqual([1, "ae ddbb\n", "ae cbb\n"])
 })

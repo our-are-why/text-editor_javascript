@@ -179,14 +179,42 @@ test("a source's changes on a text replaced, in a tree of changes stated on one 
           }
         ]
       })
-      const name = `${JSON.stringify(proposed)} at ${JSON.stringify(text_Placed.on)}, ${changes_Source.source}'s changes made ${JSON.stringify(changes_New)}`
+      // every other input, the edits themselves handed over with the changes,
+      // as a revision of a proposal's own words hands them, where none's
+      // dropped
+      const isHanded = pick_Text % 2 === 1 && changes_Old.every((change, index) => change.kind === "REPLACE" && edits[index % edits.length]?.kind !== "DROP")
+      const edits_Old = isHanded
+        ? changes_Old.map((change, index) => {
+          const edit = edits[index % edits.length]
+          const codePoints = change.kind === "REPLACE" ? Array.from(flatOf__Text(change.next)) : []
+          const from = (edit?.at ?? 0) % (codePoints.length + 1)
+          const to = Math.min(
+            codePoints.length,
+            from + (edit?.length ?? 0)
+          )
+          return {
+            change_Old: change,
+            steps: edit === undefined || edit.kind !== "EDIT"
+              ? []
+              : [
+                {
+                  from,
+                  to,
+                  text: edit.text
+                }
+              ]
+          }
+        })
+        : []
+      const name = `${JSON.stringify(proposed)} at ${JSON.stringify(text_Placed.on)}, ${changes_Source.source}'s changes made ${JSON.stringify(changes_New)}${isHanded ? ", the edits handed" : ""}`
       const restated = restatedAt__Text({
         proposed,
         on: text_Placed.on,
         text_On: text_Placed.text,
         source: changes_Source.source,
         changes_Old,
-        changes_New
+        changes_New,
+        edits_Old
       })
       const refusals = refusalsOf__Model({
         model_TextEditor: {

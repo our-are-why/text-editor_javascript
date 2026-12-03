@@ -1,0 +1,60 @@
+{
+ "message": "kept by hand, 2026-12-03: a revision taking in an accepted insertion stated on its words at its edge, the insertion kept",
+ "input": [
+  "a",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "cc",
+     "bb"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "WITHIN",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "cc",
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "DECIDE",
+    "target": 1,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "REVISE",
+    "target": 0,
+    "at": 4,
+    "length": 1,
+    "words": [
+     "é"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

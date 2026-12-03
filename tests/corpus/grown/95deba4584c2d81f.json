@@ -1,0 +1,59 @@
+{
+ "message": "kept by hand, 2026-12-03: a revision putting back the words its proposal took out, put on the file, not its words, and lost",
+ "input": [
+  "a",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a",
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "DECIDE",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 1,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "REVISE",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

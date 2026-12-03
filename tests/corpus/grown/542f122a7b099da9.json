@@ -1,0 +1,49 @@
+{
+ "message": "kept by hand, 2026-12-03: a revision's word put in after its words, read at the line's end, landed on the file",
+ "input": [
+  "a a\n👍🏽 a a",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 12,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "WITHIN",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "bb"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "REVISE",
+    "target": 3,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "bb",
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

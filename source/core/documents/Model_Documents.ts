@@ -55,8 +55,7 @@ export {
   type _Api___versionOf__Text_,
   sha256Of__Text,
   type _Api___sha256Of__Text_,
-  transactionOf__Texts,
-  type _Api___transactionOf__Texts_,
+  transactionOf__Characters,
   mergedOf__Texts,
   type _Api___mergedOf__Texts_,
   mergedOf__Changes,
@@ -115,6 +114,8 @@ export {
   sourcesAround__Sources,
   type _Landing_Proposed_,
   type _Change_Landed_,
+  type _Edits_Landed_,
+  type _Step_Edit_,
   restatedAt__Text,
   type _Api___restatedAt__Text_,
   type _Restated_Text_,
@@ -678,7 +679,7 @@ function READ_modelAfter__Command({
     model_Documents,
     path: command.path,
     change: (document) => {
-      const transaction = transactionOf__Texts({
+      const transaction = transactionOf__Characters({
         text_Before: document.text,
         text_After: command.text
       })
@@ -699,45 +700,6 @@ function READ_modelAfter__Command({
         })
     }
   })
-}
-
-interface _Api___transactionOf__Texts_ {
-  text_Before: _Text_Model_
-  text_After: _Text_Model_
-}
-
-function transactionOf__Texts({
-  text_Before,
-  text_After
-}: _Api___transactionOf__Texts_): _Transaction_Model_ | null {
-  const [
-    step_First,
-    ...steps_Rest
-  ] = comparisonOf__Texts({
-    text_Before,
-    text_After
-  })
-    .filter((run_Comparison) => run_Comparison.kind === "CHANGED")
-    .toReversed()
-    .map((run_Comparison): _Step_Transaction_ => ({
-      kind: "TEXT",
-      id_Text: {
-        kind: "DOCUMENT"
-      },
-      range: run_Comparison.range_Before,
-      next: textIn__Range({
-        text_Model: text_After,
-        range: run_Comparison.range_After
-      })
-    }))
-  return step_First === undefined
-    ? null
-    : {
-      steps: [
-        step_First,
-        ...steps_Rest
-      ]
-    }
 }
 
 interface _Api___mergedOf__Texts_ {
@@ -1053,7 +1015,7 @@ function APPLY_modelAfter__Command({
         },
         sources: command.sources
       })
-      const transaction = transactionOf__Texts({
+      const transaction = transactionOf__Characters({
         text_Before: document.text,
         text_After: text
       })
@@ -1133,7 +1095,7 @@ function DELETE_modelAfter__Command({
         lines: parseTexts_Line(""),
         marks: []
       }
-      const transaction = transactionOf__Texts({
+      const transaction = transactionOf__Characters({
         text_Before: document_Deleted.text,
         text_After: text_Empty
       })
@@ -2124,7 +2086,8 @@ function settledOf__Head({
         change: resolved_Change.change,
         over: resolved_Change.over,
         text_Model: text_On
-      })
+      }),
+      edits_Old: []
     })
     proposed = restated.proposed
     resolved = [
@@ -2405,6 +2368,26 @@ function carriedOf__Resolved({
 interface _Change_Landed_ {
   on: _Id_Text_
   change: _Change_
+  edits: _Edits_Landed_
+}
+
+type _Edits_Landed_ = _NONE_Edits_Landed_ | _OF_Edits_Landed_
+
+interface __BASE_Edits_Landed_<Kind extends string> {
+  kind: Kind
+}
+
+interface _NONE_Edits_Landed_ extends __BASE_Edits_Landed_<"NONE"> {}
+
+interface _OF_Edits_Landed_ extends __BASE_Edits_Landed_<"OF"> {
+  index: number
+  steps: Array<_Step_Edit_>
+}
+
+interface _Step_Edit_ {
+  from: number
+  to: number
+  text: string
 }
 
 interface _Landing_Proposed_ {
@@ -2473,7 +2456,8 @@ function landedOf__Proposed({
       owner,
       depth: place === undefined ? 0 : depthOf__Id_Text(place.on) + 1,
       changes_Old: [],
-      changes_New: []
+      changes_New: [],
+      edits_New: []
     }
     groups.push(group_New)
     return group_New
@@ -2494,7 +2478,7 @@ function landedOf__Proposed({
           id_Text: on
         })
       if (on.kind === "CHANGE" && change_Owner === undefined) continue
-      groupOf(
+      const group_Landed = groupOf(
         landing.source,
         change_Owner === undefined
           ? {
@@ -2504,7 +2488,9 @@ function landedOf__Proposed({
             kind: "CHANGE",
             change: change_Owner
           }
-      ).changes_New.push(change_Landed.change)
+      )
+      group_Landed.changes_New.push(change_Landed.change)
+      group_Landed.edits_New.push(change_Landed.edits)
     }
   }
   const replaced = new Map<_Change_, _Change_>()
@@ -2548,13 +2534,25 @@ function landedOf__Proposed({
     }) ?? []).find((changes_Source) => changes_Source.source === group.source)?.changes ?? []
     const changes_Old = group.changes_Old.map(currentOf).filter((change) => changes_There.includes(change))
     if (changes_Old.length + group.changes_New.length === 0) continue
+    const edits_Old = group.edits_New.flatMap((edits) => {
+      const change_Old = edits.kind === "OF" ? changes_Old[edits.index] : undefined
+      return edits.kind === "OF" && change_Old !== undefined
+        ? [
+          {
+            change_Old,
+            steps: edits.steps
+          }
+        ]
+        : []
+    })
     const restated = restatedAt__Text({
       proposed: proposed_Now,
       on,
       text_On,
       source: group.source,
       changes_Old,
-      changes_New: group.changes_New
+      changes_New: group.changes_New,
+      edits_Old: edits_Old.length === group.changes_New.length && edits_Old.length === changes_Old.length && new Set(edits_Old.map((edits) => edits.change_Old)).size === edits_Old.length ? edits_Old : []
     })
     const replaced_Group = new Map([
       ...restated.carried,
@@ -2616,6 +2614,7 @@ interface _Group_Landed_ {
   depth: number
   changes_Old: Array<_Change_>
   changes_New: Array<_Change_>
+  edits_New: Array<_Edits_Landed_>
 }
 
 interface _Api___landedOf__Source_ {
@@ -2634,7 +2633,10 @@ function landedOf__Source({
       ? [
         {
           on,
-          change
+          change,
+          edits: {
+            kind: "NONE" as const
+          }
         }
       ]
       : [],
@@ -2746,7 +2748,8 @@ function landedOf__Head({
           proposed_Given,
           proposed: head_Now.proposed,
           on: change_Landed.on,
-          change: change_Landed.change
+          change: change_Landed.change,
+          edits: change_Landed.edits
         })
       }
       const head_Round = carriedOf__Head({
@@ -2776,7 +2779,8 @@ function landedOf__Head({
           ? null
           : {
             on: change_Landed.on,
-            change
+            change,
+            edits: change_Landed.edits
           },
         changes_Stale: change === undefined || over === undefined
           ? []
@@ -2841,6 +2845,7 @@ interface _Api___carriedOf__Landed_ {
   proposed: Array<_Changes_Source_>
   on: _CHANGE_Id_Text_
   change: _Change_
+  edits: _Edits_Landed_
 }
 
 interface _Carried_Landed_ {
@@ -2853,7 +2858,8 @@ function carriedOf__Landed({
   proposed_Given,
   proposed,
   on,
-  change
+  change,
+  edits
 }: _Api___carriedOf__Landed_): _Carried_Landed_ {
   const dropped = {
     change_Landed: null,
@@ -2892,7 +2898,8 @@ function carriedOf__Landed({
     return {
       change_Landed: {
         on: on_Now,
-        change
+        change,
+        edits
       },
       changes_Stale: [],
       count_Dropped: 0
@@ -2913,7 +2920,8 @@ function carriedOf__Landed({
   return {
     change_Landed: {
       on: on_Now,
-      change: change_Rebased
+      change: change_Rebased,
+      edits
     },
     changes_Stale: rebased.indexes_Stale.length === 0
       ? []
@@ -2929,6 +2937,74 @@ function carriedOf__Landed({
       ],
     count_Dropped: 0
   }
+}
+
+interface _Api___transactionOf__Edits_ {
+  text_On: _Text_Model_
+  text_Applied: _Text_Model_
+  changes_Old: Array<_Change_>
+  edits_Old: Array<_Edits_Old_>
+}
+
+function transactionOf__Edits({
+  text_On,
+  text_Applied,
+  changes_Old,
+  edits_Old
+}: _Api___transactionOf__Edits_): _Transaction_Model_ | null | undefined {
+  if (changes_Old.some((change) => change.kind === "MOVE")) return undefined
+  const fromOf = (change: _Change_) => indexOf__Position({
+    text_Model: text_On,
+    position: change.range.from
+  })
+  const deltaOf = (change: _Change_) => change.kind === "REPLACE"
+    ? Array.from(flatOf__Text(change.next).join("")).length - (indexOf__Position({
+      text_Model: text_On,
+      position: change.range.to
+    }) - fromOf(change))
+    : 0
+  const startOf = (change: _Change_) => fromOf(change) + changes_Old.filter((change_Other) => fromOf(change_Other) < fromOf(change)).reduce(
+    (sum, change_Other) => sum + deltaOf(change_Other),
+    0
+  )
+  const [
+    step_First,
+    ...steps_Rest
+  ] = edits_Old
+    .flatMap((edits) => edits.steps.map((step) => ({
+      from: startOf(edits.change_Old) + step.from,
+      to: startOf(edits.change_Old) + step.to,
+      text: step.text
+    })))
+    .toSorted((step_One, step_Other) => step_Other.from - step_One.from)
+    .map((step): _Step_Transaction_ => ({
+      kind: "TEXT",
+      id_Text: {
+        kind: "DOCUMENT"
+      },
+      range: {
+        from: positionOf__Index({
+          text_Model: text_Applied,
+          index: step.from
+        }),
+        to: positionOf__Index({
+          text_Model: text_Applied,
+          index: step.to
+        })
+      },
+      next: {
+        lines: parseTexts_Line(step.text),
+        marks: []
+      }
+    }))
+  return step_First === undefined
+    ? null
+    : {
+      steps: [
+        step_First,
+        ...steps_Rest
+      ]
+    }
 }
 
 interface _Api___transactionOf__Characters_ {
@@ -2997,6 +3073,12 @@ interface _Api___restatedAt__Text_ {
   source: string
   changes_Old: Array<_Change_>
   changes_New: Array<_Change_>
+  edits_Old: Array<_Edits_Old_>
+}
+
+interface _Edits_Old_ {
+  change_Old: _Change_
+  steps: Array<_Step_Edit_>
 }
 
 interface _Restated_Text_ {
@@ -3029,7 +3111,8 @@ function restatedAt__Text({
   text_On,
   source,
   changes_Old,
-  changes_New
+  changes_New,
+  edits_Old
 }: _Api___restatedAt__Text_): _Restated_Text_ {
   const proposed_On = proposedAt__Text({
     proposed,
@@ -3111,10 +3194,20 @@ function restatedAt__Text({
       })
     })))
   })
-  const transaction = transactionOf__Characters({
-    text_Before: applied_Old.text,
-    text_After: applied_New.text
-  })
+  const transaction_Edits = edits_Old.length === 0
+    ? undefined
+    : transactionOf__Edits({
+      text_On,
+      text_Applied: applied_Old.text,
+      changes_Old,
+      edits_Old
+    })
+  const transaction = transaction_Edits === undefined
+    ? transactionOf__Characters({
+      text_Before: applied_Old.text,
+      text_After: applied_New.text
+    })
+    : transaction_Edits
   const placed: Array<_Descendant_Placed_> = descendants.flatMap((descendant): Array<_Descendant_Placed_> => {
     const change_Outer = changes_Old[descendant.index_Outer]
     if (change_Outer?.kind !== "REPLACE") return []

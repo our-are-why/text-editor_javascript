@@ -1,0 +1,60 @@
+{
+ "message": "kept by hand, 2026-12-03: a revision of a proposal beside an accepted insertion, its lines compared afresh, refused as in part of the accepted text",
+ "input": [
+  "a",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a",
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "DECIDE",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "👍🏽"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "REVISE",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a",
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

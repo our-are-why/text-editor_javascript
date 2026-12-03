@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import fc from "fast-check"
-import { modelAfter__Command_Documents, versionOf__Text, sha256Of__Text, transactionOf__Texts, carriedOf__Head, textAt__Version, checkedOf__Head, pairOf__Stale, settledOf__Head, type _Model_Documents_, type _Command_Documents_, type _Document_Documents_, type _Head_Document_ } from "../source/core/documents/Model_Documents.ts"
+import { modelAfter__Command_Documents, versionOf__Text, sha256Of__Text, transactionOf__Characters, carriedOf__Head, textAt__Version, checkedOf__Head, pairOf__Stale, settledOf__Head, type _Model_Documents_, type _Command_Documents_, type _Document_Documents_, type _Head_Document_ } from "../source/core/documents/Model_Documents.ts"
 import { parseTexts_Line, applied__Transaction, textWith__Sources, textIn__Range, positionOf__Index, type _Text_Model_, type _Transaction_Model_, type _Range_Text_, type _Changes_Source_ } from "../source/core/documents/Model_TextEditor.ts"
 
 const textOf = (multilineText: string): _Text_Model_ => ({ lines: parseTexts_Line(multilineText), marks: [] })
@@ -72,7 +72,7 @@ test("read from outside, as it is now: unchanged, nothing; changed, the copy wha
     fc.property(lines, lines, (lines_Before, lines_After) => {
       const text_Before = textOf(lines_Before.join("\n"))
       const text_After = textOf(lines_After.join("\n"))
-      const transaction = transactionOf__Texts({ text_Before, text_After })
+      const transaction = transactionOf__Characters({ text_Before, text_After })
       if (transaction === null) return expect(lines_After).toEqual(lines_Before)
       expect(applied__Transaction({ model_TextEditor: { document: text_Before, proposed: [] }, transaction }).model_TextEditor.document.lines).toEqual(text_After.lines)
     }),
@@ -307,4 +307,21 @@ test("a file read in changed, then renamed, keeps its history at its new path, i
   expect(() => after(renamed, { kind: "RELEASE", path: "tries.js", versions: [versionOf("let n = attempts")] })).not.toThrow()
   const onto = after(after(read, { kind: "OPEN", ending: "LF", path: "tries.js", text: textOf("let tries = 3"), isPresent: true }), { kind: "RENAME", path: "retry.js", path_To: "tries.js", text: textOf("// tries\nlet n = attempts"), ending: "LF", from: { kind: "OUTSIDE" } })
   expect([flatOf(documentIn(onto, "tries.js").text), documentIn(onto, "tries.js").edits.map((edit) => edit.version_From)]).toEqual(["// tries\nlet n = attempts", [versionOf("let tries = 3")]])
+})
+
+test("a proposal carried across the file read from outside, by what changed character by character: an edit on its line, not its words, leaves it on its words, not stale, where the comparison made for drawing had read the whole line replaced, made it stale and run its place backwards, from the line's end to its start, the line doubled; one whose words the file changed stale, collapsed where the file's edit begins, never backwards", () => {
+  const before = "const MAX_ATTEMPTS = 7;"
+  const carriedOf = (after_Read: string) => {
+    const model = after({ documents: [] }, { kind: "OPEN", ending: "LF", path: "retry.js", text: textOf(before), isPresent: true })
+    const head: _Head_Document_ = { path: "retry.js", version: versionOf(before), proposed: [replacing("p", on(21, 22), "3")], stale: [], frames: [] }
+    const read = documentIn(after(model, { kind: "READ", ending: "LF", from: { kind: "OUTSIDE" }, path: "retry.js", text: textOf(after_Read) }), "retry.js")
+    const carried = carriedOf__Head({ document: read, head })
+    return [textOfHead(read, carried), carried.stale.flatMap((stale_Source) => stale_Source.changes_Stale.map((change_Stale) => flatOf(change_Stale.over.text)))]
+  }
+  expect(carriedOf("const THE_MAX_ATTEMPTS = 7;")).toEqual(["const THE_MAX_ATTEMPTS = 3;", []])
+  expect(carriedOf("// tries\nconst MAX_ATTEMPTS = 7;")).toEqual(["// tries\nconst MAX_ATTEMPTS = 3;", []])
+  expect(carriedOf("const MAX_ATTEMPTS = 7; // tries")).toEqual(["const MAX_ATTEMPTS = 3; // tries", []])
+  expect(carriedOf("const MAX_ATTEMPTS = 8;")).toEqual(["const MAX_ATTEMPTS = 3;", ["7"]])
+  expect(carriedOf("const RETRIES = 4;")).toEqual(["const RETRIES = 3;", ["7"]])
+  expect(carriedOf("x")).toEqual(["3x", ["7"]])
 })

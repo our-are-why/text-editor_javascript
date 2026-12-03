@@ -1,0 +1,58 @@
+{
+ "message": "\"a\", [{\"kind\":\"NEW\",\"target\":0,\"at\":0,\"length\":0,\"words\":[\"bb\"],\"choice\":0},{\"kind\":\"WITHIN\",\"target\":0,\"at\":0,\"length\":0,\"words\":[\"a\"],\"choice\":0},{\"kind\":\"DECIDE\",\"target\":3,\"at\":0,\"length\":0,\"words\":[\"a\"],\"choice\":0},{\"kind\":\"WITHIN\",\"target\":0,\"at\":0,\"length\":0,\"words\":[\"bb\"],\"choice\":0},{\"kind\":\"REVISE\",\"target\":0,\"at\":0,\"length\":0,\"words\":[\"é\"],\"choice\":0}]: step 4, landed, what it was given and handed back give \"bb\", not its copy, \"é\"; the tree [{\"source\":\"j-1.1\",\"changes\":[{\"kind\":\"REPLACE\",\"range\":{\"from\":{\"line\":0,\"offset\":0},\"to\":{\"line\":0,\"offset\":1}},\"reading\":\"EDITED\",\"within\":[],\"next\":{\"lines\":[\"bb\"],\"marks\":[]}}]}]",
+ "input": [
+  "a",
+  [
+   {
+    "kind": "NEW",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "bb"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "WITHIN",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "DECIDE",
+    "target": 3,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "a"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "WITHIN",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "bb"
+    ],
+    "choice": 0
+   },
+   {
+    "kind": "REVISE",
+    "target": 0,
+    "at": 0,
+    "length": 0,
+    "words": [
+     "é"
+    ],
+    "choice": 0
+   }
+  ]
+ ]
+}

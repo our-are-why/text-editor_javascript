@@ -167,6 +167,9 @@ function onFile(
     on: {
       kind: "DOCUMENT"
     },
-    change
+    change,
+    edits: {
+      kind: "NONE"
+    }
   }))
 }

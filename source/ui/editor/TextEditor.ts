@@ -3,7 +3,7 @@ import {
   type _NonEmpty_,
   type _Transaction_Model_,
   type _TEXT_Step_Transaction_,
-  transactionOf__Texts,
+  transactionOf__Characters,
   stepsOf__Document
 } from "../../core/documents/index.ts"
 import {
@@ -392,7 +392,7 @@ function carriedOf__Update({
   history,
   source_Yours
 }: _Api___carriedOf__Update_): _Carried_Update_ {
-  const transaction = transactionOf__Texts({
+  const transaction = transactionOf__Characters({
     text_Before: model_Before.document,
     text_After: model_After.document
   })

@@ -37,8 +37,8 @@ import {
   WEIGHTMAP__FRAME,
   textWith__Sources,
   flatOf__Text,
-  refusalsIn__Source,
   refusalsAcross__Sources,
+  refusalsOf__Model,
   checkedOf__Head,
   settledOf__Head,
   modelAfter__Command_Documents,
@@ -370,72 +370,67 @@ class _Shell_ {
   }: _Api___clashesOf__Shell_): Array<string> {
     const task = this.taskOf(id_Task)
     if (task === undefined) return []
-    const carrieds = landing.proposals.flatMap((proposal) => {
-      const [
-        change_First,
-        ...changes_Rest
-      ] = proposal.changes.flatMap((change_Landed) => change_Landed.on.kind === "DOCUMENT" ? [change_Landed.change] : [])
-      return change_First === undefined || !this.isKept(proposal.path)
-        ? []
-        : carriedOf__Head({
-          document: this.documentOf(proposal.path),
-          head: {
-            path: proposal.path,
-            version: proposal.version,
-            proposed: [
-              {
-                source: proposal.id,
-                changes: [
-                  change_First,
-                  ...changes_Rest
-                ]
-              }
-            ],
-            stale: [],
-            frames: []
-          }
-        }).proposed.map((changes_Source) => ({
-          proposal,
-          changes_Source
-        }))
-    })
-    return [...new Set(carrieds.map((carried) => carried.proposal.path))].flatMap((path) => {
+    return [...new Set(landing.proposals.map((proposal) => proposal.path))].flatMap((path) => {
+      if (!this.isKept(path)) return []
+      const proposals_Path = landing.proposals.filter((proposal) => proposal.path === path)
+      const ids_Landing = proposals_Path.map((proposal) => proposal.id)
+      const document = this.documentOf(path)
       const head = this.headOf({
         task,
         path
-      })
-      const carrieds_Path = carrieds.filter((carried) => carried.proposal.path === path)
-      const ids_Landing = carrieds_Path.map((carried) => carried.proposal.id)
-      const proposed_Task = head === undefined
-        ? []
-        : carriedOf__Head({
-          document: this.documentOf(path),
-          head
-        }).proposed.filter((changes_Source) => !ids_Landing.includes(changes_Source.source))
-      const refusals_Before = new Set(refusalsAcross__Sources(proposed_Task).map((refusal) => JSON.stringify(refusal)))
-      return [
-        ...carrieds_Path.flatMap((carried) => refusalsIn__Source({
-          document: this.documentOf(path).text,
-          changes_Source: carried.changes_Source
-        })),
-        ...refusalsAcross__Sources([
-          ...proposed_Task,
-          ...carrieds_Path.map((carried) => carried.changes_Source)
-        ])
+      }) ?? {
+        path,
+        version: document.version,
+        proposed: [],
+        stale: [],
+        frames: []
+      }
+      const proposed_Now = carriedOf__Head({
+        document,
+        head
+      }).proposed
+      const proposed_Landed = landedOf__Head({
+        document,
+        head,
+        proposed_Given: proposed_Now,
+        landings: proposals_Path.map((proposal) => ({
+          source: proposal.id,
+          version: proposal.version,
+          changes: proposal.changes
+        }))
+      }).proposed
+      const refusalsOf = (proposed: Array<_Changes_Source_>) => [
+        ...refusalsOf__Model({
+          model_TextEditor: {
+            document: document.text,
+            proposed
+          },
+          sources_Around: []
+        }),
+        ...refusalsAcross__Sources(proposed)
       ]
+      const proposed_Task = ids_Landing.reduce(
+        (proposed, source) => proposedWithout__Source({
+          proposed,
+          source
+        }),
+        proposed_Now
+      )
+      const refusals_Before = new Set(refusalsOf(proposed_Task).map((refusal) => JSON.stringify(refusal)))
+      return [...new Set(refusalsOf(proposed_Landed)
         .filter((refusal) => !refusals_Before.has(JSON.stringify(refusal)))
         .map((refusal) => {
           const isIn = (source: string) => source === refusal.source || refusal.reason.includes(`${source}'s`)
-          const carried = carrieds_Path.find((each) => isIn(each.proposal.id))
-          const source_Other = proposed_Task.find((changes_Source) => isIn(changes_Source.source))?.source
+          const proposal_Landing = proposals_Path.find((proposal) => isIn(proposal.id))
+          const source_Other = sourcesOf__Proposed(proposed_Task).find((source) => isIn(source))
           const proposal_Other = task.proposals.find((proposal) => proposal.id === source_Other)
           const name_Other = source_Other === undefined
             ? "another of its own changes"
             : proposal_Other === undefined
               ? "the person's own edits"
               : `proposal "${proposal_Other.title}"`
-          return `${carried === undefined ? "a proposal" : `proposal "${carried.proposal.title}"`} can't be drawn with ${name_Other} on ${path}: one of its changes shares the span of one of theirs, or crosses its edge; a change has to take in another's whole span, or stay apart from it`
-        })
+          return `${proposal_Landing === undefined ? "a proposal" : `proposal "${proposal_Landing.title}"`} can't be drawn with ${name_Other} on ${path}: one of its changes shares the span of one of theirs, or crosses its edge; a change has to take in another's whole span, or stay apart from it`
+        }))]
     })
   }
 
