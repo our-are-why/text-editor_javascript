@@ -26,6 +26,8 @@ const result = parseModel_TextEditor({
 if (result.kind === "REFUSED") throw new Error("refused")
 const viewModel = viewModelOf__Model({
   isListening_Agent: false,
+  isShown_Board: false,
+  state_Program: "RUNNING",
   model_TextEditor: result.model_TextEditor,
   name_Document: "notes/digits.txt",
   proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],
@@ -235,6 +237,8 @@ test("a selection all in one text, but not running on in it, as across a move's 
   if (result_Move.kind === "REFUSED") throw new Error("refused")
   const viewModel_Move = viewModelOf__Model({
     isListening_Agent: false,
+    isShown_Board: false,
+    state_Program: "RUNNING",
     model_TextEditor: result_Move.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [{ source: "swap", title: "Beta first", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],
@@ -279,6 +283,8 @@ function viewModelWith(
   if (result_Yours.kind === "REFUSED") throw new Error("refused")
   return viewModelOf__Model({
     isListening_Agent: false,
+    isShown_Board: false,
+    state_Program: "RUNNING",
     model_TextEditor: result_Yours.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [{ source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {}, questions: [] }],
@@ -523,6 +529,8 @@ test("a listed request's words pointed at, by the pointer or the keyboard, lit w
   const reference_Four = { pieces: [{ id_Text: { kind: "DOCUMENT" as const }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } } }] as [_Piece_Text_, ...Array<_Piece_Text_>], text: "four", side: "CURRENT" as const }
   const viewModel_Referring = viewModelOf__Model({
     isListening_Agent: false,
+    isShown_Board: false,
+    state_Program: "RUNNING",
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "spell", notes: "Spell it.", reference: reference_Digit, status: "STAGED", isBehind_Question: false }], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],
@@ -636,6 +644,8 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
   const id_Item = { source: "digit", range_Frame: { first: 1, last: 1 } }
   const viewModel_Staged = viewModelOf__Model({
     isListening_Agent: false,
+    isShown_Board: false,
+    state_Program: "RUNNING",
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "say", notes: "Say it.", reference: null, status: "STAGED", isBehind_Question: false }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED", isBehind_Question: false }], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],
@@ -749,6 +759,8 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
   ])
   const viewModel_Running = viewModelOf__Model({
     isListening_Agent: false,
+    isShown_Board: false,
+    state_Program: "RUNNING",
     model_TextEditor: result.model_TextEditor,
     name_Document: "notes/digits.txt",
     proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "say", notes: "Say it.", reference: null, status: "RUNNING", isBehind_Question: false }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "spell", notes: "Spell it.", reference: null, status: "STAGED", isBehind_Question: false }], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],

@@ -333,7 +333,10 @@ function hostedOf__Editor<State>({
         // reported, opens nothing
         opening: () => {},
         gone: () => {},
-        shown: (update_Host) => editor.update(update_Host),
+        shown: (update_Host) => {
+          editor.update(update_Host)
+          containerElement_Board.hidden = !update_Host.isShown_Board
+        },
         boarded: (update_Board) => board.update(update_Board)
       }
     ]
@@ -352,6 +355,8 @@ function hostedOf__Editor<State>({
     rounds_Landed: shown_Host.update_Host.rounds_Landed,
     isListening_Agent: shown_Host.update_Host.isListening_Agent,
     notice: shown_Host.update_Host.notice,
+    isShown_Board: shown_Host.update_Host.isShown_Board,
+    state_Program: shown_Host.update_Host.state_Program,
     source_Yours: PROPOSAL_YOURS.source,
     ranges_Frame: shown_Host.update_Host.ranges_Frame,
     reshapes_Frame: shown_Host.update_Host.reshapes_Frame,
@@ -372,7 +377,6 @@ function hostedOf__Editor<State>({
             host,
             shell,
             id_Task_Own: about_Task.id,
-            containerElement_Board,
             log
           })
           host.asked(asked_Host)
@@ -490,20 +494,18 @@ interface _Api___logged__Asked_Host_<Kind extends _Asked_Host_["kind"]> {
   host: _Host_
   shell: _Shell_
   id_Task_Own: string
-  containerElement_Board: HTMLElement
   log: (entry: _Entry_Log_) => void
 }
 
 // what the editor asks reported, as it's asked, before the shell takes it:
 // a Start or a Stop in another task than the playground's, which reports
 // its own as what they set going and put back; and the board shown or
-// hidden, as a host shows and hides a view
+// hidden, as the host will have it once it's taken the ask
 function logged__Asked_Host<Kind extends _Asked_Host_["kind"]>({
   asked_Host,
   host,
   shell,
   id_Task_Own,
-  containerElement_Board,
   log
 }: _Api___logged__Asked_Host_<Kind>): void {
   const logged = logMap_Asked[asked_Host.kind]
@@ -512,7 +514,6 @@ function logged__Asked_Host<Kind extends _Asked_Host_["kind"]>({
     host,
     shell,
     id_Task_Own,
-    containerElement_Board,
     log
   })
 }
@@ -641,23 +642,16 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
     opened: asked_Host.path
   }),
   SHOW_BOARD: ({
-    containerElement_Board,
     log
-  }) => {
-    containerElement_Board.hidden = false
-    log({
-      board: "shown"
-    })
-  },
+  }) => log({
+    board: "shown"
+  }),
   TOGGLE_BOARD: ({
-    containerElement_Board,
+    host,
     log
-  }) => {
-    containerElement_Board.hidden = !containerElement_Board.hidden
-    log({
-      board: containerElement_Board.hidden ? "hidden" : "shown"
-    })
-  },
+  }) => log({
+    board: host.isShown_Board ? "hidden" : "shown"
+  }),
   RERUN: ({
     asked_Host,
     host,

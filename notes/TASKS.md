@@ -802,6 +802,27 @@ faking the moves, so it can all be drawn before the parts above are built:
   tasks…, neutral, the board every task's, showing the board,
   `SHOW_BOARD`, pressed again still showing it, where the footer's
   figures toggle it, `TOGGLE_BOARD`, as `SHOW_BOARD` had;
+  **Decided 2026-12-03, from the user's,** of the switcher with no tasks,
+  of All tasks… and of the stopped page's banner: view board will work;
+  the footer thing needs to be more concise than whats in header... like
+  doctor off or agent off; maybe there needs to be something in the
+  footer that says no tasks where the stats normally are... that i can
+  toggle to see the board; and footer task stats shouldnt that have an
+  expand and close arrow thing like revise. All tasks… is View board;
+  with no tasks, none to switch to, the switcher says so, No tasks yet,
+  muted, Draft task under it, and no View board, `label_None`, its
+  `label_Board` empty. The footer's tasks always there, No tasks where
+  there are none, pressed showing the board or putting it away, and after
+  them a chevron, as Revise has, down while the board's shut, as it opens
+  under them, up while it's open, `aria-expanded`; the host holding
+  whether it's shown, `isShown_Board`, `SHOW_BOARD` and `TOGGLE_BOARD`
+  setting it, the page and the playground showing their board as its
+  update says, where the page had held it alone and the footer said
+  nothing of it. doctor stopped under the page is said in the footer,
+  short, doctor off, where the agent's status is, why in its title, the
+  host told, `stopped`, `state_Program`, where a banner over the header
+  had said it in full; a page that couldn't open at all, no footer drawn,
+  still says so at its top;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

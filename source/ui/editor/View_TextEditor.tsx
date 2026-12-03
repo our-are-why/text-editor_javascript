@@ -1433,6 +1433,7 @@ function Switcher_Header__Html({
         aria-label={switcher_Header.label}
       >
         <p class="label_Card_htmlView">{switcher_Header.label}</p>
+        {switcher_Header.options.length === 0 && <p class="none_Switcher_htmlView">{switcher_Header.label_None}</p>}
         {switcher_Header.options.length > 0 && (
           <ul class="list_Switcher_htmlView">
             {switcher_Header.options.map((option_Switcher) => (
@@ -1459,13 +1460,15 @@ function Switcher_Header__Html({
             >
               {switcher_Header.ask.label}
             </button>
-            <button
-              type="button"
-              class="action_htmlView"
-              data-board=""
-            >
-              {switcher_Header.label_Board}
-            </button>
+            {switcher_Header.label_Board !== "" && (
+              <button
+                type="button"
+                class="action_htmlView"
+                data-board=""
+              >
+                {switcher_Header.label_Board}
+              </button>
+            )}
           </div>
         </div>
         {form_Request !== null && <Component_Request form_Request={form_Request} />}
@@ -1710,6 +1713,7 @@ function Footer_TextEditor__Html({
         <span
           class="agent_Footer_htmlView"
           data-listening={footer_ViewModel.agent.isListening ? "" : undefined}
+          title={footer_ViewModel.agent.title === "" ? undefined : footer_ViewModel.agent.title}
         >
           <span
             class="mark_Agent_htmlView"
@@ -1718,25 +1722,24 @@ function Footer_TextEditor__Html({
           {footer_ViewModel.agent.label}
         </span>
       )}
-      {footer_ViewModel.counts.length > 0 && (
-        <button
-          type="button"
-          class="tasks_Footer_htmlView"
-          title={footer_ViewModel.title}
-        >
-          {footer_ViewModel.counts.map((count_Tasks) => (
-            <span
-              class="count_Footer_htmlView"
-              data-kind={count_Tasks.kind}
-              aria-hidden="true"
-            >
-              <span class="mark_Count_htmlView" />
-              {String(count_Tasks.count)}
-            </span>
-          ))}
-          <span class="words_Footer_htmlView">{footer_ViewModel.title}</span>
-        </button>
-      )}
+      <button
+        type="button"
+        class="tasks_Footer_htmlView"
+        title={footer_ViewModel.title}
+        aria-expanded={footer_ViewModel.isShown_Board ? "true" : "false"}
+      >
+        {footer_ViewModel.counts.map((count_Tasks) => (
+          <span
+            class="count_Footer_htmlView"
+            data-kind={count_Tasks.kind}
+            aria-hidden="true"
+          >
+            <span class="mark_Count_htmlView" />
+            {String(count_Tasks.count)}
+          </span>
+        ))}
+        <span class={footer_ViewModel.counts.length === 0 ? "label_Footer_htmlView" : "words_Footer_htmlView"}>{footer_ViewModel.title}</span>
+      </button>
     </div>
   )
 }

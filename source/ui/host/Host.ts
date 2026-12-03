@@ -5,7 +5,8 @@ import type {
   _Applied_Edit_,
   _Asked_Host_,
   __BASE_Asked_Host_,
-  _Notice_Footer_
+  _Notice_Footer_,
+  _State_Program_
 } from "../editor/index.ts"
 import type {
   _Update_Board_,
@@ -71,6 +72,8 @@ class _Host_ {
   ids_Drafting: Array<string>
   idOf__Request_New: () => string
   notice: _Notice_Footer_
+  isShown_Board: boolean
+  state_Program: _State_Program_
   count_Sent: number
   count_Acked: number
   id_Host: string
@@ -108,6 +111,8 @@ class _Host_ {
     this.notice = {
       kind: "NONE"
     }
+    this.isShown_Board = false
+    this.state_Program = "RUNNING"
     this.count_Sent = 0
     this.count_Acked = 0
     this.id_Host = crypto.randomUUID()
@@ -265,6 +270,8 @@ class _Host_ {
       rounds_Landed: update_Host.rounds_Landed,
       isListening_Agent: update_Host.isListening_Agent,
       notice: update_Host.notice,
+      isShown_Board: update_Host.isShown_Board,
+      state_Program: update_Host.state_Program,
       ranges_Frame: update_Host.ranges_Frame,
       reshapes_Frame: update_Host.reshapes_Frame
     }
@@ -339,6 +346,8 @@ class _Host_ {
         at: this.atNow()
       }),
       notice: this.notice,
+      isShown_Board: this.isShown_Board,
+      state_Program: this.state_Program,
       ranges_Frame: (head?.frames ?? []).map((frame) => ({
         first: frame.first + 1,
         last: frame.last + 1
@@ -493,6 +502,13 @@ class _Host_ {
       host: this,
       result_Shell
     })
+  }
+
+  // doctor's program gone, its connection closed: nothing done here can be
+  // kept, as the footer says
+  stopped(): void {
+    this.state_Program = "STOPPED"
+    this.shown()
   }
 
   noticed(
@@ -818,8 +834,16 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
     host,
     asked_Host
   }) => host.opened(asked_Host.path),
-  SHOW_BOARD: () => {},
-  TOGGLE_BOARD: () => {},
+  SHOW_BOARD: ({
+    host
+  }) => {
+    host.isShown_Board = true
+  },
+  TOGGLE_BOARD: ({
+    host
+  }) => {
+    host.isShown_Board = !host.isShown_Board
+  },
   RERUN: ({
     host,
     asked_Host

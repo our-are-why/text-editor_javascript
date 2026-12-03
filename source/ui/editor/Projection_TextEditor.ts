@@ -71,6 +71,7 @@ import {
   type _Part_Header_,
   type _Footer_ViewModel_,
   type _Count_Tasks_,
+  type _Agent_Footer_,
   type _Kind_Count_,
   type _Notice_Footer_,
   type _Action_Item_,
@@ -112,6 +113,7 @@ import {
 
 export {
   viewModelOf__Model,
+  type _State_Program_,
   type _Mode_Host_,
   type __BASE_Mode_Host_,
   type _MANUAL_Mode_Host_,
@@ -155,12 +157,18 @@ interface _Api___viewModelOf__Model_<State> {
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
   notice: _Notice_Footer_
+  isShown_Board: boolean
+  state_Program: _State_Program_
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
   module_Language: _Module_Language_<State>
   module_Reading: _Module_Reading_
 }
+
+// whether doctor's program is there to keep what's done here: running, or
+// stopped, its connection gone
+type _State_Program_ = "RUNNING" | "STOPPED"
 
 type _Mode_Host_ = _MANUAL_Mode_Host_ | _TASK_Mode_Host_
 
@@ -205,6 +213,8 @@ function viewModelOf__Model<State>({
   rounds_Landed,
   isListening_Agent,
   notice,
+  isShown_Board,
+  state_Program,
   source_Yours,
   ranges_Frame,
   reshapes_Frame,
@@ -317,7 +327,9 @@ function viewModelOf__Model<State>({
     footer: footerOf__Tasks({
       tasks,
       isListening_Agent,
-      notice
+      notice,
+      isShown_Board,
+      state_Program
     })
   }
 }
@@ -677,6 +689,7 @@ function switcherOf__Tasks({
   return {
     label: "Switch task",
     label_Here: "this editor",
+    label_None: "No tasks yet",
     options: tasks.length === 0
       ? []
       : [
@@ -705,7 +718,7 @@ function switcherOf__Tasks({
       label: "Draft task",
       label_Form: "Draft a new task"
     },
-    label_Board: "All tasks…"
+    label_Board: tasks.length === 0 ? "" : "View board"
   }
 }
 
@@ -878,12 +891,20 @@ interface _Api___footerOf__Tasks_ {
   tasks: Array<_Standing_Task_>
   isListening_Agent: boolean
   notice: _Notice_Footer_
+  isShown_Board: boolean
+  state_Program: _State_Program_
 }
 
+// the footer: whether an agent's listening, or, doctor stopped, that it's
+// off, said short, why in its title; and the project's tasks, by what
+// each needs, or that there are none, pressed showing the board or
+// putting it away, a chevron saying which, as Revise's says its form's
 function footerOf__Tasks({
   tasks,
   isListening_Agent,
-  notice
+  notice,
+  isShown_Board,
+  state_Program
 }: _Api___footerOf__Tasks_): _Footer_ViewModel_ {
   const count_Awaited = tasks.reduce(
     (
@@ -920,20 +941,49 @@ function footerOf__Tasks({
   ].filter((count_Tasks) => count_Tasks.count > 0)
   return {
     title: tasks.length === 0
-      ? ""
+      ? "No tasks"
       : `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}${counts.length === 0 ? "" : `: ${counts.map((count_Tasks) => WORDSMAP__KIND_COUNT[count_Tasks.kind](count_Tasks.count)).join(", ")}`}`,
     counts,
-    agent: {
-      isListening: isListening_Agent,
-      label: tasks.length === 0
-        ? ""
-        : [
-          isListening_Agent ? "Agent listening" : "No agent listening",
-          ...count_Awaited === 0 ? [] : [`${count_Awaited} waiting on you`]
-        ].join(" · ")
-    },
+    isShown_Board,
+    agent: AGENTMAP__STATE_PROGRAM[state_Program]({
+      tasks,
+      isListening_Agent,
+      count_Awaited
+    }),
     notice
   }
+}
+
+type _AgentMap__State_Program_ = {
+  [State in _State_Program_]: (api_Agent: _Api___agentOf__Footer_) => _Agent_Footer_
+}
+
+interface _Api___agentOf__Footer_ {
+  tasks: Array<_Standing_Task_>
+  isListening_Agent: boolean
+  count_Awaited: number
+}
+
+const AGENTMAP__STATE_PROGRAM: _AgentMap__State_Program_ = {
+  RUNNING: ({
+    tasks,
+    isListening_Agent,
+    count_Awaited
+  }) => ({
+    isListening: isListening_Agent,
+    label: tasks.length === 0
+      ? ""
+      : [
+        isListening_Agent ? "Agent listening" : "No agent listening",
+        ...count_Awaited === 0 ? [] : [`${count_Awaited} waiting on you`]
+      ].join(" · "),
+    title: ""
+  }),
+  STOPPED: () => ({
+    isListening: false,
+    label: "doctor off",
+    title: "doctor's stopped, so nothing typed or pressed here can be kept: start it again, then reload"
+  })
 }
 
 type _WordsMap__Kind_Count_ = {

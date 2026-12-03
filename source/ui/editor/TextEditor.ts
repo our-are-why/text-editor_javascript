@@ -13,6 +13,7 @@ import {
   type _Standing_Task_,
   type _Reshape_Frame_,
   type _Landed_Round_,
+  type _State_Program_,
   type _Module_Reading_
 } from "./Projection_TextEditor.ts"
 import {
@@ -69,6 +70,8 @@ class _TextEditor_<State> {
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
   notice: _Notice_Footer_
+  isShown_Board: boolean
+  state_Program: _State_Program_
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -89,6 +92,8 @@ class _TextEditor_<State> {
     rounds_Landed,
     isListening_Agent,
     notice,
+    isShown_Board,
+    state_Program,
     source_Yours,
     ranges_Frame,
     reshapes_Frame,
@@ -105,6 +110,8 @@ class _TextEditor_<State> {
     this.rounds_Landed = rounds_Landed
     this.isListening_Agent = isListening_Agent
     this.notice = notice
+    this.isShown_Board = isShown_Board
+    this.state_Program = state_Program
     this.source_Yours = source_Yours
     this.ranges_Frame = ranges_Frame
     this.reshapes_Frame = reshapes_Frame
@@ -169,6 +176,8 @@ class _TextEditor_<State> {
     this.rounds_Landed = update_Host.rounds_Landed
     this.isListening_Agent = update_Host.isListening_Agent
     this.notice = update_Host.notice
+    this.isShown_Board = update_Host.isShown_Board
+    this.state_Program = update_Host.state_Program
     this.ranges_Frame = update_Host.ranges_Frame
     this.reshapes_Frame = update_Host.reshapes_Frame
     if (!isSame_Context) this.history = HISTORY_EMPTY
@@ -234,6 +243,8 @@ class _TextEditor_<State> {
       rounds_Landed: this.rounds_Landed,
       isListening_Agent: this.isListening_Agent,
       notice: this.notice,
+      isShown_Board: this.isShown_Board,
+      state_Program: this.state_Program,
       source_Yours: this.source_Yours,
       ranges_Frame: this.ranges_Frame,
       reshapes_Frame: this.reshapes_Frame,
@@ -255,6 +266,8 @@ interface _Api__TextEditor_<State> {
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
   notice: _Notice_Footer_
+  isShown_Board: boolean
+  state_Program: _State_Program_
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -286,6 +299,8 @@ interface _Update_Host_ {
   rounds_Landed: Array<_Landed_Round_>
   isListening_Agent: boolean
   notice: _Notice_Footer_
+  isShown_Board: boolean
+  state_Program: _State_Program_
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
 }

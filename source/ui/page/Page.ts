@@ -53,7 +53,6 @@ class _Page_<State> {
   element_Style: HTMLStyleElement
   containerElement_Editor: HTMLElement
   containerElement_Board: HTMLElement
-  containerElement_Status: HTMLElement
   host_Page: _Host_Page_
   host: _Host_
   editor: _TextEditor_<State>
@@ -73,7 +72,6 @@ class _Page_<State> {
     language,
     containerElement_Editor,
     containerElement_Board,
-    containerElement_Status,
     host_Page
   }: _Api__Page_<State>) {
     this.socket = socket
@@ -86,7 +84,6 @@ class _Page_<State> {
     document.head.append(this.element_Style)
     this.containerElement_Editor = containerElement_Editor
     this.containerElement_Board = containerElement_Board
-    this.containerElement_Status = containerElement_Status
     this.host_Page = host_Page
     this.count_Heard = 0
     this.count_Echo = 0
@@ -125,6 +122,7 @@ class _Page_<State> {
       language,
       shown_Host
     })
+    this.containerElement_Board.hidden = !shown_Host.update_Host.isShown_Board
     this.board = new _Board_({
       containerElement: this.containerElement_Board,
       componentMap: COMPONENTMAP__VIEW_BOARD,
@@ -173,6 +171,8 @@ class _Page_<State> {
       rounds_Landed: shown_Host.update_Host.rounds_Landed,
       isListening_Agent: shown_Host.update_Host.isListening_Agent,
       notice: shown_Host.update_Host.notice,
+      isShown_Board: shown_Host.update_Host.isShown_Board,
+      state_Program: shown_Host.update_Host.state_Program,
       source_Yours: PROPOSAL_YOURS.source,
       ranges_Frame: shown_Host.update_Host.ranges_Frame,
       reshapes_Frame: shown_Host.update_Host.reshapes_Frame,
@@ -265,6 +265,7 @@ class _Page_<State> {
     update_Host: _Update_Host_
   ): void {
     this.editor.update(update_Host)
+    this.containerElement_Board.hidden = !update_Host.isShown_Board
     this.remembered()
     if (update_Host.name_Document !== this.path_Language) this.relanguaged()
   }
@@ -278,8 +279,6 @@ class _Page_<State> {
   asked(
     asked_Host: _Asked_Host_
   ): void {
-    if (asked_Host.kind === "SHOW_BOARD") this.containerElement_Board.hidden = false
-    if (asked_Host.kind === "TOGGLE_BOARD") this.containerElement_Board.hidden = !this.containerElement_Board.hidden
     if (asked_Host.kind === "OPEN_FILE" && this.host_Page === "FRAMED") {
       this.askedFrame({
         kind: "OPEN_FILE",
@@ -335,8 +334,7 @@ class _Page_<State> {
   closed(): void {
     this.containerElement_Editor.inert = true
     this.containerElement_Board.inert = true
-    this.containerElement_Status.textContent = "doctor's stopped, so nothing typed or pressed here can be kept: start it again, then reload."
-    this.containerElement_Status.hidden = false
+    this.host.stopped()
     for (const resolve of this.resolves_Echo.values()) resolve()
     this.resolves_Echo.clear()
   }
@@ -355,7 +353,6 @@ interface _Api__Page_<State> {
   language: _Language_Page_<State>
   containerElement_Editor: HTMLElement
   containerElement_Board: HTMLElement
-  containerElement_Status: HTMLElement
   host_Page: _Host_Page_
 }
 
@@ -450,7 +447,6 @@ interface _Api___openedOf__Page_<State> {
   languages: _Languages_Page_<State>
   containerElement_Editor: HTMLElement
   containerElement_Board: HTMLElement
-  containerElement_Status: HTMLElement
   host_Page: _Host_Page_
 }
 
@@ -462,7 +458,6 @@ async function openedOf__Page<State>({
   languages,
   containerElement_Editor,
   containerElement_Board,
-  containerElement_Status,
   host_Page
 }: _Api___openedOf__Page_<State>): Promise<_Page_<State>> {
   const socket = new WebSocket(url_Socket)
@@ -533,7 +528,6 @@ async function openedOf__Page<State>({
     language,
     containerElement_Editor,
     containerElement_Board,
-    containerElement_Status,
     host_Page
   })
 }

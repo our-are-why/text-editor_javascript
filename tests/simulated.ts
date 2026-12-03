@@ -126,6 +126,8 @@ class _Editor_Simulated_ {
       files: [],
       rounds_Landed: [],
       isListening_Agent: false,
+      isShown_Board: false,
+      state_Program: "RUNNING",
       notice: {
         kind: "NONE"
       },

@@ -30,11 +30,7 @@ containerElement_Editor.className = "editor_page"
 const containerElement_Board = document.createElement("div")
 containerElement_Board.className = "board_page"
 containerElement_Board.hidden = true
-const containerElement_Status = document.createElement("p")
-containerElement_Status.className = "status_page"
-containerElement_Status.hidden = true
 document.body.append(
-  containerElement_Status,
   containerElement_Editor,
   containerElement_Board
 )
@@ -88,11 +84,13 @@ const page = await openedOf__Page({
     : languagesOf__Plain(),
   containerElement_Editor,
   containerElement_Board,
-  containerElement_Status,
   host_Page: isFramed ? "FRAMED" : "ALONE"
 }).catch((error: unknown) => {
-  containerElement_Status.textContent = `doctor's page couldn't open: ${error instanceof Error ? error.message : String(error)}`
-  containerElement_Status.hidden = false
+  // no editor, so no footer to say it in: the page says it, alone
+  const element_Failed = document.createElement("p")
+  element_Failed.className = "failed_page"
+  element_Failed.textContent = `doctor's page couldn't open: ${error instanceof Error ? error.message : String(error)}`
+  document.body.prepend(element_Failed)
   return undefined
 })
 if (page !== undefined) window.settled = () => page.settled()

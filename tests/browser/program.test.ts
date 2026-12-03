@@ -157,11 +157,13 @@ await page.reload()
 await page.waitForSelector(".htmlView_editor .line_htmlView")
 const shown_Reloaded = await shownOf()
 await program.stop()
-await page.waitForSelector(".status_page:not([hidden])")
+await page.waitForFunction(() => document.querySelector(".agent_Footer_htmlView")?.textContent === "doctor off")
 const shown_Stopped = await page.evaluate(() => ({
   isInert_Editor: document.querySelector<HTMLElement>(".editor_page")?.inert ?? null,
   isInert_Board: document.querySelector<HTMLElement>(".board_page")?.inert ?? null,
-  status: document.querySelector(".status_page")?.textContent ?? null
+  status: document.querySelector(".agent_Footer_htmlView")?.textContent ?? null,
+  title: document.querySelector(".agent_Footer_htmlView")?.getAttribute("title") ?? null,
+  isBanner: document.body.firstElementChild?.matches(":not(.editor_page)") ?? null
 }))
 await browser.close()
 const isEndpoint_Stopped = await Bun.file(join(dir_Demo, DIR_DOCTOR, NAME_ENDPOINT)).exists()
@@ -228,11 +230,13 @@ test("reloaded, the page comes back as it was left, the shell holding it", () =>
   expect(shown_Reloaded).toEqual(shown_Picked)
 })
 
-test("doctor stopped with the page open, the page takes nothing more, its editor and board inert, and says why", () => {
+test("doctor stopped with the page open, the page takes nothing more, its editor and board inert, and says so in the footer, short, doctor off, where the agent's status is, why in its title, where a banner over the header had said it in full", () => {
   expect(shown_Stopped).toEqual({
     isInert_Editor: true,
     isInert_Board: true,
-    status: "doctor's stopped, so nothing typed or pressed here can be kept: start it again, then reload."
+    status: "doctor off",
+    title: "doctor's stopped, so nothing typed or pressed here can be kept: start it again, then reload",
+    isBanner: false
   })
 })
 

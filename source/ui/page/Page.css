@@ -21,16 +21,13 @@ body {
   --view-ink: var(--ink);
 }
 
-.status_page {
+/* the page unable to open, no editor drawn: what went wrong, at its top */
+.failed_page {
   flex: none;
   margin: 0;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-}
-
-.status_page[hidden] {
-  display: none;
 }
 
 .editor_page {

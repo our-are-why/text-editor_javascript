@@ -419,6 +419,8 @@ function viewModelOf__Proposed(
 ): _ViewModel_TextEditor_ {
   return viewModelOf__Model({
     isListening_Agent: false,
+    isShown_Board: false,
+    state_Program: "RUNNING",
     model_TextEditor: proposed_Model.model_TextEditor,
     name_Document: "fuzzed.txt",
     proposals: proposed_Model.proposals,

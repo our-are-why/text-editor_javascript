@@ -6,9 +6,10 @@ import {
 import { openExample } from "./harness.ts"
 
 // a new task drafted from the switcher, in the JavaScript example: under its
-// tasks, Draft task, in the revision's plum, as Add a request is, and All
-// tasks…, neutral; All tasks… showing the board, pressed again still
-// showing it, the footer's figures hiding it, as they toggle it; Draft task
+// tasks, Draft task, in the revision's plum, as Add a request is, and View
+// board, neutral; View board showing the board, pressed again still
+// showing it, the footer's figures hiding it, as they toggle it, their
+// chevron saying which, down while it's shut, up while it's open; Draft task
 // opening a new task's form in the card, the keyboard in its box, Cancel
 // putting the keyboard back on Draft task, the card open; written and
 // added, a draft asked for, the editor moved into it, the switcher shut as
@@ -33,6 +34,7 @@ const seen = () => opened.page.evaluate((selector_Card) => {
   const board = document.querySelector(".htmlView_board")?.parentElement
   return {
     isShown_Board: board instanceof HTMLElement && !board.hidden,
+    expanded_Footer: document.querySelector(".tasks_Footer_htmlView")?.getAttribute("aria-expanded") ?? null,
     isShown_Card: card !== null && getComputedStyle(card).visibility === "visible",
     isShut: document.querySelector(".switcher_Header_htmlView")?.hasAttribute("data-shut") ?? false,
     isForm: (card?.querySelector(".asking_htmlView") ?? null) !== null,
@@ -62,7 +64,7 @@ const actions = await opened.page.evaluate((selector_Card) => {
     neutral: colorOf("var(--view-action-ink, light-dark(#3b3b3b, #cccccc))")
   }
 }, SELECTOR_CARD)
-// All tasks…, twice, then the footer's figures
+// View board, twice, then the footer's figures
 await opened.page.click(`${SELECTOR_CARD} [data-board]`)
 await opened.settled()
 const seen_Board = await seen()
@@ -110,19 +112,21 @@ await opened.page.keyboard.press("Escape")
 await opened.settled()
 const seen_Escaped = await seen()
 
-test("under the switcher's tasks, Draft task, in the revision's plum, as Add a request is, and All tasks…, neutral", () => {
+test("under the switcher's tasks, Draft task, in the revision's plum, as Add a request is, and View board, neutral, where it had been All tasks…", () => {
   expect(actions.labels).toEqual([
     "Draft task",
-    "All tasks…"
+    "View board"
   ])
   expect(actions.ink_Draft).toBe(actions.revision)
   expect(actions.ink_Board).toBe(actions.neutral)
 })
 
-test("All tasks… shows the board, and pressed again still shows it; the footer's figures hide it, as they toggle it", () => {
+test("View board shows the board, and pressed again still shows it; the footer's figures hide it, as they toggle it, their chevron up while it's shown and down once it's shut, the host holding whether it's shown, where the page had held it and the footer said nothing of it", () => {
   expect(seen_Board.isShown_Board).toBe(true)
+  expect(seen_Board.expanded_Footer).toBe("true")
   expect(seen_Again.isShown_Board).toBe(true)
   expect(seen_Footer.isShown_Board).toBe(false)
+  expect(seen_Footer.expanded_Footer).toBe("false")
 })
 
 test("Draft task opens a new task's form in the card, the keyboard in its box; Cancel puts the keyboard back on Draft task, the card open", () => {

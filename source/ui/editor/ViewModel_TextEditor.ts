@@ -253,6 +253,7 @@ interface _TASK_Mode_Header_ extends __BASE_Mode_Header_<"TASK"> {
 interface _Switcher_Header_ {
   label: string
   label_Here: string
+  label_None: string
   options: Array<_Option_Switcher_>
   ask: _Ask_Card_
   label_Board: string
@@ -401,6 +402,7 @@ interface _Part_Header_ {
 interface _Footer_ViewModel_ {
   title: string
   counts: Array<_Count_Tasks_>
+  isShown_Board: boolean
   agent: _Agent_Footer_
   notice: _Notice_Footer_
 }
@@ -413,6 +415,7 @@ interface _Count_Tasks_ {
 interface _Agent_Footer_ {
   isListening: boolean
   label: string
+  title: string
 }
 
 type _Notice_Footer_ = _NONE_Notice_Footer_ | _SAID_Notice_Footer_
@@ -794,12 +797,13 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
   switcher: {
     label: "Switch task",
     label_Here: "this editor",
+    label_None: "No tasks yet",
     options: [],
     ask: {
       label: "Draft task",
       label_Form: "Draft a new task"
     },
-    label_Board: "All tasks…"
+    label_Board: ""
   },
   parts: [],
   document: {
@@ -838,11 +842,13 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
 }
 
 const FOOTER_EMPTY: _Footer_ViewModel_ = {
-  title: "",
+  title: "No tasks",
   counts: [],
+  isShown_Board: false,
   agent: {
     isListening: false,
-    label: ""
+    label: "",
+    title: ""
   },
   notice: {
     kind: "NONE"

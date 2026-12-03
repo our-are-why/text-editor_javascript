@@ -1856,8 +1856,9 @@
 
 /* the action that opens the form, a disclosure: a chevron after its words,
    pointing down while the form's closed, up and the button pressed while
-   it's open under it, pressing it again closing it */
-.htmlView_editor :is(.action_htmlView, .add_Request_htmlView)[aria-expanded]::after {
+   it's open under it, pressing it again closing it; the footer's tasks
+   too, the board opening under them */
+.htmlView_editor :is(.action_htmlView, .add_Request_htmlView, .tasks_Footer_htmlView)[aria-expanded]::after {
   content: "";
   display: inline-block;
   width: 0.3em;
@@ -1868,7 +1869,7 @@
   transform: translateY(-0.2em) rotate(45deg);
 }
 
-.htmlView_editor :is(.action_htmlView, .add_Request_htmlView)[aria-expanded="true"]::after {
+.htmlView_editor :is(.action_htmlView, .add_Request_htmlView, .tasks_Footer_htmlView)[aria-expanded="true"]::after {
   transform: translateY(0.05em) rotate(-135deg);
 }
 
@@ -2526,6 +2527,13 @@
   transition: none;
 }
 
+/* no tasks to switch to, said where they'd be listed, muted, as an empty
+   state is; Draft task under it, and no board, which would show none */
+.htmlView_editor .none_Switcher_htmlView {
+  margin: 0;
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+}
+
 .htmlView_editor :is(.list_Switcher_htmlView, .list_Picker_htmlView) {
   display: flex;
   flex-direction: column;
@@ -2866,6 +2874,16 @@
 
 .htmlView_editor .agent_Footer_htmlView[data-listening] > .mark_Agent_htmlView::before {
   background: currentColor;
+}
+
+/* none to count, the tasks said in words, seen: No tasks, or how many,
+   each needing nothing; the chevron closer, as the counts' gap is wide */
+.htmlView_editor .label_Footer_htmlView {
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+}
+
+.htmlView_editor .tasks_Footer_htmlView[aria-expanded]::after {
+  margin-left: -0.3rem;
 }
 
 .htmlView_editor .words_Footer_htmlView {
