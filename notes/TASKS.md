@@ -871,6 +871,13 @@ faking the moves, so it can all be drawn before the parts above are built:
   classes, so it opens and shuts as a task's name's card does, Escape and
   the switcher's turn included, where it had opened no card of its own.
   The switcher's Draft task kept, the way to start a task from another;
+  **Decided 2026-12-03, after, from the user's:** maybe the Nones need a
+  slightly different color maybe white or maybe inbetween white and what
+  they are now so they dont collide with their headers. Every None in the
+  rationale's ink, `--view-rationale-ink`, between the muted ink of the
+  headings over them and the text's, the board's too, so a None never runs
+  into a muted heading, where they'd had the heading's own muted ink; white
+  being dark's alone, the neutral between is light's and dark's alike;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

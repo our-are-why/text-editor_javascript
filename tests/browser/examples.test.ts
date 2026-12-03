@@ -2824,6 +2824,18 @@ await opened_Board.settled()
 const board_Collected = await boardShown()
 const collect_Placed = await opened_Board.page.evaluate(() => document.querySelector(".column_Board_htmlView[data-kind=\"RESOLVED\"] .collect_Board_htmlView") === null)
 const empty_Resolved = await opened_Board.page.evaluate(() => document.querySelector(".column_Board_htmlView[data-kind=\"RESOLVED\"] .empty_Column_htmlView")?.textContent ?? null)
+// its None's ink, the rationale's, as the editor's, apart from its label's
+const ink_Resolved = await opened_Board.page.evaluate(() => {
+  const empty = document.querySelector(".column_Board_htmlView[data-kind=\"RESOLVED\"] .empty_Column_htmlView")
+  const label = document.querySelector(".column_Board_htmlView[data-kind=\"RESOLVED\"] :is(.label_Column_htmlView, .head_Column_htmlView)")
+  if (empty === null || label === null) throw new Error("the resolved column isn't drawn empty")
+  const probe = document.createElement("span")
+  probe.style.color = "var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent))"
+  empty.append(probe)
+  const ink_Rationale = getComputedStyle(probe).color
+  probe.remove()
+  return getComputedStyle(empty).color === ink_Rationale && getComputedStyle(empty).color !== getComputedStyle(label).color
+})
 await opened_Board.page.click(".tasks_Footer_htmlView")
 await opened_Board.settled()
 const board_Hidden = await boardShown()
@@ -2852,6 +2864,7 @@ test("the board, from the footer: a column for each of who a task's waiting on, 
   expect(collect_Placed).toBe(true)
   expect(board_Collected.columns).toEqual(["YOURS: T-12 T-14 T-17 T-16", "AGENT: T-13", "DRAFTS: ", "RESOLVED: "])
   expect(empty_Resolved).toBe("None")
+  expect(ink_Resolved).toBe(true)
   expect(board_Hidden.hidden).toBe(true)
   expect(logged_Board).toEqual([
     { board: "shown" },

@@ -3727,7 +3727,7 @@ describe("beside it: what can't live in one document", () => {
     }
   })
 
-  test("every None, the switcher's and a card's proposals' and revisions staged, drawn as the board's columns draw theirs: muted, a touch smaller, leaning, in no chip, its baseline as far under its heading's as the board's is under its column's label's, 25.34px at 13px, measured off the board, so the space between them's the same whatever the heading's letters hang down to, where they'd been upright, in a chip or the text's ink, 22px to 24.6px under their headings", async () => {
+  test("every None, the switcher's and a card's proposals' and revisions staged, drawn as the board's columns draw theirs: in the rationale's ink, between the muted heading's and the text's, so never run into the heading, where it had been in the heading's own muted ink, a touch smaller, leaning, in no chip, its baseline as far under its heading's as the board's is under its column's label's, 25.34px at 13px, measured off the board, so the space between them's the same whatever the heading's letters hang down to, where they'd been upright, in a chip or the text's ink, 22px to 24.6px under their headings", async () => {
     const drawn = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       containerElement.style.width = "60rem"
@@ -3762,7 +3762,12 @@ describe("beside it: what can't live in one document", () => {
         const element_None = element_Scope?.querySelector(none ?? "")
         if (element_Heading === null || element_Heading === undefined || element_None === null || element_None === undefined) throw new Error(`${scope} isn't drawn`)
         const style = getComputedStyle(element_None)
-        return { size: style.fontSize, style: style.fontStyle, ground: style.backgroundColor, text: element_None.textContent, under: baselineOf(element_None) - baselineOf(element_Heading) }
+        const probe = document.createElement("span")
+        probe.style.color = "var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent))"
+        element_None.append(probe)
+        const ink_Rationale = getComputedStyle(probe).color
+        probe.remove()
+        return { size: style.fontSize, style: style.fontStyle, ground: style.backgroundColor, text: element_None.textContent, ink: style.color === ink_Rationale && style.color !== getComputedStyle(element_Heading).color, under: baselineOf(element_None) - baselineOf(element_Heading) }
       })
       containerElement.remove()
       return result
@@ -3775,7 +3780,7 @@ describe("beside it: what can't live in one document", () => {
       isAsBoard: unders.every((under) => Math.abs(under - 25.34) <= 0.5),
       isAsEach: Math.max(...unders) - Math.min(...unders) <= 0.25
     }).toEqual({
-      drawn: Array.from({ length: 3 }, () => ({ size: "11.96px", style: "italic", ground: "rgba(0, 0, 0, 0)", text: "None" })),
+      drawn: Array.from({ length: 3 }, () => ({ size: "11.96px", style: "italic", ground: "rgba(0, 0, 0, 0)", text: "None", ink: true })),
       isAsBoard: true,
       isAsEach: true
     })

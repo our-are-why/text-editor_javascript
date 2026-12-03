@@ -2535,7 +2535,9 @@
 
 /* an empty state, None, wherever it's said, as the board's columns say
    it: a note under its heading, not a figure, so never in a figure's chip;
-   muted, a touch smaller, leaning; its baseline as far under its
+   a touch smaller, leaning, in the rationale's ink, between the muted
+   heading's and the text's, so it never runs into the heading over it, as
+   it had in the heading's own muted ink; its baseline as far under its
    heading's as the board's is under its column's label's, 25.34px at
    13px, so the space between them's the same, whatever the heading's
    letters hang down to: the switcher's, under Switch task, Draft task
@@ -2544,7 +2546,7 @@
    chip, or upright in the text's ink */
 .htmlView_editor .none_htmlView {
   margin: 0;
-  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  color: var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent));
   font-size: 0.92em;
   font-style: italic;
 }
