@@ -41,7 +41,8 @@
    the run, holding its text underlays: a group for each thing they're of,
    a proposal, and in it a path for each, tracing every row it covers, on
    one line or several, as one shape, with room as a look says:
-   short of its top and bottom by --view-underlay-inset-block; short of its
+   short of its top and bottom by --view-underlay-inset-block, as each
+   step between its rows is inside the row whose part it bounds; short of its
    words' ends by --view-underlay-inset-inline, or, where that's below
    zero, past them, but only where a space or the row's end is beyond
    them, never into another character, and never nearer an underlay

@@ -3952,6 +3952,23 @@ bridged; only where that joins its rows, so a ring alone on its line keeps
 to its words, and one with words before it on its first line, not space,
 is still rings apart.
 
+Decided 2026-12-03, from the user's, piloting: wtf is wrong with the
+change box path in the user frame in readme. Two changes of one proposal,
+an indent's two spaces and, after the words left alone, a comma and two
+new lines, read as one broken outline. Room's made at a ring's end where
+what's outside it is a character, or another ring starts there, whatever's
+inside it, so a change of only spaces, an indent's, pressed on by a
+character, has the room it lacks, as a word's has; it had been made only
+where both sides were characters, so the spaces inside the change were
+taken for free space beside it, and its side was left open. And a ring's
+step, where its next row reaches further out than the one before, or less
+far, is inside the row whose part it bounds, the block inset in, as its
+top and bottom are, `insetOf__Step`, so a ring beside the step on the
+other row is twice the block inset from it, as rings one over another
+are; it had sat on the line between the rows, only the block inset from
+that ring, the indent's ring's bottom and the next change's step a pixel
+apart, read as one line.
+
 Decided 2026-12-02, from the user's: are you working on my revision...
 the app shows you are but you dont seemt to be working, and: that needs to
 be fixed. A proposal whose revision's started, its job queued with no agent

@@ -1726,6 +1726,126 @@ describe("beside it: what can't live in one document", () => {
     expect(gaps).toEqual({ aboveBelow: 2, touching: 2, spaced: 2, insideTop: 2, insideBottom: 2, loneReach: { left: 6, right: 6 }, closedClear: { left: 1, right: 1 } })
   })
 
+  test("a ring stepping out on its next row, or in from the row before, has its step's edge inside the row whose part it bounds, as its top and bottom are, so a ring beside the step on the other row is twice the block inset from it, as rings over one another are, where the step had sat on the line between the rows, only the block inset from that ring, the two reading as one outline", async () => {
+    const gaps = await opened.page.evaluate(() => {
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "40rem"
+      containerElement.style.setProperty("--view-underlay-inset-block", "1px")
+      containerElement.style.setProperty("--view-underlay-inset-inline", "-6px")
+      document.body.append(containerElement)
+      const stretch = (lineFrom: number, from: number, lineTo: number, to: number) => ({ kind: "STRETCH" as const, from: { line: lineFrom, offset: from }, to: { line: lineTo, offset: to }, attributes: {} })
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(window.viewModelOf__Blocks([{
+        kind: "LINES",
+        run: {
+          id: "document",
+          lines: window.parseLines_ViewModel({ multilineText: "ab cd\nef gh\n\nab cd ef\ngh ij", module_Language: window.MODULE_PLAINTEXT }),
+          groups: [
+            { attributes: {}, underlays: [stretch(0, 0, 0, 2), stretch(0, 3, 1, 5), stretch(3, 0, 4, 2), stretch(4, 3, 4, 5)] }
+          ]
+        }
+      }]))
+      const paths = [...containerElement.querySelectorAll(".underlay_htmlView")].filter((element) => element instanceof SVGPathElement)
+      const [above, outward, inward, below] = paths.map((element) => {
+        const box = element.getBBox()
+        const points = [...(element.getAttribute("d") ?? "").matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((match) => ({ x: Number(match[1]), y: Number(match[2]) }))
+        return { top: box.y, bottom: box.y + box.height, points }
+      })
+      containerElement.remove()
+      if (above === undefined || outward === undefined || inward === undefined || below === undefined) throw new Error("the underlays weren't drawn")
+      // the step out, on the next row's left: where its left side starts,
+      // the highest point at its furthest left; the step in, on the first
+      // row's right: where that row's right side ends, the lowest point at
+      // its furthest right
+      const left = Math.min(...outward.points.map((point) => point.x))
+      const stepOut = Math.min(...outward.points.filter((point) => Math.abs(point.x - left) < 0.01).map((point) => point.y))
+      const right = Math.max(...inward.points.map((point) => point.x))
+      const stepIn = Math.max(...inward.points.filter((point) => Math.abs(point.x - right) < 0.01).map((point) => point.y))
+      const round = (length: number) => Math.round(length * 10) / 10
+      return {
+        underAbove: round(stepOut - above.bottom),
+        overBelow: round(below.top - stepIn)
+      }
+    })
+    expect(gaps).toEqual({ underAbove: 2, overBelow: 2 })
+  })
+
+  test("in the changes look, a change of only spaces, pressed on by characters at its ends, has the room it lacks made at each, its ring closed, as clear of their ink as a word's pressed on by punctuation is, where the spaces inside it had been taken for free space beside it, no room made, its sides left open", async () => {
+    const drawn = await opened.page.evaluate(async () => {
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "40rem"
+      containerElement.dataset["look"] = "changes"
+      document.body.append(containerElement)
+      const textOf = (text: string) => {
+        const [segment] = window.parseLines_ViewModel({ multilineText: text, module_Language: window.MODULE_PLAINTEXT })[0].segments
+        if (segment === undefined) throw new Error(`${text} has no segment`)
+        return segment.text
+      }
+      const changeOf = { "data-change": "replaced", "data-side": "after", "data-source": "one" }
+      // a word, n, pressed on by punctuation, and two spaces, an indent's
+      // change, pressed on by letters, each cut into spans of its own, as
+      // the projection cuts them at every change's ends
+      const pieces: Array<[string, boolean]> = [["f(", false], ["n", true], [") a", false], ["  ", true], ["b", false]]
+      const [line] = window.parseLines_ViewModel({ multilineText: pieces.map(([text]) => text).join(""), module_Language: window.MODULE_PLAINTEXT })
+      const offsets = pieces.map((_, index) => pieces.slice(0, index).reduce((length, [text]) => length + text.length, 0))
+      const underlayOf = (index: number) => ({ kind: "STRETCH" as const, from: { line: 0, offset: offsets[index] ?? 0 }, to: { line: 0, offset: (offsets[index] ?? 0) + (pieces[index]?.[0].length ?? 0) }, attributes: changeOf })
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw(window.viewModelOf__Blocks([{
+        kind: "LINES",
+        run: {
+          id: "document",
+          lines: [{ ...line, segments: pieces.map(([text, isChange]) => ({ text: textOf(text), attributes: isChange ? changeOf : {} })) }],
+          groups: [
+            { attributes: { "data-source": "one" }, underlays: [underlayOf(1), underlayOf(3)] }
+          ]
+        }
+      }]))
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      // a character's ink, where its glyph is drawn, in the svg's coordinates
+      const origin = containerElement.querySelector(".underlays_htmlView")?.getBoundingClientRect() ?? new DOMRect()
+      const context = new OffscreenCanvas(1, 1).getContext("2d")
+      if (context === null) throw new Error("there's no canvas to measure ink with")
+      const inkOf = (at: number) => {
+        const walker = document.createTreeWalker(containerElement.querySelector(".text_htmlView") ?? containerElement, NodeFilter.SHOW_TEXT)
+        let start = 0
+        for (let node = walker.nextNode(); node instanceof Text; node = walker.nextNode()) {
+          if (at < start + node.length && node.parentElement !== null) {
+            const range = document.createRange()
+            range.setStart(node, at - start)
+            range.setEnd(node, at - start + 1)
+            const cell = range.getBoundingClientRect()
+            context.font = getComputedStyle(node.parentElement).font
+            const measure = context.measureText(node.data[at - start] ?? "")
+            return { left: cell.left - measure.actualBoundingBoxLeft - origin.left, right: cell.right + measure.actualBoundingBoxRight - measure.width - origin.left }
+          }
+          start += node.length
+        }
+        throw new Error(`no character at ${at}`)
+      }
+      const [word, spaces] = [...containerElement.querySelectorAll(".underlay_htmlView")].filter((element) => element instanceof SVGPathElement)
+      if (word === undefined || spaces === undefined) throw new Error("the underlays weren't drawn")
+      const round = (length: number) => Math.round(length * 10) / 10
+      const clearOf = (path: SVGPathElement, before: number, after: number) => {
+        const box = path.getBBox()
+        return { left: round(box.x - inkOf(before).right), right: round(inkOf(after).left - (box.x + box.width)) }
+      }
+      const result = {
+        isClosed: [word, spaces].map((path) => (path.getAttribute("d") ?? "").trim().endsWith("Z")),
+        word: clearOf(word, 1, 3),
+        spaces: clearOf(spaces, 5, 8)
+      }
+      containerElement.remove()
+      return result
+    })
+    expect(drawn.isClosed).toEqual([true, true])
+    expect(drawn.word.left).toBeGreaterThan(0)
+    expect(drawn.spaces).toEqual(drawn.word)
+  })
+
   test("a ring inside another's stretch is as much further from its rows' top and bottom as a look says, its nest, its path that far from its container's; given none, twice the block inset; and where it starts with its container, pressed on by a character, it keeps its own reach past its words, its container reaching its nest further, room made for both", async () => {
     const gaps = await opened.page.evaluate(async () => {
       const gapOf = async (variables: string) => {

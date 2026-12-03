@@ -3560,9 +3560,10 @@ function place$Of__Edge$_Boundary({
   const placed$_Text = placedOf__Text$(text$Of__Element(divElement_text))
   const text_Line = placed$_Text.map((placed_Text) => placed_Text.text.data).join("")
   const offset = edge_First.position_Run.offset
-  if (!isVisible__Character(text_Line[offset - 1]) || !isVisible__Character(text_Line[offset])) return []
-  const count_Start = edge$_Boundary.filter((edge) => edge.isStart).length
-  const count_End = edge$_Boundary.filter((edge) => !edge.isStart).length
+  const count_Start = edge$_Boundary.filter((edge) => edge.isStart && text_Line[offset] !== undefined).length
+  const count_End = edge$_Boundary.filter((edge) => !edge.isStart && text_Line[offset - 1] !== undefined).length
+  const isPressed = count_Start > 0 && count_End > 0 || count_End > 0 && isVisible__Character(text_Line[offset]) || count_Start > 0 && isVisible__Character(text_Line[offset - 1])
+  if (!isPressed) return []
   const reach = -inset_Underlay.inline
   const reachOf = (count: number) => count === 0 ? 0 : reach + inset_Underlay.nest * (count - 1)
   const length_Needed = reachOf(count_Start) + reachOf(count_End) + (count_Start > 0 && count_End > 0 ? 2 * inset_Underlay.block : inset_Underlay.clear)
@@ -4520,6 +4521,7 @@ function pathOf__Measure_Box({
       underlay_Text_outer: measure_Box.underlay_Text
     }))
     .flatMap((measure_Box_other) => measure_Box_other.box$_Row)
+  const block = inset_Underlay.block + inset_Underlay.nest * measure_Box.depth
   const chain$ = chain$Of__Box$_Row(measure_Box.box$_Row).map((chain_Box$) => levelled$Of__Chain_Box$({
     chain_Box$: roomed$Of__Chain_Box$({
       chain_Box$,
@@ -4527,7 +4529,7 @@ function pathOf__Measure_Box({
       box$_Container,
       box$_Nested,
       reach: -inset_Underlay.inline,
-      block: inset_Underlay.block + inset_Underlay.nest * measure_Box.depth,
+      block,
       gap,
       clear: inset_Underlay.clear,
       nest: inset_Underlay.nest
@@ -4540,6 +4542,7 @@ function pathOf__Measure_Box({
     index
   ) => pathOf__Chain_Box$({
     chain_Box$,
+    block,
     clear: inset_Underlay.clear,
     isSeam_Left: index > 0,
     isSeam_Right: index < ring.length - 1
@@ -4548,7 +4551,10 @@ function pathOf__Measure_Box({
     d_Area: path$_Chain.map((path_Chain) => path_Chain.d_Area).join(" "),
     d: path$_Chain.map((path_Chain) => path_Chain.d).join(" "),
     d_Seam$: path$_Chain.flatMap((path_Chain) => path_Chain.d_Seam$),
-    lap$: ring$.flatMap(lap$Of__Chain$)
+    lap$: ring$.flatMap((ring) => lap$Of__Chain$({
+      chain$: ring,
+      block
+    }))
   }
 }
 
@@ -4751,6 +4757,7 @@ function levelled$Of__Edge$({
 
 interface _Api___pathOf__Chain_Box$_ {
   chain_Box$: Array<_Box_Row_>
+  block: number
   clear: number
   isSeam_Left: boolean
   isSeam_Right: boolean
@@ -4758,11 +4765,15 @@ interface _Api___pathOf__Chain_Box$_ {
 
 function pathOf__Chain_Box$({
   chain_Box$,
+  block,
   clear,
   isSeam_Left,
   isSeam_Right
 }: _Api___pathOf__Chain_Box$_): _Chain_Path_ {
-  const corner$ = corner$Of__Chain_Box$(chain_Box$)
+  const corner$ = corner$Of__Chain_Box$({
+    chain_Box$,
+    block
+  })
   const index_Right = 2 * chain_Box$.length - 2
   const index_Left = 4 * chain_Box$.length - 2
   const index$_Seam = [
@@ -4848,37 +4859,98 @@ interface _Chain_Path_ {
   d_Seam$: Array<string>
 }
 
-function corner$Of__Chain_Box$(
+interface _Api___corner$Of__Chain_Box$_ {
   chain_Box$: Array<_Box_Row_>
-): Array<_Corner_Path_> {
+  block: number
+}
+
+function corner$Of__Chain_Box$({
+  chain_Box$,
+  block
+}: _Api___corner$Of__Chain_Box$_): Array<_Corner_Path_> {
   return [
-    ...chain_Box$.flatMap((box_Row) => [
+    ...chain_Box$.flatMap((
+      box_Row,
+      index
+    ) => [
       {
         x: box_Row.right,
-        y: box_Row.top
+        y: box_Row.top + insetOf__Step({
+          edge: box_Row.right,
+          edge_Beside: chain_Box$[index - 1]?.right,
+          sign: 1,
+          block
+        })
       },
       {
         x: box_Row.right,
-        y: box_Row.bottom
+        y: box_Row.bottom - insetOf__Step({
+          edge: box_Row.right,
+          edge_Beside: chain_Box$[index + 1]?.right,
+          sign: 1,
+          block
+        })
       }
     ]),
-    ...chain_Box$.toReversed().flatMap((box_Row) => [
-      {
-        x: box_Row.left,
-        y: box_Row.bottom
-      },
-      {
-        x: box_Row.left,
-        y: box_Row.top
-      }
-    ])
+    ...chain_Box$
+      .map((
+        box_Row,
+        index
+      ) => [
+        {
+          x: box_Row.left,
+          y: box_Row.bottom - insetOf__Step({
+            edge: box_Row.left,
+            edge_Beside: chain_Box$[index + 1]?.left,
+            sign: -1,
+            block
+          })
+        },
+        {
+          x: box_Row.left,
+          y: box_Row.top + insetOf__Step({
+            edge: box_Row.left,
+            edge_Beside: chain_Box$[index - 1]?.left,
+            sign: -1,
+            block
+          })
+        }
+      ])
+      .toReversed()
+      .flat()
   ]
 }
 
-function lap$Of__Chain$(
+interface _Api___insetOf__Step_ {
+  edge: number
+  edge_Beside: number | undefined
+  sign: number
+  block: number
+}
+
+function insetOf__Step({
+  edge,
+  edge_Beside,
+  sign,
+  block
+}: _Api___insetOf__Step_): number {
+  if (edge_Beside === undefined || Math.abs(edge - edge_Beside) < 0.01) return 0
+  return sign * (edge - edge_Beside) > 0 ? block : -block
+}
+
+interface _Api___lap$Of__Chain$_ {
   chain$: Array<Array<_Box_Row_>>
-): Array<_Lap_Underlay_> {
-  const corner$_Chain$ = chain$.map(corner$Of__Chain_Box$)
+  block: number
+}
+
+function lap$Of__Chain$({
+  chain$,
+  block
+}: _Api___lap$Of__Chain$_): Array<_Lap_Underlay_> {
+  const corner$_Chain$ = chain$.map((chain_Box$) => corner$Of__Chain_Box$({
+    chain_Box$,
+    block
+  }))
   const piece$ = piece$Of__Corner$_Chain$(corner$_Chain$)
   const length$ = piece$.map(lengthOf__Corner$)
   const length_Lap = length$.reduce(
