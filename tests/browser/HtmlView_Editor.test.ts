@@ -3727,22 +3727,8 @@ describe("beside it: what can't live in one document", () => {
     }
   })
 
-  test("every None, the switcher's and a card's proposals' and revisions staged, drawn as the board's columns draw theirs: in the rationale's ink, between the muted heading's and the text's, so never run into the heading, where it had been in the heading's own muted ink, a touch smaller, leaning, in no chip, its baseline as far under its heading's as the board's is under its column's label's, 25.34px at 13px, measured off the board, so the space between them's the same whatever the heading's letters hang down to, where they'd been upright, in a chip or the text's ink, 22px to 24.6px under their headings", async () => {
+  test("every None in a header's card, the switcher's and a card's proposals' and revisions staged: in the rationale's ink, between the muted heading's and the text's, so never run into the heading, a touch smaller, leaning, in no chip, as the board's; and a card's where its heading's content would be, the card's sections spaced as with it, the next heading where it would be, the switcher's as far under Switch task as a card's under its label, where it had been in the heading's own ink, then as far under its heading as the board's, between its heading and the next, as if neither's, the switcher's, after, where a first task's name would be, a row's padding down, again between its label and Draft task", async () => {
     const drawn = await opened.page.evaluate(() => {
-      const containerElement = document.createElement("div")
-      containerElement.style.width = "60rem"
-      containerElement.style.height = "40rem"
-      document.body.append(containerElement)
-      new window._View_TextEditor_({
-        containerElement,
-        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
-      }).draw(window.viewModelOf__Blocks([]))
-      // the cards, shut till pointed at, shown to be looked at
-      for (const card of containerElement.querySelectorAll<HTMLElement>(".card_htmlView")) {
-        card.style.visibility = "visible"
-        card.style.opacity = "1"
-        card.style.transition = "none"
-      }
       // where an element's text sits: the baseline a zero-height box finds
       const baselineOf = (element: Element) => {
         const probe = document.createElement("span")
@@ -3752,37 +3738,76 @@ describe("beside it: what can't live in one document", () => {
         probe.remove()
         return baseline
       }
-      const result = [
-        [".card_Switcher_htmlView", ":scope > .label_Card_htmlView", ".none_htmlView"],
-        [".card_htmlView:not(.card_Switcher_htmlView) [aria-label=\"Proposals\"]", ":scope > .label_Card_htmlView", ".none_htmlView"],
-        [".card_htmlView:not(.card_Switcher_htmlView) [aria-label=\"Scope Revisions\"]", ":scope > .label_Card_htmlView", ".none_htmlView"]
-      ].map(([scope, heading, none]) => {
-        const element_Scope = containerElement.querySelector(scope ?? "")
-        const element_Heading = element_Scope?.querySelector(heading ?? "")
-        const element_None = element_Scope?.querySelector(none ?? "")
-        if (element_Heading === null || element_Heading === undefined || element_None === null || element_None === undefined) throw new Error(`${scope} isn't drawn`)
-        const style = getComputedStyle(element_None)
-        const probe = document.createElement("span")
-        probe.style.color = "var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent))"
-        element_None.append(probe)
-        const ink_Rationale = getComputedStyle(probe).color
-        probe.remove()
-        return { size: style.fontSize, style: style.fontStyle, ground: style.backgroundColor, text: element_None.textContent, ink: style.color === ink_Rationale && style.color !== getComputedStyle(element_Heading).color, under: baselineOf(element_None) - baselineOf(element_Heading) }
-      })
-      containerElement.remove()
-      return result
+      // the header's cards drawn with nothing in them, or with something:
+      // the switcher a choice, the file's proposals and revisions figures
+      const placesOf = (isEmpty: boolean) => {
+        const containerElement = document.createElement("div")
+        containerElement.style.width = "60rem"
+        containerElement.style.height = "40rem"
+        document.body.append(containerElement)
+        const empty = window.viewModelOf__Blocks([])
+        const header = isEmpty
+          ? empty.header
+          : {
+            ...empty.header,
+            document: { ...empty.header.document, proposals: { ...empty.header.document.proposals, figure: { value: "0 of 2 decided", more: "" } }, revisions_Scope: { ...empty.header.document.revisions_Scope, figure: { value: "2 staged", more: "" } } },
+            switcher: { ...empty.header.switcher, options: [{ kind: "MANUAL" as const, label: "No task", isHere: true }] }
+          }
+        new window._View_TextEditor_({
+          containerElement,
+          componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+        }).draw({ ...empty, header })
+        // the cards, shut till pointed at, shown to be looked at
+        for (const card of containerElement.querySelectorAll<HTMLElement>(".card_htmlView")) {
+          card.style.visibility = "visible"
+          card.style.opacity = "1"
+          card.style.transition = "none"
+        }
+        const under = isEmpty ? ".none_htmlView" : ":is(.choice_Switcher_htmlView, .value_Card_htmlView)"
+        const pairs = [
+          [".card_Switcher_htmlView > .label_Card_htmlView", `.card_Switcher_htmlView ${under}`],
+          [".card_Document_htmlView [aria-label=\"Proposals\"] > .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Proposals\"] ${under}`],
+          [".card_Document_htmlView [aria-label=\"Scope Revisions\"] > .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Scope Revisions\"] ${under}`],
+          [".card_Document_htmlView [aria-label=\"Scope Revisions\"] > .label_Card_htmlView", ".card_Document_htmlView [aria-label=\"Level Revisions\"] > .label_Card_htmlView"]
+        ]
+        const places = pairs.map(([heading, each]) => {
+          const element_Heading = containerElement.querySelector(heading ?? "")
+          const element_Each = containerElement.querySelector(each ?? "")
+          if (element_Heading === null || element_Each === null) throw new Error(`${each} isn't drawn`)
+          return baselineOf(element_Each) - baselineOf(element_Heading)
+        })
+        const looks = isEmpty
+          ? [...containerElement.querySelectorAll(".card_htmlView .none_htmlView")].map((element_None) => {
+            const style = getComputedStyle(element_None)
+            const probe = document.createElement("span")
+            probe.style.color = "var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent))"
+            element_None.append(probe)
+            const ink_Rationale = getComputedStyle(probe).color
+            probe.remove()
+            const heading = element_None.closest(".card_Switcher_htmlView, .section_Card_htmlView")?.querySelector(":scope > .label_Card_htmlView")
+            return { size: style.fontSize, style: style.fontStyle, ground: style.backgroundColor, text: element_None.textContent, ink: style.color === ink_Rationale && heading !== null && heading !== undefined && style.color !== getComputedStyle(heading).color }
+          })
+          : []
+        containerElement.remove()
+        return { places, looks }
+      }
+      const none = placesOf(true)
+      const content = placesOf(false)
+      return {
+        looks: none.looks,
+        // a card's Nones where their content's baseline is, and the next
+        // heading where it is with content; the switcher's as far under
+        // Switch task as a card's is under its section's label
+        isWhereContent: none.places.slice(1, 3).map((place, index) => Math.abs(place - (content.places[index + 1] ?? 0)) <= 0.5),
+        isNextWhereContent: Math.abs((none.places[3] ?? 0) - (content.places[3] ?? 0)) <= 0.25,
+        isSwitcherAsSection: Math.abs((none.places[0] ?? 0) - (none.places[1] ?? 0)) <= 0.25
+      }
     })
-    // the board's, as far as the page's font lets it be, and each as far
-    // as the others, whatever the font
-    const unders = drawn.map((each) => each.under)
-    expect({
-      drawn: drawn.map(({ under: _, ...each }) => each),
-      isAsBoard: unders.every((under) => Math.abs(under - 25.34) <= 0.5),
-      isAsEach: Math.max(...unders) - Math.min(...unders) <= 0.25
-    }).toEqual({
-      drawn: Array.from({ length: 3 }, () => ({ size: "11.96px", style: "italic", ground: "rgba(0, 0, 0, 0)", text: "None", ink: true })),
-      isAsBoard: true,
-      isAsEach: true
+    expect(drawn).toEqual({
+      looks: Array.from({ length: 3 }, () => ({ size: "11.96px", style: "italic", ground: "rgba(0, 0, 0, 0)", text: "None", ink: true })),
+      isWhereContent: [true, true],
+      isNextWhereContent: true,
+      isSwitcherAsSection: true
     })
   })
 

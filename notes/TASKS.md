@@ -878,6 +878,19 @@ faking the moves, so it can all be drawn before the parts above are built:
   headings over them and the text's, the board's too, so a None never runs
   into a muted heading, where they'd had the heading's own muted ink; white
   being dark's alone, the neutral between is light's and dark's alike;
+  **Decided 2026-12-03, after, from the user's:** i think we need to work
+  on header card subsection spacing for nones only. In a header's cards,
+  the switcher's and a task's, a file's and No task's, a None sits where
+  its heading's content would, a card's sections spaced as with content,
+  its line as tall as content's, its parent's line height, 1lh, so its
+  smaller letters don't pull it up: under a section's label where its
+  figure would be; then, from the user's, i dont think the switcher none
+  was updated, under Switch task as a section's None is under its label,
+  the card's gap between them taken back to a section's, 0.2rem, where it
+  had sat where a first task's name would be, a row's padding down, again
+  midway between its label and Draft task. Held
+  as far under its heading as the board's, 25.34px, it had sat between its
+  heading and the next, as if neither's; the board's own as it was;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files
