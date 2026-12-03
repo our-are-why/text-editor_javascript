@@ -1058,6 +1058,19 @@ faking the moves, so it can all be drawn before the parts above are built:
   its label wherever it's drawn, a task's card listing its files too,
   where it had sat on the all (*) row, by its figure, at the row's right
   edge; each file's row keeping its own, for that file;
+  **Decided 2026-12-03, after, from the user's:** something happened to
+  the requests group header actions' alignment, it's drifted. Measured on
+  builds of each commit on a copy of the demo: aligned to 45b376d, from
+  61ce4f5 a task card's group's actions 0.5px under its label, the same
+  styles computed, Add's baseline a pixel lower in its box than Start's,
+  the label and the fold centred on each other so the fold's height, a
+  pixel more, set them apart. A group of requests' heading now as a
+  card's: its label, its ellipsis and every action on one baseline, the
+  ring on the label's capitals' middle by the font, the heading as tall as
+  the label, so where an action's baseline sits in its box no longer
+  moves it; 0px in Liberation Sans and Serif, the heading 15.44px as it
+  was; tests holding every action to the label's baseline, where they'd
+  held only the first;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

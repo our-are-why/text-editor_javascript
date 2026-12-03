@@ -101,15 +101,17 @@ const actions = await opened.page.evaluate((selector_Card) => {
         [".card_Task_htmlView > .head_Card_htmlView > .state_Card_htmlView", ".card_Task_htmlView > .head_Card_htmlView .folded_htmlView > button"],
         ['.card_Document_htmlView [aria-label="Scope Revisions"] > .head_Card_htmlView > .label_Card_htmlView', '.card_Document_htmlView [aria-label="Scope Revisions"] > .head_Card_htmlView .folded_htmlView > button'],
         ['.card_Document_htmlView [aria-label="Proposals"] > .head_Card_htmlView > .label_Card_htmlView', '.card_Document_htmlView [aria-label="Proposals"] > .head_Card_htmlView .folded_htmlView > button'],
-        ['.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView > .label_Card_htmlView', '.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView .folded_htmlView > button']
+        ['.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView > .label_Card_htmlView', '.card_Task_htmlView [aria-label="Proposals"] > .head_Card_htmlView .folded_htmlView > button'],
+        [".card_Task_htmlView .head_Request_htmlView > .label_Request_htmlView", ".card_Task_htmlView .head_Request_htmlView .folded_htmlView > button"]
       ].map(([words, action]) => {
         const element_Words = document.querySelector(words ?? "")
         const element_Action = document.querySelector(action ?? "")
         const box_More = element_Action?.closest(".fold_Action_htmlView")?.querySelector(".more_htmlView")?.getBoundingClientRect()
         if (element_Words === null || element_Action === null || box_More === undefined) return null
         const baseline = baselineOf(element_Words)
+        const elements_Action = [...element_Action.parentElement?.querySelectorAll(":scope > button") ?? []]
         return {
-          isActionOnBaseline: Math.abs(baseline - baselineOf(element_Action)) <= 0.25,
+          isActionOnBaseline: elements_Action.every((element) => Math.abs(baseline - baselineOf(element)) <= 0.25),
           isEllipsisOnMiddle: Math.abs((box_More.top + box_More.bottom) / 2 - (baseline - capOf(element_Words) / 2)) <= 0.25
         }
       })
@@ -366,7 +368,7 @@ test("a card heading's actions hug the words before them, the switcher's Switch 
 })
 
 test("a card heading's actions on the baseline of the words before them, the switcher's on Switch task's, a task card's on where it stands, a section's on its label's, where, centred on the heading's ellipsis, their larger letters had sat 0.73px under; and its ellipsis on the middle of those words' capitals, in the page's font and in another, where, centred on its actions, it had sat 1.13px under a task card's and apart in another font", () => {
-  expect(actions.isOnBaseline).toEqual(Array.from({ length: 10 }, () => ({
+  expect(actions.isOnBaseline).toEqual(Array.from({ length: 12 }, () => ({
     isActionOnBaseline: true,
     isEllipsisOnMiddle: true
   })))

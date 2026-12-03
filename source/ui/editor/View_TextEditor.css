@@ -841,15 +841,24 @@
   color: var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent));
 }
 
-/* a group of requests' heading, its label and its fold, centred, as the
-   fold centres its ellipsis and its actions, the two the same height, so
-   the actions' words sit on the label's line; by baselines, the fold's was
-   its ellipsis', and its actions sat 0.67px under the label */
+/* a group of requests' heading, its label and its fold on one baseline,
+   as a card's heading is, every action's words on the label's, its
+   ellipsis on the label's capitals' middle by the font, the heading as
+   tall as its label; where, centred on each other, the label and the
+   fold, a fold whose actions' baselines sat apart in their boxes, Add's
+   a pixel under Start's, had set them 0.5px under the label, and, by
+   baselines with the fold's its ellipsis', 0.67px under it */
 .htmlView_editor .head_Request_htmlView {
+  --size_Words_htmlView: 0.82;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.6rem;
   margin: 0;
+}
+
+.htmlView_editor .head_Request_htmlView > .fold_Action_htmlView {
+  margin-block: -0.3rem;
+  align-items: baseline;
 }
 
 .htmlView_editor .label_Request_htmlView {
@@ -966,8 +975,9 @@
   align-items: baseline;
 }
 
-/* on a card's heading, its ellipsis, a ring round its dots taller than the
-   heading's letters, centred on the middle of the capitals of the words
+/* on a card's heading, or a group of requests', its ellipsis, a ring
+   round its dots taller than the heading's letters, centred on the middle
+   of the capitals of the words
    before it, as an icon beside words is, in whatever font they're drawn
    in: its baseline its own middle, an empty box half its height on its
    line, so on the heading's baseline, its actions', then lifted half the
@@ -980,12 +990,12 @@
   --size_Words_htmlView: 1;
 }
 
-.htmlView_editor .head_Card_htmlView > .fold_Action_htmlView > .more_htmlView {
+.htmlView_editor :is(.head_Card_htmlView, .head_Request_htmlView) > .fold_Action_htmlView > .more_htmlView {
   line-height: 0;
   translate: 0 calc(-0.5cap * var(--size_Words_htmlView) / var(--size_More_htmlView));
 }
 
-.htmlView_editor .head_Card_htmlView > .fold_Action_htmlView > .more_htmlView::before {
+.htmlView_editor :is(.head_Card_htmlView, .head_Request_htmlView) > .fold_Action_htmlView > .more_htmlView::before {
   content: "";
   display: inline-block;
   height: 0.6em;

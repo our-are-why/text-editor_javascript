@@ -586,7 +586,7 @@ describe("beside it: what can't live in one document", () => {
     ])
   })
 
-  test("a group of requests' heading, its label and its actions, folded behind its ellipsis, on one baseline, the ellipsis on the label's middle, where the heading had lined its fold up by the fold's baseline, its ellipsis', and the actions sat two thirds of a pixel under the label", async () => {
+  test("a group of requests' heading, its label and every one of its actions, folded behind its ellipsis, on one baseline, the ellipsis on the middle of the label's capitals by the font, where centred on each other they had drifted half a pixel apart, where the heading had lined its fold up by the fold's baseline, its ellipsis', and the actions sat two thirds of a pixel under the label", async () => {
     const drawn = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.prepend(containerElement)
@@ -614,19 +614,28 @@ describe("beside it: what can't live in one document", () => {
         probe.remove()
         return baseline
       }
+      const capOf = (element: Element | null) => {
+        if (element === null) throw new Error("not drawn")
+        const probe = document.createElement("span")
+        probe.style.cssText = "display: inline-block; width: 0; height: 1cap; vertical-align: baseline"
+        element.append(probe)
+        const height = probe.getBoundingClientRect().height
+        probe.remove()
+        return height
+      }
       const head = containerElement.querySelector(".head_Request_htmlView")
       const label = head?.querySelector(".label_Request_htmlView") ?? null
-      const start = head?.querySelector(".start_Request_htmlView") ?? null
+      const actions = [...head?.querySelectorAll(".actions_Request_htmlView > button") ?? []]
       const more = head?.querySelector(".more_htmlView")?.getBoundingClientRect()
-      const rect_Label = label?.getBoundingClientRect()
+      const baseline = baselineOf(label)
       const result = {
-        baselines: Math.abs(baselineOf(label) - baselineOf(start)) < 0.1,
-        ellipsis: more !== undefined && rect_Label !== undefined && Math.abs((more.top + more.bottom) / 2 - (rect_Label.top + rect_Label.bottom) / 2) < 0.5
+        baselines: actions.map((action) => `${action.textContent} ${Math.abs(baselineOf(action) - baseline) < 0.1}`),
+        ellipsis: more !== undefined && Math.abs((more.top + more.bottom) / 2 - (baseline - capOf(label) / 2)) <= 0.25
       }
       containerElement.remove()
       return result
     })
-    expect(drawn).toEqual({ baselines: true, ellipsis: true })
+    expect(drawn).toEqual({ baselines: ["Start true"], ellipsis: true })
   })
 
   test("a question waiting on a request: its status question, shimmering while the agent waits, Answer beside it; what was said before folded behind a count of it, unfolded in order; your answer in your words' ink, italic; answering, the request's own field under it, Answer held till something's written", async () => {
