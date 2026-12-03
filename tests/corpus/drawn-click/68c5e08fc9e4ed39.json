@@ -35,6 +35,9 @@
          "x"
         ],
         "marks": []
+       },
+       "kept": {
+        "kind": "COMPARED"
        }
       }
      ]

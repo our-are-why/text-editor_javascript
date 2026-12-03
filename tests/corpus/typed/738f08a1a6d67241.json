@@ -53,6 +53,9 @@
            ""
           ],
           "marks": []
+         },
+         "kept": {
+          "kind": "COMPARED"
          }
         }
        ]
@@ -79,6 +82,9 @@
            ""
           ],
           "marks": []
+         },
+         "kept": {
+          "kind": "COMPARED"
          }
         },
         {
@@ -101,6 +107,9 @@
            ""
           ],
           "marks": []
+         },
+         "kept": {
+          "kind": "COMPARED"
          }
         }
        ]

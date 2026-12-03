@@ -86,13 +86,13 @@ function spanOf(
   return on(line, from, from + word.length)
 }
 
-test("a model is the document, and each source's changes in the document's order; a source proposing nothing is left out", () => {
+test("a model is the document, and each source's changes in the document's order, each recording what of its words are the words it replaces, here none; a source proposing nothing is left out", () => {
   expect<unknown>(modelOf("one two\nthree", [
     { source: "late", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(1, 0, 5), multilineText: "THREE", marks: [] }, { kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), multilineText: "ONE", marks: [] }] },
     { source: "none", changes: [] }
   ])).toEqual({
     document: { lines: ["one two", "three"], marks: [] },
-    proposed: [{ source: "late", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), next: { lines: ["ONE"], marks: [] } }, { kind: "REPLACE", reading: "EDITED", within: [], range: on(1, 0, 5), next: { lines: ["THREE"], marks: [] } }] }]
+    proposed: [{ source: "late", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(0, 0, 3), next: { lines: ["ONE"], marks: [] } }, { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(1, 0, 5), next: { lines: ["THREE"], marks: [] } }] }]
   })
 })
 
@@ -254,18 +254,18 @@ test("a step on the document carries every change's span with the text round it:
   }
 })
 
-test("a step in what a change proposes edits that text alone, the document and the change's span as they were; a transaction's steps apply in order, and its inverse undoes them all; a step outside its text, or setting a change that isn't there, or to one outside the document, throws", () => {
+test("a step in what a change proposes edits that text alone, the document and the change's span as they were, what it keeps of the words it replaces recorded from then on, the step's words none of them; a transaction's steps apply in order, and its inverse undoes them all, what's kept too; a step outside its text, or setting a change that isn't there, or to one outside the document, throws", () => {
   const atChange = (range: _Range_Text_, multilineText: string): _Step_Transaction_ => ({ kind: "TEXT", id_Text: { kind: "CHANGE", source: "two", index: 0 , on: { kind: "DOCUMENT" as const } }, range, next: { lines: parseTexts_Line(multilineText), marks: [] } })
   const applied = applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [atChange(on(0, 3, 3), "S"), atDocument(on(1, 4, 4), "!")] } })
   expect<unknown>(applied.model_TextEditor).toEqual({
     document: { lines: ["one two three", "four!"], marks: [] },
-    proposed: [{ source: "two", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 7), next: { lines: ["TWOS"], marks: [] } }] }]
+    proposed: [{ source: "two", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(0, 4, 7), next: { lines: ["TWOS"], marks: [] } }] }]
   })
   expect(applied__Transaction({ model_TextEditor: applied.model_TextEditor, transaction: applied.transaction_Inverse }).model_TextEditor).toEqual(document_Step)
   expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [atChange(on(0, 4, 4), "!")] } })).toThrow()
   expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [atDocument(on(2, 0, 0), "!")] } })).toThrow()
-  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "none", index: 0, change: { kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
-  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "two", index: 0, change: { kind: "REPLACE", reading: "EDITED", within: [], range: on(5, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
+  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "none", index: 0, change: { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: on(0, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
+  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "two", index: 0, change: { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: on(5, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
 })
 
 test("undoing taking text out puts each point where a change puts text in back where it was, though taking it out carried both its ends' to one place; and undoing the undo gives back what taking it out left", () => {

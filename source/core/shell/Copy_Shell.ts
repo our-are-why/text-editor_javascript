@@ -15,6 +15,7 @@ import {
   type _Changes_Source_,
   type _Change_Landed_,
   type _Edits_Landed_,
+  type _Kept_Change_,
   type _Id_Text_,
   type _CHANGE_Id_Text_,
   type _NonEmpty_,
@@ -34,6 +35,8 @@ import {
   landedOf__Source,
   textAt__Id,
   changeAt__Id,
+  keptOf__Texts,
+  keptAfter__Edit,
   proposedAt__Text,
   rootOf__Id_Text,
   nameOf__Lines_Unit,
@@ -2486,7 +2489,20 @@ function revisedIn__Words({
       ...edits_Rest
     ] = edits_Here
     const codePoints = Array.from(flatOf__Text(change_Source.next))
+    const text_Replaced = flatOf__Text(textIn__Range({
+      text_Model: given.text_Document,
+      range: change_Source.range
+    }))
+    let kept = change_Source.kept
     for (const edit of edits_Here.toSorted((edit_One, edit_Other) => edit_Other.from - edit_One.from)) {
+      kept = keptAfter__Edit({
+        kept,
+        text_Replaced,
+        text_Next: codePoints.join(""),
+        from: edit.from,
+        to: edit.to,
+        length: Array.from(edit.after).length
+      })
       codePoints.splice(
         edit.from,
         edit.to - edit.from,
@@ -2500,7 +2516,8 @@ function revisedIn__Words({
       next: {
         lines: parseTexts_Line(codePoints.join("")),
         marks: []
-      }
+      },
+      kept
     }
   })
   return changes_Revised.some((change) => change.kind === "REPLACE" && flatOf__Text(change.next) === flatOf__Text(textIn__Range({
@@ -2630,7 +2647,13 @@ function placedOf__Changes({
             next: {
               lines: parseTexts_Line(replace.change.after),
               marks: []
-            }
+            },
+            kept: keptOf__Copy({
+              given,
+              segments,
+              change: replace.change,
+              from_Span: replace.span.from
+            })
           }
         ]
         : []),
@@ -2654,6 +2677,59 @@ function placedOf__Changes({
   return {
     ...placed,
     edits: placed.changes.map(() => EDITS_NONE)
+  }
+}
+
+interface _Api___keptOf__Copy_ {
+  given: _Given_Job_
+  segments: Array<_Segment_Given_>
+  change: _Change_Copy_
+  from_Span: number
+}
+
+function keptOf__Copy({
+  given,
+  segments,
+  change,
+  from_Span
+}: _Api___keptOf__Copy_): _Kept_Change_ {
+  const from = indexOf__Position({
+    text_Model: given.text,
+    position: change.range.from
+  })
+  const kept_Copy = keptOf__Texts({
+    text_Replaced: change.before,
+    text_Next: change.after
+  })
+  return {
+    kind: "RECORDED",
+    stretches: (kept_Copy.kind === "RECORDED" ? kept_Copy.stretches : []).flatMap((stretch) => {
+      const from_Given = from + stretch.from
+      const to_Given = from + stretch.to
+      return segments.flatMap((segment) => {
+        const piece = segment.piece
+        const from_Overlap = Math.max(
+          from_Given,
+          segment.from
+        )
+        const to_Overlap = Math.min(
+          to_Given,
+          segment.to
+        )
+        if (piece.kind !== "DOCUMENT" || to_Overlap <= from_Overlap) return []
+        const from_Document = indexOf__Position({
+          text_Model: given.text_Document,
+          position: piece.range.from
+        }) + from_Overlap - segment.from
+        return [
+          {
+            from: from_Document - from_Span,
+            to: from_Document + to_Overlap - from_Overlap - from_Span,
+            at: stretch.at + from_Overlap - from_Given
+          }
+        ]
+      })
+    })
   }
 }
 
@@ -2687,7 +2763,11 @@ function withinOf__Steps({
             next: {
               lines: parseTexts_Line(step_First.after),
               marks: []
-            }
+            },
+            kept: keptOf__Texts({
+              text_Replaced: step_First.before,
+              text_Next: step_First.after
+            })
           }
         ]
       }

@@ -616,6 +616,16 @@ lines and branches, above:
   backwards, `carriedOf__Range`; each case of the walkthrough a line of a
   named test in `tests/Model_Documents.test.ts`, failing without each fix.
 
+  Fixed from what was open, 2026-12-03, walked through in an artifact and
+  decided by the user, B: a change around an accepted one picked it up
+  again where its words came back in a revision, as carrying into a
+  change's words compared them afresh. What a change keeps of the words it
+  replaces is recorded when it's made now, `kept`, carried by edits, so
+  words written anew are never kept; `grown` holds every shape to the copy
+  since, its corpus's `bb 👍🏽` among them; a named test in
+  `tests/Copy_Shell.test.ts` failing without it. The corpus's replacements
+  written before were given `COMPARED`, as what's saved is read.
+
   `tests/Handed.test.ts`: a file and an agent's edits of it in its copy,
   words, lines put in or taken out, joined, broken, moved; `doctor
   changes` asked through the protocol's own answers, every line taken out
@@ -810,14 +820,3 @@ user says, each with its repro:
   after a composition put away, a click and an é typed: once in a sweep
   under coverage, 2026-12-02, seed 935783, never again on its own, so
   noted, not chased;
-- **a change around an accepted one picking it up again in its next
-  words,** `outputOf__Change_Flat`'s carrying: a proposal's change that
-  takes in an accepted change carries it into its own words wherever the
-  accepted change's words still are there, so a revision bringing those
-  words back has the accepted change apply to them again, where the
-  agent's copy, which showed the proposal's words without them, says
-  otherwise. In `bb 👍🏽`, `👍🏽` accepted as `a`, an open proposal over
-  the whole of it as `é`, revised to `👍🏽 a`: applied, `a a`, the copy
-  `👍🏽 a`. Found by `grown`, 2026-12-03, seed 101; there before
-  threading, as the old composition gave the same. `grown` doesn't hold
-  that shape to the copy till it's decided.

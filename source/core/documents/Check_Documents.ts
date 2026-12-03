@@ -55,6 +55,10 @@ import {
   type _CHANGE_Step_Transaction_,
   type _Change_,
   type _REPLACE_Change_,
+  type _Kept_Change_,
+  type _RECORDED_Kept_Change_,
+  type _COMPARED_Kept_Change_,
+  type _Stretch_Kept_,
   type _Reading_Change_,
   type _MOVE_Change_,
   type _SOURCE_Step_Transaction_,
@@ -378,9 +382,10 @@ function checkedOf__Change({
         "EDITED",
         "REWRITTEN"
       ]),
-      within: checkOf__Array(checkedOf__Changes_Source)
+      within: checkOf__Array(checkedOf__Changes_Source),
+      kept: checkedOf__Kept_Change
     })({
-      value: withinOf__Unthreaded(readOf__Unread(value_Replace)),
+      value: keptOf__Unrecorded(withinOf__Unthreaded(readOf__Unread(value_Replace))),
       path: path_Replace
     }),
     MOVE: checkOf__Record<_MOVE_Change_>({
@@ -418,6 +423,43 @@ function withinOf__Unthreaded(
       within: []
     }
     : value
+}
+
+// a replacement as doctor saved it before it recorded which of its words are
+// the words it replaces: worked out by comparing them, as every one was then
+function keptOf__Unrecorded(
+  value: unknown
+): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !("kept" in value)
+    ? {
+      ...value,
+      kept: {
+        kind: "COMPARED"
+      }
+    }
+    : value
+}
+
+function checkedOf__Kept_Change({
+  value,
+  path
+}: _Api___check_): _Checked_<_Kept_Change_> {
+  return checkOf__Kinds<_Kept_Change_>({
+    RECORDED: checkOf__Record<_RECORDED_Kept_Change_>({
+      kind: checkOf__Literal("RECORDED"),
+      stretches: checkOf__Array(checkOf__Record<_Stretch_Kept_>({
+        from: CHECK_INDEX,
+        to: CHECK_INDEX,
+        at: CHECK_INDEX
+      }))
+    }),
+    COMPARED: checkOf__Record<_COMPARED_Kept_Change_>({
+      kind: checkOf__Literal("COMPARED")
+    })
+  })({
+    value,
+    path
+  })
 }
 
 function checkedOf__Changes_Source({

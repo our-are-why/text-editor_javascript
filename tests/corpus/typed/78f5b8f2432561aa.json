@@ -57,11 +57,17 @@
               "marks": []
              },
              "reading": "EDITED",
-             "within": []
+             "within": [],
+             "kept": {
+              "kind": "COMPARED"
+             }
             }
            ]
           }
-         ]
+         ],
+         "kept": {
+          "kind": "COMPARED"
+         }
         },
         {
          "kind": "REPLACE",
@@ -82,7 +88,10 @@
           "marks": []
          },
          "reading": "EDITED",
-         "within": []
+         "within": [],
+         "kept": {
+          "kind": "COMPARED"
+         }
         }
        ]
       }

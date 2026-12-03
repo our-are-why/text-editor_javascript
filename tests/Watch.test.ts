@@ -55,6 +55,9 @@ const replaceOf = (line: number, from: number, to: number, next: string): _Chang
   kind: "REPLACE",
   reading: "EDITED",
   within: [],
+  kept: {
+    kind: "COMPARED" as const
+  },
   range: {
     from: {
       line,

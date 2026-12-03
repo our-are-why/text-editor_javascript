@@ -56,7 +56,7 @@ const openedNow = async () => await openedOf__Program({
   port: 0
 })
 const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
-const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
+const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
 
 const first = await openedNow()
 await first.kept("retry.js")
@@ -205,7 +205,7 @@ test("a state as a session leaves one, made by the core's own commands, every ki
     "tasks:OPEN", "tasks:RESOLVED", "from:ASKED", "from:KEPT", "from:YOURS", "from:OUTSIDE", "from:APPLIED", "seen:NONE", "seen:TAKEN", "decision:OPEN", "decision:ACCEPTED", "dismissal:NONE", "aim:DOCUMENT", "aim:TASK", "aim:PROPOSAL", "words:ALL", "words:QUOTED", "id_Text:DOCUMENT",
     "status:STAGED", "status:WITH_AGENT", "status:ADDRESSED", "answer:PROPOSALS", "answer:NOTHING", "turns:NOTE", "on:REQUEST", "on:TASK", "on:DOCUMENT", "state:OPEN", "state:ANSWERED", "state:LAPSED",
     "effect:CHANGE", "effect:RENAME", "round:NONE", "round:ASKED", "start:UNSTARTED", "start:STARTED", "changes:REPLACE", "changes:MOVE", "over:RANGE", "frames:PROPOSED",
-    "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE"
+    "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE", "kept:COMPARED", "kept:RECORDED"
   ]))
   expect(new Set(rich.shell.model_Shell.model_Documents.documents.map((document) => document.ending))).toEqual(new Set(["LF", "CRLF", "CR"]))
   expect(modelOf__Saved_Shell({ saved: JSON.parse(text_Rich) })).toEqual({ kind: "VALID", value: { ...rich.shell.model_Shell, bases_Edit: new Map() } })
@@ -227,12 +227,13 @@ const damagedOf = (saved: unknown, keys: Array<string | number>, damage: (parent
   return copy
 }
 // a field what was saved before lacks, read back as it was then: a
-// replacement's reading, what's within a replacement, and the text a step or
-// a text's id is on, a question's own `on` not among them
+// replacement's reading, what's within a replacement, what it keeps of the
+// words it replaces, and the text a step or a text's id is on, a question's
+// own `on` not among them
 const isUnsaved = (saved: unknown, keys: Array<string | number>) => {
   const key = keys.at(-1)
   const parent = keys.slice(0, -1).reduce<unknown>((value, key_Each) => (value as Record<string | number, unknown>)[key_Each], saved) as Record<string, unknown>
-  return key === "reading" || key === "within" || (key === "on" && (((parent["kind"] === "CHANGE" || parent["kind"] === "SOURCE") && "source" in parent) || ("index" in parent && "over" in parent)))
+  return key === "reading" || key === "within" || key === "kept" || (key === "on" && (((parent["kind"] === "CHANGE" || parent["kind"] === "SOURCE") && "source" in parent) || ("index" in parent && "over" in parent)))
 }
 
 test("whatever's damaged in what's saved, a field missing, one of the wrong type, one it doesn't know, a line broken, it's refused, never read, the issue named at its place; but for what was saved before lacks, a replacement's reading, read as edited, what's within a replacement, read as nothing, and the text a step or a text's id is on, read as the document", () => {
@@ -283,13 +284,26 @@ test("what doctor saved before a replacement said how it reads, read back, each 
 
 test("what doctor saved before a change could be stated on another's text, read back: every replacement with nothing within it, the same as what's saved now", () => {
   const saved = JSON.parse(text_Rich)
-  const keys$_Unthreaded = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) !== "reading" && isUnsaved(saved, place.keys)).map((place) => place.keys)
+  const keys$_Unthreaded = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) !== "reading" && place.keys.at(-1) !== "kept" && isUnsaved(saved, place.keys)).map((place) => place.keys)
   const unthreaded = keys$_Unthreaded.toReversed().reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { delete parent[key] }), saved)
   const checked = modelOf__Saved_Shell({ saved })
   const checked_Unthreaded = modelOf__Saved_Shell({ saved: unthreaded })
   expect(keys$_Unthreaded.some((keys) => keys.at(-1) === "within")).toBe(true)
   expect(checked.kind).toBe("VALID")
   expect(checked_Unthreaded).toEqual(checked)
+})
+
+test("what doctor saved before a replacement recorded which of its words are the words it replaces, read back: each worked out by comparing them, as every one was then; one recorded read as recorded; one recorded wrong refused at its place", () => {
+  const saved = JSON.parse(text_Rich)
+  const keys$_Kept = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) === "kept").map((place) => place.keys)
+  const unrecorded = keys$_Kept.toReversed().reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { delete parent[key] }), saved)
+  const keptsOf = (checked: ReturnType<typeof modelOf__Saved_Shell>) => checked.kind === "VALID" ? checked.value.model_Tasks.tasks.flatMap((task) => task.kind === "OPEN" ? task.heads.flatMap((head) => head.proposed.flatMap((changes_Source) => changes_Source.changes.flatMap((change) => change.kind === "REPLACE" ? [change.kept.kind] : []))) : []) : []
+  const keys_Recorded = keys$_Kept.find((keys) => (keys.reduce<unknown>((value, key) => (value as Record<string | number, unknown>)[key], saved) as { kind: string }).kind === "RECORDED") ?? []
+  const checked_Wrong = modelOf__Saved_Shell({ saved: damagedOf(saved, keys_Recorded, (parent, key) => { parent[key] = { kind: "RECORDED", stretches: [{ from: -1, to: 0, at: 0 }] } }) })
+  expect(keys$_Kept.length).toBeGreaterThan(0)
+  expect([...new Set(keptsOf(modelOf__Saved_Shell({ saved: unrecorded })))]).toEqual(["COMPARED"])
+  expect([...new Set(keptsOf(modelOf__Saved_Shell({ saved })))].toSorted()).toEqual(["COMPARED", "RECORDED"])
+  expect(checked_Wrong.kind === "INVALID" && checked_Wrong.issues.some((issue) => issue.includes(".kept.stretches[0].from"))).toBe(true)
 })
 
 test("what holds across what's saved, checked too, each at its place: two tasks of one id, a job of a task that isn't there, an open task's changes on a file doctor doesn't keep, or past the end of the file they're stated against, a range ending before it starts, a mark outside its text", () => {
@@ -317,7 +331,7 @@ test("whatever a session does, in any order, the state doctor would save after e
     (task) => ({ kind: "STOP", id_Task: `T-${task}`, scope: { kind: "TASK" } }),
     (_task, job) => ({ kind: "TAKE", id_Job: `j-${job}`, note: "" }),
     (_task, job) => ({ kind: "CHECK_IN", id_Job: `j-${job}`, note: "going" }),
-    (_task, job, flag) => ({ kind: "HAND_BACK", id_Job: `j-${job}`, landing: flag ? { proposals: [{ id: `j-${job}.1`, path: "retry.js", effect: { kind: "CHANGE" }, title: "Tidy", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } }, next: textOf_Run("let") }]), ids_Request: shell.jobOf(`j-${job}`)?.requests.map((request) => request.id) ?? [] }], nothings: [], notes: [], frames: [] } : LANDING_NONE }),
+    (_task, job, flag) => ({ kind: "HAND_BACK", id_Job: `j-${job}`, landing: flag ? { proposals: [{ id: `j-${job}.1`, path: "retry.js", effect: { kind: "CHANGE" }, title: "Tidy", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 5 } }, next: textOf_Run("let") }]), ids_Request: shell.jobOf(`j-${job}`)?.requests.map((request) => request.id) ?? [] }], nothings: [], notes: [], frames: [] } : LANDING_NONE }),
     (task, job) => ({ kind: "ASK", id_Job: `j-${job}`, id_Question: `q-${task}`, on: { kind: "TASK" }, text: "Sure?" }),
     (task) => ({ kind: "ANSWER", id_Task: `T-${task}`, id_Question: `q-${task}`, text: "Yes." }),
     (task, job, flag) => ({ kind: "DECIDE", id_Task: `T-${task}`, id_Proposal: `j-${job}.1`, decision: flag ? "ACCEPTED" : "REJECTED" }),
@@ -327,7 +341,7 @@ test("whatever a session does, in any order, the state doctor would save after e
     (task) => ({ kind: "TASKS", command_Tasks: { kind: "COLLECT", ids_Task: [`T-${task}`] } }),
     (_task, job) => ({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:${job}`, transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, next: textOf_Run(`// ${job} `) }] }, mode: { kind: "MANUAL" } }),
     (task) => {
-      const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 7 } }, next: textOf_Run(`N${task}`) }]
+      const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 6 }, to: { line: 0, offset: 7 } }, next: textOf_Run(`N${task}`) }]
       const head = shell.taskOf(`T-${task}`)?.heads.find((head_Each) => head_Each.path === "retry.js")
       return { kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `run:yours:${task}`, transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes }] }, mode: { kind: "TASK", id_Task: `T-${task}`, proposed_Before: head?.proposed ?? [], proposed: [...(head?.proposed ?? []).filter((changes_Source) => changes_Source.source !== "yours"), { source: "yours", changes }] } }
     },

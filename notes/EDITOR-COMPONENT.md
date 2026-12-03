@@ -419,6 +419,17 @@ another's removal, one carried in a move, three sources on one line.
   first, the outer's span carries through it. Spans that cross, neither
   inside the other, are refused when the model's parsed, and why, for the
   agent to resolve or the host to split, never the editor.
+  Decided 2026-12-03, from the user's: i guess go with b: where the outer
+  keeps the inner's words is recorded on the outer when it's made, `kept`,
+  its stretches of the words it replaces left as they were, never worked
+  out again by comparing them. Landed from an agent's copy, the file's
+  words its copy kept, as it saw them; typed or settled, the comparison
+  then; a revision or an edit inside its words carries the record by what
+  it did, words written anew none of it, undo giving it back. So an outer
+  that took the inner's words out and writes the same words back has
+  written them, the inner still its fallback; one that kept them all along
+  carries it. A replacement saved before reads back `COMPARED`, worked out
+  by comparing, as then, till it's next edited.
 - **positions are numbers, not proofs:** a line's index and a code point's
   offset, checked when the model's parsed and kept good by carrying them
   through every step, as a proof can't say which text, or which version of

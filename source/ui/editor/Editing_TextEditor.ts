@@ -17,6 +17,8 @@ import {
   rebasedOf__Changes,
   stepsOf__Document,
   carried__Position,
+  keptOf__Texts,
+  flatOf__Text,
   type _TEXT_Step_Transaction_,
   type _Piece_Text_
 } from "../../core/documents/index.ts"
@@ -795,7 +797,17 @@ function yoursOf__Edit({
           },
           next: joinedOf__Texts(texts),
           reading: "EDITED",
-          within: []
+          within: [],
+          kept: keptOf__Texts({
+            text_Replaced: flatOf__Text(textIn__Range({
+              text_Model: model_TextEditor.document,
+              range: {
+                from: from_Span,
+                to: ranges_Document.at(-1)?.to ?? to
+              }
+            })),
+            text_Next: flatOf__Text(joinedOf__Texts(texts))
+          })
         },
         ...changes_Apart.slice(index)
       ]
@@ -1769,7 +1781,14 @@ function groupsOf__Words({
         range: members_Group.span,
         next: joinedOf__Texts(texts),
         reading: "EDITED",
-        within: []
+        within: [],
+        kept: keptOf__Texts({
+          text_Replaced: flatOf__Text(textIn__Range({
+            text_Model: document,
+            range: members_Group.span
+          })),
+          text_Next: flatOf__Text(joinedOf__Texts(texts))
+        })
       },
       indexes: members_Group.indexes,
       origins: changes.map((

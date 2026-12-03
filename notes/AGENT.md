@@ -683,7 +683,13 @@ into proposals and into frames, which leans on what it reads, 5, and on
    the line replaced, made it stale and run its place backwards, the line
    doubled; and a change swallowed by an edit collapses where the edit
    begins, never backwards, `carriedOf__Range`. The walkthrough,
-   claude.ai/artifact/JqWmNxveXppxmwQgW5Uokk.
+   claude.ai/artifact/JqWmNxveXppxmwQgW5Uokk. **And kept, the same day,**
+   walked through, claude.ai/artifact/BpNhhC7v2KwWkGrPFJADTx, from the
+   user's: i guess go with b.... though just having the user write a new
+   request point out the proposal drifted probably works as well: what a
+   change keeps of the words it replaces is recorded when it's made, so an
+   accepted change inside it is carried where the agent kept its words,
+   never where it wrote the same words anew, EDITOR-COMPONENT.md's.
 
    **The reading of changes, decided 2026-12-02,** from the user's, test
    driving it in VS Code: we need to fix 2... im wondering if our diff

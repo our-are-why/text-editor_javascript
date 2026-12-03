@@ -22,6 +22,8 @@ import {
   piecesWith__Sources,
   refusalsOf__Model,
   mapped__NonEmpty,
+  keptOf__Texts,
+  KEPT_NONE,
   type _Id_Text_,
   type _CHANGE_Id_Text_,
   type _TEXT_Step_Transaction_
@@ -995,7 +997,17 @@ function changesOf__Texts({
         range: run_Comparison.range_After
       }),
       reading: "EDITED",
-      within: []
+      within: [],
+      kept: keptOf__Texts({
+        text_Replaced: flatOf__Text(textIn__Range({
+          text_Model: text_Before,
+          range: run_Comparison.range_Before
+        })).join(""),
+        text_Next: flatOf__Text(textIn__Range({
+          text_Model: text_After,
+          range: run_Comparison.range_After
+        })).join("")
+      })
     }))
 }
 
@@ -1691,7 +1703,8 @@ function shiftedOf__Change({
       range,
       next: change.next,
       reading: change.reading,
-      within: change.within
+      within: change.within,
+      kept: change.kept
     }
 }
 
@@ -3235,7 +3248,8 @@ function restatedAt__Text({
             marks: []
           },
           reading: "EDITED",
-          within: []
+          within: [],
+          kept: KEPT_NONE
         }
       ],
       transactions: transaction === null
@@ -3573,7 +3587,17 @@ function KEEP_changesOf__Settle({
         })
       }),
       reading: change.kind === "REPLACE" ? change.reading : "EDITED",
-      within: []
+      within: [],
+      kept: keptOf__Texts({
+        text_Replaced: before.slice(
+          count_Head,
+          before.length - count_End
+        ).join(""),
+        text_Next: after.slice(
+          count_Head,
+          after.length - count_End
+        ).join("")
+      })
     }
   ]
 }

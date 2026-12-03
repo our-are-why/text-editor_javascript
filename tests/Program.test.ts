@@ -443,6 +443,9 @@ const change_Gone: _Change_ = {
   kind: "REPLACE",
   reading: "EDITED",
   within: [],
+  kept: {
+    kind: "COMPARED" as const
+  },
   range: {
     from: {
       line: 0,

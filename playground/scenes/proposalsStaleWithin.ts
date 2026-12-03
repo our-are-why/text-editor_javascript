@@ -40,7 +40,7 @@ const proposalsStaleWithin: _Scene_ = {
       { source: "rename", title: "Name the base delay", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "It's the first delay, before any doubling.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }
     ],
     rounds_Landed: [
-      { source: "rename", changes_Stale: [{ on: { kind: "CHANGE", source: "cap", index: 0, on: { kind: "DOCUMENT" } }, index: 0, over: { kind: "RANGE", version: "", text: { lines: parseTexts_Line("DELAY_MS"), marks: [] }, written: { lines: { lines: parseTexts_Line(capped_Written), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: at_Delay }, to: { line: 0, offset: at_Delay + 8 } }, next: { lines: parseTexts_Line("BASE_DELAY_MS"), marks: [] } } } } }], count_Dropped: 0 }
+      { source: "rename", changes_Stale: [{ on: { kind: "CHANGE", source: "cap", index: 0, on: { kind: "DOCUMENT" } }, index: 0, over: { kind: "RANGE", version: "", text: { lines: parseTexts_Line("DELAY_MS"), marks: [] }, written: { lines: { lines: parseTexts_Line(capped_Written), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: at_Delay }, to: { line: 0, offset: at_Delay + 8 } }, next: { lines: parseTexts_Line("BASE_DELAY_MS"), marks: [] } } } } }], count_Dropped: 0 }
     ],
     ranges_Frame: [{ first: 2, last: 5 }]
   }),

@@ -548,7 +548,7 @@ test("a round that landed after your edits: open, it's stale, said under its tit
     proposed: [{ source: "errors", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 4 } }, multilineText: "const errors = []", marks: [] }, { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 14 }, to: { line: 0, offset: 18 } }, multilineText: "end", marks: [] }] }]
   })
   if (parsed.kind === "REFUSED") throw new Error("refused")
-  const over: _Over_Change_ = { kind: "RANGE", version: "written", text: { lines: parseTexts_Line("let lastError"), marks: [] }, written: { lines: { lines: parseTexts_Line("let lastError; done"), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 13 } }, next: { lines: parseTexts_Line("const errors = []"), marks: [] } } } }
+  const over: _Over_Change_ = { kind: "RANGE", version: "written", text: { lines: parseTexts_Line("let lastError"), marks: [] }, written: { lines: { lines: parseTexts_Line("let lastError; done"), marks: [] }, change: { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 13 } }, next: { lines: parseTexts_Line("const errors = []"), marks: [] } } } }
   const viewModelOf = (indexes_Stale: Array<number>, count_Dropped: number, status: _Status_Request_ | null, state: "OPEN" | "ACCEPTED") => viewModelOf__Model({
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,
@@ -1229,7 +1229,7 @@ test("a change stated on another's words, stale against them, as the change it's
     ]
   })
   if (parsed.kind === "REFUSED") throw new Error(`refused: ${JSON.stringify(parsed)}`)
-  const over: _Over_Change_ = { kind: "RANGE", version: "", text: text("DELAY_MS"), written: { lines: text("Math.min(DELAY_MS * 2, MAX)"), change: { kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 9 }, to: { line: 0, offset: 17 } }, next: text("BASE_DELAY_MS") } } }
+  const over: _Over_Change_ = { kind: "RANGE", version: "", text: text("DELAY_MS"), written: { lines: text("Math.min(DELAY_MS * 2, MAX)"), change: { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 9 }, to: { line: 0, offset: 17 } }, next: text("BASE_DELAY_MS") } } }
   const viewModelOf = (state: "OPEN" | "ACCEPTED") => viewModelOf__Model({
     isListening_Agent: false,
     model_TextEditor: parsed.model_TextEditor,

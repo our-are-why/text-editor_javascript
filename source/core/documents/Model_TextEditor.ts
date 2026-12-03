@@ -22,6 +22,18 @@ export {
   type _Api___isInside__Range_,
   type _REPLACE_Change_,
   type _Reading_Change_,
+  type _Kept_Change_,
+  type _RECORDED_Kept_Change_,
+  type _COMPARED_Kept_Change_,
+  type _Stretch_Kept_,
+  KEPT_NONE,
+  KEPT_COMPARED,
+  keptOf__Texts,
+  type _Api___keptOf__Texts_,
+  stretchesOf__Kept,
+  type _Api___stretchesOf__Kept_,
+  keptAfter__Edit,
+  type _Api___keptAfter__Edit_,
   type _MOVE_Change_,
   parseModel_TextEditor,
   type _Changes_Host_,
@@ -147,9 +159,28 @@ interface _REPLACE_Change_ extends __BASE_Change_<"REPLACE"> {
   next: _Text_Model_
   reading: _Reading_Change_
   within: Array<_Changes_Source_>
+  kept: _Kept_Change_
 }
 
 type _Reading_Change_ = "EDITED" | "REWRITTEN"
+
+type _Kept_Change_ = _RECORDED_Kept_Change_ | _COMPARED_Kept_Change_
+
+interface __BASE_Kept_Change_<Kind extends string> {
+  kind: Kind
+}
+
+interface _RECORDED_Kept_Change_ extends __BASE_Kept_Change_<"RECORDED"> {
+  stretches: Array<_Stretch_Kept_>
+}
+
+interface _COMPARED_Kept_Change_ extends __BASE_Kept_Change_<"COMPARED"> {}
+
+interface _Stretch_Kept_ {
+  from: number
+  to: number
+  at: number
+}
 
 interface _MOVE_Change_ extends __BASE_Change_<"MOVE"> {
   at: _Position_Text_
@@ -177,7 +208,10 @@ function parseModel_TextEditor({
     marks
   })
   if (reason_Document !== undefined) throw new Error(`the document's ${reason_Document}`)
-  const changes_Proposed = proposed.flatMap((changes_Host) => changesOf__Host(changes_Host))
+  const changes_Proposed = proposed.flatMap((changes_Host) => changesOf__Host({
+    changes_Host,
+    text_On: document
+  }))
   const [
     refusal_First,
     ...refusals_Rest
@@ -353,14 +387,23 @@ function reasonsOf__Marks({
     ])
 }
 
-function changesOf__Host(
+interface _Api___changesOf__Host_ {
   changes_Host: _Changes_Host_
-): Array<_Changes_Source_> {
+  text_On: _Text_Model_
+}
+
+function changesOf__Host({
+  changes_Host,
+  text_On
+}: _Api___changesOf__Host_): Array<_Changes_Source_> {
   const [
     change_First,
     ...changes_Rest
   ] = changes_Host.changes
-    .map((change_Host) => changeOf__Host(change_Host))
+    .map((change_Host) => changeOf__Host({
+      change_Host,
+      text_On
+    }))
     .toSorted((
       change,
       change_Other
@@ -381,25 +424,48 @@ function changesOf__Host(
     ]
 }
 
-function changeOf__Host(
+interface _Api___changeOf__Host_ {
   change_Host: _Change_Host_
-): _Change_ {
-  return change_Host.kind === "REPLACE"
-    ? {
-      kind: "REPLACE",
-      range: change_Host.range,
-      next: {
-        lines: parseTexts_Line(change_Host.multilineText),
-        marks: normalizedOf__Marks(change_Host.marks)
-      },
-      reading: change_Host.reading,
-      within: change_Host.within.flatMap((changes_Within) => changesOf__Host(changes_Within))
-    }
-    : {
+  text_On: _Text_Model_
+}
+
+function changeOf__Host({
+  change_Host,
+  text_On
+}: _Api___changeOf__Host_): _Change_ {
+  if (change_Host.kind !== "REPLACE") {
+    return {
       kind: "MOVE",
       range: change_Host.range,
       at: change_Host.at
     }
+  }
+  const next = {
+    lines: parseTexts_Line(change_Host.multilineText),
+    marks: normalizedOf__Marks(change_Host.marks)
+  }
+  return {
+    kind: "REPLACE",
+    range: change_Host.range,
+    next,
+    reading: change_Host.reading,
+    within: change_Host.within.flatMap((changes_Within) => changesOf__Host({
+      changes_Host: changes_Within,
+      text_On: next
+    })),
+    kept: keptOf__Texts({
+      text_Replaced: isInside__Range({
+        text_Model: text_On,
+        range: change_Host.range
+      })
+        ? flatOf__Text(textIn__Range({
+          text_Model: text_On,
+          range: change_Host.range
+        }))
+        : "",
+      text_Next: change_Host.multilineText
+    })
+  }
 }
 
 interface _Api___orderOf__Ranges_ {
@@ -1005,21 +1071,83 @@ function appliedOf__Step_Text({
   model_TextEditor,
   step_Text
 }: _Api___appliedOf__Step_Text_): _Applied_Step_ {
+  const id_Text = step_Text.id_Text
   const applied = appliedTo__Text({
     model_TextEditor: modelAt__Text({
       model_TextEditor,
-      id_Text: step_Text.id_Text
+      id_Text
     }),
     step_Text
   })
+  const model_On = id_Text.kind === "DOCUMENT"
+    ? undefined
+    : modelAt__Text({
+      model_TextEditor,
+      id_Text: id_Text.on
+    })
+  const change_Edited = id_Text.kind === "DOCUMENT" ? undefined : model_On?.proposed.find((changes_Source) => changes_Source.source === id_Text.source)?.changes[id_Text.index]
+  if (id_Text.kind === "DOCUMENT" || model_On === undefined || change_Edited?.kind !== "REPLACE") {
+    return {
+      model_TextEditor: modelWith__Text({
+        model_TextEditor,
+        id_Text,
+        model_Text: applied.model_TextEditor,
+        kept: KEPT_AS_IS
+      }),
+      steps_Inverse: applied.steps_Inverse
+    }
+  }
+  const kept_Edited = keptAfter__Edit({
+    kept: change_Edited.kept,
+    text_Replaced: flatOf__Text(textIn__Range({
+      text_Model: model_On.document,
+      range: change_Edited.range
+    })),
+    text_Next: flatOf__Text(change_Edited.next),
+    from: indexOf__Position({
+      text_Model: change_Edited.next,
+      position: step_Text.range.from
+    }),
+    to: indexOf__Position({
+      text_Model: change_Edited.next,
+      position: step_Text.range.to
+    }),
+    length: Array.from(flatOf__Text(step_Text.next)).length
+  })
+  const [
+    step_Inverse_First,
+    ...steps_Inverse_Rest
+  ] = applied.steps_Inverse
   return {
     model_TextEditor: modelWith__Text({
       model_TextEditor,
-      id_Text: step_Text.id_Text,
-      model_Text: applied.model_TextEditor
+      id_Text,
+      model_Text: applied.model_TextEditor,
+      kept: {
+        kind: "EDITED",
+        kept: kept_Edited
+      }
     }),
-    steps_Inverse: applied.steps_Inverse
+    steps_Inverse: [
+      step_Inverse_First,
+      ...steps_Inverse_Rest,
+      ...JSON.stringify(kept_Edited) === JSON.stringify(change_Edited.kept)
+        ? []
+        : [
+          {
+            kind: "CHANGE" as const,
+            on: id_Text.on,
+            source: id_Text.source,
+            index: id_Text.index,
+            change: change_Edited
+          }
+        ]
+    ]
   }
+}
+
+const KEPT_AS_IS: _Kept_Written_ = {
+  kind: "AS_IS"
 }
 
 interface _Api___modelAt__Text_ {
@@ -1056,12 +1184,26 @@ interface _Api___modelWith__Text_ {
   model_TextEditor: _Model_TextEditor_
   id_Text: _Id_Text_
   model_Text: _Model_TextEditor_
+  kept: _Kept_Written_
+}
+
+type _Kept_Written_ = _AS_IS_Kept_Written_ | _EDITED_Kept_Written_
+
+interface __BASE_Kept_Written_<Kind extends string> {
+  kind: Kind
+}
+
+interface _AS_IS_Kept_Written_ extends __BASE_Kept_Written_<"AS_IS"> {}
+
+interface _EDITED_Kept_Written_ extends __BASE_Kept_Written_<"EDITED"> {
+  kept: _Kept_Change_
 }
 
 function modelWith__Text({
   model_TextEditor,
   id_Text,
-  model_Text
+  model_Text,
+  kept
 }: _Api___modelWith__Text_): _Model_TextEditor_ {
   if (id_Text.kind === "DOCUMENT") return model_Text
   const model_On = modelAt__Text({
@@ -1083,10 +1225,12 @@ function modelWith__Text({
         change_Next: {
           ...change,
           next: model_Text.document,
-          within: model_Text.proposed
+          within: model_Text.proposed,
+          kept: kept.kind === "EDITED" ? kept.kept : change.kept
         }
       })
-    }
+    },
+    kept: KEPT_AS_IS
   })
 }
 
@@ -1470,7 +1614,13 @@ function carriedOf__Change({
       range: range_Carried,
       next: change.next,
       reading: change.reading,
-      within: change.within
+      within: change.within,
+      kept: isTouched__Change({
+        change,
+        range
+      })
+        ? KEPT_NONE
+        : change.kept
     }
     : {
       kind: "MOVE",
@@ -1983,7 +2133,8 @@ function appliedOf__Step_Change({
           change,
           change_Next: step_Change.change
         })
-      }
+      },
+      kept: KEPT_AS_IS
     }),
     steps_Inverse: [
       {
@@ -2044,7 +2195,8 @@ function appliedOf__Step_Source({
       model_Text: {
         document: model_On.document,
         proposed
-      }
+      },
+      kept: KEPT_AS_IS
     }),
     steps_Inverse: [
       {
@@ -2774,12 +2926,13 @@ function splicesCarried__Change_Flat({
 }: _Api___splicesCarried__Change_Flat_): Array<_Splice_Carried_> {
   const change = change_Flat.change
   if (change.kind === "MOVE") return []
-  const runs = runsBetween__Flat({
-    text_Before: codePoints.slice(
+  const stretches = stretchesOf__Kept({
+    kept: change.kept,
+    text_Replaced: codePoints.slice(
       change_Flat.from,
       change_Flat.to
     ).join(""),
-    text_After: flatOf__Text(change.next)
+    text_Next: flatOf__Text(change.next)
   })
   return childrenOf__Change_Flat({
     change_Flat,
@@ -2787,17 +2940,131 @@ function splicesCarried__Change_Flat({
   }).flatMap((change_Child) => {
     const from = change_Child.from - change_Flat.from
     const to = change_Child.to - change_Flat.from
-    const run = runs.find((run_Each) => run_Each.kind === "KEPT" && run_Each.from_Before <= from && to <= run_Each.to_Before)
-    return run === undefined
+    const stretch = stretches.find((stretch_Each) => stretch_Each.from <= from && to <= stretch_Each.to)
+    return stretch === undefined
       ? []
       : [
         {
-          from: run.from_After + from - run.from_Before,
-          to: run.from_After + to - run.from_Before,
+          from: stretch.at + from - stretch.from,
+          to: stretch.at + to - stretch.from,
           change_Child
         }
       ]
   })
+}
+
+const KEPT_NONE: _Kept_Change_ = {
+  kind: "RECORDED",
+  stretches: []
+}
+
+const KEPT_COMPARED: _Kept_Change_ = {
+  kind: "COMPARED"
+}
+
+interface _Api___keptOf__Texts_ {
+  text_Replaced: string
+  text_Next: string
+}
+
+function keptOf__Texts({
+  text_Replaced,
+  text_Next
+}: _Api___keptOf__Texts_): _Kept_Change_ {
+  return {
+    kind: "RECORDED",
+    stretches: runsBetween__Flat({
+      text_Before: text_Replaced,
+      text_After: text_Next
+    }).flatMap((run) => run.kind === "KEPT" && run.to_Before > run.from_Before
+      ? [
+        {
+          from: run.from_Before,
+          to: run.to_Before,
+          at: run.from_After
+        }
+      ]
+      : [])
+  }
+}
+
+interface _Api___stretchesOf__Kept_ {
+  kept: _Kept_Change_
+  text_Replaced: string
+  text_Next: string
+}
+
+function stretchesOf__Kept({
+  kept,
+  text_Replaced,
+  text_Next
+}: _Api___stretchesOf__Kept_): Array<_Stretch_Kept_> {
+  const recorded = kept.kind === "RECORDED"
+    ? kept
+    : keptOf__Texts({
+      text_Replaced,
+      text_Next
+    })
+  return recorded.kind === "RECORDED" ? recorded.stretches : []
+}
+
+interface _Api___keptAfter__Edit_ {
+  kept: _Kept_Change_
+  text_Replaced: string
+  text_Next: string
+  from: number
+  to: number
+  length: number
+}
+
+function keptAfter__Edit({
+  kept,
+  text_Replaced,
+  text_Next,
+  from,
+  to,
+  length
+}: _Api___keptAfter__Edit_): _Kept_Change_ {
+  const shift = length - (to - from)
+  return {
+    kind: "RECORDED",
+    stretches: stretchesOf__Kept({
+      kept,
+      text_Replaced,
+      text_Next
+    }).flatMap((stretch) => {
+      const end = stretch.at + stretch.to - stretch.from
+      if (end <= from) return [stretch]
+      if (to <= stretch.at) {
+        return [
+          {
+            ...stretch,
+            at: stretch.at + shift
+          }
+        ]
+      }
+      return [
+        ...from > stretch.at
+          ? [
+            {
+              from: stretch.from,
+              to: stretch.from + from - stretch.at,
+              at: stretch.at
+            }
+          ]
+          : [],
+        ...to < end
+          ? [
+            {
+              from: stretch.from + to - stretch.at,
+              to: stretch.to,
+              at: to + shift
+            }
+          ]
+          : []
+      ]
+    })
+  }
 }
 
 interface _Api___shiftedBy__Position_ {

@@ -376,18 +376,12 @@ function grownOf({
         ...ids_Landed
       ]
     }))
-    // a change around an accepted one picks it up again where its words
-    // come back, open in FUZZING.md, so that shape isn't held to the
-    // copy
-    const sources_Own = given.sources.filter((source) => !job_Shell.sources.includes(source))
-    const isAroundIn = (proposed_Text: Array<_Changes_Source_>): boolean => proposed_Text.some((changes_Inner) => sources_Own.includes(changes_Inner.source) && changes_Inner.changes.some((change_Inner) => proposed_Text.some((changes_Outer) => !sources_Own.includes(changes_Outer.source) && changes_Outer.changes.some((change_Outer) => change_Outer.kind === "REPLACE" && (change_Outer.range.from.line < change_Inner.range.from.line || change_Outer.range.from.line === change_Inner.range.from.line && change_Outer.range.from.offset <= change_Inner.range.from.offset) && (change_Inner.range.to.line < change_Outer.range.to.line || change_Inner.range.to.line === change_Outer.range.to.line && change_Inner.range.to.offset <= change_Outer.range.to.offset))))) || proposed_Text.some((changes_Source) => changes_Source.changes.some((change) => change.kind === "REPLACE" && isAroundIn(change.within)))
-    const isAround = isAroundIn(headOf()?.proposed ?? [])
     // a change it was given, not its own to revise, made stale by what it
     // handed back, as a revision taking in what an accepted proposal
     // states on its words: a conflict for the person to settle, so not
     // held to the copy
     const isStale_Given = given.sources.some((source) => !job_Shell.sources.includes(source) && staleOf(source) !== stale_Before.get(source))
-    if (text_Landed !== text_Copy && !isAround && !isStale_Given) throw new Error(`${name}: step ${count_Requests}, landed, what it was given and handed back give ${JSON.stringify(text_Landed)}, not its copy, ${JSON.stringify(text_Copy)}; the tree ${JSON.stringify(headOf()?.proposed)}; read ${JSON.stringify(answer_Changes.changes)}; landed ${JSON.stringify(done.commands_Shell.flatMap((command_Shell) => command_Shell.kind === "HAND_BACK" ? command_Shell.landing.proposals.map((proposal) => [proposal.id, proposal.changes]) : []))}; given ${JSON.stringify(given.proposed)} with ${JSON.stringify(given.sources)}; stale ${JSON.stringify(headOf()?.stale)}`)
+    if (text_Landed !== text_Copy && !isStale_Given) throw new Error(`${name}: step ${count_Requests}, landed, what it was given and handed back give ${JSON.stringify(text_Landed)}, not its copy, ${JSON.stringify(text_Copy)}; the tree ${JSON.stringify(headOf()?.proposed)}; read ${JSON.stringify(answer_Changes.changes)}; landed ${JSON.stringify(done.commands_Shell.flatMap((command_Shell) => command_Shell.kind === "HAND_BACK" ? command_Shell.landing.proposals.map((proposal) => [proposal.id, proposal.changes]) : []))}; given ${JSON.stringify(given.proposed)} with ${JSON.stringify(given.sources)}; stale ${JSON.stringify(headOf()?.stale)}`)
     answers.push({
       kind: "HANDED_BACK",
       issues: []

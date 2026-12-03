@@ -947,6 +947,9 @@ function changeOf__Agent({
     kind: "REPLACE",
     reading: "EDITED",
     within: [],
+    kept: {
+      kind: "COMPARED" as const
+    },
     range: {
       from: {
         line,

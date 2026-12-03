@@ -131,7 +131,10 @@ function proposedOf({
             ...sources_Around,
             source
           ]
-        })
+        }),
+        kept: {
+          kind: "COMPARED" as const
+        }
       }
     })
   }
