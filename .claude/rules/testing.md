@@ -40,6 +40,12 @@ layer, starting a fuzz run or picking the next area to reach.
 - **The browser's fuzz**, `tests/browser/fuzz.ts`: real Chromium on the
   playground's javascript and markdown examples, its own generator and
   delta debugging. Not part of `bun test`.
+- **The stylesheets as built**, `scripts/checkStylesheets.ts`, in `bun run
+  check`: every property a stylesheet sets still set once the page and the
+  playground are built, each rule held to itself built alone, as Bun's
+  build drops an earlier rule of a selector written twice where a later
+  one sets custom properties of its own; tested in
+  `tests/Stylesheets.test.ts`.
 - **The measure**, `bun run coverage`: what the properties and the browser
   reach. It isn't a check.
 

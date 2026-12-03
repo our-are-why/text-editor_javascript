@@ -274,6 +274,16 @@ length by hand, `bun run fuzz`, its failures grouped and kept.
    while a run's steps go, as Tab can reach the playground's links. A
    finding kept is run again by `bun tests/browser/fuzz.ts <example> replay
    <file>`. Not yet: the buttons and cards, manual mode, a scale of 2.
+   **Widened 2026-12-03,** from the user's, of two drawing bugs found
+   piloting, are you adding regression test as we find mistakes: after
+   each step, no two changes' rings in a run nearer than twice the block
+   inset, or than the nest for one inside another's stretch, measured
+   between their fills, the straight shapes dashes and waves are fitted
+   to; and no solid ring left open where no wrap cuts it,
+   `ringsBrokenOf__Page`. With the drawing from before the fix to a
+   ring's steps, e30da32, four of eight runs of the sweep found rings
+   meeting, a step 0.93px under a neighbour's ring and a nested ring's
+   step on its container's; with it, none.
 5. **Around them,** `tests/fuzzing.ts` and `scripts/fuzz.ts`, **built
    2026-12-02:** every property the suite fuzzes goes through
    `checkedFuzz`, with its budget in the suite, a fresh seed each run, or
@@ -820,3 +830,11 @@ user says, each with its repro:
   after a composition put away, a click and an é typed: once in a sweep
   under coverage, 2026-12-02, seed 935783, never again on its own, so
   noted, not chased;
+- **waves meeting,** javascript, as it opens: a change of yours is waved a
+  pixel either side of its straight ring, so two of yours on lines one
+  over another, 5 and 100 on lines 4 and 5, their straight rings twice the
+  block inset apart, 1.86px, touch where their waves bulge toward each
+  other; seen 2026-12-03 building the browser fuzz's rings check, which
+  measures a wave by its straight ring, its fill, so doesn't find it. The
+  user's to decide: a wave inset by its amplitude, or rings of yours kept
+  further apart.

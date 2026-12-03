@@ -25,7 +25,8 @@ export {
 // text typed key by key and put in whole, compositions as an input method
 // makes them, clicks, double and triple and with Shift, drags and the
 // wheel; and, after each step, what must hold of an editor: nothing thrown,
-// everything drawn settling, one caret, drawn after every edit, the caret
+// everything drawn settling, no two changes' rings meeting, nor a solid one
+// left open where it isn't cut by a wrap, one caret, drawn after every edit, the caret
 // in view once the keyboard has moved it or edited, the EditContext told
 // the caret's line as drawn, its head where the caret is, what's typed
 // landing just before it, a click on a line's text putting the caret on
@@ -1207,6 +1208,8 @@ async function brokenOf__Step({
       detail: opened.errors.join("; ")
     }
   }
+  const broken_Rings = await ringsBrokenOf__Page(page)
+  if (broken_Rings !== null) return broken_Rings
   if (action.kind === "REWIND") {
     return rewoundOf__Page({
       page,
@@ -1296,6 +1299,162 @@ async function brokenOf__Step({
     }
   }
   return null
+}
+
+// rings that meet, or are left open, as never may be, in any run of lines:
+// two changes' rings nearer than twice the block inset, or, one inside the
+// other's stretch, nearer than the nest, measured between their fills, the
+// straight shapes their dashes and waves are fitted to; and a solid ring
+// with a side open where no wrap cuts it, its seams saying where one does,
+// as room's made at every end a character presses on. What a ring's of,
+// its source, its place and its side, says which it is
+function ringsBrokenOf__Page(
+  page: Page
+): Promise<_Broken_Fuzz_ | null> {
+  return page.evaluate(() => {
+    interface _Point_ {
+      x: number
+      y: number
+    }
+    interface _Subpath_ {
+      points: Array<_Point_>
+      isClosed: boolean
+    }
+    const subpathsOf = (d: string): Array<_Subpath_> => d
+      .split(/(?=M)/)
+      .map((piece) => ({
+        points: [...piece.matchAll(/(-?[\d.]+(?:e-?\d+)?)[ ,]+(-?[\d.]+(?:e-?\d+)?)/g)].map((match) => ({
+          x: Number(match[1]),
+          y: Number(match[2])
+        })),
+        isClosed: /Z\s*$/.test(piece.trim())
+      }))
+      .filter((subpath) => subpath.points.length > 0)
+    const segmentsOf = (subpath: _Subpath_): Array<[_Point_, _Point_]> => subpath.points.flatMap((
+      point,
+      index
+    ) => {
+      const next = subpath.points[index + 1] ?? (subpath.isClosed ? subpath.points[0] : undefined)
+      return next === undefined
+        ? []
+        : [[
+          point,
+          next
+        ]]
+    })
+    const toSegment = (
+      point: _Point_,
+      [
+        start,
+        end
+      ]: [_Point_, _Point_]
+    ) => {
+      const dx = end.x - start.x
+      const dy = end.y - start.y
+      const length = dx * dx + dy * dy
+      const along = length === 0 ? 0 : Math.max(
+        0,
+        Math.min(
+          1,
+          ((point.x - start.x) * dx + (point.y - start.y) * dy) / length
+        )
+      )
+      return Math.hypot(
+        point.x - (start.x + along * dx),
+        point.y - (start.y + along * dy)
+      )
+    }
+    const betweenSegments = (
+      one: [_Point_, _Point_],
+      other: [_Point_, _Point_]
+    ) => Math.min(
+      toSegment(
+        one[0],
+        other
+      ),
+      toSegment(
+        one[1],
+        other
+      ),
+      toSegment(
+        other[0],
+        one
+      ),
+      toSegment(
+        other[1],
+        one
+      )
+    )
+    const isInside = (
+      point: _Point_,
+      polygon: Array<_Point_>
+    ) => polygon.reduce(
+      (
+        isIn,
+        corner,
+        index
+      ) => {
+        const before = polygon.at(index - 1) ?? corner
+        return (corner.y > point.y) !== (before.y > point.y) && point.x < (before.x - corner.x) * (point.y - corner.y) / (before.y - corner.y) + corner.x ? !isIn : isIn
+      },
+      false
+    )
+    const nameOf = (element: Element) => `${element.hasAttribute("data-yours") ? "your " : ""}${element.getAttribute("data-source") ?? (element.hasAttribute("data-since") ? "what changed since" : "something")}'s change${element.hasAttribute("data-place") ? ` ${element.getAttribute("data-place")}` : ""}${element.hasAttribute("data-side") ? `, ${element.getAttribute("data-side")}` : ""}`
+    const saidOf = (subpaths: Array<_Subpath_>) => subpaths.map((subpath) => subpath.points.map((point) => `${Math.round(point.x)},${Math.round(point.y)}`).join(" ")).join(" | ")
+    for (const svgElement of document.querySelectorAll(".htmlView_editor svg.underlays_htmlView")) {
+      const run = svgElement.closest(".run_htmlView")?.getAttribute("data-run") ?? "a run"
+      const style = getComputedStyle(svgElement)
+      const block = parseFloat(style.getPropertyValue("--insetBlock_underlay_htmlView"))
+      const nest = parseFloat(style.getPropertyValue("--nest_underlay_htmlView"))
+      const fills = [...svgElement.querySelectorAll("path.area_htmlView[data-change]:not([data-notch])")].map((element) => ({
+        element,
+        subpaths: subpathsOf(element.getAttribute("d") ?? "")
+      }))
+      for (const [index, one] of fills.entries()) {
+        for (const other of fills.slice(index + 1)) {
+          const isNested = [
+            [
+              one,
+              other
+            ],
+            [
+              other,
+              one
+            ]
+          ].some(([outer, inner]) => outer !== undefined && inner !== undefined && outer.subpaths.some((subpath_Outer) => inner.subpaths.every((subpath_Inner) => subpath_Inner.points.every((point) => isInside(
+            point,
+            subpath_Outer.points
+          )))))
+          const least = isNested ? nest : 2 * block
+          const distance = Math.min(...one.subpaths.flatMap((subpath_One) => segmentsOf(subpath_One).flatMap((segment_One) => other.subpaths.flatMap((subpath_Other) => segmentsOf(subpath_Other).map((segment_Other) => betweenSegments(
+            segment_One,
+            segment_Other
+          ))))))
+          if (distance < least - 0.05) {
+            return {
+              kind: "RINGS_MEET",
+              detail: `in ${run}, the rings of ${nameOf(one.element)} and of ${nameOf(other.element)}${isNested ? ", one inside the other," : ""} are ${distance.toFixed(2)}px apart, nearer than ${least.toFixed(2)}: ${saidOf(one.subpaths)} and ${saidOf(other.subpaths)}`
+            }
+          }
+        }
+      }
+      for (const element of svgElement.querySelectorAll("path.underlay_htmlView[data-change]:not([data-notch])")) {
+        const style_Ring = getComputedStyle(element)
+        // dashed, its dashes fitted into its path, which says so, as the
+        // view puts its dash array aside; or waved
+        const isSolid = style_Ring.strokeDasharray === "none" && !(element instanceof SVGElement && element.style.getPropertyValue("stroke-dasharray") === "none") && !(Number(style_Ring.getPropertyValue("--length_Wave_htmlView").trim()) > 0 && Number(style_Ring.getPropertyValue("--amplitude_Wave_htmlView").trim()) > 0)
+        const isCut = element.nextElementSibling?.classList.contains("seam_htmlView") === true
+        const subpaths = subpathsOf(element.getAttribute("d") ?? "")
+        if (isSolid && !isCut && subpaths.some((subpath) => !subpath.isClosed)) {
+          return {
+            kind: "RING_OPEN",
+            detail: `in ${run}, the ring of ${nameOf(element)} is left open, where no wrap cuts it: ${saidOf(subpaths)}`
+          }
+        }
+      }
+    }
+    return null
+  })
 }
 
 interface _Api___rewoundOf__Page_ {

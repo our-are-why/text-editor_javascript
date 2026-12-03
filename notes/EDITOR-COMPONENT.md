@@ -3969,6 +3969,15 @@ are; it had sat on the line between the rows, only the block inset from
 that ring, the indent's ring's bottom and the next change's step a pixel
 apart, read as one line.
 
+Decided 2026-12-03, from the user's, of fusing an indent's ring with the
+ring of the lines under it, one proposal's: this introduces a non-trivial
+issue about corresponding change box in counterpart frame sections with
+running light around box correlation styling... it makes it not strictly
+1 to 1 anymore; then, asked: Keep 1:1. Rings of one proposal's changes
+never fuse where one sits over another: each change keeps its own ring,
+its own light and its own counterpart on the frame's other side, one to
+one; fused, a ring would answer to several there.
+
 Decided 2026-12-02, from the user's: are you working on my revision...
 the app shows you are but you dont seemt to be working, and: that needs to
 be fixed. A proposal whose revision's started, its job queued with no agent
