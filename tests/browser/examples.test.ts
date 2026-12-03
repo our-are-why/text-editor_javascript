@@ -2650,8 +2650,9 @@ test("each hairline where it's meant to be between the ink either side of it, as
 // then the task's state said by its name, the header having no mark for
 // it, nor for manual: working, the name shimmering, or, where motion's
 // asked to be reduced, Working shown after it; a draft, leaning, in the
-// name's own ink, no word after it, as no other state has one; your turn,
-// the name as it rests
+// name's own ink, underlined by a dotted line in the grey of its ring in
+// the switcher, no word after it, as no other state has one; your turn,
+// the name as it rests; and No task, muted and leaning, as every None is
 const nameShown = () => opened_Switch.page.evaluate(async () => {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   const trigger = document.querySelector(".trigger_Task_htmlView")!
@@ -2663,6 +2664,16 @@ const nameShown = () => opened_Switch.page.evaluate(async () => {
     shimmers: name.getAnimations().flatMap((animation) => animation instanceof CSSAnimation ? [animation.animationName] : []),
     isFaded: getComputedStyle(name).color !== getComputedStyle(document.querySelector(".htmlView_editor")!).color,
     isLeaning: getComputedStyle(name).fontStyle === "italic",
+    underline: (() => {
+      const style = getComputedStyle(name)
+      const ring = document.querySelector('.mark_Task_htmlView[data-state="DRAFT"]')
+      return style.textDecorationLine === "none"
+        ? null
+        : {
+          line: `${style.textDecorationLine} ${style.textDecorationStyle}`,
+          isRingInk: ring !== null && style.textDecorationColor === getComputedStyle(ring, "::before").borderTopColor
+        }
+    })(),
     word: word.getBoundingClientRect().width > 2 ? word.textContent : null
   }
 })
@@ -2681,13 +2692,29 @@ await switchedTo("T-16")
 const name_Draft = await nameShown()
 await switchedTo("T-14")
 const name_Yours = await nameShown()
+await opened_Switch.page.hover(".trigger_Switcher_htmlView")
+await opened_Switch.settled()
+await opened_Switch.page.click('.choice_Switcher_htmlView[data-switch="MANUAL"]')
+await opened_Switch.page.mouse.move(5, 5)
+await opened_Switch.settled()
+const name_Manual = await opened_Switch.page.evaluate(() => {
+  const name = document.querySelector(".name_Manual_htmlView")
+  return name === null
+    ? null
+    : {
+      name: name.textContent,
+      isMuted: getComputedStyle(name).color !== getComputedStyle(document.querySelector(".htmlView_editor")!).color,
+      isLeaning: getComputedStyle(name).fontStyle === "italic"
+    }
+})
 
 await opened_Switch.close()
-test("the task's state said by its name, with no mark: working, shimmering, or Working shown where motion's asked to be reduced; a draft, leaning, in the name's own ink, no word after it; your turn, as it rests", () => {
-  expect(name_Working).toEqual({ name: "Tidy the retry loop", marks: 0, shimmers: ["shimmer_htmlView"], isFaded: false, isLeaning: false, word: null })
-  expect(name_Still).toEqual({ name: "Tidy the retry loop", marks: 0, shimmers: [], isFaded: false, isLeaning: false, word: "Working" })
-  expect(name_Draft).toEqual({ name: "Add a timeout option", marks: 0, shimmers: [], isFaded: false, isLeaning: true, word: null })
-  expect(name_Yours).toEqual({ name: "Say what the README promises", marks: 0, shimmers: [], isFaded: false, isLeaning: false, word: null })
+test("the task's state said by its name, with no mark: working, shimmering, or Working shown where motion's asked to be reduced; a draft, leaning, in the name's own ink, underlined by a dotted line in its ring's grey, where leaning alone hardly said it, no word after it; your turn, as it rests; No task, muted and leaning, as every None is, where it had stood upright", () => {
+  expect(name_Working).toEqual({ name: "Tidy the retry loop", marks: 0, shimmers: ["shimmer_htmlView"], isFaded: false, isLeaning: false, underline: null, word: null })
+  expect(name_Still).toEqual({ name: "Tidy the retry loop", marks: 0, shimmers: [], isFaded: false, isLeaning: false, underline: null, word: "Working" })
+  expect(name_Draft).toEqual({ name: "Add a timeout option", marks: 0, shimmers: [], isFaded: false, isLeaning: true, underline: { line: "underline dotted", isRingInk: true }, word: null })
+  expect(name_Yours).toEqual({ name: "Say what the README promises", marks: 0, shimmers: [], isFaded: false, isLeaning: false, underline: null, word: null })
+  expect(name_Manual).toEqual({ name: "No task", isMuted: true, isLeaning: true })
   expect(opened_Switch.errors).toEqual([])
 })
 

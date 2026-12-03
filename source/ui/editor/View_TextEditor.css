@@ -2166,9 +2166,11 @@
    nor any word, as it only ever shows three, an editor whose task ends
    going to manual: your turn, the name as it rests, what's waiting said
    beside it; a draft, leaning, in the name's own ink, as nothing's under
-   way in it yet, where faded it read as disabled, its word only in its
-   card and the switcher, where it was shown after it, which no other
-   state's was; the agent at work, the name shimmering, with whatever else
+   way in it yet, underlined by a dotted line in the grey of its dotted
+   ring in the switcher and on the board, the draft's shape wherever it's
+   shown, as leaning alone hardly said it, where faded it read as disabled,
+   its word only in its card and the switcher, where it was shown after
+   it, which no other state's was; the agent at work, the name shimmering, with whatever else
    is at work, or, where motion's asked to be reduced, its word shown after
    it, faded, as the shimmer can't say it; the document's the same, its
    file's name shimmering while work's under way on it, or its word shown,
@@ -2179,6 +2181,8 @@
 
 .htmlView_editor .trigger_Task_htmlView[data-state="DRAFT"] > .name_Task_htmlView {
   font-style: italic;
+  text-decoration: underline dotted 1.5px color-mix(in srgb, CanvasText 60%, transparent);
+  text-underline-offset: 0.3em;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2393,10 +2397,12 @@
    the task's place, at the header's start, "No task" where a task's name
    is, what's selected, none, as the name says which, never the mode,
    where "Manual" named it, though no task's mode is named; muted, not
-   bold, as an empty state is, so it's never read as a task's name; with
+   bold, and leaning, as every None is, it being the task's, so it's
+   never read as a task's name, a draft's leaning too but bold, in the
+   name's ink, and underlined; with
    no mark, as a task has none there; opening a card as a task's name
    does, the task's and its trigger's classes its own, so it opens and
-   shuts as one, of the task's level alone, its Level Revisions, Add a
+   shuts as one, of the task's level alone, its Level Revisions, Add
    request drafting a new task, where it had opened no card */
 .htmlView_editor .manual_Header_htmlView {
   display: flex;
@@ -2408,6 +2414,7 @@
 
 .htmlView_editor .name_Manual_htmlView {
   color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  font-style: italic;
 }
 
 /* manual's mark, in the switcher's list, where a task's is: a pencil, in

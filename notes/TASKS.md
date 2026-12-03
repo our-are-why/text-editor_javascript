@@ -911,6 +911,25 @@ faking the moves, so it can all be drawn before the parts above are built:
   shown again once the pointer's back on the header or the keyboard's in
   it, as the switcher's card is once a task's chosen in it; the form at a
   point in the text as it was;
+  **Decided 2026-12-03, after, from the user's:** draft has seemingly
+  hijacked the plum, and Add in No task makes the task active, which
+  doesn't seem like a draft; if a task is truly in draft but focused, its
+  label in the header should show it better; shown five ways on a copy of
+  the demo, a dotted underline, then: make No task italic as well. A
+  draft's name in the header, leaning in the name's ink, underlined by a
+  dotted line in the grey of its dotted ring in the switcher and on the
+  board, the draft's shape wherever it's shown, where leaning alone
+  hardly said it; No task muted and leaning, as every None is, it being
+  the task's, where it stood upright. **Proposed, not yet decided:**
+  Draft, Add and Start pulled apart, each one act wherever it's offered:
+  Draft, the request a new task's, set aside, the editor staying where it
+  is; Add, the request the task's this editor's in, or, in No task, a new
+  task's, the editor moved into it, not started; Start, as Add, and sent
+  to the agent; in No task all three, in a task Add and Start, a Draft
+  there, splitting a request off, left till it's settled where; the
+  switcher's and the board's Draft task then New task, its form offering
+  all three; Draft neutral, as the state it leads to is, Add and Start
+  plum; orange not free, between the changed amber and the moved brown;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files
