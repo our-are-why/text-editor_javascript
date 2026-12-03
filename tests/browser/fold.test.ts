@@ -149,13 +149,31 @@ const foldAt = () => opened.page.evaluate((point) => {
     isShown: actions !== null && actions !== undefined && getComputedStyle(actions).opacity !== "0"
   }
 }, point_Scope)
+// a frame head's scope: what it shows, its ellipsis folded or its actions
+// open, at the head's end, and how many are staged hugging it, the scope's
+// gap before it
+const hugOf_Scope = () => opened.page.evaluate((selector) => {
+  const fold = document.querySelector(selector)
+  const head = fold?.parentElement
+  const frame = head?.closest(".head_Proposals_htmlView")
+  const value = head?.querySelector(":scope > .value_Scope_htmlView")
+  const shown = fold?.querySelector(fold.matches(":hover") ? ":scope > .folded_htmlView" : ":scope > .more_htmlView")
+  if (head === null || head === undefined || frame === null || frame === undefined || value === null || value === undefined || shown === null || shown === undefined) return null
+  const right_Frame = frame.getBoundingClientRect().right - parseFloat(getComputedStyle(frame).paddingRight)
+  return {
+    isAtEnd: Math.abs(shown.getBoundingClientRect().right - right_Frame) < 0.5,
+    isHugging: Math.abs(shown.getBoundingClientRect().left - value.getBoundingClientRect().right - parseFloat(getComputedStyle(head).columnGap)) < 0.5
+  }
+}, selector_Scope)
 const clickedAt = async () => {
   await opened.page.mouse.down()
   await opened.page.mouse.up()
   await opened.settled()
 }
+const hug_Folded = await hugOf_Scope()
 await opened.page.mouse.move(point_Scope.x, point_Scope.y)
 const fold_Opened = await foldAt()
+const hug_Open = await hugOf_Scope()
 const count_Opened = (await opened.logged()).length
 await clickedAt()
 const count_Pressed = (await opened.logged()).length
@@ -226,6 +244,11 @@ test("an action pressed with the pointer, Start all, the fold shut at once thoug
   expect(fold_Again).toEqual({ under: "ellipsis", isShown: false })
   expect(isShown_Keyboard).toBe(true)
   expect(fold_Back).toEqual({ under: "Stop all (2)", isShown: true })
+})
+
+test("a frame head's scope, folded, its ellipsis at the head's end, how many are staged hugging it; open, its actions opening back from there, leftward, the figure beside them, hugging them, as before every fold kept its actions' room, which it still keeps, so nothing wraps as it opens; where its ellipsis had sat at the start of that room, the actions opening rightward", () => {
+  expect(hug_Folded).toEqual({ isAtEnd: true, isHugging: true })
+  expect(hug_Open).toEqual({ isAtEnd: true, isHugging: true })
 })
 
 test("the task's card in an editor too narrow for its rows' things on one line: its rows wrapping, nothing past its edge, cut off, and every fold in it opening as ever, the pointer on its actions", () => {

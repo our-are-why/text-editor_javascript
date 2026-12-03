@@ -378,6 +378,9 @@ class _View_TextEditor_ {
     hugged__Fold$_Said({
       containerElement_View: this.containerElement
     })
+    hugged__Value$_Scope({
+      containerElement_View: this.containerElement
+    })
   }
 
   positionAt(
@@ -6764,6 +6767,28 @@ function hugged__Fold$_Said({
         0,
         right_First + parseFloat(getComputedStyle(element_Fold).marginLeft) - left_Room
       )}px`
+    )
+  }
+}
+
+interface _Api___hugged__Value$_Scope_ {
+  containerElement_View: HTMLElement
+}
+
+function hugged__Value$_Scope({
+  containerElement_View
+}: _Api___hugged__Value$_Scope_): void {
+  for (const element_Head of containerElement_View.querySelectorAll(".scope_Head_htmlView")) {
+    const element_Fold = element_Head.querySelector(":scope > .fold_Action_htmlView")
+    const element_More = element_Fold?.querySelector(":scope > .more_htmlView")
+    if (!(element_Head instanceof HTMLElement)) continue
+    if (!(element_Fold instanceof HTMLElement) || !(element_More instanceof HTMLElement)) {
+      element_Head.style.removeProperty("--offset_Value_Scope_htmlView")
+      continue
+    }
+    element_Head.style.setProperty(
+      "--offset_Value_Scope_htmlView",
+      `${element_Fold.getBoundingClientRect().width - element_More.getBoundingClientRect().width}px`
     )
   }
 }

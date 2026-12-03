@@ -3432,6 +3432,20 @@ characters in the editor's font, and a sliver of its folder where it has
 one, so a long path's folder's cut before its row's broken, as before.
 Where there's room nothing wraps, every box where it was.
 
+**Decided 2026-12-03, from the user's:** a frame's heading, its
+requests' and revisions' side, when it has actions, the action menu icon
+justified right like it was, growing left, with its status still hugging
+it like it was. Its scope's ellipsis back at its line's end, the actions
+opening back from it, leftward, "2 staged" hugging the ellipsis folded
+and the actions open, the scope's gap, 0.6rem, from either, as before
+every fold kept its room; the room kept still, so nothing wraps as it
+opens, the figure drawn over it folded, as far right as the actions are
+wider than the ellipsis, which the view measures once it's drawn,
+`hugged__Value$_Scope`, as it does a request's fold in the document;
+where nothing can point, the actions always there, the figure beside
+them. Tested by the scope's Start all fold in the JavaScript example,
+folded and open.
+
 **Open since 2026-12-01: the first-click hazard, allowed for now.** A
 fold opens as the pointer reaches its ellipsis, its actions coming up in
 the ellipsis's place, under the pointer; so a person who moves onto the

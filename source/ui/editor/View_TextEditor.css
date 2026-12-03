@@ -568,6 +568,34 @@
   margin-left: auto;
 }
 
+/* its fold at the line's end, its ellipsis at the end, its actions
+   opening back from it, leftward, and how many are staged or under way
+   hugging the ellipsis folded, the actions open, as before every fold
+   kept its actions' room; the room kept still, so the line's laid out as
+   it is open and nothing wraps as it opens, the figure drawn over it
+   folded, as far right as the actions are wider than the ellipsis, which
+   the view measures once it's drawn, --offset_Value_Scope_htmlView, back
+   beside them open; where, keeping their room, the ellipsis had sat at
+   its start, the room after it, the actions opening rightward. Where
+   nothing can point, the actions always there, the figure beside them */
+.htmlView_editor .scope_Head_htmlView > .fold_Action_htmlView {
+  justify-items: end;
+}
+
+@media (hover: hover) {
+  .htmlView_editor .scope_Head_htmlView > .value_Scope_htmlView {
+    translate: var(--offset_Value_Scope_htmlView, 0px) 0;
+  }
+
+  .htmlView_editor .scope_Head_htmlView:has(> .fold_Action_htmlView:is(:hover, :has(:focus-visible))) > .value_Scope_htmlView {
+    translate: none;
+  }
+
+  .htmlView_editor[data-shut-folds] .scope_Head_htmlView:has(> .fold_Action_htmlView:hover:not(:has(:focus-visible))) > .value_Scope_htmlView {
+    translate: var(--offset_Value_Scope_htmlView, 0px) 0;
+  }
+}
+
 .htmlView_editor .value_Scope_htmlView {
   color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
 }
