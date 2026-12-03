@@ -8,7 +8,7 @@ import {
   atsNextOf__Standings,
   MS_QUIET__JOB
 } from "../source/ui/host/Projection_Host.ts"
-import type { _Update_Host_ } from "../source/ui/editor/index.ts"
+import type { _Update_Host_, _Target_Switch_, _Way_Request_ } from "../source/ui/editor/index.ts"
 import type { _Update_Board_ } from "../source/ui/board/index.ts"
 import { onFile } from "./threads.ts"
 
@@ -64,7 +64,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
       isListening_Agent: update_Host?.isListening_Agent
     }
   }
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Say what it retries.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Say what it retries.", way: "START" })
   const seen_Queued = seenOf()
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   const seen_Taken = seenOf()
@@ -119,7 +119,7 @@ test("a request whose job's being worked on, its latest turn the agent's questio
     const request = update_Host?.mode.kind === "TASK" ? update_Host.mode.task.requests[0] : undefined
     return [request?.status, request?.isAwaited, request?.turns.map((turn) => [turn.kind, turn.text])]
   }
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", way: "START" })
   const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one, or one of each kind?" })
@@ -160,7 +160,7 @@ test("a command the core declines comes back declined, with why, changing nothin
   })
   host.showing()
   const noticeOf = () => shown.at(-1)?.notice
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", way: "START" })
   const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one?" })
@@ -184,7 +184,7 @@ test("a command the core declines comes back declined, with why, changing nothin
   host.asked({ kind: "DISMISS_NOTICE" })
   const notice_Dismissed = noticeOf()
   host.resulted({ kind: "DECLINED", reasons: ["nothing's staged there to start"] })
-  host.asked({ kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Say so in the README.", isStarting: false })
+  host.asked({ kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Say so in the README.", way: "ADD" })
   const notice_Next = noticeOf()
   expect(answered).toEqual({ kind: "DONE" })
   expect(declined).toEqual([
@@ -389,7 +389,7 @@ test("an agent waiting on its job keeps it from going quiet however long it wait
     const update_Host = shown.at(-1)
     return update_Host?.mode.kind === "TASK" ? update_Host.mode.task.requests[0]?.status : undefined
   }
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", way: "START" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   shell.handle({ kind: "HEAR", id_Job: "j-1" })
   const status_Waiting = statusAt(60 * 60_000, ["j-1"])
@@ -429,9 +429,9 @@ test("a question waiting counted as needing you: its task your turn while nothin
       standing: [standing?.state, standing?.count_Questions, standing?.count_Running, standing?.count_Waiting, standing?.count_Awaited]
     }
   }
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", way: "START" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  host.asked({ kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Say so in the README.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Say so in the README.", way: "START" })
   const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one, or one of each kind?" })
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "Is the changelog this task's?" })
@@ -475,7 +475,7 @@ test("a question stays open while its agent's gone quiet, answerable and counted
     const standing = update_Host?.tasks.find((standing_Task) => standing_Task.id === "T-1")
     return [task?.requests.map((request) => [request.status, request.minutes_Quiet, request.turns.map((turn) => turn.kind)]), task?.questions.map((question) => [question.status, question.minutes_Quiet]), standing?.state, standing?.count_Questions, standing?.count_Quiet]
   }
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", way: "START" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   const id_Request = shell.taskOf("T-1")?.requests[0]?.id ?? ""
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request }, text: "Every one, or one of each kind?" })
@@ -516,7 +516,7 @@ test("a level's questions, the task's and the file's, each a question of its own
     const update_Host = shown.at(-1)
     return update_Host?.mode.kind === "TASK" ? update_Host.mode.task.questions.map((question) => [question.id, question.level, question.text, question.status, question.isAwaited, question.turns.map((turn) => [turn.kind, turn.text])]) : []
   }
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Keep every error.", way: "START" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "DOCUMENT", path: "README.md" }, text: "Its opening too?" })
   shell.handle({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "Is the changelog this task's?" })
@@ -548,7 +548,7 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
   const shown: Array<_Update_Host_> = []
   host = new _Host_({ name_Document: "README.md", target_Mode: { kind: "MANUAL" }, files, at: Date.now(), attributes: new Map(), state_Shell: shell.state(), idOf__Request_New: idsCounted(), observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }], mailbox: { waits: 0, called: 0, waits_Job: [] } })
   host.showing()
-  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Say what it retries.", isStarting: true })
+  host.asked({ kind: "REQUEST", aim: { kind: "DOCUMENT", reference: null }, notes: "Say what it retries.", way: "START" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   const seenOf = () => {
     const update_Host = shown.at(-1)
@@ -648,7 +648,7 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
       reference: null
     },
     notes: "Say what it retries.",
-    isStarting: true
+    way: "START"
   })
   shell.handle({
     kind: "TAKE",
@@ -1121,4 +1121,45 @@ test("a task started from a page on another of its files, with a proposal's reru
   const version_Retry = shell.documentOf("retry.js").version
   expect([started, job?.state.kind, job?.path, job?.version === version_Retry, proposal?.round.kind === "ASKED" && proposal.round.version === version_Retry]).toEqual([{ kind: "DONE" }, "QUEUED", "retry.js", true, true])
   expect(() => shell.handle({ kind: "TAKE", id_Job: job?.id ?? "", note: "again" })).not.toThrow()
+})
+
+test("a request sent to a new task, from no task or from the switcher, as the form's button says: Draft makes the task and leaves the editor where it was, Add makes it and moves the editor into it, not started, Start moves it in and starts it; Draft sent from a task makes a new task beside it, the editor kept in its own; where every request with no task had moved the editor into its new task", () => {
+  const sentFrom = (target_Mode: _Target_Switch_, kind: "REQUEST" | "DRAFT_TASK", way: _Way_Request_) => {
+    let host: _Host_ | undefined
+    const files = ["README.md"]
+    const shell = new _Shell_({
+      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+      clock: () => Date.now(),
+      observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
+    })
+    shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: { lines: parseTexts_Line("# retry\n"), marks: [] }, isPresent: true })
+    if (target_Mode.kind === "TASK") shell.handle({ kind: "DRAFT", request: { id: "r-0", notes: "Keep every error.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
+    host = new _Host_({
+      at: Date.now(),
+      name_Document: "README.md",
+      target_Mode,
+      files,
+      attributes: new Map(),
+      state_Shell: shell.state(),
+      idOf__Request_New: idsCounted(),
+      observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: () => {}, boarded: () => {} }],
+      mailbox: { waits: 0, called: 0, waits_Job: [] }
+    })
+    host.showing()
+    host.asked(kind === "REQUEST"
+      ? { kind, aim: { kind: "TASK", reference: null }, notes: "Say what it retries.", way }
+      : { kind, reference: null, notes: "Say what it retries.", way })
+    return {
+      tasks: shell.model_Shell.model_Tasks.tasks.map((task) => `${task.id} ${task.kind === "OPEN" ? task.start.kind : task.kind}`),
+      in: host.taskIn()?.id ?? "NO_TASK"
+    }
+  }
+  for (const kind of ["REQUEST", "DRAFT_TASK"] as const) {
+    expect(sentFrom({ kind: "MANUAL" }, kind, "DRAFT")).toEqual({ tasks: ["T-1 UNSTARTED"], in: "NO_TASK" })
+    expect(sentFrom({ kind: "MANUAL" }, kind, "ADD")).toEqual({ tasks: ["T-1 UNSTARTED"], in: "T-1" })
+    expect(sentFrom({ kind: "MANUAL" }, kind, "START")).toEqual({ tasks: ["T-1 STARTED"], in: "T-1" })
+  }
+  expect(sentFrom({ kind: "TASK", id: "T-1" }, "REQUEST", "DRAFT")).toEqual({ tasks: ["T-1 UNSTARTED", "T-2 UNSTARTED"], in: "T-1" })
+  expect(sentFrom({ kind: "TASK", id: "T-1" }, "DRAFT_TASK", "ADD")).toEqual({ tasks: ["T-1 UNSTARTED", "T-2 UNSTARTED"], in: "T-2" })
+  expect(sentFrom({ kind: "TASK", id: "T-1" }, "REQUEST", "ADD")).toEqual({ tasks: ["T-1 UNSTARTED"], in: "T-1" })
 })

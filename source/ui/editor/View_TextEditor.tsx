@@ -900,7 +900,7 @@ interface _Api___MANUAL_Mode_Header__Html_ {
 // No task, in the task's place: its name, muted, and, as a task's name
 // does, a card, of the task's level alone, as there's no task to have
 // proposals or revisions under way: its Level Revisions, Add request
-// drafting a new task with the request its own, as Draft task does
+// making a new task with the request its own, as New task does
 function MANUAL_Mode_Header__Html({
   componentMap_View,
   mode_Header,
@@ -1974,6 +1974,15 @@ function Request_TextEditor__Html({
             data-state-after="REVISING"
           >
             Start
+          </button>
+        )}
+        {form_Request.isDraftable && (
+          <button
+            type="button"
+            class="action_htmlView"
+            data-request="DRAFT"
+          >
+            Draft
           </button>
         )}
         <button

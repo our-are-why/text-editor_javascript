@@ -803,7 +803,7 @@ const commandsShownOfKind: _ShownMap__Kind_ = {
     {
       kind: "SEND_REQUEST",
       notes: "Do it.",
-      isStarting: step.isYes
+      way: step.pick < 1 / 3 ? "DRAFT" : step.isYes ? "START" : "ADD"
     }
   ],
   CLOSE_REQUEST: () => [

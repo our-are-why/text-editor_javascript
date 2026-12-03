@@ -2,6 +2,7 @@ import type {
   _Adapter_Event_,
   _SEND_Command_,
   _SEND_REQUEST__Command_,
+  _Way_Request_,
   _SAVE_EDIT__Command_,
   _SAVE_ANSWER__Command_,
   _Scope_Work_,
@@ -390,10 +391,10 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
       const element_Button = event.target instanceof Element ? event.target.closest(".asking_htmlView [data-request]") : null
       const kind = element_Button?.getAttribute("data-request")
       if (element_Button === null || element_Button === undefined) return null
-      return kind === "ADD" || kind === "START"
+      return kind === "DRAFT" || kind === "ADD" || kind === "START"
         ? sentOf__Request({
           element: element_Button,
-          isStarting: kind === "START"
+          way: kind
         })
         : kind === "CLOSE"
           ? {
@@ -419,7 +420,7 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
       return event.key === "Enter" && (event.metaKey || event.ctrlKey)
         ? sentOf__Request({
           element: element_Notes,
-          isStarting: false
+          way: "ADD"
         })
         : null
     }
@@ -948,19 +949,19 @@ function notesOf__Form_Point({
 
 interface _Api___sentOf__Request_ {
   element: Element
-  isStarting: boolean
+  way: _Way_Request_
 }
 
 function sentOf__Request({
   element,
-  isStarting
+  way
 }: _Api___sentOf__Request_): _SEND_REQUEST__Command_ | null {
   const element_Notes = element.closest(".asking_htmlView")?.querySelector(":scope > .notes_htmlView")
   return element_Notes instanceof HTMLTextAreaElement
     ? {
       kind: "SEND_REQUEST",
       notes: element_Notes.value,
-      isStarting
+      way
     }
     : null
 }

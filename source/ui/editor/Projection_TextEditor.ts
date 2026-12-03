@@ -515,7 +515,7 @@ function headerOf__Proposals({
           isStoppable_Requests: false,
           ask: {
             label: "Add request",
-            label_Form: "Draft a new task"
+            label_Form: "New task"
           }
         }
       }
@@ -724,8 +724,8 @@ function switcherOf__Tasks({
         }
       ],
     ask: {
-      label: "Draft task",
-      label_Form: "Draft a new task"
+      label: "New task",
+      label_Form: "New task"
     },
     label_Board: tasks.length === 0 ? "" : "View board"
   }

@@ -58,7 +58,7 @@ function viewModelOf__Tasks_Board({
   return {
     label: "Tasks",
     label_Count: `${tiles_Yours.length + tiles_Agent.length + tiles_Drafts.length} open`,
-    label_New: "Draft task",
+    label_New: "New task",
     columns: [
       {
         kind: "YOURS",

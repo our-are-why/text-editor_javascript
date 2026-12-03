@@ -930,6 +930,24 @@ faking the moves, so it can all be drawn before the parts above are built:
   switcher's and the board's Draft task then New task, its form offering
   all three; Draft neutral, as the state it leads to is, Add and Start
   plum; orange not free, between the changed amber and the moved brown;
+  **Decided 2026-12-03, after, from the user's:** yes to both, New task
+  and No task's three. Draft, Add and Start, each one act: Draft, the
+  request a new task's, set aside, the editor staying where it is, in the
+  rationale's neutral ink, as Cancel is, as the state it leads to is; Add,
+  the task's this editor's in, or, in no task, a new task's, the editor
+  moved into it, not started, filled in the plum, the main one, as before;
+  Start, as Add, and sent to the agent. A form offers Draft where what's
+  sent is a new task's whatever's pressed, `isDraftable`: no task's forms,
+  its card's, a file's card's and one at a point in the text, and New
+  task's; never a task's own, nor one on a proposal; in a form, Add,
+  Start, Draft, Cancel, Add first as the main one, what the keyboard's
+  Enter sends; one not offered there sent as Add. The switcher's and the
+  board's Draft task New task, in the plum, as it opens a request's form,
+  its form headed New task, offering all three, where Draft task's form,
+  headed Draft a new task, had moved the editor into the draft whichever
+  was pressed; No task's own headed New task too. The editor's ask carries
+  the way, `_Way_Request_`, the host making the new task's draft, started
+  for Start, and moving the editor into it for Add and Start;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

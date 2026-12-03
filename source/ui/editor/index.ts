@@ -15,7 +15,8 @@ import {
   type _Target_Switch_,
   _Viewer_TextEditor_,
   type _Asked_Host_,
-  type __BASE_Asked_Host_
+  type __BASE_Asked_Host_,
+  type _Way_Request_
 } from "./Viewer_TextEditor.ts"
 import {
   type _Proposal_Host_,
@@ -93,6 +94,7 @@ export {
   _Viewer_TextEditor_,
   type _Asked_Host_,
   type __BASE_Asked_Host_,
+  type _Way_Request_,
   type _Proposal_Host_,
   type _Module_Reading_,
   type _Box_Reading_,

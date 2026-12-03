@@ -133,6 +133,7 @@ export {
   type _OPEN_REQUEST__Command_,
   type _CLOSE_CARD__Command_,
   type _SEND_REQUEST__Command_,
+  type _Way_Request_,
   type _CLOSE_REQUEST__Command_,
   type _DROP_QUOTE__Command_,
   type _LEAVE_REQUEST__Command_,
@@ -609,13 +610,13 @@ interface _ACTION_Asked_Host_ extends __BASE_Asked_Host_<"ACTION"> {
 interface _REQUEST_Asked_Host_ extends __BASE_Asked_Host_<"REQUEST"> {
   aim: _Aim_Request_
   notes: string
-  isStarting: boolean
+  way: _Way_Request_
 }
 
 interface _DRAFT_TASK__Asked_Host_ extends __BASE_Asked_Host_<"DRAFT_TASK"> {
   reference: _Selected_Text_ | null
   notes: string
-  isStarting: boolean
+  way: _Way_Request_
 }
 
 interface _REMOVE_Asked_Host_ extends __BASE_Asked_Host_<"REMOVE"> {
@@ -884,8 +885,14 @@ interface _CLOSE_CARD__Command_ extends __BASE_Command_<"CLOSE_CARD"> {}
 
 interface _SEND_REQUEST__Command_ extends __BASE_Command_<"SEND_REQUEST"> {
   notes: string
-  isStarting: boolean
+  way: _Way_Request_
 }
+
+// what's done with a request sent: Draft, a new task's, set aside, the
+// editor staying where it is; Add, the task's this editor's in, or, in no
+// task, a new task's, the editor moved into it, not started; Start, as
+// Add, and sent to the agent
+type _Way_Request_ = "DRAFT" | "ADD" | "START"
 
 interface _CLOSE_REQUEST__Command_ extends __BASE_Command_<"CLOSE_REQUEST"> {}
 
@@ -2180,6 +2187,7 @@ const CHOSENMAP__KIND_ITEM_MENU: _ChosenMap__Kind_Item_Menu_ = {
         viewModel_TextEditor: viewModelOf__State(state),
         source: item_Menu.target.source
       }),
+      isDraftable: item_Menu.target.kind !== "PROPOSAL" && viewModelOf__State(state).header.mode.kind === "MANUAL",
       target: item_Menu.target
     },
     focus_Asking: "REQUEST"
@@ -2224,6 +2232,7 @@ function OPEN_REQUEST_stateAfter__Command({
         head: null,
         quote: null,
         isStartable: opening_Form.isStartable,
+        isDraftable: opening_Form.isDraftable,
         target: command.target
       },
       focus_Asking: "REQUEST"
@@ -2237,33 +2246,42 @@ type _OpeningMap__Kind_Target_ = {
 interface _Opening_Form_ {
   label: string
   isStartable: boolean
+  isDraftable: boolean
 }
 
 const OPENINGMAP__KIND_TARGET: _OpeningMap__Kind_Target_ = {
   DOCUMENT: (header_ViewModel) => openingOf__Revisions({
-    revisions_Level: header_ViewModel.document.revisions_Level
+    revisions_Level: header_ViewModel.document.revisions_Level,
+    isDraftable: header_ViewModel.mode.kind === "MANUAL"
   }),
   TASK: (header_ViewModel) => openingOf__Revisions({
-    revisions_Level: header_ViewModel.mode.kind === "TASK" ? header_ViewModel.mode.task.revisions_Level : header_ViewModel.mode.revisions_Level
+    revisions_Level: header_ViewModel.mode.kind === "TASK" ? header_ViewModel.mode.task.revisions_Level : header_ViewModel.mode.revisions_Level,
+    isDraftable: header_ViewModel.mode.kind === "MANUAL"
   }),
   NEW_TASK: (header_ViewModel) => ({
     label: header_ViewModel.switcher.ask.label_Form,
-    isStartable: true
+    isStartable: true,
+    isDraftable: true
   })
 }
 
+// a form opened in a card: Start where nothing's staged there yet, and
+// Draft where what's sent is a new task's whatever's pressed, in no task
 interface _Api___openingOf__Revisions_ {
   revisions_Level: _Revisions_Level_ | null
+  isDraftable: boolean
 }
 
 function openingOf__Revisions({
-  revisions_Level
+  revisions_Level,
+  isDraftable
 }: _Api___openingOf__Revisions_): _Opening_Form_ | null {
   return revisions_Level === null
     ? null
     : {
       label: revisions_Level.ask.label_Form,
-      isStartable: revisions_Level.requests.length === 0
+      isStartable: revisions_Level.requests.length === 0,
+      isDraftable
     }
 }
 
@@ -2343,16 +2361,19 @@ function SEND_REQUEST_stateAfter__Command({
   if (state.request === null) return state
   const isWritten = command.notes.trim() !== ""
   const target = state.request.target
-  const isStarting = command.isStarting && state.request.isStartable
-  if (!isWritten && !(isStarting && target.kind === "PROPOSAL")) return state
+  const way = wayOf__Sent({
+    way: command.way,
+    form_Request: state.request
+  })
+  if (!isWritten && !(way === "START" && target.kind === "PROPOSAL")) return state
   if (isWritten) {
     ask_View(ASKEDMAP__KIND_TARGET[target.kind]({
       target,
       notes: command.notes,
-      isStarting
+      way
     } as never))
   }
-  if (isStarting && target.kind === "PROPOSAL") {
+  if (way === "START" && target.kind === "PROPOSAL") {
     ask_View({
       kind: "START",
       scope: {
@@ -2407,6 +2428,22 @@ const SENTMAP__KIND_PLACE: _SentMap__Kind_Place_ = {
     isFocusing_Input: true,
     isShutting_Switcher: true
   })
+}
+
+interface _Api___wayOf__Sent_ {
+  way: _Way_Request_
+  form_Request: _Form_Request_
+}
+
+// what's done with a request as the form allows, Add where what was asked
+// isn't offered there, as the keyboard may ask it
+function wayOf__Sent({
+  way,
+  form_Request
+}: _Api___wayOf__Sent_): _Way_Request_ {
+  return (way === "START" && !form_Request.isStartable) || (way === "DRAFT" && !form_Request.isDraftable)
+    ? "ADD"
+    : way
 }
 
 interface _Api___closedOf__Request_ {
@@ -2474,14 +2511,14 @@ interface _Api___asked__Kind_Target_<Kind extends _Target_Request_["kind"]> {
     __BASE_Target_Request_<Kind>
   >
   notes: string
-  isStarting: boolean
+  way: _Way_Request_
 }
 
 const ASKEDMAP__KIND_TARGET: _AskedMap__Kind_Target_ = {
   DOCUMENT: ({
     target,
     notes,
-    isStarting
+    way
   }) => ({
     kind: "REQUEST",
     aim: {
@@ -2489,12 +2526,12 @@ const ASKEDMAP__KIND_TARGET: _AskedMap__Kind_Target_ = {
       reference: target.reference
     },
     notes,
-    isStarting
+    way
   }),
   TASK: ({
     target,
     notes,
-    isStarting
+    way
   }) => ({
     kind: "REQUEST",
     aim: {
@@ -2502,7 +2539,7 @@ const ASKEDMAP__KIND_TARGET: _AskedMap__Kind_Target_ = {
       reference: target.reference
     },
     notes,
-    isStarting
+    way
   }),
   PROPOSAL: ({
     target,
@@ -2517,12 +2554,12 @@ const ASKEDMAP__KIND_TARGET: _AskedMap__Kind_Target_ = {
   NEW_TASK: ({
     target,
     notes,
-    isStarting
+    way
   }) => ({
     kind: "DRAFT_TASK",
     reference: target.reference,
     notes,
-    isStarting
+    way
   })
 }
 

@@ -550,7 +550,7 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
   }) => log({
     drafted: asked_Host.notes,
     words: asked_Host.reference?.text ?? null,
-    starting: asked_Host.isStarting
+    way: asked_Host.way
   }),
   EDIT: ({
     asked_Host,

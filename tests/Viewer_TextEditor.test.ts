@@ -3,7 +3,7 @@ import { parseModel_TextEditor, type _Changes_Host_ } from "../source/core/docum
 import { viewModelOf__Model } from "../source/ui/editor/Projection_TextEditor.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
 import { MODULE_PLAINTEXT, confirmingAt__ViewModel, editingAt__ViewModel, answeringAt__ViewModel, unfoldedAt__ViewModel, askingAt__ViewModel, wordsAt__ViewModel, headOf__Quote, sizeOf__Quote, peekOf__Quote, placeIn__Line, positionIn__Run, textOf__Line, type _Selection_TextEditor_, type _End_Selection_ } from "../source/ui/editor/ViewModel_TextEditor.ts"
-import { HANDLERMAP__TEXTEDITOR, type _State__Viewer_TextEditor_, type _Command_TextEditor_ } from "../source/ui/editor/Viewer_TextEditor.ts"
+import { HANDLERMAP__TEXTEDITOR, type _State__Viewer_TextEditor_, type _Command_TextEditor_, type _Way_Request_ } from "../source/ui/editor/Viewer_TextEditor.ts"
 import type { _Request_Edit_ } from "../source/ui/editor/Editing_TextEditor.ts"
 import type { _Layout_View_ } from "../source/ui/editor/View_TextEditor.tsx"
 import { ACTIONS_REVIEW } from "../source/ui/host/index.ts"
@@ -435,17 +435,17 @@ test("a right-click's menu offers what can be asked there, in tiers, the narrowe
   const chosen = HANDLERMAP__TEXTEDITOR.CHOOSE_MENU({ state: menuOf(over_Digit), command: { kind: "CHOOSE_MENU", index: 2 }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
   expect(chosen.menu).toBe(null)
   expect(chosen.request).toMatchObject({ place: { kind: "POINT", point_Screen: { x: 40, y: 40 } }, label: "Request a revision of “Write two as a digit”", quote: { text: "2" } })
-  const unsent = HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: chosen, command: { kind: "SEND_REQUEST", notes: "  ", isStarting: false }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
+  const unsent = HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: chosen, command: { kind: "SEND_REQUEST", notes: "  ", way: "ADD" }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
   expect(unsent).toBe(chosen)
-  const sent = HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: chosen, command: { kind: "SEND_REQUEST", notes: "Spell it out.", isStarting: false }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
+  const sent = HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: chosen, command: { kind: "SEND_REQUEST", notes: "Spell it out.", way: "ADD" }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
   expect(sent.request).toBe(null)
   expect(sent.selection).toEqual({ anchor: over_Digit.head, head: over_Digit.head })
   expect(HANDLERMAP__TEXTEDITOR.CLOSE_REQUEST({ state: chosen, command: { kind: "CLOSE_REQUEST" }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View }).selection).toBe(chosen.selection)
-  const requested = HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: HANDLERMAP__TEXTEDITOR.CHOOSE_MENU({ state: menuOf(over_One), command: { kind: "CHOOSE_MENU", index: 0 }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View }), command: { kind: "SEND_REQUEST", notes: "Say which one.", isStarting: false }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
+  const requested = HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: HANDLERMAP__TEXTEDITOR.CHOOSE_MENU({ state: menuOf(over_One), command: { kind: "CHOOSE_MENU", index: 0 }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View }), command: { kind: "SEND_REQUEST", notes: "Say which one.", way: "ADD" }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
   expect(requested.request).toBe(null)
   expect(asked).toEqual([
     { kind: "ACTION", source: "digit", command: "revise", notes: "Spell it out.", reference: { pieces: [{ id_Text: digit_Text, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } } }], text: "2", side: "PROPOSED" } },
-    { kind: "REQUEST", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }], text: "one", side: "PROPOSED" } }, notes: "Say which one.", isStarting: false }
+    { kind: "REQUEST", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }], text: "one", side: "PROPOSED" } }, notes: "Say which one.", way: "ADD" }
   ])
 })
 
@@ -471,7 +471,7 @@ test("a right-click on a proposal, nothing selected, offers its tier and the doc
   const handlerOf = (layout: _Layout_View_) => ({ layout_View: layout, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
   const menuAt = (selection: _Selection_TextEditor_, layout: _Layout_View_) => HANDLERMAP__TEXTEDITOR.OPEN_MENU({ state: stateOf(selection), command: { kind: "OPEN_MENU", point_Screen: { x: 40, y: 40 } }, ...handlerOf(layout) })
   const choose = (state: _State__Viewer_TextEditor_, index: number) => HANDLERMAP__TEXTEDITOR.CHOOSE_MENU({ state, command: { kind: "CHOOSE_MENU", index }, ...handlerOf(layout_View) })
-  const send = (state: _State__Viewer_TextEditor_, notes: string) => HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state, command: { kind: "SEND_REQUEST", notes, isStarting: false }, ...handlerOf(layout_View) })
+  const send = (state: _State__Viewer_TextEditor_, notes: string) => HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state, command: { kind: "SEND_REQUEST", notes, way: "ADD" }, ...handlerOf(layout_View) })
   expect(choicesOf(menuAt(caretOf("lines-2", 1, 2), layout_Pointed))).toEqual([
     "PROPOSAL PROPOSALS Proposal: Accept",
     "PROPOSAL PROPOSALS Proposal: Reject",
@@ -514,7 +514,7 @@ test("a right-click on a proposal, nothing selected, offers its tier and the doc
   expect(asked).toEqual([
     { kind: "ACTION", source: "digit", command: "revise", notes: "Keep it as a word here.", reference: selected_Digit },
     { kind: "ACTION", source: "digit", command: "revise", notes: "Spell it out.", reference: null },
-    { kind: "REQUEST", aim: { kind: "DOCUMENT", reference: selected_Digit }, notes: "Use digits throughout.", isStarting: false }
+    { kind: "REQUEST", aim: { kind: "DOCUMENT", reference: selected_Digit }, notes: "Use digits throughout.", way: "ADD" }
   ])
   asked.length = 0
   const accepted = choose(menuAt(over_Digit, layout_View), 0)
@@ -596,7 +596,7 @@ test("revisions staged: a revision's notes added, asked of the host, its draft c
     return HANDLERMAP__TEXTEDITOR.CHOOSE_MENU({ state: opened, command: { kind: "CHOOSE_MENU", index: opened.menu?.index_Focused ?? 0 }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
   }
   expect([formOf(over_Digit).request?.isStartable, formOf(over_One).request?.isStartable]).toEqual([true, true])
-  const startedFrom = (selection: _Selection_TextEditor_, notes: string) => HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: formOf(selection), command: { kind: "SEND_REQUEST", notes, isStarting: true }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
+  const startedFrom = (selection: _Selection_TextEditor_, notes: string) => HANDLERMAP__TEXTEDITOR.SEND_REQUEST({ state: formOf(selection), command: { kind: "SEND_REQUEST", notes, way: "START" }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View })
   expect(startedFrom(over_Digit, "Spell it out.").request).toBe(null)
   expect(startedFrom(over_Digit, "").request).toBe(null)
   expect(startedFrom(over_One, "").request).not.toBe(null)
@@ -605,7 +605,7 @@ test("revisions staged: a revision's notes added, asked of the host, its draft c
     { kind: "ACTION", source: "digit", command: "revise", notes: "Spell it out.", reference: { pieces: [{ id_Text: digit_Text, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } } }], text: "2", side: "PROPOSED" } },
     { kind: "START", scope: { kind: "PROPOSAL", source: "digit" } },
     { kind: "START", scope: { kind: "PROPOSAL", source: "digit" } },
-    { kind: "REQUEST", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }], text: "one", side: "PROPOSED" } }, notes: "Say which one.", isStarting: true }
+    { kind: "REQUEST", aim: { kind: "DOCUMENT", reference: { pieces: [{ id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } } }], text: "one", side: "PROPOSED" } }, notes: "Say which one.", way: "START" }
   ])
 })
 
@@ -640,7 +640,7 @@ test("a question answered from its request: Answer opens its field, the keyboard
   expect([answered_Question.answering_Said, answered_Question.focus_Edited, asked.at(-1)]).toEqual([null, null, { kind: "ANSWER_LEVEL", id: "q-2", text: "Only those." }])
 })
 
-test("an action that would drop revisions staged is asked first: pressed, nothing asked of the host, the item asking in its place, which action and how many it'd drop, the keyboard on Cancel; confirmed, asked; cancelled, nothing; one with nothing staged asked at once; a staged request removed, asked of the host by its id; Start, on one request, a proposal's or the document's, from the header, asked with that scope; Stop, by its scope, as Start is; a host's task action, from the header, asked as it is; Run again, on a round that landed after your edits, asked for its proposal; the document's own requests removed, started and, addressed, dismissed, on no proposal; Revise, from the document's card, a form for the whole document, in that card, saying it's a revision, the document's proposals being in, no point of its own, put away, the keyboard back on that card's Add request; Revise, from the task's card, one for the task as a whole, aimed at no document, in the task's card, and with no task, from No task's card, one drafting a new task, where with no task there'd been none, sent or put away, the keyboard back on its Add request, left empty, put away where the keyboard's gone, the header's cards shut with it, where the card had faded after the form went; each form saying, where there's a task, where what's written goes; Escape in the task's card, the keyboard back on the text; a staged request's Edit, a proposal's in its frame's item, or the document's in its card, marked as being edited, the keyboard in its box; saved, asked of the host, its words trimmed, nothing written, nothing; cancelled, nothing asked; the keyboard back on its Edit either way; and one being revised, accepted, asks to stop its revision, dropping what's asked of it", () => {
+test("an action that would drop revisions staged is asked first: pressed, nothing asked of the host, the item asking in its place, which action and how many it'd drop, the keyboard on Cancel; confirmed, asked; cancelled, nothing; one with nothing staged asked at once; a staged request removed, asked of the host by its id; Start, on one request, a proposal's or the document's, from the header, asked with that scope; Stop, by its scope, as Start is; a host's task action, from the header, asked as it is; Run again, on a round that landed after your edits, asked for its proposal; the document's own requests removed, started and, addressed, dismissed, on no proposal; Revise, from the document's card, a form for the whole document, in that card, saying it's a revision, the document's proposals being in, no point of its own, put away, the keyboard back on that card's Add request; Revise, from the task's card, one for the task as a whole, aimed at no document, in the task's card, and with no task, from No task's card, one drafting a new task, where with no task there'd been none, sent or put away, the keyboard back on its Add request, left empty, put away where the keyboard's gone, the header's cards shut with it, where the card had faded after the form went; each form saying, where there's a task, where what's written goes; Escape in the task's card, the keyboard back on the text; a staged request's Edit, a proposal's in its frame's item, or the document's in its card, marked as being edited, the keyboard in its box; saved, asked of the host, its words trimmed, nothing written, nothing; cancelled, nothing asked; the keyboard back on its Edit either way; and one being revised, accepted, asks to stop its revision, dropping what's asked of it; Draft offered where what's sent is a new task's whatever's pressed, no task's forms and New task's, never a task's own, each of Draft, Add and Start asked of the host as it says, one not offered there as Add, where a request was only ever added or started", () => {
   const id_Item = { source: "digit", range_Frame: { first: 1, last: 1 } }
   const viewModel_Staged = viewModelOf__Model({
     isListening_Agent: false,
@@ -688,9 +688,12 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
   expect(handled(state_Staged, { kind: "DISMISS", source: null, id: "done" })).toBe(state_Staged)
   expect(handled(state_Staged, { kind: "START", scope: { kind: "REQUEST", source: null, id: "all" } })).toBe(state_Staged)
   const opened = handled(state_Staged, { kind: "OPEN_REQUEST", target: { kind: "DOCUMENT", reference: null } })
-  expect([opened.menu, opened.request, opened.focus_Asking]).toEqual([null, { place: { kind: "DOCUMENT" }, label: "Revise this file", head: null, quote: null, isStartable: true, target: { kind: "DOCUMENT", reference: null } }, "REQUEST"])
+  expect([opened.menu, opened.request, opened.focus_Asking]).toEqual([null, { place: { kind: "DOCUMENT" }, label: "Revise this file", head: null, quote: null, isStartable: true, isDraftable: true, target: { kind: "DOCUMENT", reference: null } }, "REQUEST"])
   const opened_NoTask = handled(state_Staged, { kind: "OPEN_REQUEST", target: { kind: "TASK", reference: null } })
-  expect([opened_NoTask.request, opened_NoTask.focus_Asking]).toEqual([{ place: { kind: "TASK" }, label: "Draft a new task", head: null, quote: null, isStartable: true, target: { kind: "TASK", reference: null } }, "REQUEST"])
+  const asked_Way: Array<unknown> = []
+  const sentWay = (state: _State__Viewer_TextEditor_, way: _Way_Request_) => (HANDLERMAP__TEXTEDITOR.SEND_REQUEST as (api: unknown) => _State__Viewer_TextEditor_)({ state, command: { kind: "SEND_REQUEST", notes: "Tidy it all.", way }, layout_View, module_Words: MODULE_WORDS_TEXT, edit_View: () => null, ask_View: (asked_Host: unknown) => { asked_Way.push(asked_Host) } })
+  for (const way of ["DRAFT", "ADD", "START"] as const) sentWay(opened_NoTask, way)
+  expect([opened_NoTask.request, opened_NoTask.focus_Asking]).toEqual([{ place: { kind: "TASK" }, label: "New task", head: null, quote: null, isStartable: true, isDraftable: true, target: { kind: "TASK", reference: null } }, "REQUEST"])
   const closed = handled(opened, { kind: "CLOSE_REQUEST" })
   expect([closed.request, closed.focus_Asking, closed.isFocusing_Input]).toEqual([null, "ASK_DOCUMENT", false])
   const state_Task: _State__Viewer_TextEditor_ = {
@@ -704,8 +707,21 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     }
   }
   const opened_Task = handled(state_Task, { kind: "OPEN_REQUEST", target: { kind: "TASK", reference: null } })
-  expect(opened_Task.request).toEqual({ place: { kind: "TASK" }, label: "Revise the task", head: null, quote: null, isStartable: true, target: { kind: "TASK", reference: null } })
-  const sent_Task = handled(opened_Task, { kind: "SEND_REQUEST", notes: "Tidy it all.", isStarting: false })
+  expect(opened_Task.request).toEqual({ place: { kind: "TASK" }, label: "Revise the task", head: null, quote: null, isStartable: true, isDraftable: false, target: { kind: "TASK", reference: null } })
+  const sent_Task = handled(opened_Task, { kind: "SEND_REQUEST", notes: "Tidy it all.", way: "ADD" })
+  for (const way of ["DRAFT", "ADD", "START"] as const) sentWay(opened_Task, way)
+  const opened_New = handled(state_Task, { kind: "OPEN_REQUEST", target: { kind: "NEW_TASK", reference: null } })
+  expect([opened_NoTask.request?.isDraftable, opened_Task.request?.isDraftable, opened_New.request?.isDraftable]).toEqual([true, false, true])
+  sentWay(opened_New, "DRAFT")
+  expect(asked_Way).toEqual([
+    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", way: "DRAFT" },
+    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", way: "ADD" },
+    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", way: "START" },
+    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", way: "ADD" },
+    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", way: "ADD" },
+    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", way: "START" },
+    { kind: "DRAFT_TASK", reference: null, notes: "Tidy it all.", way: "DRAFT" }
+  ])
   expect([sent_Task.request, sent_Task.focus_Asking, sent_Task.isFocusing_Input]).toEqual([null, "ASK_TASK", false])
   const closed_Task = handled(opened_Task, { kind: "CLOSE_REQUEST" })
   expect([closed_Task.request, closed_Task.focus_Asking, closed_Task.isFocusing_Input]).toEqual([null, "ASK_TASK", false])
@@ -755,7 +771,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
     { kind: "REMOVE", source: null, id: "all" },
     { kind: "DISMISS", source: null, id: "done" },
     { kind: "START", scope: { kind: "REQUEST", source: null, id: "all" } },
-    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", isStarting: false },
+    { kind: "REQUEST", aim: { kind: "TASK", reference: null }, notes: "Tidy it all.", way: "ADD" },
     { kind: "EDIT", source: "digit", id: "spell", notes: "Spell it out." }
   ])
   const viewModel_Running = viewModelOf__Model({

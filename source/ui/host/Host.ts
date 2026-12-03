@@ -6,7 +6,8 @@ import type {
   _Asked_Host_,
   __BASE_Asked_Host_,
   _Notice_Footer_,
-  _State_Program_
+  _State_Program_,
+  _Way_Request_
 } from "../editor/index.ts"
 import type {
   _Update_Board_,
@@ -643,11 +644,11 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
         path: host.name_Document
       })
     }
-    if (task === undefined) {
+    if (task === undefined || asked_Host.way === "DRAFT") {
       drafted__Request({
         host,
         request,
-        isStarting: asked_Host.isStarting
+        way: asked_Host.way
       })
       return
     }
@@ -655,7 +656,7 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
       kind: "REQUEST",
       id_Task: task.id,
       request,
-      isStarting: asked_Host.isStarting,
+      isStarting: asked_Host.way === "START",
       path: host.name_Document
     })
   },
@@ -673,7 +674,7 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
         path: host.name_Document
       })
     },
-    isStarting: asked_Host.isStarting
+    way: asked_Host.way
   }),
   EDIT: ({
     host,
@@ -896,24 +897,28 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
 interface _Api___drafted__Request_ {
   host: _Host_
   request: _Request_Made_
-  isStarting: boolean
+  way: _Way_Request_
 }
 
-// a request that's no task's yet made a new task's first, a draft, and the
-// editor moved into it once it's heard, as ids_Drafting says
+// a request made a new task's first, a draft, started where it's Start; the
+// editor moved into it once it's heard, as ids_Drafting says, where it's
+// Add or Start, and staying where it is where it's Draft, the task set
+// aside
 function drafted__Request({
   host,
   request,
-  isStarting
+  way
 }: _Api___drafted__Request_): void {
-  host.ids_Drafting = [
-    ...host.ids_Drafting,
-    request.id
-  ]
+  if (way !== "DRAFT") {
+    host.ids_Drafting = [
+      ...host.ids_Drafting,
+      request.id
+    ]
+  }
   host.sent({
     kind: "DRAFT",
     request,
-    isStarting,
+    isStarting: way === "START",
     path: host.name_Document
   })
 }

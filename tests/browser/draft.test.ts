@@ -6,18 +6,18 @@ import {
 import { openExample } from "./harness.ts"
 
 // a new task drafted from the switcher, in the JavaScript example: under its
-// tasks, Draft task, in the revision's plum, as Add request is, and View
+// tasks, New task, in the revision's plum, as Add request is, and View
 // board, neutral; View board showing the board, pressed again still
 // showing it, the footer's figures hiding it, as they toggle it, their
-// chevron saying which, down while it's shut, up while it's open; Draft task
+// chevron saying which, down while it's shut, up while it's open; New task
 // opening a new task's form in the card, the keyboard in its box, Cancel
-// putting the keyboard back on Draft task, the card open; written and
+// putting the keyboard back on New task, the card open; written and
 // added, a draft asked for, the editor moved into it, the switcher shut as
 // on a choice, the keyboard in the text; and, the board shown, a task
-// chosen from the keyboard, the switcher shut, the board's own Draft task,
+// chosen from the keyboard, the switcher shut, the board's own New task,
 // pressed from the keyboard, the pointer not moved, so nothing's released
 // the switcher, opening the same form, the card shown, the keyboard in its
-// box, Escape putting it back on Draft task, the card still shown
+// box, Escape putting it back on New task, the card still shown
 
 const opened = await openExample(
   "javascript",
@@ -75,7 +75,7 @@ await opened.page.mouse.move(2, 2)
 await opened.page.click(".tasks_Footer_htmlView")
 await opened.settled()
 const seen_Footer = await seen()
-// Draft task, then Cancel
+// New task, then Cancel
 await opened.page.hover(".trigger_Switcher_htmlView")
 await opened.page.click(`${SELECTOR_CARD} [data-ask="NEW_TASK"]`)
 await opened.settled()
@@ -83,7 +83,7 @@ const seen_Form = await seen()
 await opened.page.click(`${SELECTOR_CARD} [data-request="CLOSE"]`)
 await opened.settled()
 const seen_Canceled = await seen()
-// Draft task, written and added
+// New task, written and added
 await opened.page.click(`${SELECTOR_CARD} [data-ask="NEW_TASK"]`)
 await opened.settled()
 const count_Before = (await opened.logged()).length
@@ -175,10 +175,45 @@ const visibility_Back = await opened.page.evaluate(() => {
   const card = document.querySelector(".card_Document_htmlView")
   return card === null ? null : getComputedStyle(card).visibility
 })
+// No task again, its card's form: Add, Start, Draft and Cancel, Draft as
+// neutral as Cancel, Add filled with the plum; written and drafted, a new
+// task made and set aside, the editor still in No task
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+await opened.page.hover(".trigger_Switcher_htmlView")
+await opened.settled()
+await opened.page.click(`${SELECTOR_CARD} .choice_Switcher_htmlView[data-switch="MANUAL"]`)
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+await opened.page.hover(".manual_Header_htmlView > .trigger_Task_htmlView")
+await opened.settled()
+await opened.page.click('.manual_Header_htmlView [data-ask="TASK"]')
+await opened.settled()
+const form_Ways = await opened.page.evaluate(() => {
+  const buttons = [...document.querySelectorAll<HTMLElement>(".manual_Header_htmlView .asking_htmlView > .actions_htmlView > button")]
+  const inkOf = (kind: string) => {
+    const button = buttons.find((element) => element.getAttribute("data-request") === kind)
+    return button === undefined ? null : getComputedStyle(button).color
+  }
+  const add = buttons.find((element) => element.getAttribute("data-request") === "ADD")
+  const draft = buttons.find((element) => element.getAttribute("data-request") === "DRAFT")
+  return {
+    labels: buttons.map((button) => button.textContent),
+    isDraftAsCancel: inkOf("DRAFT") !== null && inkOf("DRAFT") === inkOf("CLOSE"),
+    isAddFilled: add !== undefined && draft !== undefined && getComputedStyle(add).backgroundColor !== getComputedStyle(draft).backgroundColor
+  }
+})
+await opened.page.keyboard.type("Say how retry gives up")
+await opened.page.click('.manual_Header_htmlView [data-request="DRAFT"]')
+await opened.settled()
+const drafted_Aside = await opened.page.evaluate(() => ({
+  in: document.querySelector(".header_htmlView .name_Manual_htmlView, .header_htmlView .name_Task_htmlView")?.textContent ?? null,
+  tasks: [...document.querySelectorAll('.choice_Switcher_htmlView[data-switch="TASK"] .label_Option_htmlView')].map((label) => label.textContent).filter((label) => label === "Say how retry gives up")
+}))
 
-test("under the switcher's tasks, Draft task, in the revision's plum, as Add request is, and View board, neutral, where it had been All tasks…", () => {
+test("under the switcher's tasks, New task, in the revision's plum, as Add request is, and View board, neutral, where it had been All tasks…", () => {
   expect(actions.labels).toEqual([
-    "Draft task",
+    "New task",
     "View board"
   ])
   expect(actions.ink_Draft).toBe(actions.revision)
@@ -193,7 +228,7 @@ test("View board shows the board, and pressed again still shows it; the footer's
   expect(seen_Footer.expanded_Footer).toBe("false")
 })
 
-test("Draft task opens a new task's form in the card, the keyboard in its box; Cancel puts the keyboard back on Draft task, the card open", () => {
+test("New task opens a new task's form in the card, the keyboard in its box; Cancel puts the keyboard back on New task, the card open", () => {
   expect(seen_Form).toMatchObject({
     isShown_Card: true,
     isForm: true,
@@ -211,7 +246,7 @@ test("written and added, a draft asked for, the editor moved into it, the switch
     {
       drafted: "Log every retry's delay",
       words: null,
-      starting: false
+      way: "ADD"
     }
   ])
   expect(name_Task).toBe("Log every retry's delay")
@@ -223,7 +258,7 @@ test("written and added, a draft asked for, the editor moved into it, the switch
   })
 })
 
-test("the board shown, a task chosen from the keyboard, the switcher shut, the board's Draft task, the pointer not moved, opens the same form, the card shown, the keyboard in its box; Escape puts it back on Draft task, the card still shown", () => {
+test("the board shown, a task chosen from the keyboard, the switcher shut, the board's New task, the pointer not moved, opens the same form, the card shown, the keyboard in its box; Escape puts it back on New task, the card still shown", () => {
   expect(seen_Chosen).toMatchObject({
     isShown_Board: true,
     isShut: true,
@@ -249,7 +284,7 @@ test("No task, pointed at, opens a card as a task's name does, of the task's lev
     actions: ["Add request"]
   })
   expect(form_NoTask).toEqual({
-    label: "Draft a new task",
+    label: "New task",
     focused: "notes_htmlView"
   })
   expect(logged_NoTask).toEqual([
@@ -272,4 +307,21 @@ test("a card's empty form left by a click in the text: the form and the card gon
     visibility: "hidden"
   })
   expect(visibility_Back).toBe("visible")
+})
+
+test("No task's form offers Add, Start, Draft and Cancel, Draft as neutral as Cancel, Add filled in the plum; written and drafted, a new task's made and set aside, the editor still in No task, where a request sent from No task had always moved the editor into its new task", () => {
+  expect(form_Ways).toEqual({
+    labels: [
+      "Add",
+      "Start",
+      "Draft",
+      "Cancel"
+    ],
+    isDraftAsCancel: true,
+    isAddFilled: true
+  })
+  expect(drafted_Aside).toEqual({
+    in: "No task",
+    tasks: ["Say how retry gives up"]
+  })
 })

@@ -48,7 +48,7 @@
   outline-offset: 2px;
 }
 
-/* its head: Tasks, how many are open, and Draft task at its end */
+/* its head: Tasks, how many are open, and New task at its end */
 .htmlView_board .head_Board_htmlView {
   display: flex;
   align-items: baseline;

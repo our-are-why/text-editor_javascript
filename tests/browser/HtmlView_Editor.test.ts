@@ -3616,7 +3616,7 @@ describe("beside it: what can't live in one document", () => {
     expect(rows.narrow.rows).toBe(rows.lines)
   })
 
-  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering Draft task alone, so there's always a way to start one, and no board, which would show none, where it had offered All tasks…, and the document's name, its card offering Add request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
+  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering New task alone, so there's always a way to start one, and no board, which would show none, where it had offered All tasks…, and the document's name, its card offering Add request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
     const children = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3631,7 +3631,7 @@ describe("beside it: what can't live in one document", () => {
       }
     })
     expect(children.nodes).toEqual(["input_htmlView 0", "header_htmlView 4", "document_htmlView 0", "footer_htmlView 1", "probe_htmlView 1"])
-    expect(children.switcher).toEqual(["None", "Draft task"])
+    expect(children.switcher).toEqual(["None", "New task"])
     expect(children.footer).toEqual(["tasks_Footer_htmlView false No tasks"])
   })
 
@@ -3727,7 +3727,7 @@ describe("beside it: what can't live in one document", () => {
     }
   })
 
-  test("every None in a header's card, the switcher's and a card's proposals' and revisions staged: in the rationale's ink, between the muted heading's and the text's, so never run into the heading, a touch smaller, leaning, in no chip, as the board's; and a card's where its heading's content would be, the card's sections spaced as with it, the next heading where it would be, the switcher's as far under Switch task as a card's under its label, where it had been in the heading's own ink, then as far under its heading as the board's, between its heading and the next, as if neither's, the switcher's, after, where a first task's name would be, a row's padding down, again between its label and Draft task", async () => {
+  test("every None in a header's card, the switcher's and a card's proposals' and revisions staged: in the rationale's ink, between the muted heading's and the text's, so never run into the heading, a touch smaller, leaning, in no chip, as the board's; and a card's where its heading's content would be, the card's sections spaced as with it, the next heading where it would be, the switcher's as far under Switch task as a card's under its label, where it had been in the heading's own ink, then as far under its heading as the board's, between its heading and the next, as if neither's, the switcher's, after, where a first task's name would be, a row's padding down, again between its label and New task", async () => {
     const drawn = await opened.page.evaluate(() => {
       // where an element's text sits: the baseline a zero-height box finds
       const baselineOf = (element: Element) => {
@@ -3902,7 +3902,7 @@ describe("beside it: what can't live in one document", () => {
         ...window.viewModelOf__Blocks([]),
         header: {
           mode: { kind: "TASK", task: { id: "T-40", name: "Rename the retries", state: "WORKING", label_State: "Working", ends: [], summary: "Renames them.", reason: "", proposals: { figure: { value: "16 of 48 decided", more: "" }, documents, actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] } },
-          switcher: { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "" },
+          switcher: { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "New task", label_Form: "New task" }, label_Board: "" },
           picker: { label: "Open a file", label_Here: "this editor", sections: [] },
           parts: [],
           document: { folder: "source/", name: "retry.ts", state: "NONE", label_State: "", summary: "", proposals: { figure: null, documents: [], actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise this file" } }, questions_Level: [] }

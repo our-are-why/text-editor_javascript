@@ -800,7 +800,7 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
       isStoppable_Requests: false,
       ask: {
         label: "Add request",
-        label_Form: "Draft a new task"
+        label_Form: "New task"
       }
     }
   },
@@ -810,8 +810,8 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
     label_None: "None",
     options: [],
     ask: {
-      label: "Draft task",
-      label_Form: "Draft a new task"
+      label: "New task",
+      label_Form: "New task"
     },
     label_Board: ""
   },
@@ -2247,6 +2247,7 @@ interface _Form_Request_ {
   head: _Head_Form_ | null
   quote: _Quote_Form_ | null
   isStartable: boolean
+  isDraftable: boolean
   target: _Target_Request_
 }
 

@@ -1921,8 +1921,10 @@
 /* every Cancel neutral, wherever it is, a proposal's form, a card's, a
    request's edit or an action asked first, as it decides nothing; its
    ground the plain one, its words the page's, not the plum or indigo of
-   what it's beside */
-.htmlView_editor .action_htmlView:is([data-draft="DISCARD"], [data-request="CLOSE"], [data-edit-action="CANCEL"], [data-confirm="NO"]) {
+   what it's beside; and a form's Draft, as the state it leads to is, a
+   draft's mark grey, nothing under way in it, where drafting had taken
+   the plum of a request on its way to the agent */
+.htmlView_editor .action_htmlView:is([data-draft="DISCARD"], [data-request="CLOSE"], [data-request="DRAFT"], [data-edit-action="CANCEL"], [data-confirm="NO"]) {
   color: var(--view-action-ink, light-dark(#3b3b3b, #cccccc));
 }
 
@@ -2468,10 +2470,11 @@
    waiting, a conflict's in the file's teal; then No task; the one this
    editor's in on a faint band, saying so, not to be pressed, the rest
    pressed to switch this editor to them, the host asked, `SWITCH`; under
-   them, or alone where there's no task, Draft task, opening a new task's
+   them, or alone where there's no task, New task, opening a new task's
    form in the card, as Add request opens the task's in its card, sent as
-   a draft, `DRAFT_TASK`, and this editor moved into it, the card shut as
-   on a choice; and All tasks…, showing the board, `SHOW_BOARD` */
+   a new task's, `DRAFT_TASK`, Draft setting it aside, Add or Start moving
+   this editor into it, the card shut as on a choice; and View board,
+   showing the board, `SHOW_BOARD` */
 .htmlView_editor :is(.switcher_Header_htmlView, .picker_Header_htmlView) {
   display: flex;
   flex: none;
@@ -2553,9 +2556,9 @@
    headings as the board's sits, between their heading and the next, as
    if neither's; the switcher's under Switch task as a section's is under
    its label, the card's gap between them taken back to a section's, 0.2rem,
-   Draft task under it and no board, which would show none, where it had
+   New task under it and no board, which would show none, where it had
    sat where its first task's name would be, a row's padding down, again
-   between its label and Draft task */
+   between its label and New task */
 .htmlView_editor .none_htmlView {
   margin: 0;
   color: var(--view-rationale-ink, color-mix(in srgb, CanvasText 84%, transparent));
@@ -3381,8 +3384,8 @@
 /* a task's Cancel, a draft's letting it go as discarded, neutral, as
    every Cancel is; its Apply yours, in the proposals' indigo, as the
    card's actions are; the switcher's All tasks…, the board every task's,
-   no one meaning's, neutral too, and its Draft task, a request, in the
-   revision's plum, as Add request is */
+   no one meaning's, neutral too, and its New task, opening a request's
+   form, in the revision's plum, as Add request is */
 .htmlView_editor .actions_Card_htmlView > :is([data-end="CANCEL"], [data-end="DISCARD"], [data-board]) {
   color: var(--view-action-ink, light-dark(#3b3b3b, #cccccc));
 }
