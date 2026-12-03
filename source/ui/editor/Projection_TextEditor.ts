@@ -74,6 +74,7 @@ import {
   type _Agent_Footer_,
   type _Kind_Count_,
   type _Notice_Footer_,
+  type _Toast_Footer_,
   type _Action_Item_,
   type _Attributes_Element_,
   type _Line_Run_,
@@ -114,6 +115,9 @@ import {
 export {
   viewModelOf__Model,
   type _State_Program_,
+  type _Toast_Host_,
+  type __BASE_Toast_Host_,
+  type _APPLIED_Toast_Host_,
   type _Mode_Host_,
   type __BASE_Mode_Host_,
   type _MANUAL_Mode_Host_,
@@ -159,6 +163,7 @@ interface _Api___viewModelOf__Model_<State> {
   notice: _Notice_Footer_
   isShown_Board: boolean
   state_Program: _State_Program_
+  toasts: Array<_Toast_Host_>
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -169,6 +174,19 @@ interface _Api___viewModelOf__Model_<State> {
 // whether doctor's program is there to keep what's done here: running, or
 // stopped, its connection gone
 type _State_Program_ = "RUNNING" | "STOPPED"
+
+// what this window raises for a moment over its footer, said as it comes:
+// a task it applied by itself, everything in it decided
+type _Toast_Host_ = _APPLIED_Toast_Host_
+
+interface __BASE_Toast_Host_<Kind extends string> {
+  kind: Kind
+}
+
+interface _APPLIED_Toast_Host_ extends __BASE_Toast_Host_<"APPLIED"> {
+  id_Task: string
+  name: string
+}
 
 type _Mode_Host_ = _MANUAL_Mode_Host_ | _TASK_Mode_Host_
 
@@ -215,6 +233,7 @@ function viewModelOf__Model<State>({
   notice,
   isShown_Board,
   state_Program,
+  toasts,
   source_Yours,
   ranges_Frame,
   reshapes_Frame,
@@ -330,7 +349,8 @@ function viewModelOf__Model<State>({
       isListening_Agent,
       notice,
       isShown_Board,
-      state_Program
+      state_Program,
+      toasts
     })
   }
 }
@@ -908,18 +928,21 @@ interface _Api___footerOf__Tasks_ {
   notice: _Notice_Footer_
   isShown_Board: boolean
   state_Program: _State_Program_
+  toasts: Array<_Toast_Host_>
 }
 
 // the footer: whether an agent's listening, or, doctor stopped, that it's
 // off, said short, why in its title; and the project's tasks, by what
 // each needs, or that there are none, pressed showing the board or
-// putting it away, a chevron saying which, as Revise's says its form's
+// putting it away, a chevron saying which, as Revise's says its form's;
+// over it, what this window's raised for a moment, each said in words
 function footerOf__Tasks({
   tasks,
   isListening_Agent,
   notice,
   isShown_Board,
-  state_Program
+  state_Program,
+  toasts
 }: _Api___footerOf__Tasks_): _Footer_ViewModel_ {
   const count_Awaited = tasks.reduce(
     (
@@ -965,8 +988,22 @@ function footerOf__Tasks({
       isListening_Agent,
       count_Awaited
     }),
-    notice
+    notice,
+    toasts: toasts.map((toast_Host) => TOASTMAP__KIND_TOAST[toast_Host.kind](toast_Host))
   }
+}
+
+type _ToastMap__Kind_Toast_ = {
+  [Kind in _Toast_Host_["kind"]]: (toast_Host: Extract<_Toast_Host_, __BASE_Toast_Host_<Kind>>) => _Toast_Footer_
+}
+
+const TOASTMAP__KIND_TOAST: _ToastMap__Kind_Toast_ = {
+  APPLIED: (toast_Host) => ({
+    kind: "APPLIED",
+    label: "Applied",
+    name: toast_Host.name,
+    reason: "everything decided"
+  })
 }
 
 type _AgentMap__State_Program_ = {

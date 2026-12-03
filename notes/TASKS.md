@@ -1020,6 +1020,28 @@ faking the moves, so it can all be drawn before the parts above are built:
   its own; 0px from it in Liberation Sans and in Liberation Serif, for
   the switcher's and a task card's, where the switcher's measured lift,
   0.06em, held only in the font it was measured in;
+  **Decided 2026-12-03, after, from the user's:** automatic apply when
+  all proposals have been resolved with either accept or reject, solely
+  in the client, not in the core, manual Apply still a thing, an
+  automated layer composed on top of it; asked, always on for now, a
+  setting to come with a settings view; and ephemeral short-lived
+  notifications popped up above the footer. In the host, client side,
+  `Automatic_Host.ts`: the decisions this window sends, a proposal
+  accepted or rejected or every open one on files accepted at once, kept
+  pending till the core's state is heard with all of a task's in it, then
+  the task applied, the same END APPLY Apply sends, where its Apply is on
+  offer as the board offers it, nothing undecided, staged, with the agent
+  or in conflict; checked once per landing, so not later by itself once
+  something else left is gone, not on a task opened already decided, not
+  on another window's decisions, two windows never both applying; pending
+  ones dropped when the core declines a command. Toasts, the host's, a
+  kind and when it was raised, up for 6s, whether it's up worked out as
+  it's read, the host redrawing the moment one's past as it does a job
+  going quiet: over the footer's right end, stacked upward, on the cards'
+  ground and edge, square, a live region; Applied, the task's mark and
+  the word in the proposals' indigo, its name, why muted, everything
+  decided; the footer's notice of a declined command as it was, kept till
+  dismissed or the next thing done, never on a timer;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

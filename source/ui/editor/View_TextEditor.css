@@ -2903,6 +2903,53 @@
    an agent having called within the minute, its dot filled, none having,
    a ring; muted, as the header's counts are, and plain words, not a
    button, as there's nothing to press */
+/* what this window raised a moment ago, a task it applied by itself as
+   everything in it was decided: over the footer's right end, stacked
+   upward, the newest nearest it, each a line on the cards' ground and
+   edge, square; the task's mark and its state's word in their ink, the
+   proposals' indigo, its name in the page's, why muted; read aloud as it
+   comes, the stack a live region; gone once its moment's past, the host
+   drawing it away then, nothing ticking; pointing through to what's under
+   it but itself */
+.htmlView_editor .toasts_Footer_htmlView {
+  position: absolute;
+  right: var(--view-padding-inline, 1rem);
+  bottom: calc(100% + 0.4rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.htmlView_editor .toast_Footer_htmlView {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--view-menu-edge, color-mix(in srgb, CanvasText 16%, transparent));
+  background:
+    linear-gradient(var(--view-proposals-shade, color-mix(in srgb, CanvasText 5%, transparent)), var(--view-proposals-shade, color-mix(in srgb, CanvasText 5%, transparent))),
+    linear-gradient(var(--view-proposed, color-mix(in srgb, CanvasText 4%, transparent)), var(--view-proposed, color-mix(in srgb, CanvasText 4%, transparent))),
+    var(--view-ground, Canvas);
+  color: var(--view-ink, CanvasText);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.htmlView_editor .toast_Footer_htmlView > .mark_Task_htmlView {
+  align-self: center;
+}
+
+.htmlView_editor .name_Toast_htmlView {
+  font-weight: 600;
+}
+
+.htmlView_editor .reason_Toast_htmlView {
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+}
+
 /* a command of yours the core declined, said at the footer's start, in the
    page's ink, with why, till it's dismissed or you do the next thing, so a
    stale view or a lost race is never swallowed; one line, cut short, the

@@ -155,6 +155,9 @@ export {
   type __BASE_Notice_Footer_,
   type _NONE_Notice_Footer_,
   type _SAID_Notice_Footer_,
+  type _Toast_Footer_,
+  type __BASE_Toast_Footer_,
+  type _APPLIED_Toast_Footer_,
   type _Agent_Footer_,
   type _Pending_Confirm_,
   type _Request_Item_,
@@ -406,6 +409,7 @@ interface _Footer_ViewModel_ {
   isShown_Board: boolean
   agent: _Agent_Footer_
   notice: _Notice_Footer_
+  toasts: Array<_Toast_Footer_>
 }
 
 interface _Count_Tasks_ {
@@ -429,6 +433,18 @@ interface _NONE_Notice_Footer_ extends __BASE_Notice_Footer_<"NONE"> {}
 
 interface _SAID_Notice_Footer_ extends __BASE_Notice_Footer_<"SAID"> {
   text: string
+}
+
+type _Toast_Footer_ = _APPLIED_Toast_Footer_
+
+interface __BASE_Toast_Footer_<Kind extends string> {
+  kind: Kind
+}
+
+interface _APPLIED_Toast_Footer_ extends __BASE_Toast_Footer_<"APPLIED"> {
+  label: string
+  name: string
+  reason: string
 }
 
 type _Kind_Count_ = "YOURS" | "CONFLICTS" | "WORKING" | "QUIET" | "WAITING" | "DRAFTS"
@@ -862,7 +878,8 @@ const FOOTER_EMPTY: _Footer_ViewModel_ = {
   },
   notice: {
     kind: "NONE"
-  }
+  },
+  toasts: []
 }
 
 function neighboredOf__Blocks(

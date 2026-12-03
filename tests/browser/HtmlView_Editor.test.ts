@@ -100,7 +100,8 @@ describe("beside it: what can't live in one document", () => {
               return asideElement_proposals
             }
           },
-          notice: window.COMPONENTMAP__VIEW_TEXTEDITOR.notice
+          notice: window.COMPONENTMAP__VIEW_TEXTEDITOR.notice,
+          toast: window.COMPONENTMAP__VIEW_TEXTEDITOR.toast
         }
       }).draw(window.viewModelOf__Blocks([
         { kind: "LINES", run: { id: "before", lines: [lineOf("one")], groups: [] } },
@@ -2548,7 +2549,7 @@ describe("beside it: what can't live in one document", () => {
     const parsed = parseModel_TextEditor({ multilineText: "function backoff(n) {\n  const delay = DELAY_MS * 2 ** (n - 1);\n}", marks: [], proposed: [{ source: "cap", changes: [{ kind: "REPLACE", reading: "REWRITTEN", within: [{ source: "rename", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: at }, to: { line: 0, offset: at + 8 } }, multilineText: "BASE_DELAY_MS", marks: [] }] }], range: { from: { line: 1, offset: 2 }, to: { line: 1, offset: 40 } }, multilineText: capped, marks: [] }] }] })
     if (parsed.kind !== "PARSED") throw new Error("the model was refused")
     const proposalOf = (source: string, title: string) => ({ source, title, state: "OPEN" as const, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] })
-    const viewModel = viewModelOf__Model({ isListening_Agent: false, isShown_Board: false, state_Program: "RUNNING", model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [proposalOf("cap", "Cap the delay"), proposalOf("rename", "Name the base delay")], source_Yours: "yours", rounds_Landed: [], mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT, notice: { kind: "NONE" } })
+    const viewModel = viewModelOf__Model({ isListening_Agent: false, isShown_Board: false, state_Program: "RUNNING", toasts: [], model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [proposalOf("cap", "Cap the delay"), proposalOf("rename", "Name the base delay")], source_Yours: "yours", rounds_Landed: [], mode: { kind: "MANUAL" }, tasks: [], files: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT, notice: { kind: "NONE" } })
     const rings = await opened.page.evaluate(async (viewModel_Drawn) => {
       const containerElement = document.createElement("div")
       containerElement.style.width = "48rem"
@@ -3616,7 +3617,7 @@ describe("beside it: what can't live in one document", () => {
     expect(rows.narrow.rows).toBe(rows.lines)
   })
 
-  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering, beside its heading, New task, so there's always a way to start one, and View board, the board there whether there are tasks or not, where it had offered New task alone, under None, and the document's name, its card offering Add request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
+  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering, beside its heading, New task, so there's always a way to start one, and View board, the board there whether there are tasks or not, where it had offered New task alone, under None, and the document's name, its card offering Add request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, and a live region for what the host raises for a moment, empty, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
     const children = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3630,9 +3631,9 @@ describe("beside it: what can't live in one document", () => {
         footer: [...containerElement.querySelectorAll(".footer_htmlView > *")].map((element) => `${element.className} ${element.getAttribute("aria-expanded")} ${element.textContent}`)
       }
     })
-    expect(children.nodes).toEqual(["input_htmlView 0", "header_htmlView 4", "document_htmlView 0", "footer_htmlView 1", "probe_htmlView 1"])
+    expect(children.nodes).toEqual(["input_htmlView 0", "header_htmlView 4", "document_htmlView 0", "footer_htmlView 2", "probe_htmlView 1"])
     expect(children.switcher).toEqual(["New task", "View board", "None"])
-    expect(children.footer).toEqual(["tasks_Footer_htmlView false No tasks"])
+    expect(children.footer).toEqual(["tasks_Footer_htmlView false No tasks", "toasts_Footer_htmlView null "])
   })
 
   test("the footer's chevron, measured by ink at 4×: after the counts, as far from the last as each count is from the one before, and on their marks' middle, so it reads as theirs; after words, No tasks, as far from them as Revise's chevron is from its word, and a quarter pixel above the letters' middle, as Revise's is, in their muted ink, as Revise's is in its word's, where it had sat a mark's distance from the last count, reading as that count's, a pixel above the marks, and over a pixel above the words' middle, in the footer's darker ink beside No tasks", async () => {
@@ -3642,7 +3643,7 @@ describe("beside it: what can't live in one document", () => {
     try {
       await page.goto(opened.page.url())
       await page.evaluate(() => {
-        const footerOf = (counts: Array<{ kind: "YOURS" | "CONFLICTS" | "WORKING" | "DRAFTS", count: number }>, title: string) => ({ title, counts, isShown_Board: false, agent: { isListening: true, label: "", title: "" }, notice: { kind: "NONE" as const } })
+        const footerOf = (counts: Array<{ kind: "YOURS" | "CONFLICTS" | "WORKING" | "DRAFTS", count: number }>, title: string) => ({ title, counts, isShown_Board: false, agent: { isListening: true, label: "", title: "" }, notice: { kind: "NONE" as const }, toasts: [] })
         for (const [id, footer] of [["counted", footerOf([{ kind: "YOURS", count: 4 }, { kind: "CONFLICTS", count: 2 }, { kind: "WORKING", count: 2 }, { kind: "DRAFTS", count: 1 }], "4 tasks")], ["none", footerOf([], "No tasks")]] as const) {
           const containerElement = document.createElement("div")
           containerElement.id = id
@@ -3808,6 +3809,47 @@ describe("beside it: what can't live in one document", () => {
       isWhereContent: [true, true],
       isNextWhereContent: true,
       isSwitcherAsSection: true
+    })
+  })
+
+  test("a toast drawn over the footer's right end, read aloud as it comes: the task's mark and Applied in the proposals' indigo, its name, why muted, on the cards' ground and edge; none, the live region there, empty", async () => {
+    const drawn = await opened.page.evaluate(() => {
+      const containerElement = document.createElement("div")
+      containerElement.style.width = "40rem"
+      containerElement.style.height = "12rem"
+      containerElement.style.display = "flex"
+      containerElement.style.flexDirection = "column"
+      document.body.append(containerElement)
+      const viewModel = window.viewModelOf__Blocks([])
+      new window._View_TextEditor_({
+        containerElement,
+        componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+      }).draw({ ...viewModel, footer: { ...viewModel.footer, toasts: [{ kind: "APPLIED" as const, label: "Applied", name: "Say what retry logs", reason: "everything decided" }] } })
+      const footer = containerElement.querySelector(".footer_htmlView")!.getBoundingClientRect()
+      const region = containerElement.querySelector(".toasts_Footer_htmlView")
+      const toast = region?.querySelector(".toast_Footer_htmlView")
+      const box = toast?.getBoundingClientRect()
+      const probe = document.createElement("span")
+      probe.style.color = "var(--accent_proposals_htmlView)"
+      containerElement.querySelector(".htmlView_editor")!.append(probe)
+      const indigo = getComputedStyle(probe).color
+      probe.remove()
+      const result = {
+        role: region?.getAttribute("role") ?? null,
+        words: [...toast?.children ?? []].map((child) => child.textContent),
+        isOverFooter: box !== undefined && box.bottom <= footer.top && box.right <= footer.right + 0.5 && box.right > footer.right - 40,
+        isStateIndigo: toast !== null && toast !== undefined && getComputedStyle(toast.querySelector(".state_Card_htmlView")!).color === indigo,
+        isReasonMuted: toast !== null && toast !== undefined && getComputedStyle(toast.querySelector(".reason_Toast_htmlView")!).color !== getComputedStyle(toast).color
+      }
+      containerElement.remove()
+      return result
+    })
+    expect(drawn).toEqual({
+      role: "status",
+      words: ["", "Applied", "Say what retry logs", "everything decided"],
+      isOverFooter: true,
+      isStateIndigo: true,
+      isReasonMuted: true
     })
   })
 

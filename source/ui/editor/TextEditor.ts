@@ -14,6 +14,7 @@ import {
   type _Reshape_Frame_,
   type _Landed_Round_,
   type _State_Program_,
+  type _Toast_Host_,
   type _Module_Reading_
 } from "./Projection_TextEditor.ts"
 import {
@@ -72,6 +73,7 @@ class _TextEditor_<State> {
   notice: _Notice_Footer_
   isShown_Board: boolean
   state_Program: _State_Program_
+  toasts: Array<_Toast_Host_>
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -94,6 +96,7 @@ class _TextEditor_<State> {
     notice,
     isShown_Board,
     state_Program,
+    toasts,
     source_Yours,
     ranges_Frame,
     reshapes_Frame,
@@ -112,6 +115,7 @@ class _TextEditor_<State> {
     this.notice = notice
     this.isShown_Board = isShown_Board
     this.state_Program = state_Program
+    this.toasts = toasts
     this.source_Yours = source_Yours
     this.ranges_Frame = ranges_Frame
     this.reshapes_Frame = reshapes_Frame
@@ -178,6 +182,7 @@ class _TextEditor_<State> {
     this.notice = update_Host.notice
     this.isShown_Board = update_Host.isShown_Board
     this.state_Program = update_Host.state_Program
+    this.toasts = update_Host.toasts
     this.ranges_Frame = update_Host.ranges_Frame
     this.reshapes_Frame = update_Host.reshapes_Frame
     if (!isSame_Context) this.history = HISTORY_EMPTY
@@ -245,6 +250,7 @@ class _TextEditor_<State> {
       notice: this.notice,
       isShown_Board: this.isShown_Board,
       state_Program: this.state_Program,
+      toasts: this.toasts,
       source_Yours: this.source_Yours,
       ranges_Frame: this.ranges_Frame,
       reshapes_Frame: this.reshapes_Frame,
@@ -268,6 +274,7 @@ interface _Api__TextEditor_<State> {
   notice: _Notice_Footer_
   isShown_Board: boolean
   state_Program: _State_Program_
+  toasts: Array<_Toast_Host_>
   source_Yours: string
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
@@ -301,6 +308,7 @@ interface _Update_Host_ {
   notice: _Notice_Footer_
   isShown_Board: boolean
   state_Program: _State_Program_
+  toasts: Array<_Toast_Host_>
   ranges_Frame: Array<_Range_Lines_>
   reshapes_Frame: Array<_Reshape_Frame_>
 }

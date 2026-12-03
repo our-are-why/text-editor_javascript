@@ -128,6 +128,7 @@ class _Editor_Simulated_ {
       isListening_Agent: false,
       isShown_Board: false,
       state_Program: "RUNNING",
+      toasts: [],
       notice: {
         kind: "NONE"
       },

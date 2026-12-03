@@ -7,8 +7,14 @@ import type {
   __BASE_Asked_Host_,
   _Notice_Footer_,
   _State_Program_,
-  _Way_Request_
+  _Way_Request_,
+  _Toast_Host_
 } from "../editor/index.ts"
+import {
+  pendingOf__Command,
+  type _Pending_Decision_,
+  landedOf__Pending
+} from "./Automatic_Host.ts"
 import type {
   _Update_Board_,
   _Task_Board_,
@@ -36,6 +42,10 @@ import {
   proposalsHostOf__Task,
   standingOf__Tasks,
   atsNextOf__Standings,
+  atsNextOf__Toasts,
+  toastsOf__Raised,
+  type _Raised_Toast_,
+  MS_LIFE__TOAST,
   boardedOf__Tasks,
   roundsOf__Stale,
   scopeOf__Work,
@@ -85,6 +95,8 @@ class _Host_ {
   json_Host: string
   json_Board: string
   timer_Standing: ReturnType<typeof setTimeout> | null
+  decisions_Pending: Array<_Pending_Decision_>
+  toasts_Raised: Array<_Raised_Toast_>
   observers: Array<_Observer_Host_>
 
   constructor({
@@ -126,6 +138,8 @@ class _Host_ {
     this.json_Host = ""
     this.json_Board = ""
     this.timer_Standing = null
+    this.decisions_Pending = []
+    this.toasts_Raised = []
     this.observers = observers
   }
 
@@ -149,6 +163,26 @@ class _Host_ {
         id: task.id
       }
       this.ids_Drafting = this.ids_Drafting.filter((id) => id !== id_Request)
+    }
+    const landed = landedOf__Pending({
+      decisions_Pending: this.decisions_Pending,
+      state_Shell: this.state_Shell,
+      name_Document: this.name_Document,
+      waits_Job: this.mailbox.waits_Job,
+      at: this.atNow()
+    })
+    this.decisions_Pending = landed.decisions_Pending
+    for (const task_Applicable of landed.tasks_Applicable) {
+      this.raised({
+        kind: "APPLIED",
+        id_Task: task_Applicable.id,
+        name: task_Applicable.name
+      })
+      this.sent({
+        kind: "END",
+        id_Task: task_Applicable.id,
+        kind_End: "APPLY"
+      })
     }
     if (this.path_Wanted !== this.name_Document && this.isKept(this.path_Wanted)) this.moved(this.path_Wanted)
     if (this.isGone()) {
@@ -230,6 +264,10 @@ class _Host_ {
         waits_Job: this.mailbox.waits_Job,
         at
       }),
+      ...atsNextOf__Toasts({
+        toasts_Raised: this.toasts_Raised,
+        at
+      }),
       ...atsNextOf__Mailbox({
         mailbox: this.mailbox,
         at
@@ -273,6 +311,7 @@ class _Host_ {
       notice: update_Host.notice,
       isShown_Board: update_Host.isShown_Board,
       state_Program: update_Host.state_Program,
+      toasts: update_Host.toasts,
       ranges_Frame: update_Host.ranges_Frame,
       reshapes_Frame: update_Host.reshapes_Frame
     }
@@ -349,6 +388,10 @@ class _Host_ {
       notice: this.notice,
       isShown_Board: this.isShown_Board,
       state_Program: this.state_Program,
+      toasts: toastsOf__Raised({
+        toasts_Raised: this.toasts_Raised,
+        at: this.atNow()
+      }),
       ranges_Frame: (head?.frames ?? []).map((frame) => ({
         first: frame.first + 1,
         last: frame.last + 1
@@ -486,7 +529,29 @@ class _Host_ {
     this.noticed({
       kind: "NONE"
     })
+    this.decisions_Pending = [
+      ...this.decisions_Pending,
+      ...pendingOf__Command({
+        command_Shell,
+        state_Shell: this.state_Shell
+      })
+    ]
     for (const observer of this.observers) observer.sent(command_Shell)
+  }
+
+  // a toast raised over the footer, for its moment, those past dropped
+  raised(
+    toast: _Toast_Host_
+  ): void {
+    const at = this.atNow()
+    this.toasts_Raised = [
+      ...this.toasts_Raised.filter((raised_Toast) => at < raised_Toast.at + MS_LIFE__TOAST),
+      {
+        toast,
+        at
+      }
+    ]
+    this.shown()
   }
 
   mailboxed(
@@ -1027,10 +1092,13 @@ const HANDLERMAP__RESULT_HOST: _HandlerMap__Result_Host_ = {
   DECLINED: ({
     host,
     result_Shell
-  }) => host.noticed({
-    kind: "SAID",
-    text: `Not done: ${result_Shell.reasons.join("; ")}.`
-  }),
+  }) => {
+    host.decisions_Pending = []
+    host.noticed({
+      kind: "SAID",
+      text: `Not done: ${result_Shell.reasons.join("; ")}.`
+    })
+  },
   KEPT: ({
     host,
     result_Shell

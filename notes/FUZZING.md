@@ -838,3 +838,16 @@ user says, each with its repro:
   measures a wave by its straight ring, its fill, so doesn't find it. The
   user's to decide: a wave inset by its amplitude, or rings of yours kept
   further apart.
+- **a disk change that changes nothing, waited for,** served: one page on
+  `let n = 1`, the file changed on disk twice by the same pick, the
+  second writing what's there already, so the watcher hears nothing, and
+  the served world waits on it and fails, "never: the program heard
+  world.txt change on disk", every time it's replayed, and on the commit
+  before the change it was found under, 69bd72b, so not that change's;
+  the generator, or the wait, to hold to a change that changes something;
+  found 2026-12-03 at length, `FUZZ_RUNS=2000 FUZZ_SEED=20261204
+  FUZZ_KEEP=1 FUZZ_CORPUS=0 bun test tests/Served.test.ts --timeout
+  900000`, the input, kept out of the corpus till it's fixed so the
+  suite stays green, `[{"run":["let n = 1\n",[0,0],null,[{"kind":"DISK",
+  "how":"CHANGED","pick":0},{"kind":"DISK","how":"CHANGED","pick":0}]],
+  "faults":[]}]`.

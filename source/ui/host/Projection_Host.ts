@@ -18,7 +18,8 @@ import type {
   __BASE_Scope_Work_,
   _State_Task_,
   _Status_Request_,
-  _Status_Question_
+  _Status_Question_,
+  _Toast_Host_
 } from "../editor/index.ts"
 import { stateOf__Proposal } from "../editor/index.ts"
 import type { _Task_Board_ } from "../board/index.ts"
@@ -96,7 +97,12 @@ export {
   aimOf__Reference,
   type _Api___aimOf__Reference_,
   wordsOf__Reference,
-  type _Api___wordsOf__Reference_
+  type _Api___wordsOf__Reference_,
+  type _Raised_Toast_,
+  toastsOf__Raised,
+  type _Api___toastsOf__Raised_,
+  atsNextOf__Toasts,
+  MS_LIFE__TOAST
 }
 
 interface _Api___taskHostOf__Task_ {
@@ -1108,3 +1114,36 @@ function wordsOf__Reference({
       side: reference.side
     }
 }
+
+// a toast this window raised, kept with when, up as long as its moment
+// lasts, whether it's up worked out as it's read, the host redrawing the
+// moment it's past, as a job's going quiet is
+interface _Raised_Toast_ {
+  toast: _Toast_Host_
+  at: number
+}
+
+interface _Api___toastsOf__Raised_ {
+  toasts_Raised: Array<_Raised_Toast_>
+  at: number
+}
+
+function toastsOf__Raised({
+  toasts_Raised,
+  at
+}: _Api___toastsOf__Raised_): Array<_Toast_Host_> {
+  return toasts_Raised
+    .filter((raised_Toast) => at < raised_Toast.at + MS_LIFE__TOAST)
+    .map((raised_Toast) => raised_Toast.toast)
+}
+
+function atsNextOf__Toasts({
+  toasts_Raised,
+  at
+}: _Api___toastsOf__Raised_): Array<number> {
+  return toasts_Raised
+    .map((raised_Toast) => raised_Toast.at + MS_LIFE__TOAST)
+    .filter((at_Gone) => at_Gone > at)
+}
+
+const MS_LIFE__TOAST = 6_000

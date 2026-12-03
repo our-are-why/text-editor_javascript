@@ -173,6 +173,7 @@ class _Page_<State> {
       notice: shown_Host.update_Host.notice,
       isShown_Board: shown_Host.update_Host.isShown_Board,
       state_Program: shown_Host.update_Host.state_Program,
+      toasts: shown_Host.update_Host.toasts,
       source_Yours: PROPOSAL_YOURS.source,
       ranges_Frame: shown_Host.update_Host.ranges_Frame,
       reshapes_Frame: shown_Host.update_Host.reshapes_Frame,

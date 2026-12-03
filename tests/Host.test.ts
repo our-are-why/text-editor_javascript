@@ -6,7 +6,8 @@ import { _Host_ } from "../source/ui/host/index.ts"
 import {
   statusHostOf__Request,
   atsNextOf__Standings,
-  MS_QUIET__JOB
+  MS_QUIET__JOB,
+  MS_LIFE__TOAST
 } from "../source/ui/host/Projection_Host.ts"
 import type { _Update_Host_, _Target_Switch_, _Way_Request_ } from "../source/ui/editor/index.ts"
 import type { _Update_Board_ } from "../source/ui/board/index.ts"
@@ -1162,4 +1163,85 @@ test("a request sent to a new task, from no task or from the switcher, as the fo
   expect(sentFrom({ kind: "TASK", id: "T-1" }, "REQUEST", "DRAFT")).toEqual({ tasks: ["T-1 UNSTARTED", "T-2 UNSTARTED"], in: "T-1" })
   expect(sentFrom({ kind: "TASK", id: "T-1" }, "DRAFT_TASK", "ADD")).toEqual({ tasks: ["T-1 UNSTARTED", "T-2 UNSTARTED"], in: "T-2" })
   expect(sentFrom({ kind: "TASK", id: "T-1" }, "REQUEST", "ADD")).toEqual({ tasks: ["T-1 UNSTARTED"], in: "T-1" })
+})
+
+test("a task whose last undecided proposal this window accepts or rejects is applied by itself, as Apply would apply it, once its state's heard with the decision in it, a toast raised for its moment and gone after; not one with a proposal left, nor one with a request staged, nor later once that's removed, nor one decided in another window; accepting all applies it too; the core as it was, where every task was applied by hand alone", () => {
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const worldOf = (isStaged: boolean) => {
+    let host: _Host_ | undefined
+    let at = Date.now()
+    const files = ["README.md", "NOTES.md"]
+    const mailbox = { waits: 0, called: 0, waits_Job: [] }
+    const shell = new _Shell_({
+      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+      clock: () => Date.now(),
+      observers: [{ changed: (state_Shell) => host?.heard({ at, state_Shell, files, count_Edit: 0, mailbox }), effected: () => {} }]
+    })
+    shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf("# retry\n"), isPresent: true })
+    shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "NOTES.md", text: textOf("# notes\n"), isPresent: true })
+    shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: true, path: "README.md" })
+    shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
+    shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [
+      { id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }]), ids_Request: ["r-1"] },
+      { id: "j-1.2", path: "NOTES.md", effect: { kind: "CHANGE" }, title: "Note it", rationale: "", version: shell.documentOf("NOTES.md").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# notes, kept") }]), ids_Request: ["r-1"] }
+    ], nothings: [], notes: [], frames: [] } })
+    if (isStaged) shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "And the notes.", aim: { kind: "DOCUMENT", path: "NOTES.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
+    const shown: Array<_Update_Host_> = []
+    host = new _Host_({
+      at,
+      name_Document: "README.md",
+      target_Mode: { kind: "TASK", id: "T-1" },
+      files,
+      attributes: new Map(),
+      state_Shell: shell.state(),
+      idOf__Request_New: idsCounted(),
+      observers: [{ sent: (command_Shell) => shell.handle(command_Shell), opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} }],
+      mailbox
+    })
+    host.showing()
+    const hosted = host
+    return {
+      shell,
+      host: hosted,
+      // where the task stands in the core, and the toasts the editor's last shown
+      seen: () => {
+        const task = shell.model_Shell.model_Tasks.tasks.find((task_Each) => task_Each.id === "T-1")
+        return {
+          task: task?.kind === "RESOLVED" ? task.resolution.how : task?.kind,
+          toasts: shown.at(-1)?.toasts ?? []
+        }
+      },
+      later: (ms: number) => {
+        at += ms
+        hosted.heard({ at, state_Shell: shell.state(), files, count_Edit: 0, mailbox })
+      }
+    }
+  }
+  const applied = { task: "APPLIED" as const, toasts: [{ kind: "APPLIED" as const, id_Task: "T-1", name: "Say it." }] }
+
+  const decided = worldOf(false)
+  decided.host.asked({ kind: "ACTION", source: "j-1.1", command: "accept", notes: null, reference: null })
+  expect(decided.seen()).toEqual({ task: "OPEN", toasts: [] })
+  decided.host.asked({ kind: "ACTION", source: "j-1.2", command: "reject", notes: null, reference: null })
+  expect(decided.seen()).toEqual(applied)
+  decided.later(MS_LIFE__TOAST - 1)
+  expect(decided.seen()).toEqual(applied)
+  decided.later(1)
+  expect(decided.seen()).toEqual({ task: "APPLIED", toasts: [] })
+
+  const staged = worldOf(true)
+  staged.host.asked({ kind: "ACTION", source: "j-1.1", command: "accept", notes: null, reference: null })
+  staged.host.asked({ kind: "ACTION", source: "j-1.2", command: "accept", notes: null, reference: null })
+  expect(staged.seen()).toEqual({ task: "OPEN", toasts: [] })
+  staged.host.asked({ kind: "REMOVE", source: null, id: "r-2" })
+  expect(staged.seen()).toEqual({ task: "OPEN", toasts: [] })
+
+  const elsewhere = worldOf(false)
+  elsewhere.shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" })
+  elsewhere.shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.2", decision: "REJECTED" })
+  expect(elsewhere.seen()).toEqual({ task: "OPEN", toasts: [] })
+
+  const all = worldOf(false)
+  all.host.asked({ kind: "TASK", command: "accept-task" })
+  expect(all.seen()).toEqual(applied)
 })

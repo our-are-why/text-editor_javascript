@@ -68,6 +68,8 @@ import type {
   _Footer_ViewModel_,
   _Notice_Footer_,
   __BASE_Notice_Footer_,
+  _Toast_Footer_,
+  __BASE_Toast_Footer_,
   _Proposals_Card_,
   _Revisions_Scope_,
   _Question_Item_,
@@ -1820,7 +1822,64 @@ function Footer_TextEditor__Html({
         ))}
         <span class={footer_ViewModel.counts.length === 0 ? "label_Footer_htmlView" : "words_Footer_htmlView"}>{footer_ViewModel.title}</span>
       </button>
+      <div
+        class="toasts_Footer_htmlView"
+        role="status"
+      >
+        {footer_ViewModel.toasts.map((toast_Footer) => (
+          <Toast_Footer__Html
+            componentMap_View={componentMap_View}
+            toast_Footer={toast_Footer}
+          />
+        ))}
+      </div>
     </div>
+  )
+}
+
+interface _Api___Toast_Footer__Html_<Kind extends _Toast_Footer_["kind"]> {
+  componentMap_View: _ComponentMap__View_TextEditor_
+  toast_Footer: Extract<
+    _Toast_Footer_,
+    __BASE_Toast_Footer_<Kind>
+  >
+}
+
+function Toast_Footer__Html<Kind extends _Toast_Footer_["kind"]>({
+  componentMap_View,
+  toast_Footer
+}: _Api___Toast_Footer__Html_<Kind>): _Node_Jsx_ {
+  const Component_Toast = componentMap_View.toast[toast_Footer.kind]
+  return (
+    <Component_Toast
+      componentMap_View={componentMap_View}
+      toast_Footer={toast_Footer}
+    />
+  )
+}
+
+function APPLIED_Toast_Footer__Html({
+  toast_Footer
+}: _Api___Toast_Footer__Html_<"APPLIED">): JSX.Element {
+  return (
+    <p
+      class="toast_Footer_htmlView"
+      data-kind={toast_Footer.kind}
+    >
+      <span
+        class="mark_Task_htmlView"
+        data-state="APPLIED"
+        aria-hidden="true"
+      />
+      <span
+        class="state_Card_htmlView"
+        data-state="APPLIED"
+      >
+        {toast_Footer.label}
+      </span>
+      <span class="name_Toast_htmlView">{toast_Footer.name}</span>
+      <span class="reason_Toast_htmlView">{toast_Footer.reason}</span>
+    </p>
   )
 }
 
@@ -6795,6 +6854,7 @@ interface _ComponentMap__View_TextEditor_ {
   mode: _ComponentMap_Mode_
   option: _ComponentMap_Option_
   notice: _ComponentMap_Notice_
+  toast: _ComponentMap_Toast_
   line: (api_Line: _Api___Line_Run__Html_) => _Node_Jsx_
   header: (api_Header: _Api___Header_TextEditor__Html_) => _Node_Jsx_
   footer: (api_Footer: _Api___Footer_TextEditor__Html_) => _Node_Jsx_
@@ -6828,6 +6888,10 @@ type _ComponentMap_Option_ = {
 
 type _ComponentMap_Notice_ = {
   [Kind in _Notice_Footer_["kind"]]: (api_Notice: _Api___Notice_Footer__Html_<Kind>) => _Node_Jsx_
+}
+
+type _ComponentMap_Toast_ = {
+  [Kind in _Toast_Footer_["kind"]]: (api_Toast: _Api___Toast_Footer__Html_<Kind>) => _Node_Jsx_
 }
 
 const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
@@ -6864,6 +6928,9 @@ const COMPONENTMAP__VIEW_TEXTEDITOR: _ComponentMap__View_TextEditor_ = {
   notice: {
     NONE: NONE_Notice_Footer__Html,
     SAID: SAID_Notice_Footer__Html
+  },
+  toast: {
+    APPLIED: APPLIED_Toast_Footer__Html
   },
   line: Line_Run__Html,
   header: Header_TextEditor__Html,
