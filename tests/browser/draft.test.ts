@@ -103,17 +103,20 @@ const actions = await opened.page.evaluate((selector_Card) => {
           }
       })
     })(),
-    hug: (() => {
-      const head = document.querySelector(`${selector_Card} > .head_Card_htmlView`)
-      const label = head?.querySelector(":scope > .label_Card_htmlView")?.getBoundingClientRect()
+    hug: [
+      [`${selector_Card} > .head_Card_htmlView`, ":scope > .label_Card_htmlView"],
+      [".card_Task_htmlView > .head_Card_htmlView", ":scope > .state_Card_htmlView"]
+    ].map(([selector_Head, selector_Words]) => {
+      const head = document.querySelector(selector_Head ?? "")
+      const words = head?.querySelector(selector_Words ?? "")?.getBoundingClientRect()
       const more = head?.querySelector(".more_htmlView")?.getBoundingClientRect()
       const actions = head?.querySelector(".folded_htmlView")?.getBoundingClientRect()
-      if (head === null || head === undefined || label === undefined || more === undefined || actions === undefined) return null
+      if (head === null || head === undefined || words === undefined || more === undefined || actions === undefined) return null
       return {
-        isAfterLabel: Math.abs(more.left - label.right - parseFloat(getComputedStyle(head).columnGap)) <= 0.5,
+        isAfterWords: Math.abs(more.left - words.right - parseFloat(getComputedStyle(head).columnGap)) <= 0.5,
         isOpeningFromIt: Math.abs(actions.left - more.left) <= 0.5
       }
-    })(),
+    }),
     revision: colorOf("var(--accent_revision_htmlView)"),
     neutral: colorOf("var(--view-action-ink, light-dark(#3b3b3b, #cccccc))")
   }
@@ -331,11 +334,17 @@ test("beside the switcher's heading, folded as a task card's ends are, New task,
   expect(actions.ink_Board).toBe(actions.neutral)
 })
 
-test("the switcher's heading's actions hug Switch task: its ellipsis the heading's gap after it, the actions opening from it, where they sat at the card's right edge, opening back from it", () => {
-  expect(actions.hug).toEqual({
-    isAfterLabel: true,
-    isOpeningFromIt: true
-  })
+test("a card heading's actions hug the words before them, the switcher's Switch task, a task card's where it stands: its ellipsis the heading's gap after them, the actions, Apply, Cancel and the like, opening from it, where they sat at the card's right edge, opening back from it", () => {
+  expect(actions.hug).toEqual([
+    {
+      isAfterWords: true,
+      isOpeningFromIt: true
+    },
+    {
+      isAfterWords: true,
+      isOpeningFromIt: true
+    }
+  ])
 })
 
 test("a card heading's actions on its words' baseline, the switcher's on Switch task's, a task card's on its id's, where, centred on the heading's ellipsis, their larger letters had sat 0.73px under; and its ellipsis on its words' middle, where, on the baseline by its dots, its ring had hung 1.38px under", () => {

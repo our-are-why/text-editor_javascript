@@ -936,7 +936,7 @@
   grid-area: 1 / 1;
 }
 
-.htmlView_editor :is(.head_Card_htmlView, .line_Card_htmlView, .document_Card_htmlView) > .fold_Action_htmlView {
+.htmlView_editor :is(.line_Card_htmlView, .document_Card_htmlView) > .fold_Action_htmlView {
   justify-items: end;
 }
 
@@ -2593,13 +2593,9 @@
    past it above and below, not making it taller, so its None and its
    tasks sit under it as a section's do under its label, where the
    heading's actions had set them 1px lower; its fold hugging Switch task,
-   the heading's gap after it, opening from its ellipsis, as a group of
-   requests' does from its label, where it sat at the card's right edge,
-   opening back from it, far from what it's of */
+   as every card heading's hugs what's before it */
 .htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView > .fold_Action_htmlView {
   margin-block: -0.3rem;
-  margin-left: 0;
-  justify-items: start;
 }
 
 /* and its ellipsis lifted onto Switch task's middle, centred as it is on
@@ -3254,12 +3250,15 @@
 
 /* its heading: its id, in the editor's font, then where it stands, a
    floating dot between, after the one before it, so a heading that wraps
-   never starts a line with one; its name's the header's, just above. At
-   its end, the ways the task ends, folded as a card's line's actions
-   are, Apply, once nothing's left on either side, and Cancel, a draft's
-   too, its starts where they've always been, as starting anything of it
-   starts it; its ellipsis in the muted ink its id's in, as the board's ⋮
-   is, no dot before it */
+   never starts a line with one; its name's the header's, just above.
+   Hugging where it stands, the heading's gap after it, the ways the task
+   ends, folded as a card's line's actions are, opening from the ellipsis,
+   Apply, once nothing's left on either side, and Cancel, a draft's too,
+   its starts where they've always been, as starting anything of it starts
+   it, where they sat at the card's right edge, opening back from it, far
+   from what they're of; its ellipsis in the muted ink its id's in, as the
+   board's ⋮ is, no dot before it; every card heading's fold the same, the
+   switcher's after Switch task */
 .htmlView_editor .head_Card_htmlView {
   display: flex;
   flex-wrap: wrap;
@@ -3268,7 +3267,7 @@
 }
 
 .htmlView_editor .head_Card_htmlView > .fold_Action_htmlView {
-  margin-left: auto;
+  justify-items: start;
 }
 
 .htmlView_editor .head_Card_htmlView .more_htmlView {

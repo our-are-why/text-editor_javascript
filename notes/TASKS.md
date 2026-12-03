@@ -1004,6 +1004,12 @@ faking the moves, so it can all be drawn before the parts above are built:
   and came back after, still held; a card whose form the keyboard's in
   kept, the keys not going into a form out of sight, as decided just
   before for a form written in;
+  **Decided 2026-12-03, after, from the user's:** have the task card's
+  expandable actions hug the status, so apply and cancel. Every card
+  heading's fold hugs what's before it, the heading's gap after it,
+  opening from its ellipsis: a task card's after where it stands, Apply,
+  Cancel and the like opening from it, as the switcher's did after Switch
+  task, where they sat at the card's right edge, opening back from it;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files
