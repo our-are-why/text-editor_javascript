@@ -322,7 +322,8 @@ function viewModelOf__Model<State>({
       source_Yours,
       mode,
       tasks,
-      files
+      files,
+      isShown_Board
     }),
     footer: footerOf__Tasks({
       tasks,
@@ -380,6 +381,7 @@ interface _Api___headerOf__Proposals_ {
   mode: _Mode_Host_
   tasks: Array<_Standing_Task_>
   files: Array<string>
+  isShown_Board: boolean
 }
 
 function headerOf__Proposals({
@@ -389,7 +391,8 @@ function headerOf__Proposals({
   source_Yours,
   mode,
   tasks,
-  files
+  files,
+  isShown_Board
 }: _Api___headerOf__Proposals_): _Header_ViewModel_ {
   const requests_Task = mode.kind === "TASK" ? mode.task.requests : []
   const questions_Task = mode.kind === "TASK" ? mode.task.questions : []
@@ -593,7 +596,8 @@ function headerOf__Proposals({
       },
     switcher: switcherOf__Tasks({
       mode,
-      tasks
+      tasks,
+      isShown_Board
     }),
     parts,
     document: {
@@ -683,11 +687,13 @@ function stateOf__Proposal({
 interface _Api___switcherOf__Tasks_ {
   mode: _Mode_Host_
   tasks: Array<_Standing_Task_>
+  isShown_Board: boolean
 }
 
 function switcherOf__Tasks({
   mode,
-  tasks
+  tasks,
+  isShown_Board
 }: _Api___switcherOf__Tasks_): _Switcher_Header_ {
   const isHereOf = (standing_Task: _Standing_Task_) => mode.kind === "TASK" && mode.task.id === standing_Task.id
   const tasks_Ordered = [
@@ -727,7 +733,7 @@ function switcherOf__Tasks({
       label: "New task",
       label_Form: "New task"
     },
-    label_Board: tasks.length === 0 ? "" : "View board"
+    label_Board: isShown_Board ? "Close board" : "View board"
   }
 }
 

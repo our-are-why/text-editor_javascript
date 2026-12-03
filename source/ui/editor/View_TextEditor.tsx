@@ -1500,7 +1500,33 @@ function Switcher_Header__Html({
         tabindex="-1"
         aria-label={switcher_Header.label}
       >
-        <p class="label_Card_htmlView">{switcher_Header.label}</p>
+        <p class="head_Card_htmlView">
+          <span class="label_Card_htmlView">{switcher_Header.label}</span>
+          <Fold_Action$__Html>
+            <span
+              class="actions_Card_htmlView folded_htmlView"
+              role="group"
+              aria-label="Task actions"
+            >
+              <button
+                type="button"
+                class="action_htmlView"
+                data-ask="NEW_TASK"
+                aria-haspopup="dialog"
+                aria-expanded={form_Request !== null ? "true" : "false"}
+              >
+                {switcher_Header.ask.label}
+              </button>
+              <button
+                type="button"
+                class="action_htmlView"
+                data-board=""
+              >
+                {switcher_Header.label_Board}
+              </button>
+            </span>
+          </Fold_Action$__Html>
+        </p>
         {switcher_Header.options.length === 0 && <p class="none_htmlView">{switcher_Header.label_None}</p>}
         {switcher_Header.options.length > 0 && (
           <ul class="list_Switcher_htmlView">
@@ -1513,32 +1539,6 @@ function Switcher_Header__Html({
             ))}
           </ul>
         )}
-        <div class="line_Card_htmlView">
-          <div
-            class="actions_Card_htmlView"
-            role="group"
-            aria-label="Task actions"
-          >
-            <button
-              type="button"
-              class="action_htmlView"
-              data-ask="NEW_TASK"
-              aria-haspopup="dialog"
-              aria-expanded={form_Request !== null ? "true" : "false"}
-            >
-              {switcher_Header.ask.label}
-            </button>
-            {switcher_Header.label_Board !== "" && (
-              <button
-                type="button"
-                class="action_htmlView"
-                data-board=""
-              >
-                {switcher_Header.label_Board}
-              </button>
-            )}
-          </div>
-        </div>
         {form_Request !== null && <Component_Request form_Request={form_Request} />}
       </div>
     </div>

@@ -642,11 +642,6 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
     opened: asked_Host.path,
     where: asked_Host.where
   }),
-  SHOW_BOARD: ({
-    log
-  }) => log({
-    board: "shown"
-  }),
   TOGGLE_BOARD: ({
     host,
     log

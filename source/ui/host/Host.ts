@@ -835,11 +835,6 @@ const HANDLERMAP__ASKED_HOST: _HandlerMap__Asked_Host_ = {
     host,
     asked_Host
   }) => host.opened(asked_Host.path),
-  SHOW_BOARD: ({
-    host
-  }) => {
-    host.isShown_Board = true
-  },
   TOGGLE_BOARD: ({
     host
   }) => {

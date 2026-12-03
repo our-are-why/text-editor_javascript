@@ -3616,7 +3616,7 @@ describe("beside it: what can't live in one document", () => {
     expect(rows.narrow.rows).toBe(rows.lines)
   })
 
-  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering New task alone, so there's always a way to start one, and no board, which would show none, where it had offered All tasks…, and the document's name, its card offering Add request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
+  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering, beside its heading, New task, so there's always a way to start one, and View board, the board there whether there are tasks or not, where it had offered New task alone, under None, and the document's name, its card offering Add request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
     const children = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3631,7 +3631,7 @@ describe("beside it: what can't live in one document", () => {
       }
     })
     expect(children.nodes).toEqual(["input_htmlView 0", "header_htmlView 4", "document_htmlView 0", "footer_htmlView 1", "probe_htmlView 1"])
-    expect(children.switcher).toEqual(["None", "New task"])
+    expect(children.switcher).toEqual(["New task", "View board", "None"])
     expect(children.footer).toEqual(["tasks_Footer_htmlView false No tasks"])
   })
 
@@ -3765,7 +3765,7 @@ describe("beside it: what can't live in one document", () => {
         }
         const under = isEmpty ? ".none_htmlView" : ":is(.choice_Switcher_htmlView, .value_Card_htmlView)"
         const pairs = [
-          [".card_Switcher_htmlView > .label_Card_htmlView", `.card_Switcher_htmlView ${under}`],
+          [".card_Switcher_htmlView > .head_Card_htmlView > .label_Card_htmlView", `.card_Switcher_htmlView ${under}`],
           [".card_Document_htmlView [aria-label=\"Proposals\"] > .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Proposals\"] ${under}`],
           [".card_Document_htmlView [aria-label=\"Scope Revisions\"] > .label_Card_htmlView", `.card_Document_htmlView [aria-label=\"Scope Revisions\"] ${under}`],
           [".card_Document_htmlView [aria-label=\"Scope Revisions\"] > .label_Card_htmlView", ".card_Document_htmlView [aria-label=\"Level Revisions\"] > .label_Card_htmlView"]
@@ -3784,7 +3784,7 @@ describe("beside it: what can't live in one document", () => {
             element_None.append(probe)
             const ink_Rationale = getComputedStyle(probe).color
             probe.remove()
-            const heading = element_None.closest(".card_Switcher_htmlView, .section_Card_htmlView")?.querySelector(":scope > .label_Card_htmlView")
+            const heading = element_None.closest(".card_Switcher_htmlView, .section_Card_htmlView")?.querySelector(":scope > .label_Card_htmlView, :scope > .head_Card_htmlView > .label_Card_htmlView")
             return { size: style.fontSize, style: style.fontStyle, ground: style.backgroundColor, text: element_None.textContent, ink: style.color === ink_Rationale && heading !== null && heading !== undefined && style.color !== getComputedStyle(heading).color }
           })
           : []

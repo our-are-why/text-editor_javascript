@@ -5,11 +5,12 @@ import {
 } from "bun:test"
 import { openExample } from "./harness.ts"
 
-// a new task drafted from the switcher, in the JavaScript example: under its
-// tasks, New task, in the revision's plum, as Add request is, and View
-// board, neutral; View board showing the board, pressed again still
-// showing it, the footer's figures hiding it, as they toggle it, their
-// chevron saying which, down while it's shut, up while it's open; New task
+// a new task drafted from the switcher, in the JavaScript example: beside
+// its heading, folded, New task, in the revision's plum, as Add request
+// is, and View board, neutral; View board showing the board, then saying
+// Close board, pressed again hiding it, as the footer's figures toggle it,
+// their chevron saying which, down while it's shut, up while it's open;
+// New task
 // opening a new task's form in the card, the keyboard in its box, Cancel
 // putting the keyboard back on New task, the card open; written and
 // added, a draft asked for, the editor moved into it, the switcher shut as
@@ -26,6 +27,20 @@ const opened = await openExample(
 afterAll(() => opened.close())
 
 const SELECTOR_CARD = ".card_Switcher_htmlView"
+
+// an action beside the switcher's heading pressed as a person would: the
+// card opened, the pointer on the heading's ellipsis, unfolding its
+// actions, then on the action
+const pressedInFold = async (selector: string) => {
+  await opened.page.mouse.move(2, 2)
+  await opened.settled()
+  await opened.page.hover(".trigger_Switcher_htmlView")
+  await opened.settled()
+  const box = await opened.page.locator(`${SELECTOR_CARD} > .head_Card_htmlView .more_htmlView`).boundingBox()
+  if (box === null) throw new Error("no ellipsis beside the switcher's heading")
+  await opened.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 })
+  await opened.page.click(`${SELECTOR_CARD} ${selector}`)
+}
 
 // whether the board's shown, and the switcher's card, what's in it, where
 // the keyboard is
@@ -64,27 +79,31 @@ const actions = await opened.page.evaluate((selector_Card) => {
     neutral: colorOf("var(--view-action-ink, light-dark(#3b3b3b, #cccccc))")
   }
 }, SELECTOR_CARD)
-// View board, twice, then the footer's figures
-await opened.page.click(`${SELECTOR_CARD} [data-board]`)
+// View board, then Close board, then the footer's figures, twice
+await pressedInFold("[data-board]")
 await opened.settled()
 const seen_Board = await seen()
-await opened.page.click(`${SELECTOR_CARD} [data-board]`)
+const label_Shown = await opened.page.evaluate((selector_Card) => document.querySelector(`${selector_Card} [data-board]`)?.textContent ?? null, SELECTOR_CARD)
+await pressedInFold("[data-board]")
 await opened.settled()
 const seen_Again = await seen()
+const label_Hidden = await opened.page.evaluate((selector_Card) => document.querySelector(`${selector_Card} [data-board]`)?.textContent ?? null, SELECTOR_CARD)
 await opened.page.mouse.move(2, 2)
 await opened.page.click(".tasks_Footer_htmlView")
 await opened.settled()
 const seen_Footer = await seen()
+await opened.page.click(".tasks_Footer_htmlView")
+await opened.settled()
+const seen_Footer_Again = await seen()
 // New task, then Cancel
-await opened.page.hover(".trigger_Switcher_htmlView")
-await opened.page.click(`${SELECTOR_CARD} [data-ask="NEW_TASK"]`)
+await pressedInFold('[data-ask="NEW_TASK"]')
 await opened.settled()
 const seen_Form = await seen()
 await opened.page.click(`${SELECTOR_CARD} [data-request="CLOSE"]`)
 await opened.settled()
 const seen_Canceled = await seen()
 // New task, written and added
-await opened.page.click(`${SELECTOR_CARD} [data-ask="NEW_TASK"]`)
+await pressedInFold('[data-ask="NEW_TASK"]')
 await opened.settled()
 const count_Before = (await opened.logged()).length
 await opened.page.keyboard.type("Log every retry's delay")
@@ -98,6 +117,9 @@ const name_Task = await opened.page.evaluate(() => document.querySelector(".name
 await opened.page.click(".tasks_Footer_htmlView")
 await opened.settled()
 await opened.page.focus(".trigger_Switcher_htmlView")
+// past the heading's New task and Close board, to the tasks
+await opened.page.keyboard.press("Tab")
+await opened.page.keyboard.press("Tab")
 await opened.page.keyboard.press("Tab")
 await opened.page.keyboard.press("Tab")
 await opened.page.keyboard.press("Enter")
@@ -211,7 +233,7 @@ const drafted_Aside = await opened.page.evaluate(() => ({
   tasks: [...document.querySelectorAll('.choice_Switcher_htmlView[data-switch="TASK"] .label_Option_htmlView')].map((label) => label.textContent).filter((label) => label === "Say how retry gives up")
 }))
 
-test("under the switcher's tasks, New task, in the revision's plum, as Add request is, and View board, neutral, where it had been All tasks…", () => {
+test("beside the switcher's heading, folded as a task card's ends are, New task, in the revision's plum, as Add request is, and View board, neutral, where they'd sat under its tasks, and View board had been All tasks…", () => {
   expect(actions.labels).toEqual([
     "New task",
     "View board"
@@ -220,12 +242,17 @@ test("under the switcher's tasks, New task, in the revision's plum, as Add reque
   expect(actions.ink_Board).toBe(actions.neutral)
 })
 
-test("View board shows the board, and pressed again still shows it; the footer's figures hide it, as they toggle it, their chevron up while it's shown and down once it's shut, the host holding whether it's shown, where the page had held it and the footer said nothing of it", () => {
+test("View board shows the board, then says Close board, and pressed hides it, where pressed again it had still shown it; the footer's figures toggle it too, their chevron up while it's shown and down once it's shut, the host holding whether it's shown", () => {
   expect(seen_Board.isShown_Board).toBe(true)
   expect(seen_Board.expanded_Footer).toBe("true")
-  expect(seen_Again.isShown_Board).toBe(true)
-  expect(seen_Footer.isShown_Board).toBe(false)
-  expect(seen_Footer.expanded_Footer).toBe("false")
+  expect(label_Shown).toBe("Close board")
+  expect(seen_Again.isShown_Board).toBe(false)
+  expect(seen_Again.expanded_Footer).toBe("false")
+  expect(label_Hidden).toBe("View board")
+  expect(seen_Footer.isShown_Board).toBe(true)
+  expect(seen_Footer.expanded_Footer).toBe("true")
+  expect(seen_Footer_Again.isShown_Board).toBe(false)
+  expect(seen_Footer_Again.expanded_Footer).toBe("false")
 })
 
 test("New task opens a new task's form in the card, the keyboard in its box; Cancel puts the keyboard back on New task, the card open", () => {

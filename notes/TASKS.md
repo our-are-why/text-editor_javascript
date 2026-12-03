@@ -948,6 +948,20 @@ faking the moves, so it can all be drawn before the parts above are built:
   was pressed; No task's own headed New task too. The editor's ask carries
   the way, `_Way_Request_`, the host making the new task's draft, started
   for Start, and moving the editor into it for Add and Start;
+  **Decided 2026-12-03, after, from the user's:** new task and view board
+  should be expandable actions in the switch task header; view board
+  should always be a thing, and if it's open it should be close board;
+  asked, yes. Beside Switch task, folded as a task card's ends are behind
+  its heading's ellipsis, New task and View board, where they sat under
+  the tasks; View board there whether there are tasks or not, the board
+  saying None in each column, where it was gone with none, as asked
+  2026-12-02; Close board while the board's shown, pressed hiding it, as
+  the footer's tasks toggle it, `TOGGLE_BOARD`, where pressed again it
+  had still shown it, `SHOW_BOARD`, now gone; the heading as tall as
+  Switch task alone, its actions reaching past it, so its None and its
+  tasks sit under it as a section's do under its label; the keyboard
+  reaching New task and the board's before the tasks, the heading's
+  actions first, as a task card's are;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

@@ -2470,11 +2470,14 @@
    waiting, a conflict's in the file's teal; then No task; the one this
    editor's in on a faint band, saying so, not to be pressed, the rest
    pressed to switch this editor to them, the host asked, `SWITCH`; under
-   them, or alone where there's no task, New task, opening a new task's
-   form in the card, as Add request opens the task's in its card, sent as
-   a new task's, `DRAFT_TASK`, Draft setting it aside, Add or Start moving
-   this editor into it, the card shut as on a choice; and View board,
-   showing the board, `SHOW_BOARD` */
+   them, or alone where there's no task, None; and beside its heading,
+   folded as the task card's ends are, New task, opening a new task's form
+   in the card, as Add request opens the task's in its card, sent as a new
+   task's, `DRAFT_TASK`, Draft setting it aside, Add or Start moving this
+   editor into it, the card shut as on a choice; and View board, showing
+   the board, or Close board while it's shown, hiding it, as the footer's
+   tasks do, `TOGGLE_BOARD`, there whether there are tasks or not, the
+   board saying None in each column */
 .htmlView_editor :is(.switcher_Header_htmlView, .picker_Header_htmlView) {
   display: flex;
   flex: none;
@@ -2569,6 +2572,15 @@
 
 .htmlView_editor .card_Switcher_htmlView > .none_htmlView {
   margin-top: calc(0.2rem - 0.4rem);
+}
+
+/* the switcher's heading as tall as Switch task alone, its actions, in
+   the action's larger letters, a button's padding round them, reaching
+   past it above and below, not making it taller, so its None and its
+   tasks sit under it as a section's do under its label, where the
+   heading's actions had set them 1px lower */
+.htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView > .fold_Action_htmlView {
+  margin-block: -0.3rem;
 }
 
 /* Level Revisions' Add request, there while it has no requests, as far
@@ -2762,8 +2774,9 @@
 }
 
 /* pressed, the project's tasks ask the host to show the board, every
-   task, a view of its own, beside the editor, `SHOW_BOARD`; a faint
-   ground under them pointed at, as the header's icons have */
+   task, a view of its own, beside the editor, or hide it,
+   `TOGGLE_BOARD`; a faint ground under them pointed at, as the header's
+   icons have */
 .htmlView_editor .tasks_Footer_htmlView:hover {
   background: color-mix(in srgb, CanvasText 8%, transparent);
 }

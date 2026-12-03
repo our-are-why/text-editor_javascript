@@ -477,7 +477,7 @@ test("the header over the document: how many of its proposals are decided, how m
     return header.mode.task
   }
   const mode_Manual = { kind: "MANUAL" as const, label: "No task", revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Add request", label_Form: "New task" } } }
-  const switcher_None = { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "New task", label_Form: "New task" }, label_Board: "" }
+  const switcher_None = { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "New task", label_Form: "New task" }, label_Board: "View board" }
   const picker_None = { label: "Open a file", label_Here: "this editor", sections: [] }
   const picker_Task = (figure_Here: string) => ({ label: "Open a file", label_Here: "this editor", sections: [{ label: "Files in task", files: [{ path: "digits.txt", folder: "", name: "digits.txt", figure: figure_Here, isHere: true }, { path: "README.md", folder: "", name: "README.md", figure: "2 of 5 decided", isHere: false }] }] })
   const headerOf = (statuses_Digit: Array<_Status_Request_>, decision_First: _Decision_Proposal_, mode_Host: _Mode_Host_) => viewModelOf__Model({
@@ -928,7 +928,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
         questions_Level: []
       }
     },
-    switcher: { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "New task", label_Form: "New task" }, label_Board: "" },
+    switcher: { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "New task", label_Form: "New task" }, label_Board: "View board" },
     parts: [],
     document: {
       folder: "notes/",
@@ -965,7 +965,7 @@ test("a task's own requests, on no proposal, aimed at the whole document or the 
   expect(viewModel.blocks.map((block) => block.kind === "FRAME" ? block.parts.map((part) => isLines__Part_Frame(part) ? underlinedIn(part.run) : []) : underlinedIn(block.run))).toEqual([[["one"], [], [], []], ["four"]])
 })
 
-test("the tasks a host gives: in the header, a switcher listing them, the one the editor's in first, then those on its document, then the rest, then No task, each its parts, the most pressing of yours, a conflict over the rest, then the agent's, or a draft's requests; in the footer, counted by part, a task under each it has; none given, neither", () => {
+test("the tasks a host gives: in the header, a switcher listing them, the one the editor's in first, then those on its document, then the rest, then No task, each its parts, the most pressing of yours, a conflict over the rest, then the agent's, or a draft's requests; in the footer, counted by part, a task under each it has; none given, neither; View board in the switcher whether there are tasks or not, where it was gone with none, and Close board while the board's shown", () => {
   const parsed = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [] })
   if (parsed.kind === "REFUSED") throw new Error("refused")
   const standing = (id: string, name: string, state: _State_Task_, isOnDocument: boolean, counts: [number, number, number, number]): _Standing_Task_ => ({ count_Questions: 0, count_Awaited: 0, count_Quiet: 0, count_Waiting: 0, id, name, state, isOnDocument, count_Undecided: counts[0], count_Conflicts: counts[1], count_Staged: counts[2], count_Running: counts[3] })
@@ -976,9 +976,9 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
     standing("T-16", "Add a timeout option", "DRAFT", true, [0, 0, 2, 0])
   ]
   const task_Here: _Task_Host_ = { id: "T-12", name: "Tidy the retry loop", state: "WORKING", summary: "", reason: "", documents: [], summary_Document: "", requests: [], actions: [], actions_Document: [], questions: [] }
-  const viewModelIn = (mode_Host: _Mode_Host_, tasks_Given: Array<_Standing_Task_>) => viewModelOf__Model({ isListening_Agent: false, isShown_Board: false, state_Program: "RUNNING", model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: tasks_Given, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT, notice: { kind: "NONE" } })
+  const viewModelIn = (mode_Host: _Mode_Host_, tasks_Given: Array<_Standing_Task_>, isShown_Board: boolean) => viewModelOf__Model({ isListening_Agent: false, isShown_Board, state_Program: "RUNNING", model_TextEditor: parsed.model_TextEditor, name_Document: "retry.js", proposals: [], mode: mode_Host, tasks: tasks_Given, files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT, notice: { kind: "NONE" } })
   const optionsOf = (viewModel: _ViewModel_TextEditor_) => viewModel.header.switcher.options.map((option) => option.kind === "TASK" ? `${option.label} | ${option.parts.map((part) => `${part.kind} ${part.text}`).join(", ")}${option.isHere ? " | here" : ""}` : `${option.label}${option.isHere ? " | here" : ""}`)
-  const inTask = viewModelIn({ kind: "TASK", task: task_Here }, tasks)
+  const inTask = viewModelIn({ kind: "TASK", task: task_Here }, tasks, false)
   expect(optionsOf(inTask)).toEqual([
     "Tidy the retry loop | YOURS 14 to decide, AGENT 3 running | here",
     "Rename attempts to tries | CONFLICT 1 conflict",
@@ -986,7 +986,7 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
     "Say what the README promises | YOURS 3 to decide",
     "No task"
   ])
-  const inManual = viewModelIn({ kind: "MANUAL" }, tasks)
+  const inManual = viewModelIn({ kind: "MANUAL" }, tasks, false)
   expect(optionsOf(inManual)).toEqual([
     "Tidy the retry loop | YOURS 14 to decide, AGENT 3 running",
     "Rename attempts to tries | CONFLICT 1 conflict",
@@ -1002,8 +1002,9 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
     agent: { isListening: false, label: "No agent listening", title: "" },
     notice: { kind: "NONE" }
   })
-  const none = viewModelIn({ kind: "MANUAL" }, [])
+  const none = viewModelIn({ kind: "MANUAL" }, [], false)
   expect([none.header.switcher.options, none.footer]).toEqual([[], { title: "No tasks", counts: [], isShown_Board: false, agent: { isListening: false, label: "", title: "" }, notice: { kind: "NONE" } }])
+  expect([none.header.switcher.label_Board, viewModelIn({ kind: "MANUAL" }, tasks, false).header.switcher.label_Board, viewModelIn({ kind: "MANUAL" }, [], true).header.switcher.label_Board, viewModelIn({ kind: "MANUAL" }, tasks, true).header.switcher.label_Board]).toEqual(["View board", "View board", "Close board", "Close board"])
 })
 
 test("a request with the agent, its job queued and no agent on it yet, waits: drawn waiting, never running, still stoppable, counted waiting in the file's figure and in its Stop; the file Waiting, and the task Waiting in the switcher, its part still; counted in the footer apart from the tasks at work; and the footer saying whether an agent's listening whenever there are tasks", () => {

@@ -813,7 +813,7 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
       label: "New task",
       label_Form: "New task"
     },
-    label_Board: ""
+    label_Board: "View board"
   },
   parts: [],
   document: {

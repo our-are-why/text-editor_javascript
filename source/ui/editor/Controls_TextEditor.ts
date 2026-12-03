@@ -732,17 +732,9 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
   },
   {
     event: "click",
-    commandOf__Event: (event) => event.target instanceof Element && event.target.closest(".tasks_Footer_htmlView") !== null
+    commandOf__Event: (event) => event.target instanceof Element && event.target.closest(".tasks_Footer_htmlView, .card_Switcher_htmlView [data-board]") !== null
       ? {
         kind: "TOGGLE_BOARD"
-      }
-      : null
-  },
-  {
-    event: "click",
-    commandOf__Event: (event) => event.target instanceof Element && event.target.closest(".card_Switcher_htmlView [data-board]") !== null
-      ? {
-        kind: "SHOW_BOARD"
       }
       : null
   },
