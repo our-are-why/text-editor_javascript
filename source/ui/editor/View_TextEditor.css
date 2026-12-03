@@ -2394,8 +2394,10 @@
    is, what's selected, none, as the name says which, never the mode,
    where "Manual" named it, though no task's mode is named; muted, not
    bold, as an empty state is, so it's never read as a task's name; with
-   no mark, as a task has none there, opening no card of its own, what it
-   is said by the switcher after it */
+   no mark, as a task has none there; opening a card as a task's name
+   does, the task's and its trigger's classes its own, so it opens and
+   shuts as one, of the task's level alone, its Level Revisions, Add a
+   request drafting a new task, where it had opened no card */
 .htmlView_editor .manual_Header_htmlView {
   display: flex;
   flex: none;

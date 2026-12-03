@@ -860,6 +860,17 @@ faking the moves, so it can all be drawn before the parts above are built:
   revisions staged, their line 0.49em further down, where the switcher's
   had been upright 22px under its label, a card's proposals in a chip and
   its revisions staged upright in the text's ink, 24.6px under theirs;
+  **Decided 2026-12-03, after, from the user's:** im wondering if No task
+  should get a task card with just the Level revisions section; asked,
+  yes. No task opens a card as a task's name does, of the task's level
+  alone, as there's no task to have proposals or revisions under way:
+  its Level Revisions, Add a request, whose form says Draft a new task,
+  sent drafting a new task with the request the task's own, as Draft task
+  does, the editor moved into it, as the file's card's Add a request in
+  No task already drafts one with the file's; manual's header the task's
+  classes, so it opens and shuts as a task's name's card does, Escape and
+  the switcher's turn included, where it had opened no card of its own.
+  The switcher's Draft task kept, the way to start a task from another;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

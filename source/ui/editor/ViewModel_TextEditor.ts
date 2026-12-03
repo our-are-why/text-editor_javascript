@@ -244,6 +244,7 @@ interface __BASE_Mode_Header_<Kind extends string> {
 
 interface _MANUAL_Mode_Header_ extends __BASE_Mode_Header_<"MANUAL"> {
   label: string
+  revisions_Level: _Revisions_Level_
 }
 
 interface _TASK_Mode_Header_ extends __BASE_Mode_Header_<"TASK"> {
@@ -792,7 +793,16 @@ function viewModelOf__Blocks(
 const HEADER_EMPTY: _Header_ViewModel_ = {
   mode: {
     kind: "MANUAL",
-    label: "No task"
+    label: "No task",
+    revisions_Level: {
+      requests: [],
+      isStartable_Requests: false,
+      isStoppable_Requests: false,
+      ask: {
+        label: "Add a request",
+        label_Form: "Draft a new task"
+      }
+    }
   },
   switcher: {
     label: "Switch task",

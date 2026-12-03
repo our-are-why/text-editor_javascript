@@ -508,7 +508,16 @@ function headerOf__Proposals({
     mode: mode.kind === "MANUAL"
       ? {
         kind: "MANUAL",
-        label: "No task"
+        label: "No task",
+        revisions_Level: {
+          requests: [],
+          isStartable_Requests: false,
+          isStoppable_Requests: false,
+          ask: {
+            label: "Add a request",
+            label_Form: "Draft a new task"
+          }
+        }
       }
       : {
         kind: "TASK",

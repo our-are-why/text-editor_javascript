@@ -858,15 +858,43 @@ function Mode_Header__Html<Kind extends _Mode_Header_["kind"]>({
 }
 
 interface _Api___MANUAL_Mode_Header__Html_ {
+  componentMap_View: _ComponentMap__View_TextEditor_
   mode_Header: _MANUAL_Mode_Header_
+  form_Request: _Form_Request_ | null
 }
 
+// No task, in the task's place: its name, muted, and, as a task's name
+// does, a card, of the task's level alone, as there's no task to have
+// proposals or revisions under way: its Level Revisions, Add a request
+// drafting a new task with the request its own, as Draft task does
 function MANUAL_Mode_Header__Html({
-  mode_Header
+  componentMap_View,
+  mode_Header,
+  form_Request
 }: _Api___MANUAL_Mode_Header__Html_): JSX.Element {
   return (
-    <div class="manual_Header_htmlView">
-      <span class="name_Manual_htmlView">{mode_Header.label}</span>
+    <div class="task_Header_htmlView manual_Header_htmlView">
+      <button
+        type="button"
+        class="trigger_Task_htmlView"
+        aria-haspopup="dialog"
+      >
+        <span class="name_Manual_htmlView">{mode_Header.label}</span>
+      </button>
+      <div
+        class="card_htmlView card_Task_htmlView"
+        role="dialog"
+        tabindex="-1"
+        aria-label={mode_Header.label}
+      >
+        <Revisions_Level__Html
+          componentMap_View={componentMap_View}
+          revisions_Level={mode_Header.revisions_Level}
+          ask="TASK"
+          scope_Requests="TASK_REQUESTS"
+          form_Request={form_Request}
+        />
+      </div>
     </div>
   )
 }

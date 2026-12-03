@@ -476,7 +476,7 @@ test("the header over the document: how many of its proposals are decided, how m
     if (header.mode.kind !== "TASK") throw new Error("not in a task")
     return header.mode.task
   }
-  const mode_Manual = { kind: "MANUAL" as const, label: "No task" }
+  const mode_Manual = { kind: "MANUAL" as const, label: "No task", revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Add a request", label_Form: "Draft a new task" } } }
   const switcher_None = { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "" }
   const picker_None = { label: "Open a file", label_Here: "this editor", sections: [] }
   const picker_Task = (figure_Here: string) => ({ label: "Open a file", label_Here: "this editor", sections: [{ label: "Files in task", files: [{ path: "digits.txt", folder: "", name: "digits.txt", figure: figure_Here, isHere: true }, { path: "README.md", folder: "", name: "README.md", figure: "2 of 5 decided", isHere: false }] }] })
@@ -994,7 +994,7 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
     "Say what the README promises | YOURS 3 to decide",
     "No task | here"
   ])
-  expect(inManual.header.mode).toEqual({ kind: "MANUAL", label: "No task" })
+  expect(inManual.header.mode).toEqual({ kind: "MANUAL", label: "No task", revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Add a request", label_Form: "Draft a new task" } } })
   expect(inManual.footer).toEqual({
     title: "4 tasks: 3 need you, 1 conflict, 1 working, 1 draft",
     counts: [{ kind: "YOURS", count: 3 }, { kind: "CONFLICTS", count: 1 }, { kind: "WORKING", count: 1 }, { kind: "DRAFTS", count: 1 }],

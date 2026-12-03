@@ -111,6 +111,43 @@ await opened.page.keyboard.type("Say how long the whole retry can take")
 await opened.page.keyboard.press("Escape")
 await opened.settled()
 const seen_Escaped = await seen()
+// No task's card: switched to No task, its name pointed at, its card's
+// Level Revisions alone; Add a request, written and added, drafting a new
+// task, the request its own
+await opened.page.keyboard.press("Escape")
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+await opened.page.hover(".trigger_Switcher_htmlView")
+await opened.settled()
+await opened.page.click(`${SELECTOR_CARD} .choice_Switcher_htmlView[data-switch="MANUAL"]`)
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+await opened.page.hover(".manual_Header_htmlView > .trigger_Task_htmlView")
+await opened.settled()
+const card_NoTask = await opened.page.evaluate(() => {
+  const card = document.querySelector(".manual_Header_htmlView > .card_Task_htmlView")
+  return {
+    isShown: card !== null && getComputedStyle(card).visibility === "visible",
+    sections: [...card?.querySelectorAll(".section_Card_htmlView") ?? []].map((section) => section.getAttribute("aria-label")),
+    actions: [...card?.querySelectorAll("button") ?? []].map((button) => button.textContent)
+  }
+})
+await opened.page.click('.manual_Header_htmlView [data-ask="TASK"]')
+await opened.settled()
+const form_NoTask = await opened.page.evaluate(() => ({
+  label: document.querySelector(".manual_Header_htmlView .asking_htmlView")?.getAttribute("aria-label") ?? null,
+  focused: document.activeElement?.className ?? null
+}))
+const count_Before_NoTask = (await opened.logged()).length
+await opened.page.keyboard.type("Say what a call gives retry")
+await opened.page.click('.manual_Header_htmlView [data-request="ADD"]')
+await opened.settled()
+const logged_NoTask = (await opened.logged()).slice(count_Before_NoTask)
+const drafted_NoTask = await opened.page.evaluate(() => ({
+  name: document.querySelector(".name_Task_htmlView")?.textContent ?? null,
+  requests_Task: [...document.querySelectorAll('.card_Task_htmlView [aria-label="Level Revisions"] .notes_Said_htmlView')].map((notes) => notes.textContent),
+  requests_Document: [...document.querySelectorAll('.card_Document_htmlView [aria-label="Level Revisions"] .notes_Said_htmlView')].map((notes) => notes.textContent)
+}))
 
 test("under the switcher's tasks, Draft task, in the revision's plum, as Add a request is, and View board, neutral, where it had been All tasks…", () => {
   expect(actions.labels).toEqual([
@@ -175,5 +212,28 @@ test("the board shown, a task chosen from the keyboard, the switcher shut, the b
     isShown_Card: true,
     isForm: false,
     focused: "NEW_TASK"
+  })
+})
+
+test("No task, pointed at, opens a card as a task's name does, of the task's level alone, its Level Revisions, Add a request; its form says it drafts a new task; written and added, a draft made, the editor in it, the request the task's own, not the file's, where No task had opened no card", () => {
+  expect(card_NoTask).toEqual({
+    isShown: true,
+    sections: ["Level Revisions"],
+    actions: ["Add a request"]
+  })
+  expect(form_NoTask).toEqual({
+    label: "Draft a new task",
+    focused: "notes_htmlView"
+  })
+  expect(logged_NoTask).toEqual([
+    {
+      requested: "Say what a call gives retry",
+      words: null
+    }
+  ])
+  expect(drafted_NoTask).toEqual({
+    name: "Say what a call gives retry",
+    requests_Task: ["Say what a call gives retry"],
+    requests_Document: []
   })
 })

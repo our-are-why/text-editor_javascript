@@ -2235,7 +2235,7 @@ const OPENINGMAP__KIND_TARGET: _OpeningMap__Kind_Target_ = {
     revisions_Level: header_ViewModel.document.revisions_Level
   }),
   TASK: (header_ViewModel) => openingOf__Revisions({
-    revisions_Level: header_ViewModel.mode.kind === "TASK" ? header_ViewModel.mode.task.revisions_Level : null
+    revisions_Level: header_ViewModel.mode.kind === "TASK" ? header_ViewModel.mode.task.revisions_Level : header_ViewModel.mode.revisions_Level
   }),
   NEW_TASK: (header_ViewModel) => ({
     label: header_ViewModel.switcher.ask.label_Form,
