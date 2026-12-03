@@ -797,7 +797,7 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
   switcher: {
     label: "Switch task",
     label_Here: "this editor",
-    label_None: "No tasks yet",
+    label_None: "None",
     options: [],
     ask: {
       label: "Draft task",

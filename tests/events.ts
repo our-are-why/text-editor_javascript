@@ -870,7 +870,8 @@ function askedsOf__Person({
       : [
         {
           kind: "OPEN_FILE",
-          path: file
+          path: file,
+          where: "HOST"
         }
       ]
   }

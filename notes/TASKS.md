@@ -823,6 +823,25 @@ faking the moves, so it can all be drawn before the parts above are built:
   host told, `stopped`, `state_Program`, where a banner over the header
   had said it in full; a page that couldn't open at all, no footer drawn,
   still says so at its top;
+  **Decided 2026-12-03, after, from the user's:** i want to normalize all
+  empty copy to just none so none yet -> none and nothing staged -> none;
+  also improve the footer task stats arrow spacing and alignment harmony;
+  also in the task card when i select another file within that task card
+  it should stay within that tab and that task; im still undecided on the
+  semantics of the file picker though so leave those as they are. Every
+  empty state says None: the switcher's, a card's proposals, its
+  revisions staged, as the board's columns did; the footer's No tasks
+  kept, as there's nothing beside it to say what's none, and No task, the
+  manual mode's name, no empty state. The footer's chevron, measured by
+  ink: after the counts, as far from the last as each is from the one
+  before, 13px at 13px, on their marks' middle, so it reads as all of
+  theirs, where it sat a mark's distance from the last count, 6px, and a
+  pixel high; after words, as Revise's, 5.25px after them and a quarter
+  pixel over the letters' middle, where it sat over a pixel higher. A
+  task's file pressed in its card opens here, in this editor, in its
+  mode, the task, `where`, `HERE`, the page in VS Code keeping it in its
+  tab, whose label VS Code keeps the first file's; the picker's as it was,
+  `HOST`, where the host decides, VS Code a tab of its own;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

@@ -639,7 +639,8 @@ const logMap_Asked: _LogMap__Asked_Host_ = {
     asked_Host,
     log
   }) => log({
-    opened: asked_Host.path
+    opened: asked_Host.path,
+    where: asked_Host.where
   }),
   SHOW_BOARD: ({
     log

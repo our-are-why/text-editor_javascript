@@ -3573,7 +3573,7 @@ describe("beside it: what can't live in one document", () => {
     expect(rows.narrow.rows).toBe(rows.lines)
   })
 
-  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, No tasks yet, and offering Draft task alone, so there's always a way to start one, and no board, which would show none, where it had offered All tasks…, and the document's name, its card offering Add a request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
+  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering Draft task alone, so there's always a way to start one, and no board, which would show none, where it had offered All tasks…, and the document's name, its card offering Add a request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
     const children = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3588,8 +3588,92 @@ describe("beside it: what can't live in one document", () => {
       }
     })
     expect(children.nodes).toEqual(["input_htmlView 0", "header_htmlView 4", "document_htmlView 0", "footer_htmlView 1", "probe_htmlView 1"])
-    expect(children.switcher).toEqual(["No tasks yet", "Draft task"])
+    expect(children.switcher).toEqual(["None", "Draft task"])
     expect(children.footer).toEqual(["tasks_Footer_htmlView false No tasks"])
+  })
+
+  test("the footer's chevron, measured by ink at 4×: after the counts, as far from the last as each count is from the one before, and on their marks' middle, so it reads as theirs; after words, No tasks, as far from them as Revise's chevron is from its word, and a quarter pixel above the letters' middle, as Revise's is, where it had sat a mark's distance from the last count, reading as that count's, a pixel above the marks, and over a pixel above the words' middle", async () => {
+    const browser = opened.page.context().browser()
+    if (browser === null) throw new Error("no browser")
+    const page = await browser.newPage({ deviceScaleFactor: 4 })
+    try {
+      await page.goto(opened.page.url())
+      await page.evaluate(() => {
+        const footerOf = (counts: Array<{ kind: "YOURS" | "CONFLICTS" | "WORKING" | "DRAFTS", count: number }>, title: string) => ({ title, counts, isShown_Board: false, agent: { isListening: true, label: "", title: "" }, notice: { kind: "NONE" as const } })
+        for (const [id, footer] of [["counted", footerOf([{ kind: "YOURS", count: 4 }, { kind: "CONFLICTS", count: 2 }, { kind: "WORKING", count: 2 }, { kind: "DRAFTS", count: 1 }], "4 tasks")], ["none", footerOf([], "No tasks")]] as const) {
+          const containerElement = document.createElement("div")
+          containerElement.id = id
+          containerElement.style.width = "40rem"
+          document.body.append(containerElement)
+          new window._View_TextEditor_({
+            containerElement,
+            componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+          }).draw({ ...window.viewModelOf__Blocks([]), footer })
+        }
+      })
+      // each run of ink across the footer's tasks, columns of pixels apart
+      // from its ground, runs under a pixel apart one, as a dotted ring's
+      // dots: where it starts and ends, and its middle, in CSS pixels
+      const runsOf = async (id: string) => {
+        const buffer = await page.locator(`#${id} .tasks_Footer_htmlView`).screenshot()
+        return page.evaluate(async (base64) => {
+          const image = new Image()
+          image.src = `data:image/png;base64,${base64}`
+          await image.decode()
+          const canvas = new OffscreenCanvas(image.width, image.height)
+          const context = canvas.getContext("2d")
+          if (context === null) throw new Error("no canvas")
+          context.drawImage(image, 0, 0)
+          const data = context.getImageData(0, 0, image.width, image.height).data
+          const at = (x: number, y: number) => [data[(y * image.width + x) * 4] ?? 0, data[(y * image.width + x) * 4 + 1] ?? 0, data[(y * image.width + x) * 4 + 2] ?? 0]
+          const ground = at(1, Math.floor(image.height / 2))
+          const isInk = (x: number, y: number) => at(x, y).reduce((sum, value, index) => sum + Math.abs(value - (ground[index] ?? 0)), 0) > 90
+          const runs: Array<{ from: number, to: number, top: number, bottom: number }> = []
+          for (let x = 0; x < image.width; x++) {
+            const rows = Array.from({ length: image.height }, (_, y) => y).filter((y) => isInk(x, y))
+            if (rows.length === 0) continue
+            const last = runs.at(-1)
+            if (last !== undefined && x - last.to <= 4) Object.assign(last, { to: x, top: Math.min(last.top, rows[0] ?? 0), bottom: Math.max(last.bottom, rows.at(-1) ?? 0) })
+            else runs.push({ from: x, to: x, top: rows[0] ?? 0, bottom: rows.at(-1) ?? 0 })
+          }
+          return runs.map((run) => ({ from: run.from / 4, to: (run.to + 1) / 4, middle: (run.top + run.bottom + 1) / 8 }))
+        }, buffer.toString("base64"))
+      }
+      const counted = await runsOf("counted")
+      const none = await runsOf("none")
+      const chevron_Counted = counted.at(-1)
+      const number_Last = counted.at(-2)
+      const chevron_None = none.at(-1)
+      const letter_Last = none.at(-2)
+      const o = none[1]
+      if (counted.length !== 9 || chevron_Counted === undefined || number_Last === undefined || chevron_None === undefined || letter_Last === undefined || o === undefined) throw new Error(`the footers' ink isn't as drawn: ${counted.length} runs`)
+      // between counts: each number to the next mark; the marks, every
+      // other run from the first
+      const gaps_Counts = [1, 3, 5].map((index) => (counted[index + 1]?.from ?? 0) - (counted[index]?.to ?? 0))
+      const middles_Marks = [0, 2, 4, 6].map((index) => counted[index]?.middle ?? 0)
+      const mean = (values: Array<number>) => values.reduce((sum, value) => sum + value, 0) / values.length
+      expect({
+        counted: {
+          gap: Math.abs(chevron_Counted.from - number_Last.to - mean(gaps_Counts)) <= 1,
+          middle: Math.abs(chevron_Counted.middle - mean(middles_Marks)) <= 0.5
+        },
+        none: {
+          gap: chevron_None.from - letter_Last.to >= 4.5 && chevron_None.from - letter_Last.to <= 6,
+          middle: Math.abs(chevron_None.middle - (o.middle - 0.25)) <= 0.5
+        }
+      }).toEqual({
+        counted: {
+          gap: true,
+          middle: true
+        },
+        none: {
+          gap: true,
+          middle: true
+        }
+      })
+    } finally {
+      await page.close()
+    }
   })
 
   test("a task's card, in its Proposals, lists the documents it touches, their total the last row, every document's, tens of them scrolling in the list, not past the window: the one shown first, as it's given, each path's folder muted and cut from its start, its file's name whole, and the files with nothing left to decide muted", async () => {
@@ -3614,7 +3698,7 @@ describe("beside it: what can't live in one document", () => {
         ...window.viewModelOf__Blocks([]),
         header: {
           mode: { kind: "TASK", task: { id: "T-40", name: "Rename the retries", state: "WORKING", label_State: "Working", ends: [], summary: "Renames them.", reason: "", proposals: { figure: { value: "16 of 48 decided", more: "" }, documents, actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] } },
-          switcher: { label: "Switch task", label_Here: "this editor", label_None: "No tasks yet", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "" },
+          switcher: { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "" },
           picker: { label: "Open a file", label_Here: "this editor", sections: [] },
           parts: [],
           document: { folder: "source/", name: "retry.ts", state: "NONE", label_State: "", summary: "", proposals: { figure: null, documents: [], actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise this file" } }, questions_Level: [] }

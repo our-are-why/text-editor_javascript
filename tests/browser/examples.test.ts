@@ -2557,14 +2557,14 @@ test("the header's halves on one rhythm, measured as drawn: the task's at the st
   for (const offset of rhythm_Header.cards) expect(Math.abs(offset)).toBeLessThan(0.6)
 })
 
-test("the files icon opens the picker, never with the document's card: the task's files, the one shown here, then the project's others; one pressed asks the host to open it, the keyboard back in the text; a task's file pressed in its card asks the same", () => {
+test("the files icon opens the picker, never with the document's card: the task's files, the one shown here, then the project's others; one pressed asks the host to open it where it decides, the keyboard back in the text; a task's file pressed in its card asks to open it here, in this editor, staying in the task, where it had asked as the picker does, VS Code opening it in a tab of its own, out of the task", () => {
   expect(cards_Picker).toEqual(["hidden", "visible"])
   expect(files_Picker).toEqual([
     ["Files in task", "retry.js here", "README.md"],
     ["Other files", "CHANGELOG.md", "package.json", "source/backoff.js", "tests/retry.test.js"]
   ])
-  expect(opened_Picker).toEqual({ logged: { opened: "README.md" }, focus: "input_htmlView" })
-  expect(opened_Card).toEqual({ opened: "README.md" })
+  expect(opened_Picker).toEqual({ logged: { opened: "README.md", where: "HOST" }, focus: "input_htmlView" })
+  expect(opened_Card).toEqual({ opened: "README.md", where: "HERE" })
   expect(opened_Switch.errors).toEqual([])
 })
 
@@ -3233,7 +3233,7 @@ await opened_Ends.close()
 test("a task's own actions, at the end of its card's heading, folded till its ellipsis is pointed at, the ways it ends: a draft's Cancel alone, neutral, discarding it; Apply, indigo, once nothing's left, resolving it, the editor going to manual; Cancel alone while anything's left, its Start all in Scope Revisions starting it; each asked of the host", () => {
   expect(head_Draft).toEqual({ isShown_Before: false, isShown: true, staged: "2 staged", actions: ["Cancel neutral"] })
   expect(mode_Discarded).toEqual({ name: "No task", state: null })
-  expect(head_Ready).toEqual({ isShown_Before: false, isShown: true, staged: "Nothing staged", actions: ["Apply indigo", "Cancel neutral"] })
+  expect(head_Ready).toEqual({ isShown_Before: false, isShown: true, staged: "None", actions: ["Apply indigo", "Cancel neutral"] })
   expect(mode_Applied).toEqual({ name: "No task", state: null })
   expect(head_Left).toEqual({ isShown_Before: false, isShown: true, staged: "1 question · 1 staged", actions: ["Cancel neutral"] })
   expect(mode_Started).toEqual({ name: "Name the retry options", state: "YOUR_TURN" })

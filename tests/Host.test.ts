@@ -762,7 +762,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: `${id_Job}.1`, path, effect, title: effect.kind, rationale: "", version: document.version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: lines.length - 1, offset: (lines.at(-1) ?? "").length } }, next: textOf(next) }]), ids_Request: [`r-${id_Job}`] }], nothings: [], notes: [], frames: [] } })
     return shell.taskOf(`T-${id_Job.slice(2)}`)?.id ?? ""
   }
-  host.asked({ kind: "OPEN_FILE", path: "retry.js" })
+  host.asked({ kind: "OPEN_FILE", path: "retry.js", where: "HOST" })
   const id_Deleting = landedOn("retry.js", { kind: "REMOVE" }, "", "j-1")
   shell.handle({ kind: "DECIDE", id_Task: id_Deleting, id_Proposal: "j-1.1", decision: "ACCEPTED" })
   const shown_Proposed = host.name_Document
@@ -770,7 +770,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
   const shown_Applied = [host.name_Document, host.path_Wanted, gones.slice()]
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "docs/new.md", text: textOf(""), isPresent: false })
   const id_Making = landedOn("docs/new.md", { kind: "MAKE" }, "# New\n", "j-2")
-  host.asked({ kind: "OPEN_FILE", path: "docs/new.md" })
+  host.asked({ kind: "OPEN_FILE", path: "docs/new.md", where: "HOST" })
   const shown_Made = [host.name_Document, gones.slice()]
   shell.handle({ kind: "END", id_Task: id_Making, kind_End: "CANCEL" })
   expect([shell.documentOf("retry.js").isPresent, shown_Proposed]).toEqual([false, "retry.js"])

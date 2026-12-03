@@ -718,11 +718,13 @@ const CONTROLS__TEXTEDITOR: Array<_Adapter_Event_> = [
   {
     event: "click",
     commandOf__Event: (event) => {
-      const path = event.target instanceof Element ? event.target.closest(".choice_Picker_htmlView[data-path]:not([aria-current]), .document_Card_htmlView:not([aria-current]) .open_Document_Card_htmlView[data-path]")?.getAttribute("data-path") : null
-      return typeof path === "string"
+      const element_Open = event.target instanceof Element ? event.target.closest(".choice_Picker_htmlView[data-path]:not([aria-current]), .document_Card_htmlView:not([aria-current]) .open_Document_Card_htmlView[data-path]") : null
+      const path = element_Open?.getAttribute("data-path")
+      return element_Open !== null && element_Open !== undefined && typeof path === "string"
         ? {
           kind: "OPEN_FILE",
-          path
+          path,
+          where: element_Open.matches(".open_Document_Card_htmlView") ? "HERE" : "HOST"
         }
         : null
     }

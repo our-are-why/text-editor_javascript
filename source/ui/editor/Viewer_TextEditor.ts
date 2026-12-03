@@ -683,7 +683,14 @@ interface _TASK_Target_Switch_ extends __BASE_Target_Switch_<"TASK"> {
 
 interface _OPEN_FILE__Asked_Host_ extends __BASE_Asked_Host_<"OPEN_FILE"> {
   path: string
+  where: _Where_Open_
 }
+
+// where a file asked for opens: here, in this editor, in its mode, as a
+// task's file pressed in its card opens, staying in the task; or where the
+// host decides, as one picked from the picker opens, VS Code giving it a
+// tab of its own
+type _Where_Open_ = "HERE" | "HOST"
 
 interface _SHOW_BOARD__Asked_Host_ extends __BASE_Asked_Host_<"SHOW_BOARD"> {}
 
@@ -819,6 +826,7 @@ interface _SWITCH_Command_ extends __BASE_Command_<"SWITCH"> {
 
 interface _OPEN_FILE__Command_ extends __BASE_Command_<"OPEN_FILE"> {
   path: string
+  where: _Where_Open_
 }
 
 interface _SHOW_BOARD__Command_ extends __BASE_Command_<"SHOW_BOARD"> {}
@@ -1543,7 +1551,8 @@ function OPEN_FILE_stateAfter__Command({
 }: _Api___stateAfter__Command_<"OPEN_FILE">): _State__Viewer_TextEditor_ {
   ask_View({
     kind: "OPEN_FILE",
-    path: command.path
+    path: command.path,
+    where: command.where
   })
   return {
     ...state,

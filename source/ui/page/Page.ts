@@ -279,7 +279,7 @@ class _Page_<State> {
   asked(
     asked_Host: _Asked_Host_
   ): void {
-    if (asked_Host.kind === "OPEN_FILE" && this.host_Page === "FRAMED") {
+    if (asked_Host.kind === "OPEN_FILE" && asked_Host.where === "HOST" && this.host_Page === "FRAMED") {
       this.askedFrame({
         kind: "OPEN_FILE",
         path: asked_Host.path

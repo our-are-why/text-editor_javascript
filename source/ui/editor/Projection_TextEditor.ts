@@ -689,7 +689,7 @@ function switcherOf__Tasks({
   return {
     label: "Switch task",
     label_Here: "this editor",
-    label_None: "No tasks yet",
+    label_None: "None",
     options: tasks.length === 0
       ? []
       : [

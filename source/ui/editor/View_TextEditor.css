@@ -2877,13 +2877,32 @@
 }
 
 /* none to count, the tasks said in words, seen: No tasks, or how many,
-   each needing nothing; the chevron closer, as the counts' gap is wide */
+   each needing nothing; the chevron after the words as Revise's is after
+   its, as far, the counts' gap taken back, on the letters' middle; after
+   the counts, the chevron one more of them, as far from the last as each
+   is from the one before, and on their marks' middle, a pixel under the
+   words' at 13px, measured by ink, so it reads as theirs, all of them, not
+   the last one's, as it did a mark's distance from its number */
 .htmlView_editor .label_Footer_htmlView {
   color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
 }
 
 .htmlView_editor .tasks_Footer_htmlView[aria-expanded]::after {
-  margin-left: -0.3rem;
+  margin-left: calc(0.45em - 0.75rem);
+  transform: translateY(-0.12em) rotate(45deg);
+}
+
+.htmlView_editor .tasks_Footer_htmlView[aria-expanded="true"]::after {
+  transform: translateY(0.11em) rotate(-135deg);
+}
+
+.htmlView_editor .tasks_Footer_htmlView[aria-expanded]:has(> .count_Footer_htmlView)::after {
+  margin-left: 0.15rem;
+  transform: translateY(-0.14em) rotate(45deg);
+}
+
+.htmlView_editor .tasks_Footer_htmlView[aria-expanded="true"]:has(> .count_Footer_htmlView)::after {
+  transform: translateY(0.09em) rotate(-135deg);
 }
 
 .htmlView_editor .words_Footer_htmlView {

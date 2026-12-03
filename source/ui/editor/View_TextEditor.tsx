@@ -1019,7 +1019,7 @@ function Proposals_Card__Html({
       class="value_Card_htmlView"
       title={proposals_Card.figure === null || proposals_Card.figure.more === "" ? undefined : proposals_Card.figure.more}
     >
-      {proposals_Card.figure === null ? "None yet" : proposals_Card.figure.value}
+      {proposals_Card.figure === null ? "None" : proposals_Card.figure.value}
     </span>
   )
   const actions = proposals_Card.actions.length > 0 && (
@@ -1062,7 +1062,7 @@ function Proposals_Card__Html({
                 all (*)
               </span>
             </span>
-            <span class="value_Document_Card_htmlView">{proposals_Card.figure === null ? "None yet" : proposals_Card.figure.value}</span>
+            <span class="value_Document_Card_htmlView">{proposals_Card.figure === null ? "None" : proposals_Card.figure.value}</span>
             {proposals_Card.actions.length > 0 && (
               <Fold_Action$__Html>
                 <span
@@ -1168,7 +1168,7 @@ function Revisions_Scope__Html({
     >
       <p class="label_Card_htmlView">Scope Revisions</p>
       <div class="line_Card_htmlView">
-        <span class="value_Card_htmlView">{revisions_Scope.figure === null ? "Nothing staged" : revisions_Scope.figure.value}</span>
+        <span class="value_Card_htmlView">{revisions_Scope.figure === null ? "None" : revisions_Scope.figure.value}</span>
         <Action$_Scope__Html
           revisions_Scope={revisions_Scope}
           scope_Work={scope_Work}
