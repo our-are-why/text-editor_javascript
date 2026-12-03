@@ -128,6 +128,7 @@ class _View_TextEditor_ {
   key$_Option_Switcher: Array<string>
   isShut_Switcher: boolean
   isShut_Fold$: boolean
+  isShut_Cards: boolean
 
   constructor({
     containerElement,
@@ -171,6 +172,7 @@ class _View_TextEditor_ {
     this.key$_Option_Switcher = []
     this.isShut_Switcher = false
     this.isShut_Fold$ = false
+    this.isShut_Cards = false
     this.containerElement.addEventListener(
       "transitionend",
       (event) => {
@@ -213,6 +215,18 @@ class _View_TextEditor_ {
         this.released_Fold$()
       }
     )
+    for (const type of [
+      "pointerover",
+      "focusin"
+    ]) {
+      this.containerElement.addEventListener(
+        type,
+        (event) => {
+          if (!this.isShut_Cards || !(event.target instanceof Element) || event.target.closest(".header_htmlView") === null) return
+          this.released_Cards()
+        }
+      )
+    }
     this.containerElement.addEventListener(
       "scroll",
       () => {
@@ -294,6 +308,10 @@ class _View_TextEditor_ {
     drawShut__Fold$({
       containerElement_View: this.containerElement,
       isShut_Fold$: this.isShut_Fold$
+    })
+    drawShut__Cards({
+      containerElement_View: this.containerElement,
+      isShut_Cards: this.isShut_Cards
     })
     placed__Grip$_Frame({
       containerElement_View: this.containerElement
@@ -626,6 +644,22 @@ class _View_TextEditor_ {
     })
   }
 
+  left_Cards(): void {
+    this.isShut_Cards = true
+    drawShut__Cards({
+      containerElement_View: this.containerElement,
+      isShut_Cards: this.isShut_Cards
+    })
+  }
+
+  released_Cards(): void {
+    this.isShut_Cards = false
+    drawShut__Cards({
+      containerElement_View: this.containerElement,
+      isShut_Cards: this.isShut_Cards
+    })
+  }
+
   released_Fold$(): void {
     this.isShut_Fold$ = false
     drawShut__Fold$({
@@ -865,7 +899,7 @@ interface _Api___MANUAL_Mode_Header__Html_ {
 
 // No task, in the task's place: its name, muted, and, as a task's name
 // does, a card, of the task's level alone, as there's no task to have
-// proposals or revisions under way: its Level Revisions, Add a request
+// proposals or revisions under way: its Level Revisions, Add request
 // drafting a new task with the request its own, as Draft task does
 function MANUAL_Mode_Header__Html({
   componentMap_View,
@@ -6970,6 +7004,21 @@ function drawShut__Fold$({
   containerElement_View.querySelector(".htmlView_editor")?.toggleAttribute(
     "data-shut-folds",
     isShut_Fold$
+  )
+}
+
+interface _Api___drawShut__Cards_ {
+  containerElement_View: HTMLElement
+  isShut_Cards: boolean
+}
+
+function drawShut__Cards({
+  containerElement_View,
+  isShut_Cards
+}: _Api___drawShut__Cards_): void {
+  containerElement_View.querySelector(".htmlView_editor")?.toggleAttribute(
+    "data-shut-cards",
+    isShut_Cards
   )
 }
 

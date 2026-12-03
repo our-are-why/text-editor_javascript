@@ -514,7 +514,7 @@ function headerOf__Proposals({
           isStartable_Requests: false,
           isStoppable_Requests: false,
           ask: {
-            label: "Add a request",
+            label: "Add request",
             label_Form: "Draft a new task"
           }
         }
@@ -585,7 +585,7 @@ function headerOf__Proposals({
                 label_Form: "Revise the task"
               }
               : {
-                label: "Add a request",
+                label: "Add request",
                 label_Form: "Add a request to the task"
               }
           }
@@ -646,7 +646,7 @@ function headerOf__Proposals({
             label_Form: "Revise this file"
           }
           : {
-            label: "Add a request",
+            label: "Add request",
             label_Form: "Request a change to this file"
           }
       }

@@ -429,6 +429,13 @@ class _Viewer_TextEditor_ {
         isShutting_Switcher: false
       }
     }
+    if (this.state.isShutting_Cards) {
+      this.view.left_Cards()
+      this.state = {
+        ...this.state,
+        isShutting_Cards: false
+      }
+    }
     if (this.state.isFocusing_Input) {
       this.view.focusInput()
       this.state = {
@@ -1022,6 +1029,7 @@ interface _State__Viewer_TextEditor_ {
   isHolding_Caret: boolean
   isFocusing_Input: boolean
   isShutting_Switcher: boolean
+  isShutting_Cards: boolean
   menu: _Menu_ViewModel_ | null
   request: _Form_Request_ | null
   focus_Asking: _Focus_Asking_ | null
@@ -1057,6 +1065,7 @@ function stateOf__ViewModel(
     isHolding_Caret: false,
     isFocusing_Input: false,
     isShutting_Switcher: false,
+    isShutting_Cards: false,
     menu: null,
     request: null,
     focus_Asking: null,
@@ -2548,6 +2557,9 @@ function CLOSE_REQUEST_stateAfter__Command({
     })
 }
 
+// an empty form left, the keyboard gone out of it, put away, and, where
+// it was in a card, the header's cards shut with it, at once, so the form
+// and its card go together
 function LEAVE_REQUEST_stateAfter__Command({
   state
 }: _Api___stateAfter__Command_<"LEAVE_REQUEST">): _State__Viewer_TextEditor_ {
@@ -2555,7 +2567,8 @@ function LEAVE_REQUEST_stateAfter__Command({
     ? state
     : {
       ...state,
-      request: null
+      request: null,
+      isShutting_Cards: state.request.place.kind !== "POINT"
     }
 }
 

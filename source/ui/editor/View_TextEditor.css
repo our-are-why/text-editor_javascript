@@ -2462,7 +2462,7 @@
    editor's in on a faint band, saying so, not to be pressed, the rest
    pressed to switch this editor to them, the host asked, `SWITCH`; under
    them, or alone where there's no task, Draft task, opening a new task's
-   form in the card, as Add a request opens the task's in its card, sent as
+   form in the card, as Add request opens the task's in its card, sent as
    a draft, `DRAFT_TASK`, and this editor moved into it, the card shut as
    on a choice; and All tasks…, showing the board, `SHOW_BOARD` */
 .htmlView_editor :is(.switcher_Header_htmlView, .picker_Header_htmlView) {
@@ -2559,6 +2559,15 @@
 
 .htmlView_editor .card_Switcher_htmlView > .none_htmlView {
   margin-top: calc(0.2rem - 0.4rem);
+}
+
+/* Level Revisions' Add request, there while it has no requests, as far
+   under its label, from the label's baseline to its letters' tops, as a
+   None is under its, its letters the action's, larger, which had reached
+   1.2px closer to the label, the section looking cramped; a step of the
+   button's, placed on whole pixels, so a drop under one moves it none */
+.htmlView_editor .section_Card_htmlView[aria-label="Level Revisions"] > .line_Card_htmlView {
+  margin-top: 0.09em;
 }
 
 .htmlView_editor :is(.list_Switcher_htmlView, .list_Picker_htmlView) {
@@ -3050,7 +3059,7 @@
 }
 
 /* shown while its trigger's hovered, or the focus is in it, and held open
-   while Add a request's form is in it, as the doctor prototype's was, whatever the
+   while Add request's form is in it, as the doctor prototype's was, whatever the
    pointer does, till it's put away; the one pointed at over the other */
 .htmlView_editor :is(.task_Header_htmlView, .switcher_Header_htmlView, .document_Header_htmlView, .picker_Header_htmlView):is(:hover, :focus-within, :has(.asking_htmlView)) > .card_htmlView {
   visibility: visible;
@@ -3073,6 +3082,19 @@
    task opens it wherever the pointer is; the keyboard in it, as the form
    takes it, releasing it */
 .htmlView_editor .switcher_Header_htmlView[data-shut]:not(:has(.asking_htmlView)) > .card_htmlView {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+
+/* a card's empty form left, the keyboard gone out of it, as a click out of
+   the card takes it: every card in the header shut with the form, at once,
+   the two going together, where the form went and its card, held open no
+   longer, shrank and faded a moment after, two steps; one pointed at or
+   focused as it's left, another of the header's, opening as it would;
+   shown again once the pointer's back on the header or the keyboard's in
+   it */
+.htmlView_editor[data-shut-cards] :is(.task_Header_htmlView, .switcher_Header_htmlView, .document_Header_htmlView, .picker_Header_htmlView):not(:hover, :focus-within, :has(.asking_htmlView)) > .card_htmlView {
   visibility: hidden;
   opacity: 0;
   transition: none;
@@ -3318,7 +3340,7 @@
    hovered, the line drawn under the whole link, unbroken, Revise's chevron
    and all, where the text's own underline would skip what isn't text;
    what asks for a change, Revise once the task's proposals are in front of
-   you, Add a request till then, in the revision's plum, as a proposal's
+   you, Add request till then, in the revision's plum, as a proposal's
    Revise is; Start all, plum too, and bold, as every Start is, no ground
    of its own here, for everything staged in its scope, and Stop all,
    plum, for everything in progress there, how many said when either's
@@ -3353,7 +3375,7 @@
    every Cancel is; its Apply yours, in the proposals' indigo, as the
    card's actions are; the switcher's All tasks…, the board every task's,
    no one meaning's, neutral too, and its Draft task, a request, in the
-   revision's plum, as Add a request is */
+   revision's plum, as Add request is */
 .htmlView_editor .actions_Card_htmlView > :is([data-end="CANCEL"], [data-end="DISCARD"], [data-board]) {
   color: var(--view-action-ink, light-dark(#3b3b3b, #cccccc));
 }

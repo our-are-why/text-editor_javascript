@@ -3616,7 +3616,7 @@ describe("beside it: what can't live in one document", () => {
     expect(rows.narrow.rows).toBe(rows.lines)
   })
 
-  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering Draft task alone, so there's always a way to start one, and no board, which would show none, where it had offered All tasks…, and the document's name, its card offering Add a request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
+  test("a document of no lines draws a view with nothing in its document: its input, the element text input goes to, its header, saying it's in manual, and its switcher, though there are no tasks to switch to, saying so, None, as every empty state says, and offering Draft task alone, so there's always a way to start one, and no board, which would show none, where it had offered All tasks…, and the document's name, its card offering Add request, its document, empty, and its footer, No tasks where the tasks are counted, pressed showing the board, its chevron down while it's shut, where the footer had been empty and gave no way to the board; and the probe of its text's font, never seen", async () => {
     const children = await opened.page.evaluate(() => {
       const containerElement = document.createElement("div")
       document.body.append(containerElement)
@@ -3809,6 +3809,75 @@ describe("beside it: what can't live in one document", () => {
       isNextWhereContent: true,
       isSwitcherAsSection: true
     })
+  })
+
+  test("Level Revisions' Add request as far under its label as a None is under its, measured by ink from the label's baseline to the top of what's under it, though its letters are larger, the action's, where it had sat 1.2px tighter under its label, its section looking cramped", async () => {
+    const browser = opened.page.context().browser()
+    if (browser === null) throw new Error("no browser")
+    const page = await browser.newPage({ deviceScaleFactor: 4 })
+    try {
+      await page.goto(opened.page.url())
+      await page.evaluate(() => {
+        const containerElement = document.createElement("div")
+        containerElement.style.width = "60rem"
+        containerElement.style.height = "40rem"
+        document.body.append(containerElement)
+        new window._View_TextEditor_({
+          containerElement,
+          componentMap: window.COMPONENTMAP__VIEW_TEXTEDITOR
+        }).draw(window.viewModelOf__Blocks([]))
+        // the cards, shut till pointed at, shown to be looked at
+        for (const card of containerElement.querySelectorAll<HTMLElement>(".card_htmlView")) {
+          card.style.visibility = "visible"
+          card.style.opacity = "1"
+          card.style.transition = "none"
+        }
+      })
+      // the space from a section's label's baseline to the top of the ink
+      // of what's under it
+      const spaceOf = async (section: string, under: string) => {
+        const selector_Section = `.card_Document_htmlView [aria-label="${section}"]`
+        const baseline = await page.evaluate((selector) => {
+          const label = document.querySelector(`${selector} > .label_Card_htmlView`)
+          if (label === null) throw new Error(`${selector} isn't drawn`)
+          const probe = document.createElement("span")
+          probe.style.cssText = "display: inline-block; width: 0; height: 0; vertical-align: baseline"
+          label.append(probe)
+          const y = probe.getBoundingClientRect().top
+          probe.remove()
+          return y
+        }, selector_Section)
+        const box = await page.locator(`${selector_Section} ${under}`).first().boundingBox()
+        if (box === null) throw new Error(`${under} isn't drawn`)
+        const buffer = await page.screenshot({ clip: box })
+        const top = await page.evaluate(async (base64) => {
+          const image = new Image()
+          image.src = `data:image/png;base64,${base64}`
+          await image.decode()
+          const canvas = new OffscreenCanvas(image.width, image.height)
+          const context = canvas.getContext("2d")
+          if (context === null) throw new Error("no canvas")
+          context.drawImage(image, 0, 0)
+          const data = context.getImageData(0, 0, image.width, image.height).data
+          const ground = [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0]
+          for (let y = 0; y < image.height; y++) {
+            for (let x = 0; x < image.width; x++) {
+              const index = (y * image.width + x) * 4
+              if (Math.abs((data[index] ?? 0) - (ground[0] ?? 0)) + Math.abs((data[index + 1] ?? 0) - (ground[1] ?? 0)) + Math.abs((data[index + 2] ?? 0) - (ground[2] ?? 0)) > 90) return y / 4
+            }
+          }
+          return Number.NaN
+        }, buffer.toString("base64"))
+        return box.y + top - baseline
+      }
+      const none = await spaceOf("Proposals", ".none_htmlView")
+      const request = await spaceOf("Level Revisions", ".action_htmlView")
+      // within half a pixel, as the button steps a whole one, the page's fonts
+      // landing it short of a None's by 0.76px before, and past by 0.41 after
+      expect(Math.abs(request - none) <= 0.5).toBe(true)
+    } finally {
+      await page.close()
+    }
   })
 
   test("a task's card, in its Proposals, lists the documents it touches, their total the last row, every document's, tens of them scrolling in the list, not past the window: the one shown first, as it's given, each path's folder muted and cut from its start, its file's name whole, and the files with nothing left to decide muted", async () => {

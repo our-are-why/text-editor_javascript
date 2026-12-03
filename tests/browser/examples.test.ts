@@ -850,7 +850,7 @@ const asked_JavaScript = (await opened_JavaScript.logged()).filter((entry) => "a
 const staged_JavaScript = (await opened_JavaScript.logged()).filter((entry) => "removed" in entry || "revising" in entry || "revised" in entry)
 // then the header over the document: the playground's task, named,
 // working while the timeout's revised, Stop offered then, and the
-// document, named, its card offering Add a request, Start, saying how many
+// document, named, its card offering Add request, Start, saying how many
 // it starts, and the host's action for it; Stop staging what's running
 // again; the document's Start setting every proposal's staged
 // requests going at once; and, a moment later, nothing left asked
@@ -1007,7 +1007,7 @@ test("a proposal's action pressed is asked of the host, which sends back what it
   expect(opened_JavaScript.errors).toEqual([])
 })
 
-test("the header over the document stays put as it scrolls, saying the host's task, its mark where it stands, the agent at work or your turn, its state in words for what reads it aloud, and the document, by its file's name, at its end, nothing between them; the task's card hidden until the task's hovered: its id and where it stands, what the agent says of it, how far its proposals have got across the documents it touches, and each document, this one marked, how far its own have got, each figure's breakdown when hovered, Add a request for the task as a whole, and the host's actions for it; the document's card, hovered, what the agent says the task does here, how far its proposals have got, and the host's action for them, how many revisions are staged and in progress, Revise, Start all and Stop all, saying how many when they're hovered; the task's Stop all staging what's in progress again; the document's Start setting every proposal's staged requests going at once, each proposal's round its own; nothing asked, nothing to start", () => {
+test("the header over the document stays put as it scrolls, saying the host's task, its mark where it stands, the agent at work or your turn, its state in words for what reads it aloud, and the document, by its file's name, at its end, nothing between them; the task's card hidden until the task's hovered: its id and where it stands, what the agent says of it, how far its proposals have got across the documents it touches, and each document, this one marked, how far its own have got, each figure's breakdown when hovered, Add request for the task as a whole, and the host's actions for it; the document's card, hovered, what the agent says the task does here, how far its proposals have got, and the host's action for them, how many revisions are staged and in progress, Revise, Start all and Stop all, saying how many when they're hovered; the task's Stop all staging what's in progress again; the document's Start setting every proposal's staged requests going at once, each proposal's round its own; nothing asked, nothing to start", () => {
   expect(header_Working).toEqual({ task: ["Tidy the retry loop", "WORKING", "Working"], parts: [], spinners: 0, document: ["retry.js", "WORKING", "Working"], card: ["Cancel", "Accept all (10)", "Start all (6)", "Stop all (3)"], card_Document: ["Accept all (7)", "Start all (5)", "Stop all (2)"], isSticky: true })
   expect(card_Resting.isShown).toBe(false)
   expect(card_Hovered).toEqual({ isShown: true, head: "T-12Working…Cancel", summary: "Keeps every error, names the attempt counter round, caps the delay, and stops once the caller aborts; drops the onRetry hook and the opening comment.", id: "T-12", figures: ["Proposals: 6 of 19 decided (10 to review · 1 revision requested · 2 revising · 5 accepted · 1 rejected)", "Scope Revisions: 7 staged · 3 running", "Level Revisions: "], documents: ["retry.js (this document): 4 of 13 decided (7 to review · 1 revision requested · 1 revising · 3 accepted · 1 rejected)", "README.md: 2 of 6 decided (3 to review · 1 revising · 2 accepted)"], parts: ["head_Card_htmlView", "summary_Card_htmlView", "section_Card_htmlView", "section_Card_htmlView", "section_Card_htmlView"] })
@@ -1242,10 +1242,10 @@ test("a request on no proposal, the document's own, staged and listed in the doc
   expect(opened_JavaScript.errors).toEqual([])
 })
 
-// last, on the JavaScript example, the task's card: Add a request, a form
+// last, on the JavaScript example, the task's card: Add request, a form
 // for the task as a whole, in the card, at its foot, the card held open
 // while it's there, the pointer gone; added, listed in the task's card, not
-// the document's, the keyboard back on Add a request, the card still
+// the document's, the keyboard back on Add request, the card still
 // open; then, in the document's card, the host's own action, accepting the
 // proposals waiting on nothing but you, taken at once; and the form opened
 // again, left empty, put away by a click in the text
@@ -1306,7 +1306,7 @@ await opened_JavaScript.page.waitForFunction(() => {
 }, undefined, { timeout: 2000 })
 const form_Left = await cardShown()
 
-test("the task's card: Add a request, a form for the task as a whole, in the card, at its foot, the card held open while it's there; added, the keyboard back on Add a request, the card still open; opened again and left empty, put away by a click in the text; added, listed in the task's card, not the document's; the host's action for the document, in its card, the proposals waiting on nothing but you accepted at once, nothing left waiting to offer it for", () => {
+test("the task's card: Add request, a form for the task as a whole, in the card, at its foot, the card held open while it's there; added, the keyboard back on Add request, the card still open; opened again and left empty, put away by a click in the text; added, listed in the task's card, not the document's; the host's action for the document, in its card, the proposals waiting on nothing but you accepted at once, nothing left waiting to offer it for", () => {
   expect(form_Task).toEqual({ isCardShown: true, label: "Revise the task", isLast: true, isFocused: true, isAskFocused: false, buttons: ["Add disabled"], forms_Elsewhere: 0 })
   expect(card_Added).toEqual({ isCardShown: true, label: null, isLast: false, isFocused: false, isAskFocused: true, buttons: [], forms_Elsewhere: 0 })
   expect([form_Again.label, form_Again.isFocused]).toEqual(["Revise the task", true])

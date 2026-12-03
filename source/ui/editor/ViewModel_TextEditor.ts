@@ -799,7 +799,7 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
       isStartable_Requests: false,
       isStoppable_Requests: false,
       ask: {
-        label: "Add a request",
+        label: "Add request",
         label_Form: "Draft a new task"
       }
     }
@@ -839,7 +839,7 @@ const HEADER_EMPTY: _Header_ViewModel_ = {
       isStartable_Requests: false,
       isStoppable_Requests: false,
       ask: {
-        label: "Add a request",
+        label: "Add request",
         label_Form: "Request a change to this file"
       }
     }

@@ -1640,7 +1640,7 @@ last, so a heading that wraps never starts a line with one; what the agent says 
 if it was, `reason`; its proposals across every document it touches, how
 far they've got and how many stand where, the host's counting,
 `counts_Proposals`, as only it knows the other documents; the requests
-aimed at it as a whole; and Add a request, for the task, and the host's
+aimed at it as a whole; and Add request, for the task, and the host's
 actions for it. The document's part: its proposals, the editor's counting;
 what the agent says of this document, `summary_Document`; the requests
 aimed here; and the host's actions for it, `actions_Document`, as
@@ -1649,7 +1649,7 @@ prototype's were; no times yet, a clock to keep them true left for later. A
 request's aim's a kind, `_Aim_Request_`: the task, this document, or some
 words of it, a task's request listed in its part, the others in the
 document's; the two ways to ask kept apart, as they're different things:
-Request a change, in the header, aimed at this document, and Add a request, in
+Request a change, in the header, aimed at this document, and Add request, in
 the card, aimed at the task, each docking its form under the header,
 `OPEN_REQUEST` with its target, the card hidden while one's there. Our
 requests keep their Start and Remove, as ours is a queue started at any scope,
@@ -1745,12 +1745,14 @@ request's, `CARD`, at the foot of the task's part, under its requests, a
 band out to the card's edges, the plum bar beside it, as the prototype's
 composer was at the foot of its, the card held open while it's there, whatever
 the pointer does, `:has(.asking_htmlView)`, its link saying it's open,
-`aria-expanded`. Sent or put away, Add a request's form gives the keyboard
+`aria-expanded`. Sent or put away, Add request's form gives the keyboard
 back to the link, the card still open, what was added in sight, where the
 others give it back to the text, `FOCUSMAP__KIND_PLACE`; left empty, the
 focus gone elsewhere in the editor, it's put away where the focus went,
-`LEAVE_REQUEST`, as the prototype's was by a click outside it, and kept, the
-card with it, while something's written in it. The card's files, at tens:
+`LEAVE_REQUEST`, as the prototype's was by a click outside it, its card
+shut with it, at once, unless pointed at or focused, `data-shut-cards`, as
+the two go together, and kept, the card with it, while something's written
+in it. The card's files, at tens:
 the one shown first, the rest in the host's order, so none moves as
 proposals are decided; past six or so, the list scrolls in itself, the
 card never past the window; each path in two, its folder, `folder`, muted
@@ -1775,7 +1777,7 @@ the header's own buttons gone, Request a change and Start, into it. Its
 card: what the agent says the task does here, the document's proposals,
 how far they've got, and its actions, as links, as the task's are: Add a
 request, its form in the card, at its foot, as the task's is in its,
-"Add a request" for both, the form saying what it's for; Start, plum,
+"Add request" for both, the form saying what it's for; Start, plum,
 saying how many it starts, the requests aimed here and the proposals'
 queued; and the host's actions for the task here, Accept the ones
 waiting here. The task's card keeps the task's alone, its requests
@@ -1802,7 +1804,7 @@ document's requests can run long.
 **Revise, once the task's proposals are in, decided 2026-11-18:** what
 asks for a change in each card says Revise once the task's put proposals
 in front of you, in any document it touches, as a proposal's Revise
-does, what's asked then revising what's been proposed; and Add a request
+does, what's asked then revising what's been proposed; and Add request
 till then, a draft with nothing proposed, what's asked adding to it. One
 decision for both cards, the task's, `isPresented`; with no task, this
 document's proposals decide it. The view model says it, each card's

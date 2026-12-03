@@ -891,6 +891,26 @@ faking the moves, so it can all be drawn before the parts above are built:
   midway between its label and Draft task. Held
   as far under its heading as the board's, 25.34px, it had sat between its
   heading and the next, as if neither's; the board's own as it was;
+  **Decided 2026-12-03, after, from the user's:** should the level
+  revisions request button get better spacing; asked, yes. Level
+  Revisions' Add request, there while it has no requests, as far under
+  its label, from the label's baseline to its letters' tops, as a None is
+  under its, 11.55px and 11.75px measured by ink, its line 0.09em further
+  down, a step of the button's, placed on whole pixels; its letters the
+  action's, larger, had reached 1.2px closer to the label, the section
+  looking cramped; the task's card, a file's and No task's alike;
+  **Decided 2026-12-03, after, from the user's:** add a request should
+  just be add request; and when that form is expanded and I click out of
+  the card it shouldn't close the form then close the card, it should do
+  it all in one go. The button's Add request, wherever it's shown, its
+  forms saying what they're for as they did. A card's empty form, left as
+  a click out of the card takes the keyboard from it, put away and the
+  header's cards shut with it, at once, in the next frame, where the form
+  went and its card, held open no longer, shrank and faded 0.15s after,
+  two steps; one pointed at or focused as it's left opening as it would;
+  shown again once the pointer's back on the header or the keyboard's in
+  it, as the switcher's card is once a task's chosen in it; the form at a
+  point in the text as it was;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

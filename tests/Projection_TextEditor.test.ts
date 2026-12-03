@@ -456,7 +456,7 @@ test("what's asked of a proposal: each request listed on its item, the words it 
   expect(itemsIn(viewModelIn("ACCEPTED", "Accepted", ["STAGED", "STAGED"])).map((item) => [item.state, item.status, item.isStartable, item.requests.map((request) => request.isStartable)])).toEqual([["ACCEPTED", "Accepted", false, [false, false]]])
 })
 
-test("the header over the document: how many of its proposals are decided, how many requests are staged, how many in progress, each only when there are some, with the host's task, if it gives one; startable while a proposal still open has requests staged and none running; spinning for what's in progress only where the task doesn't already; always there, with only what's decided to say where there's no task and nothing asked; each card asking for a change by Revise once the task's proposals are in front of you, anywhere it touches, or this document's, with no task, and by Add a request till then; for the task's card, its id, why it was canceled, if it was, and its proposals: how far they've got across the documents it touches, and, where it touches more than one, how many, and each of them, the one shown first, the rest in the host's order, its folder and its name apart, how far its own have got, and whether it has nothing left to decide, the one shown counted by the editor, the others as the host counts them, each figure's breakdown, by where each stands, those still open to review, one with revisions staged requested, one being revised revising, the decided by their decisions; what the agent says of this document; and the host's actions for the document beside its actions for the task", () => {
+test("the header over the document: how many of its proposals are decided, how many requests are staged, how many in progress, each only when there are some, with the host's task, if it gives one; startable while a proposal still open has requests staged and none running; spinning for what's in progress only where the task doesn't already; always there, with only what's decided to say where there's no task and nothing asked; each card asking for a change by Revise once the task's proposals are in front of you, anywhere it touches, or this document's, with no task, and by Add request till then; for the task's card, its id, why it was canceled, if it was, and its proposals: how far they've got across the documents it touches, and, where it touches more than one, how many, and each of them, the one shown first, the rest in the host's order, its folder and its name apart, how far its own have got, and whether it has nothing left to decide, the one shown counted by the editor, the others as the host counts them, each figure's breakdown, by where each stands, those still open to review, one with revisions staged requested, one being revised revising, the decided by their decisions; what the agent says of this document; and the host's actions for the document beside its actions for the task", () => {
   const parsed = parseModel_TextEditor({
     multilineText: "one two three",
     marks: [],
@@ -476,7 +476,7 @@ test("the header over the document: how many of its proposals are decided, how m
     if (header.mode.kind !== "TASK") throw new Error("not in a task")
     return header.mode.task
   }
-  const mode_Manual = { kind: "MANUAL" as const, label: "No task", revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Add a request", label_Form: "Draft a new task" } } }
+  const mode_Manual = { kind: "MANUAL" as const, label: "No task", revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Add request", label_Form: "Draft a new task" } } }
   const switcher_None = { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "Draft task", label_Form: "Draft a new task" }, label_Board: "" }
   const picker_None = { label: "Open a file", label_Here: "this editor", sections: [] }
   const picker_Task = (figure_Here: string) => ({ label: "Open a file", label_Here: "this editor", sections: [{ label: "Files in task", files: [{ path: "digits.txt", folder: "", name: "digits.txt", figure: figure_Here, isHere: true }, { path: "README.md", folder: "", name: "README.md", figure: "2 of 5 decided", isHere: false }] }] })
@@ -515,9 +515,9 @@ test("the header over the document: how many of its proposals are decided, how m
   const headerOf_Unproposed = (mode_Host: _Mode_Host_) => viewModelOf__Model({ isListening_Agent: false, isShown_Board: false, state_Program: "RUNNING", model_TextEditor: parsed_Unproposed.model_TextEditor, name_Document: "notes/digits.txt", proposals: [], mode: mode_Host, tasks: [], files: [], source_Yours: "yours", rounds_Landed: [], ranges_Frame: [], reshapes_Frame: [], module_Language: MODULE_PLAINTEXT, module_Reading: MODULE_READING_TEXT, notice: { kind: "NONE" } }).header
   const header_Draft = headerOf_Unproposed(inTask({ ...task("DRAFT"), documents: [{ name: "notes/digits.txt", counts_Proposals: { OPEN: 0, REQUESTED: 0, WAITING: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0, QUESTION: 0 }, isShown: true, actions: [] }] }))
   expect([taskIn(header_Draft).revisions_Level.ask, header_Draft.document.revisions_Level.ask, headerOf_Unproposed(MANUAL).document.revisions_Level.ask]).toEqual([
-    { label: "Add a request", label_Form: "Add a request to the task" },
-    { label: "Add a request", label_Form: "Request a change to this file" },
-    { label: "Add a request", label_Form: "Request a change to this file" }
+    { label: "Add request", label_Form: "Add a request to the task" },
+    { label: "Add request", label_Form: "Request a change to this file" },
+    { label: "Add request", label_Form: "Request a change to this file" }
   ])
   const header_Elsewhere = headerOf_Unproposed(inTask({ ...task("YOUR_TURN"), documents: [{ name: "notes/digits.txt", counts_Proposals: { OPEN: 0, REQUESTED: 0, WAITING: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0, QUESTION: 0 }, isShown: true, actions: [] }, { name: "README.md", counts_Proposals: { OPEN: 1, REQUESTED: 0, WAITING: 0, REVISING: 0, ACCEPTED: 0, REJECTED: 0, WITHDRAWN: 0 }, counts_Requests: { QUIET: 0, WAITING: 0, STAGED: 0, RUNNING: 0, QUESTION: 0 }, isShown: false, actions: [] }] }))
   expect([taskIn(header_Elsewhere).revisions_Level.ask.label, header_Elsewhere.document.revisions_Level.ask.label]).toEqual(["Revise", "Revise"])
@@ -994,7 +994,7 @@ test("the tasks a host gives: in the header, a switcher listing them, the one th
     "Say what the README promises | YOURS 3 to decide",
     "No task | here"
   ])
-  expect(inManual.header.mode).toEqual({ kind: "MANUAL", label: "No task", revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Add a request", label_Form: "Draft a new task" } } })
+  expect(inManual.header.mode).toEqual({ kind: "MANUAL", label: "No task", revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Add request", label_Form: "Draft a new task" } } })
   expect(inManual.footer).toEqual({
     title: "4 tasks: 3 need you, 1 conflict, 1 working, 1 draft",
     counts: [{ kind: "YOURS", count: 3 }, { kind: "CONFLICTS", count: 1 }, { kind: "WORKING", count: 1 }, { kind: "DRAFTS", count: 1 }],

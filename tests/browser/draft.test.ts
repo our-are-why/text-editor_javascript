@@ -6,7 +6,7 @@ import {
 import { openExample } from "./harness.ts"
 
 // a new task drafted from the switcher, in the JavaScript example: under its
-// tasks, Draft task, in the revision's plum, as Add a request is, and View
+// tasks, Draft task, in the revision's plum, as Add request is, and View
 // board, neutral; View board showing the board, pressed again still
 // showing it, the footer's figures hiding it, as they toggle it, their
 // chevron saying which, down while it's shut, up while it's open; Draft task
@@ -112,7 +112,7 @@ await opened.page.keyboard.press("Escape")
 await opened.settled()
 const seen_Escaped = await seen()
 // No task's card: switched to No task, its name pointed at, its card's
-// Level Revisions alone; Add a request, written and added, drafting a new
+// Level Revisions alone; Add request, written and added, drafting a new
 // task, the request its own
 await opened.page.keyboard.press("Escape")
 await opened.page.mouse.move(2, 2)
@@ -148,8 +148,35 @@ const drafted_NoTask = await opened.page.evaluate(() => ({
   requests_Task: [...document.querySelectorAll('.card_Task_htmlView [aria-label="Level Revisions"] .notes_Said_htmlView')].map((notes) => notes.textContent),
   requests_Document: [...document.querySelectorAll('.card_Document_htmlView [aria-label="Level Revisions"] .notes_Said_htmlView')].map((notes) => notes.textContent)
 }))
+// the file's card's form, opened, left empty by a click in the text: the
+// form and the card gone in the next frame, not the card a moment after;
+// then the file's name pointed at again, its card shown again
+await opened.page.mouse.move(2, 2)
+await opened.settled()
+await opened.page.hover(".trigger_Document_htmlView")
+await opened.settled()
+await opened.page.click('.card_Document_htmlView [data-ask="DOCUMENT"]')
+await opened.settled()
+const isOpen_Form = await opened.page.evaluate(() => document.querySelector(".card_Document_htmlView .asking_htmlView") !== null)
+const box_Text = await opened.page.locator(".document_htmlView .text_htmlView").nth(2).boundingBox()
+if (box_Text === null) throw new Error("no text to click")
+await opened.page.mouse.click(box_Text.x + 4, box_Text.y + box_Text.height / 2)
+const left_Card = await opened.page.evaluate(async () => {
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  const card = document.querySelector(".card_Document_htmlView")
+  return {
+    isForm: card === null ? null : card.querySelector(".asking_htmlView") !== null,
+    visibility: card === null ? null : getComputedStyle(card).visibility
+  }
+})
+await opened.page.hover(".trigger_Document_htmlView")
+await opened.settled()
+const visibility_Back = await opened.page.evaluate(() => {
+  const card = document.querySelector(".card_Document_htmlView")
+  return card === null ? null : getComputedStyle(card).visibility
+})
 
-test("under the switcher's tasks, Draft task, in the revision's plum, as Add a request is, and View board, neutral, where it had been All tasks…", () => {
+test("under the switcher's tasks, Draft task, in the revision's plum, as Add request is, and View board, neutral, where it had been All tasks…", () => {
   expect(actions.labels).toEqual([
     "Draft task",
     "View board"
@@ -215,11 +242,11 @@ test("the board shown, a task chosen from the keyboard, the switcher shut, the b
   })
 })
 
-test("No task, pointed at, opens a card as a task's name does, of the task's level alone, its Level Revisions, Add a request; its form says it drafts a new task; written and added, a draft made, the editor in it, the request the task's own, not the file's, where No task had opened no card", () => {
+test("No task, pointed at, opens a card as a task's name does, of the task's level alone, its Level Revisions, Add request; its form says it drafts a new task; written and added, a draft made, the editor in it, the request the task's own, not the file's, where No task had opened no card", () => {
   expect(card_NoTask).toEqual({
     isShown: true,
     sections: ["Level Revisions"],
-    actions: ["Add a request"]
+    actions: ["Add request"]
   })
   expect(form_NoTask).toEqual({
     label: "Draft a new task",
@@ -236,4 +263,13 @@ test("No task, pointed at, opens a card as a task's name does, of the task's lev
     requests_Task: ["Say what a call gives retry"],
     requests_Document: []
   })
+})
+
+test("a card's empty form left by a click in the text: the form and the card gone together, in the next frame, where the form had gone and the card, held open no longer, faded a moment after, two steps; the file's name pointed at again, its card shown again", () => {
+  expect(isOpen_Form).toBe(true)
+  expect(left_Card).toEqual({
+    isForm: false,
+    visibility: "hidden"
+  })
+  expect(visibility_Back).toBe("visible")
 })
