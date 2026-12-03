@@ -967,6 +967,22 @@ faking the moves, so it can all be drawn before the parts above are built:
   the heading's gap between, opening from its ellipsis, as a group of
   requests' does from its label, where it sat at the card's right edge,
   opening back from it, far from what it's of;
+  **Decided 2026-12-03, after, from the user's:** the alignment is off
+  relative to the header label. A card's fold, on its heading or a line,
+  its ellipsis and its actions on one baseline, the line's, so the
+  actions' words sit on the words beside them, measured at 4x on a copy
+  of the demo, 12.00px under the heading's top as Switch task's is, where,
+  centred on the ellipsis, their larger letters, 11.96px to the label's
+  11.05px, had sat 0.73px under; a task card's Cancel under its id the
+  same, fixed with it;
+  **Decided 2026-12-03, after, from the user's:** the menu action icon
+  still isn't aligned with the header label. A card heading's ellipsis
+  on its words' middle, as an icon beside words is, its actions still on
+  their baseline: centred in its fold, a task card's 9.66px under its
+  heading's top as its id's middle is; the switcher's lifted 0.06em more,
+  its fold's actions the action's size, their middle a touch lower than
+  the smaller label's, 8.02px to Switch task's 8.01px, where, on the
+  baseline by its dots, its ring had hung 1.38px under;
 - **built 2026-11-22: the file, and opening another.** An editor shows a
   file in a mode, so switching one keeps the other. The file's at the
   header's end: its name, with no mark, a hairline, then an icon of files

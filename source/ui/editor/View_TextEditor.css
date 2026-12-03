@@ -956,9 +956,23 @@
 
 /* on a card's line, or its heading, set on its baseline as the figure
    beside it is, its actions a hair taller than the figure's chip not
-   making the line taller as they open */
+   making the line taller as they open; its ellipsis and its actions on
+   one baseline, the line's, so the actions' words sit on the words beside
+   them, where, centred on the ellipsis, their larger letters had sat
+   0.73px under, a task card's Cancel under its id, the switcher's New
+   task under Switch task */
 .htmlView_editor :is(.line_Card_htmlView, .head_Card_htmlView) > .fold_Action_htmlView {
   margin-block: -1px;
+  align-items: baseline;
+}
+
+/* on a card's heading, its ellipsis, a ring round its dots taller than the
+   heading's letters, on the heading's middle, as an icon beside words is,
+   its actions still on the baseline, where, on the baseline by its dots,
+   the ring hung 1.38px under the middle of Switch task, and of a task
+   card's id */
+.htmlView_editor .head_Card_htmlView > .fold_Action_htmlView > .more_htmlView {
+  align-self: center;
 }
 
 .htmlView_editor .fold_Action_htmlView:is(:hover, :has(:focus-visible)) > .folded_htmlView {
@@ -2586,6 +2600,13 @@
   margin-block: -0.3rem;
   margin-left: 0;
   justify-items: start;
+}
+
+/* and its ellipsis lifted onto Switch task's middle, centred as it is on
+   actions the action's size, their middle a touch lower than the smaller
+   label's, their words on its baseline, 0.65px, where it sat under it */
+.htmlView_editor .card_Switcher_htmlView > .head_Card_htmlView > .fold_Action_htmlView > .more_htmlView {
+  translate: 0 -0.06em;
 }
 
 /* Level Revisions' Add request, there while it has no requests, as far
