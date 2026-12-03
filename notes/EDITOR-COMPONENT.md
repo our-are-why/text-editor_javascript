@@ -3978,6 +3978,34 @@ never fuse where one sits over another: each change keeps its own ring,
 its own light and its own counterpart on the frame's other side, one to
 one; fused, a ring would answer to several there.
 
+Decided 2026-12-03, from the user's, of the call broken onto lines in the
+README, whose comma and two new lines were one amber ring with the space
+before } they replaced: signal and onretry lines probably should have been
+a green box... with separate boxes for delimiters and white space on the
+other ends; then, of the rules put to them: those rules seem reasonable...
+as long as they are holistic and universal across scenarios and file
+types; and: we dont care about white space really... most of the time
+whitespace is irrelevant and just kind of a side effect / incidental /
+attached of other changes.... but sometimes it is the change... if it is
+the change... it probably needs to have a change box; asked, ringed when
+it's the whole change. A change is read into its places as its reading
+module boxes it, then, the same for every reading and every kind of file,
+`readOf__Change`: a box whose one side is only spacing and whose other is
+more has that spacing paired with the spacing at the other side's end,
+its last, else its first, a box of its own, the rest put in or taken out
+beside it, `spacedOf__Box`, as the old space before } pairs with the line
+break before it now; a box put in or taken out holding whole lines and
+part of a line at either end has the whole lines a box of their own, and
+each part, `linedOf__Box`, the comma, then the two lines, green; a box
+replacing anything, or within a line, as it is. Then a box of only
+spacing, on both sides, is a place only where every box of its change is,
+a line indented and nothing else, a hard break, a space typed; beside
+what else its change does, as the indent of a line a block now wraps, it's
+no place, drawn round nothing, counted for nothing, its lines marked
+changed in the gutter where it's over a character of them, on either
+side, `runs_Spacing`, `spacingBefore__Frame`, `spacingAfter__Pieces`.
+What's stored, decided and applied is as it was.
+
 Decided 2026-12-02, from the user's: are you working on my revision...
 the app shows you are but you dont seemt to be working, and: that needs to
 be fixed. A proposal whose revision's started, its job queued with no agent

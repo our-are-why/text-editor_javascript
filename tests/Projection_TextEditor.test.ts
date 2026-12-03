@@ -1218,6 +1218,64 @@ test("a replacement read as rewritten drawn as one box each side, all it takes o
   expect([stretchesOf("REWRITTEN", "-current"), stretchesOf("REWRITTEN", "-proposed")]).toEqual([["0:2-0:40 replaced"], ["0:2-0:45 replaced"]])
 })
 
+// each side of a model's one proposal as drawn: each ring's text and word,
+// and each line's mark in the gutter
+function sidesOf(
+  model_TextEditor: _Model_TextEditor_
+) {
+  const viewModel = viewModelOf__Model({
+    isListening_Agent: false,
+    model_TextEditor,
+    name_Document: "README.md",
+    proposals: [proposalOf("signal", "Say a call gives retry its signal and onRetry", "")],
+    source_Yours: "yours",
+    rounds_Landed: [],
+    mode: { kind: "MANUAL" },
+    tasks: [],
+    files: [],
+    ranges_Frame: [],
+    reshapes_Frame: [],
+    module_Language: MODULE_PLAINTEXT,
+    module_Reading: MODULE_READING_TEXT,
+    notice: { kind: "NONE" }
+  })
+  const sideOf = (side: string) => viewModel.runs.filter((run) => run.id.endsWith(side)).map((run) => {
+    const texts = run.lines.map((line) => line.segments.map((segment) => segment.text).join(""))
+    const textOf = (from: { line: number, offset: number }, to: { line: number, offset: number }) => texts.slice(from.line, to.line + 1).map((text, index) => text.slice(index === 0 ? from.offset : 0, from.line + index === to.line ? to.offset : undefined)).join("\n")
+    return {
+      rings: run.groups.flatMap((group) => group.underlays.flatMap((underlay) => underlay.kind === "STRETCH" && "data-change" in underlay.attributes ? [`${JSON.stringify(textOf(underlay.from, underlay.to))} ${underlay.attributes["data-change"]}`] : [])),
+      marks: run.lines.map((line) => line.gutter.marker)
+    }
+  })
+  return {
+    current: sideOf("-current"),
+    proposed: sideOf("-proposed")
+  }
+}
+
+test("a call broken onto lines, a comma and two lines put in round what it keeps: the comma ringed, the two lines ringed as lines put in, the spacing round them, an indent and a line break, ringed nowhere, its lines marked changed, where the old space before } had been read as replaced by the comma, both lines and the line break, one ring, and the old space after { by the indent, another", () => {
+  const line = "const user = await retry(() => fetchUser(id), { attempts: 3 });"
+  const from = line.indexOf("{") + 1
+  const to = line.indexOf("}")
+  expect(sidesOf(modelOf(line, [{ source: "signal", changes: [spanOf([0, from], [0, to], "\n  attempts: 3,\n  signal: controller.signal,\n  onRetry: (error, n) => console.warn(`try ${n} failed`, error),\n")] }]))).toEqual({
+    current: [{ rings: [], marks: ["changed"] }],
+    proposed: [{
+      rings: ["\",\" inserted", "\"signal: controller.signal,\\n  onRetry: (error, n) => console.warn(`try ${n} failed`, error),\" inserted"],
+      marks: ["none", "changed", "inserted", "inserted", "none"]
+    }]
+  })
+})
+
+test("spacing ringed where it's all a change is, a line indented and nothing else; beside what else a change does, as lines wrapped in a block, their indents, ringed nowhere, their lines marked changed, where each indent had been ringed, or read into what was put in before it", () => {
+  const indented = sidesOf(modelOf("if (x) {\nfoo();\n}", [{ source: "signal", changes: [spanOf([1, 0], [1, 0], "  ")] }]))
+  expect(indented.proposed).toEqual([{ rings: ["\"  \" inserted"], marks: ["changed"] }])
+  const wrapped = sidesOf(modelOf("foo();\nbar();", [{ source: "signal", changes: [spanOf([0, 0], [1, 6], "if (x) {\n  foo();\n  bar();\n}")] }]))
+  expect(wrapped).toEqual({
+    current: [{ rings: [], marks: ["none", "none"] }],
+    proposed: [{ rings: ["\"if (x) {\" inserted", "\"}\" inserted"], marks: ["inserted", "changed", "changed", "inserted"] }]
+  })
+})
+
 test("a change stated on another's words, stale against them, as the change it's on was revised over its words: drawn stale where it's drawn, its proposal's change of that index on the file not, and above it in the proposed lines the pair, the words it was written on, it ringed whole on them, and those words now, ringed for what changed, its item saying whose words it was written on, and, accepted, a conflict saying what they changed in its words, not a line of the file's, where a stale entry was matched by its index alone, on the file", () => {
   const text = (multilineText: string) => ({ lines: parseTexts_Line(multilineText), marks: [] })
   const parsed = parseModel_TextEditor({

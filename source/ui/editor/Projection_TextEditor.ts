@@ -32,7 +32,9 @@ import {
   type _Frame_Drawn_,
   linesOf__Span,
   linesOf__Landing,
-  lineOf__Point
+  lineOf__Point,
+  positionOf__Index,
+  indexOf__Position
 } from "../../core/documents/index.ts"
 import {
   isLines__Part_Frame,
@@ -1665,25 +1667,28 @@ function placedOf__Changes({
           text_After: change.next
         })
         : []
-      const runs_Change: Array<_Run_Change_> = !isApplied
-        ? []
+      const read_Change: _Read_Change_ = !isApplied
+        ? READ_NONE
         : change.kind === "REPLACE"
-          ? module_Reading.boxesOf__Replacement({
+          ? readOf__Change({
+            module_Reading,
             text_Before,
             text_After: change.next,
-            runs: runs_Comparison
-          }).map((box_Reading) => runOf__Box({
-            box_Reading,
+            runs: runs_Comparison,
             origin: change.range.from
-          }))
-          : [
-            {
-              kind: "MOVED",
-              word: module_Reading.word_Move,
-              range_Before: change.range,
-              range_After: null
-            }
-          ]
+          })
+          : {
+            runs: [
+              {
+                kind: "MOVED",
+                word: module_Reading.word_Move,
+                range_Before: change.range,
+                range_After: null
+              }
+            ],
+            runs_Spacing: []
+          }
+      const runs_Change = read_Change.runs
       const runs: Array<_Run_Placed_> = []
       for (const run_Change of runs_Change) {
         const place = (places_Source.get(change_Model.source) ?? 0) + 1
@@ -1706,6 +1711,7 @@ function placedOf__Changes({
         isApplied,
         isStale: rounds_Landed.some((round_Landed) => round_Landed.source === change_Model.source && round_Landed.changes_Stale.some((stale_Change) => stale_Change.on.kind === "DOCUMENT" && stale_Change.index === change_Model.index)),
         runs,
+        runs_Spacing: read_Change.runs_Spacing,
         ranges_Kept: runs_Comparison.flatMap((run_Comparison) => run_Comparison.kind === "KEPT"
           ? [
             shiftedBy__Range({
@@ -1770,19 +1776,19 @@ function withinOf__Placed({
         text_Model: change.next,
         range: change_Within.range
       })
-      const runs_Change: Array<_Run_Change_> = !isApplied
-        ? []
-        : module_Reading.boxesOf__Replacement({
+      const read_Change: _Read_Change_ = !isApplied
+        ? READ_NONE
+        : readOf__Change({
+          module_Reading,
           text_Before,
           text_After: change_Within.next,
           runs: RUNSMAP__READING_CHANGE[change_Within.reading]({
             text_Before,
             text_After: change_Within.next
-          })
-        }).map((box_Reading) => runOf__Box({
-          box_Reading,
+          }),
           origin: change_Within.range.from
-        }))
+        })
+      const runs_Change = read_Change.runs
       const change_Placed: _Placed_Change_ = {
         source: changes_Source.source,
         index,
@@ -1804,6 +1810,7 @@ function withinOf__Placed({
             place
           }
         }),
+        runs_Spacing: read_Change.runs_Spacing,
         ranges_Kept: [],
         outer: {
           kind: "THREADED",
@@ -1870,6 +1877,387 @@ function endOf__Text_Model(
   return {
     line: text_Model.lines.length - 1,
     offset: countOf__CodePoints(text_Model.lines.at(-1) ?? "")
+  }
+}
+
+interface _Read_Change_ {
+  runs: Array<_Run_Change_>
+  runs_Spacing: Array<_Run_Change_>
+}
+
+const READ_NONE: _Read_Change_ = {
+  runs: [],
+  runs_Spacing: []
+}
+
+interface _Api___readOf__Change_ {
+  module_Reading: _Module_Reading_
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+  runs: Array<_Run_Comparison_>
+  origin: _Position_Text_
+}
+
+// a change read into its places, as its reading module boxes it, then the
+// same for every reading and every kind of file: a space paired with a
+// space at the end of what's put in or taken out, which is then a box of
+// its own, spacedOf__Box; whole lines put in or taken out a box of their
+// own, apart from the part of a line at either end, linedOf__Box; and
+// boxes of only spacing, on both sides, the change's places only where
+// they're all the change is, else beside its places, marking the lines
+// they're on as changed, drawn round nothing and counted for nothing
+function readOf__Change({
+  module_Reading,
+  text_Before,
+  text_After,
+  runs,
+  origin
+}: _Api___readOf__Change_): _Read_Change_ {
+  const codePoints_Before = Array.from(text_Before.lines.join("\n"))
+  const codePoints_After = Array.from(text_After.lines.join("\n"))
+  const boxes = module_Reading.boxesOf__Replacement({
+    text_Before,
+    text_After,
+    runs
+  })
+    .map((box_Reading) => indexedOf__Box({
+      box_Reading,
+      text_Before,
+      text_After
+    }))
+    .flatMap((box_Indexed) => spacedOf__Box({
+      box_Indexed,
+      codePoints_Before,
+      codePoints_After
+    }))
+    .flatMap((box_Indexed) => linedOf__Box({
+      box_Indexed,
+      codePoints_Before,
+      codePoints_After
+    }))
+  const isSpacing = (box_Indexed: _Box_Indexed_) => isSpacing__CodePoints(codePoints_Before.slice(
+    box_Indexed.from_Before,
+    box_Indexed.to_Before
+  )) && isSpacing__CodePoints(codePoints_After.slice(
+    box_Indexed.from_After,
+    box_Indexed.to_After
+  ))
+  const isAll_Spacing = boxes.every(isSpacing)
+  const runOf = (box_Indexed: _Box_Indexed_) => runOf__Box({
+    box_Reading: readingOf__Box({
+      box_Indexed,
+      text_Before,
+      text_After
+    }),
+    origin
+  })
+  return {
+    runs: boxes
+      .filter((box_Indexed) => isAll_Spacing || !isSpacing(box_Indexed))
+      .map(runOf),
+    runs_Spacing: isAll_Spacing
+      ? []
+      : boxes
+        .filter(isSpacing)
+        .map(runOf)
+  }
+}
+
+interface _Box_Indexed_ {
+  from_Before: number
+  to_Before: number
+  from_After: number
+  to_After: number
+  word: string
+}
+
+interface _Api___indexedOf__Box_ {
+  box_Reading: _Box_Reading_
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+function indexedOf__Box({
+  box_Reading,
+  text_Before,
+  text_After
+}: _Api___indexedOf__Box_): _Box_Indexed_ {
+  return {
+    from_Before: indexOf__Position({
+      text_Model: text_Before,
+      position: box_Reading.range_Before.from
+    }),
+    to_Before: indexOf__Position({
+      text_Model: text_Before,
+      position: box_Reading.range_Before.to
+    }),
+    from_After: indexOf__Position({
+      text_Model: text_After,
+      position: box_Reading.range_After.from
+    }),
+    to_After: indexOf__Position({
+      text_Model: text_After,
+      position: box_Reading.range_After.to
+    }),
+    word: box_Reading.word
+  }
+}
+
+interface _Api___spacedOf__Box_ {
+  box_Indexed: _Box_Indexed_
+  codePoints_Before: Array<string>
+  codePoints_After: Array<string>
+}
+
+// a box whose one side is only spacing, the other more, as the old space
+// before } and the comma and lines put in before the new line break: the
+// spacing paired with the spacing at the other side's end, its last, or
+// else its first, a box of its own, and the rest of that side put in, or
+// taken out, beside it
+function spacedOf__Box({
+  box_Indexed,
+  codePoints_Before,
+  codePoints_After
+}: _Api___spacedOf__Box_): Array<_Box_Indexed_> {
+  const before = codePoints_Before.slice(
+    box_Indexed.from_Before,
+    box_Indexed.to_Before
+  )
+  const after = codePoints_After.slice(
+    box_Indexed.from_After,
+    box_Indexed.to_After
+  )
+  if (before.length > 0 && isSpacing__CodePoints(before) && !isSpacing__CodePoints(after)) {
+    const count_Last = countOf__Spacing(after.toReversed())
+    const count_First = countOf__Spacing(after)
+    if (count_Last > 0) {
+      return [
+        {
+          from_Before: box_Indexed.from_Before,
+          to_Before: box_Indexed.from_Before,
+          from_After: box_Indexed.from_After,
+          to_After: box_Indexed.to_After - count_Last,
+          word: WORD_INSERTED
+        },
+        {
+          ...box_Indexed,
+          from_After: box_Indexed.to_After - count_Last,
+          word: WORD_REPLACED
+        }
+      ]
+    }
+    if (count_First > 0) {
+      return [
+        {
+          ...box_Indexed,
+          to_After: box_Indexed.from_After + count_First,
+          word: WORD_REPLACED
+        },
+        {
+          from_Before: box_Indexed.to_Before,
+          to_Before: box_Indexed.to_Before,
+          from_After: box_Indexed.from_After + count_First,
+          to_After: box_Indexed.to_After,
+          word: WORD_INSERTED
+        }
+      ]
+    }
+  }
+  if (after.length > 0 && isSpacing__CodePoints(after) && !isSpacing__CodePoints(before)) {
+    const count_Last = countOf__Spacing(before.toReversed())
+    const count_First = countOf__Spacing(before)
+    if (count_Last > 0) {
+      return [
+        {
+          from_Before: box_Indexed.from_Before,
+          to_Before: box_Indexed.to_Before - count_Last,
+          from_After: box_Indexed.from_After,
+          to_After: box_Indexed.from_After,
+          word: WORD_REMOVED
+        },
+        {
+          ...box_Indexed,
+          from_Before: box_Indexed.to_Before - count_Last,
+          word: WORD_REPLACED
+        }
+      ]
+    }
+    if (count_First > 0) {
+      return [
+        {
+          ...box_Indexed,
+          to_Before: box_Indexed.from_Before + count_First,
+          word: WORD_REPLACED
+        },
+        {
+          from_Before: box_Indexed.from_Before + count_First,
+          to_Before: box_Indexed.to_Before,
+          from_After: box_Indexed.to_After,
+          to_After: box_Indexed.to_After,
+          word: WORD_REMOVED
+        }
+      ]
+    }
+  }
+  return [box_Indexed]
+}
+
+const WORD_INSERTED = "inserted"
+const WORD_REMOVED = "removed"
+const WORD_REPLACED = "replaced"
+
+function isSpacing__CodePoints(
+  codePoints: Array<string>
+): boolean {
+  return codePoints.every((codePoint) => REGEXP_SPACING.test(codePoint))
+}
+
+const REGEXP_SPACING = /^\s$/u
+
+function countOf__Spacing(
+  codePoints: Array<string>
+): number {
+  const index = codePoints.findIndex((codePoint) => !REGEXP_SPACING.test(codePoint))
+  return index === -1 ? codePoints.length : index
+}
+
+interface _Api___linedOf__Box_ {
+  box_Indexed: _Box_Indexed_
+  codePoints_Before: Array<string>
+  codePoints_After: Array<string>
+}
+
+// a box put in, or taken out, holding whole lines and part of a line at
+// either end, as a comma and the two lines after it: the whole lines a box
+// of their own, and each part of a line, so what's only whole lines is
+// read as lines; a box within a line, or replacing anything, as it is
+function linedOf__Box({
+  box_Indexed,
+  codePoints_Before,
+  codePoints_After
+}: _Api___linedOf__Box_): Array<_Box_Indexed_> {
+  const isPut = box_Indexed.from_Before === box_Indexed.to_Before
+  const isTaken = box_Indexed.from_After === box_Indexed.to_After
+  if (isPut === isTaken) return [box_Indexed]
+  const stretches = stretchesOf__Lines({
+    codePoints: isPut ? codePoints_After : codePoints_Before,
+    from: isPut ? box_Indexed.from_After : box_Indexed.from_Before,
+    to: isPut ? box_Indexed.to_After : box_Indexed.to_Before
+  })
+  return stretches.map((stretch) => isPut
+    ? {
+      ...box_Indexed,
+      from_After: stretch.from,
+      to_After: stretch.to
+    }
+    : {
+      ...box_Indexed,
+      from_Before: stretch.from,
+      to_Before: stretch.to
+    })
+}
+
+interface _Api___stretchesOf__Lines_ {
+  codePoints: Array<string>
+  from: number
+  to: number
+}
+
+interface _Stretch_Lines_ {
+  from: number
+  to: number
+}
+
+// from to to cut where its whole lines start and end: the part of a line
+// before them, them, and the part of a line after them, each there's any
+// of; all of it as one where it holds no whole line
+function stretchesOf__Lines({
+  codePoints,
+  from,
+  to
+}: _Api___stretchesOf__Lines_): Array<_Stretch_Lines_> {
+  const isStart_Line = (index: number) => index === 0 || codePoints[index - 1] === "\n"
+  const isEnd_Line = (index: number) => index === codePoints.length || codePoints[index] === "\n"
+  const indexOf_Break = codePoints.indexOf(
+    "\n",
+    from
+  )
+  const end_Head = isStart_Line(from) ? from : indexOf_Break
+  const start_Tail = isEnd_Line(to) ? to : codePoints.lastIndexOf(
+    "\n",
+    to - 1
+  ) + 1
+  if (end_Head === -1 || end_Head >= to || start_Tail <= end_Head) {
+    return [
+      {
+        from,
+        to
+      }
+    ]
+  }
+  const start_Line = isStart_Line(end_Head) && end_Head === from ? end_Head : end_Head + 1
+  const end_Line = codePoints.indexOf(
+    "\n",
+    start_Line
+  )
+  const isWhole = start_Line < start_Tail && (end_Line === -1 ? codePoints.length : end_Line) <= start_Tail
+  if (!isWhole) {
+    return [
+      {
+        from,
+        to
+      }
+    ]
+  }
+  return [
+    {
+      from,
+      to: end_Head
+    },
+    {
+      from: end_Head,
+      to: start_Tail
+    },
+    {
+      from: start_Tail,
+      to
+    }
+  ].filter((stretch) => stretch.from < stretch.to)
+}
+
+interface _Api___readingOf__Box_ {
+  box_Indexed: _Box_Indexed_
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+function readingOf__Box({
+  box_Indexed,
+  text_Before,
+  text_After
+}: _Api___readingOf__Box_): _Box_Reading_ {
+  return {
+    range_Before: {
+      from: positionOf__Index({
+        text_Model: text_Before,
+        index: box_Indexed.from_Before
+      }),
+      to: positionOf__Index({
+        text_Model: text_Before,
+        index: box_Indexed.to_Before
+      })
+    },
+    range_After: {
+      from: positionOf__Index({
+        text_Model: text_After,
+        index: box_Indexed.from_After
+      }),
+      to: positionOf__Index({
+        text_Model: text_After,
+        index: box_Indexed.to_After
+      })
+    },
+    word: box_Indexed.word
   }
 }
 
@@ -1950,6 +2338,7 @@ interface _Compared_Change_ {
   isApplied: boolean
   isStale: boolean
   runs: Array<_Run_Placed_>
+  runs_Spacing: Array<_Run_Change_>
   ranges_Kept: Array<_Range_Text_>
 }
 
@@ -2072,6 +2461,9 @@ function drawnOf__Frame<State>({
   const ranges_Current = isPoint
     ? []
     : rangesBefore__Frame(frame_Model)
+  const ranges_Spacing_Current = isPoint
+    ? []
+    : spacingBefore__Frame(frame_Model)
   const run_Current = isPoint
     ? null
     : runOf__Side({
@@ -2081,6 +2473,7 @@ function drawnOf__Frame<State>({
       isEnd_Document,
       texts: texts_Current,
       ranges_Change: ranges_Current,
+      ranges_Spacing: ranges_Spacing_Current,
       lines_Syntax: lines_Document.slice(
         frame_Model.first,
         frame_Model.last + 1
@@ -2173,6 +2566,27 @@ function rangesBefore__Frame(
         outer: end_Change.change_Placed.outer,
         place: run_Placed.place,
         isStale: end_Change.change_Placed.isStale
+      })))
+}
+
+// where a frame's changes change only spacing beside what else they
+// change, on its lines as they are
+function spacingBefore__Frame(
+  frame_Model: _Frame_Model_
+): Array<_Range_Text_> {
+  return frame_Model.ends
+    .filter((end_Change) => end_Change.kind === "SPAN")
+    .flatMap((end_Change) => end_Change.change_Placed.runs_Spacing
+      .filter((run_Spacing) => run_Spacing.kind !== "INSERTED")
+      .map((run_Spacing) => ({
+        from: inFrame__Position({
+          position: run_Spacing.range_Before.from,
+          line_First: frame_Model.first
+        }),
+        to: inFrame__Position({
+          position: run_Spacing.range_Before.to,
+          line_First: frame_Model.first
+        })
       })))
 }
 
@@ -2279,6 +2693,7 @@ interface _Api___runOf__Side_ {
   isEnd_Document: boolean
   texts: Array<string>
   ranges_Change: Array<_Range_Change_>
+  ranges_Spacing: Array<_Range_Text_>
   lines_Syntax: Array<_Line_Run_>
   origins_Lines: Array<Array<_Origin_Line_>>
   notes_Placed: Array<_Placed_Note_>
@@ -2294,6 +2709,7 @@ function runOf__Side({
   isEnd_Document,
   texts,
   ranges_Change,
+  ranges_Spacing,
   lines_Syntax,
   origins_Lines,
   notes_Placed,
@@ -2316,7 +2732,8 @@ function runOf__Side({
         line: index,
         isEnd_Document,
         spans_Line,
-        ranges_Change
+        ranges_Change,
+        ranges_Spacing
       })
       return {
         layer: "DOCUMENT",
@@ -2441,15 +2858,20 @@ interface _Api___markerOf__Line_ {
   isEnd_Document: boolean
   spans_Line: Array<_Span_Line_>
   ranges_Change: Array<_Range_Change_>
+  ranges_Spacing: Array<_Range_Text_>
 }
 
+// a line's mark: what's whole on it, put in, taken out or moved; or
+// changed, where any change is on it, or spacing changes beside what else
+// a change does, drawn round nothing, over a character of it
 function markerOf__Line({
   side,
   texts,
   line,
   isEnd_Document,
   spans_Line,
-  ranges_Change
+  ranges_Change,
+  ranges_Spacing
 }: _Api___markerOf__Line_): _Marker_Gutter_ {
   const count = countOf__CodePoints(texts[line] ?? "")
   const kinds_Whole: Array<_Kind_Change_> = [
@@ -2484,7 +2906,20 @@ function markerOf__Line({
         ) >= count
     if (isWhole) return MARKERMAP__KIND_CHANGE[kind_Whole]
   }
-  return count > 0 && spans_Line.length > 0 ? "changed" : "none"
+  const isSpaced = ranges_Spacing.some((range_Spacing) => orderOf__Positions({
+    position: range_Spacing.from,
+    position_Other: {
+      line,
+      offset: count
+    }
+  }) < 0 && orderOf__Positions({
+    position: range_Spacing.to,
+    position_Other: {
+      line,
+      offset: 0
+    }
+  }) > 0)
+  return count > 0 && (spans_Line.length > 0 || isSpaced) ? "changed" : "none"
 }
 
 interface _Api___isOver__Break_ {
@@ -2931,6 +3366,18 @@ function proposedOf__Frame<State>({
         data: mark.data
       }
       : mark)
+  const ranges_Spacing = spacingAfter__Pieces({
+    pieces_Placed,
+    changes_Placed: [
+      ...changes_Placed,
+      ...changes_Within
+    ]
+  }).map((range_Spacing) => isBreak_Leading
+    ? {
+      from: shiftedUp__Position(range_Spacing.from),
+      to: shiftedUp__Position(range_Spacing.to)
+    }
+    : range_Spacing)
   const ranges_Change = rangesAfter__Pieces({
     pieces_Placed,
     changes_Placed: [
@@ -2961,6 +3408,7 @@ function proposedOf__Frame<State>({
         isEnd_Document,
         texts,
         ranges_Change,
+        ranges_Spacing,
         lines_Syntax: markedOf__Lines({
           lines: parseLines_ViewModel({
             multilineText: [
@@ -3516,6 +3964,53 @@ function endAfter__Text({
       line: position.line + lines.length - 1,
       offset: countOf__CodePoints(lines.at(-1) ?? "")
     }
+}
+
+interface _Api___spacingAfter__Pieces_ {
+  pieces_Placed: Array<_Placed_Piece_>
+  changes_Placed: Array<_Placed_Change_>
+}
+
+// where changes change only spacing beside what else they change, on the
+// lines as proposed, each where its piece is placed, as rangesOf__Pieces
+// places their places
+function spacingAfter__Pieces({
+  pieces_Placed,
+  changes_Placed
+}: _Api___spacingAfter__Pieces_): Array<_Range_Text_> {
+  return pieces_Placed.flatMap((piece_Placed): Array<_Range_Text_> => {
+    const piece_Applied = piece_Placed.piece_Applied
+    if (piece_Applied.kind !== "CHANGE") return []
+    const change_Placed = changes_Placed.find((change_Each) => change_Each.source === piece_Applied.source && change_Each.index === piece_Applied.index && isSame__Id_Text({
+      id_Text: change_Each.on,
+      id_Text_Other: piece_Applied.on
+    }))
+    if (change_Placed === undefined) return []
+    return change_Placed.runs_Spacing.flatMap((run_Spacing): Array<_Range_Text_> => {
+      const range = run_Spacing.range_After === null
+        ? null
+        : intersectionOf__Ranges({
+          range: run_Spacing.range_After,
+          range_Other: piece_Applied.range
+        })
+      return range === null
+        ? []
+        : [
+          {
+            from: movedTo__Position({
+              position: range.from,
+              from: piece_Applied.range.from,
+              to: piece_Placed.position
+            }),
+            to: movedTo__Position({
+              position: range.to,
+              from: piece_Applied.range.from,
+              to: piece_Placed.position
+            })
+          }
+        ]
+    })
+  })
 }
 
 interface _Api___rangesAfter__Pieces_ {
