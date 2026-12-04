@@ -11,8 +11,8 @@ export {
 // what any reading must hold, whatever the kind of file, each thing found
 // wanting said: what's outside every part the same either side, spacing
 // aside, so the parts hold every change; and its changes, cut by its
-// reading, in order, none two at one point, rebuilding what's proposed
-// from what was. The properties hold every reading to it, and the measure
+// reading, in order, none two at one point, none the same either side,
+// changing nothing, rebuilding what's proposed from what was. The properties hold every reading to it, and the measure
 // of this repository's history, scripts/measureStructure.ts, each it reads
 const issuesOf = (
   text_Before: string,
@@ -52,6 +52,18 @@ const issuesOf = (
       change.range_Before.to.line,
       change.range_Before.to.offset
     ),
+    text_Taken: [...text_Before].slice(
+      offsetOf(
+        text_Before,
+        change.range_Before.from.line,
+        change.range_Before.from.offset
+      ),
+      offsetOf(
+        text_Before,
+        change.range_Before.to.line,
+        change.range_Before.to.offset
+      )
+    ).join(""),
     text: [...text_After].slice(
       offsetOf(
         text_After,
@@ -65,12 +77,17 @@ const issuesOf = (
       )
     ).join("")
   }))
-  const issues = spans.slice(1).flatMap((span, index) => {
-    const span_Before = spans[index]!
-    return span_Before.to <= span.from && !(span_Before.from === span.from && span_Before.to === span.to)
-      ? []
-      : [`its changes ${index + 1} and ${index + 2} are out of order, or two at one point`]
-  })
+  const issues = [
+    ...spans.slice(1).flatMap((span, index) => {
+      const span_Before = spans[index]!
+      return span_Before.to <= span.from && !(span_Before.from === span.from && span_Before.to === span.to)
+        ? []
+        : [`its changes ${index + 1} and ${index + 2} are out of order, or two at one point`]
+    }),
+    ...spans.flatMap((span, index) => span.text_Taken === span.text
+      ? [`its change ${index + 1} is the same either side, changing nothing`]
+      : [])
+  ]
   const rebuilt = [...text_Before]
   for (const span of spans.toReversed()) {
     rebuilt.splice(

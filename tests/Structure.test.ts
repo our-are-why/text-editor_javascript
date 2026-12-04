@@ -134,6 +134,30 @@ test("sleep's changes, as its agent's given them, cut by its reading: the guard 
   ])
 })
 
+test("no change is the same either side: where the reading takes text out and puts the same back, a call's parameters put one to a line and a term put in after it, the stretch that reads the same either side once its edges are trimmed isn't offered as a change, which would change nothing", () => {
+  const text_Before = "function appliedOf__Changes_Copy({\n}: _Api___appliedOf__Changes_Copy_): string {\n  changes.toSorted((change, change_Other) => indexOf__Position({\n    position: change_Other.range.from\n  }) - indexOf__Position({\n  })).reduce(\n    (codePoints, change) => [\n      ...codePoints.slice(\n        indexOf__Position({\n        })\n      ),\n      ...codePoints.slice(indexOf__Position({\n      }))\n    ],\n  ).join(\"\")\n}"
+  const text_After = "function appliedOf__Changes_Copy({\n}: _Api___appliedOf__Changes_Copy_): string {\n  changes.toSorted((\n  ) => indexOf__Position({\n    position: change_Other.range.from\n  }) - indexOf__Position({\n  }) - change.unit.after.first).reduce(\n    (codePoints, change) => [\n      ...codePoints.slice(\n        indexOf__Position({\n        })\n      ),\n      ...codePoints.slice(indexOf__Position({\n      }))\n    ],\n  ).join(\"\")\n}"
+  expect(issuesOf(
+    text_Before,
+    text_After,
+    readOf__Structure({
+      module_Structure: structuresReady["ts"]!,
+      text_Before,
+      text_After
+    })
+  )).toEqual([])
+})
+
+test("two statements side by side taken out are a change each, cut where one ends and the other begins, so each can go in a proposal of its own; two put in at one point are one change, as both go in there", () => {
+  expect(changesOf("const a = 1;\nlog(a);\ndrop();\nconst c = 3;\n", "const a = 1;\nconst c = 3;\n")).toEqual([
+    ["log(a);", ""],
+    ["\ndrop();\n", ""]
+  ])
+  expect(changesOf("const a = 1;\nconst c = 3;\n", "const a = 1;\nlog(a);\ndrop();\nconst c = 3;\n")).toEqual([
+    ["", "log(a);\ndrop();\n"]
+  ])
+})
+
 test("a text the same either side reads as no units", () => {
   expect(readOf(SLEEP_BEFORE, SLEEP_BEFORE)).toEqual([])
 })
@@ -517,6 +541,45 @@ test("a whole line taken out is before the line after it in what's proposed, no 
   ])
 })
 
+test("a change within a line is on that line either side, though one side has nothing: a word put in mid-line, or taken out, its line either side; a line's statement rewritten, its line either side, each of its changes; only a side with nothing at a line's start, across from whole lines, has no line of its own", () => {
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const linesOf = (text_Before: string, text_After: string) => {
+    const changes = changesOf__Reading({
+      text_Before: textOf(text_Before),
+      text_After: textOf(text_After),
+      reading: readOf__Structure({ module_Structure: module_JavaScript, text_Before, text_After })
+    })
+    return changes.kind === "READ" ? changes.changes.map((change) => [change.unit.before, change.unit.after]) : changes.kind
+  }
+  const line = { first: 1, last: 1 }
+  expect(linesOf("const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n", "const a = 1;\nconst b = compute(a, 2, true);\nconst c = 3;\n")).toEqual([[line, line]])
+  expect(linesOf("const a = 1;\nconst b = compute(a, 2, true);\nconst c = 3;\n", "const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n")).toEqual([[line, line]])
+  expect(linesOf("const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n", "const a = 1;\nlog(a);\nconst c = 3;\n")).toEqual([
+    [line, line],
+    [line, line]
+  ])
+  expect(linesOf("const a = 1;\n", "const a = 1;\nconst b = 2;\n")).toEqual([
+    [{ first: 1, last: 0 }, line]
+  ])
+})
+
+test("a sentence run on past its line's end, in Markdown, cut where its words change: its full stop made a comma and its words on its line, then the rest put in at its line's end, onto the next, each change on the lines its text is on", () => {
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const text_Before = "- **The layers**: models in\n  `a.ts`, JSON in `b.ts`.\n- **The world**, next.\n"
+  const text_After = "- **The layers**: models in\n  `a.ts`, JSON in `b.ts`, an agent's\n  readings in `c.ts`.\n- **The world**, next.\n"
+  const changes = changesOf__Reading({
+    text_Before: textOf(text_Before),
+    text_After: textOf(text_After),
+    reading: readOf__Structure({ module_Structure: module_Markdown, text_Before, text_After })
+  })
+  const offsetOf = (text: string, line: number, offset: number) => text.split("\n").slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
+  const textIn = (text: string, range: _Range_Text_) => [...text].slice(offsetOf(text, range.from.line, range.from.offset), offsetOf(text, range.to.line, range.to.offset)).join("")
+  expect(changes.kind === "READ" ? changes.changes.map((change) => [textIn(text_Before, change.range_Before), textIn(text_After, change.range_After), change.unit.before, change.unit.after]) : changes.kind).toEqual([
+    [".", ", an agent's", { first: 1, last: 1 }, { first: 1, last: 1 }],
+    ["", "\n  readings in `c.ts`.", { first: 1, last: 1 }, { first: 1, last: 2 }]
+  ])
+})
+
 // TypeScript's, TSX's and JSON's structures, doctor:typescript, doctor:tsx
 // and doctor:json, each read as JavaScript's is
 
@@ -582,6 +645,30 @@ test("a separator joins what's new or removed beside it, never what's edited bes
     "{\"a\":1}\n",
     "{\"b\":2,\"a\":1}\n"
   )).toEqual([`NEW pair: PUT_IN "\\"b\\":2,"`])
+})
+
+test("a word says where its unit went only when it's found once either side: a pair whose value was taken out into a constant stays edited in its place, its key put in again in a new object after it, where a key found once before and twice after had paired it with the new object's, read as moved there", () => {
+  expect(readIn(
+    "ts",
+    "const report = {\n  file: pathFile,\n  commit: (await head()).trim(),\n  tests\n}\n",
+    "const commitHead = (await head()).trim()\nconst report = {\n  file: pathFile,\n  commit: commitHead,\n  tests\n}\nconst key = {\n  mode: \"sample\",\n  commit: commitHead\n}\n"
+  )).toEqual([
+    `MOVED call_expression: MOVED_OUT "(await head()).trim()", MOVED_IN "(await head()).trim()"`,
+    `NEW lexical_declaration: PUT_IN "const commitHead ="`,
+    `EDITED pair: PUT_IN "commitHead"`,
+    `NEW lexical_declaration: PUT_IN "const key = {\\n  mode: \\"sample\\",\\n  commit: commitHead\\n}"`
+  ])
+})
+
+test("a declaration's paired by its name only where the name's found once either side: of two objects' pairs of one key, one taken out and the other rewritten, each read as itself, where the first had been paired with the one left after, read as moved into the other object, the other's own taken out", () => {
+  expect(readIn(
+    "js",
+    "const fast = {\n  mode: \"quick\",\n  size: 1\n}\nconst slow = {\n  mode: \"careful\",\n  size: 2\n}\n",
+    "const fast = {\n  size: 1\n}\nconst slow = {\n  mode: \"more careful\",\n  size: 2\n}\n"
+  )).toEqual([
+    `REMOVED pair: TAKEN_OUT "mode: \\"quick\\","`,
+    `REWRITTEN pair: TAKEN_OUT "careful", PUT_IN "more careful"`
+  ])
 })
 
 // Markdown's structure, doctor:markdown: its blocks, a paragraph's

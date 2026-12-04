@@ -161,4 +161,24 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   thousand runs a property: none killed, 0 of 62 and 0 of 21. So the gaps
   are in what's checked, not in how much is tried: more fuzzing won't close
   them, sharper checks, or less code, will.
+- **2026-12-04, the survivors' effect and the triage begun:** the 62 and
+  the 21 against the last sixty commits' 525 real changes: the matcher's
+  26 change some reading, 36 none; the cut's 7 change some, 14 none, one
+  of them 430 of the 525, a change within a line given no line its empty
+  side. Each that changes some, its smallest real change minimized, both
+  readings read, the right one judged: where it's doctor's, a test that
+  fails with the mutant in, ten killed so far, the unique words, the name
+  pairing, the separator, a change's lines within a line, a region's
+  units cut apart, a Markdown sentence run on, and no change the same
+  either side, now a check every reading's held to, `tests/held.ts`.
+  Where it's the mutant's, a finding, in `notes/FUZZING.md`'s `## open`:
+  a mark taken for a word of its text, and a small expression anchored
+  across unrelated statements; and the new check found a third in the
+  history, a change that changes nothing, in 15 files. Where neither
+  reading's the better, the bottom-up pass's dice, keeping a container in
+  place by weight, mechanisms whose work others do but in tangled
+  rewrites, none pinned: their readings there aren't right or wrong, so a
+  test would cry wolf when they improve. Of those that change nothing,
+  guards that can't fire as they're called, to be taken out rather than
+  tested, and a loop's second round that never mattered.
 
