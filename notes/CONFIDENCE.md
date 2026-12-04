@@ -50,6 +50,30 @@ time; survived if every test passes.
 - **Reproducible:** a mutant's id is its kind, line and column, the same
   each run of the same commit; a sample's drawn by seed. Run one again, its
   tests' output shown: `bun scripts/mutants.ts <file> only <id>`.
+- **Survivors at depth:** `bun scripts/mutants.ts <file> again <report>
+  [runs]`, a report's survivors run again, each property drawing `runs`,
+  a thousand by default: one killed then is seen by a property, the
+  suite's budget too small for it; one that survives still, by none, its
+  gap in what's checked, not how much is tried.
+- **Survivors' effect:** `bun scripts/mutants.ts <file> effect <report>
+  [commits]`, what each survivor does to doctor's readings, their changes
+  cut and their changes by lines, of the last commits' real changes to this
+  repository, sixty by default, read from git once into the copy: none
+  changed, a mutant that changes nothing there, or a mechanism another
+  does the work of; some changed, a blind spot, the first shown, a real
+  change to make a test of, its reading as it is checked first. `bun
+  scripts/mutants.ts <file> show <id>[,<id>…] [commits]` shows each one's
+  smallest three of them, what each reading says that the other doesn't.
+- **Stopped and taken up:** a sample, `again` and `effect` keep each
+  mutant's result as it's had, in `.coverage/mutants/`, a
+  `.progress.jsonl` beside the reports, its first line what makes it the
+  same run, the commit, the tests' texts, the report, the budget; run again
+  the same way, it takes up where it left off. A run of the tests killed
+  from outside, by the memory guard or the kernel, stops the campaign
+  rather than count its mutant killed. One campaign at a time, each through
+  `.claude-session/watch/testrun.sh`, as `.claude/rules/testing.md` says:
+  `effect` holds about a gigabyte and a half, and takes about a minute a
+  survivor, reading 524 real changes each time.
 - **Reading survivors:** the report's in `.coverage/mutants/`. Each
   survivor is one of: a blind spot, so a test that would kill it is written,
   in the part's test file, proved to fail with the mutant in; dead or
@@ -132,6 +156,9 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   its share and weights, the move floor, roles, the top-down pass, the
   separators, names and words. Some change nothing, `-1` to `-0` where it's
   never read; most are thresholds and edges no test sits at, or a
-  mechanism another does the work of. To come: the survivors again at
-  depth, a thousand runs a property, then each accounted for.
+  mechanism another does the work of.
+- **2026-12-04, mutants at depth:** the 62 and the 21 survivors again, a
+  thousand runs a property: none killed, 0 of 62 and 0 of 21. So the gaps
+  are in what's checked, not in how much is tried: more fuzzing won't close
+  them, sharper checks, or less code, will.
 

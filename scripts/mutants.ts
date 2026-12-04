@@ -4,7 +4,11 @@ import {
   mkdtempSync,
   rmSync,
   symlinkSync,
-  mkdirSync
+  mkdirSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  appendFileSync
 } from "node:fs"
 import {
   Parser,
@@ -33,6 +37,21 @@ import {
 //   thousand by default, where the suite draws a few hundred: one killed
 //   then is seen by a property, its budget in the suite too small; one
 //   surviving still is seen by none
+// bun scripts/mutants.ts <file> effect <report> [commits]
+//   what each of a report's survivors does to doctor's readings of real
+//   changes, the last commits' changes to this repository, sixty by
+//   default: none changed, a mutant that changes nothing there, or a
+//   mechanism doing no work another doesn't; some changed, a blind spot,
+//   the first shown, to be made a test
+// bun scripts/mutants.ts <file> show <id>[,<id>…] [commits]
+//   each survivor's effect shown: the smallest three of the real changes it
+//   reads otherwise, each reading's units and changes that the other
+//   hasn't, - the file as it is, + the mutant, to judge which is right
+//
+// A long run keeps each mutant's result as it's had, in .coverage/mutants/,
+// so one stopped, by the memory guard or a restart, takes up where it left
+// off when it's run again the same way, on the same commit, with the same
+// tests. A run of the tests killed from outside isn't counted: the run stops.
 
 interface _Mutant_ {
   id: string
@@ -49,9 +68,23 @@ interface _Result_Mutant_ {
   seconds: number
 }
 
+// what's read of a report: its survivors, by id
+interface _Report_Survivors_ {
+  survived: Array<_Survivor_Report_>
+}
+
+interface _Survivor_Report_ {
+  id: string
+}
+
 const dirRoot = join(
   import.meta.dir,
   ".."
+)
+const dirReport = join(
+  dirRoot,
+  ".coverage",
+  "mutants"
 )
 const testsDefault = [
   "tests/Structure.test.ts",
@@ -83,6 +116,49 @@ const operatorsFlipped = new Map([
   ["+", "-"],
   ["-", "+"]
 ])
+// what the copy runs to read the real changes, by the copy's own doctor and
+// modules: each one's hash of its reading, its changes cut by it, and its
+// changes by lines, as a file read by no module's are
+const textDigest = `import { readOf__Structure, changesOf__Reading, changesOf__Units, unitsOf__Lines, parseTexts_Line } from "./source/core/documents/index.ts"
+import { MODULE_STRUCTURE as ts } from "./structures/typescript.ts"
+import { MODULE_STRUCTURE as tsx } from "./structures/tsx.ts"
+import { MODULE_STRUCTURE as md } from "./structures/markdown.ts"
+import { MODULE_STRUCTURE as json } from "./structures/json.ts"
+const modules = { ts, tsx, md, json }
+const texts = JSON.parse(await Bun.file("effect-texts.json").text())
+const lines = []
+for (const text of texts) {
+  const reading = readOf__Structure({ module_Structure: modules[text.extension], text_Before: text.before, text_After: text.after })
+  const model_Before = { lines: parseTexts_Line(text.before), marks: [] }
+  const model_After = { lines: parseTexts_Line(text.after), marks: [] }
+  const changes = changesOf__Reading({ text_Before: model_Before, text_After: model_After, reading })
+  const changes_Lines = changesOf__Units({ text_Before: model_Before, text_After: model_After, units: unitsOf__Lines({ lines_Before: text.before.split("\\n"), lines_After: text.after.split("\\n") }) })
+  lines.push(\`\${text.key.split(" ").join("_")} \${Bun.hash(JSON.stringify([reading.units, changes, changes_Lines])).toString(16)}\`)
+}
+console.log(lines.join("\\n\\u0000\\n"))
+`
+// what the copy runs to show its readings of the texts given: each unit,
+// its kind and type, its parts' sides, roles and texts; each change cut, its
+// lines either side
+const textShown = `import { readOf__Structure, changesOf__Reading, parseTexts_Line } from "./source/core/documents/index.ts"
+import { MODULE_STRUCTURE as ts } from "./structures/typescript.ts"
+import { MODULE_STRUCTURE as tsx } from "./structures/tsx.ts"
+import { MODULE_STRUCTURE as md } from "./structures/markdown.ts"
+import { MODULE_STRUCTURE as json } from "./structures/json.ts"
+const modules = { ts, tsx, md, json }
+const texts = JSON.parse(await Bun.file("effect-texts.json").text())
+const entries = []
+for (const text of texts) {
+  const reading = readOf__Structure({ module_Structure: modules[text.extension], text_Before: text.before, text_After: text.after })
+  const codePoints = { BEFORE: Array.from(text.before), AFTER: Array.from(text.after) }
+  const lines = reading.units.map((unit) => \`unit \${unit.kind} \${unit.type}\${unit.isMoved ? " moved" : ""}: \${unit.parts.map((part) => \`\${part.side === "BEFORE" ? "b" : "a"}.\${part.role} \${JSON.stringify(codePoints[part.side].slice(part.from, part.to).join("")).slice(0, 70)}\`).join(", ")}\`)
+  const changes = changesOf__Reading({ text_Before: { lines: parseTexts_Line(text.before), marks: [] }, text_After: { lines: parseTexts_Line(text.after), marks: [] }, reading })
+  if (changes.kind === "READ") for (const change of changes.changes) lines.push(\`change lines \${change.unit.before.first + 1}-\${change.unit.before.last + 1} to \${change.unit.after.first + 1}-\${change.unit.after.last + 1} \${JSON.stringify(change.unit.reading).slice(0, 80)}\`)
+  else lines.push("changes UNREAD")
+  entries.push(\`\${text.key.split(" ").join("_")} \${lines.join("\\n")}\`)
+}
+console.log(entries.join("\\n\\u0000\\n"))
+`
 const pathGiven = process.argv[2]
 if (pathGiven === undefined) {
   console.log("bun scripts/mutants.ts <file> [count] [seed] [test files…], or <file> only <id> [test files…]")
@@ -91,12 +167,18 @@ if (pathGiven === undefined) {
 const pathFile: string = pathGiven
 const isOnly = process.argv[3] === "only"
 const isAgain = process.argv[3] === "again"
+const isEffect = process.argv[3] === "effect"
+const pathReport_Effect = isEffect ? process.argv[4] ?? "" : ""
+const commitsEffect = isEffect ? Number(process.argv[5] ?? "60") : 0
+const isShow = process.argv[3] === "show"
+const idsShow = isShow ? (process.argv[4] ?? "").split(",") : []
+const commitsShow = isShow ? Number(process.argv[5] ?? "60") : 0
 const idOnly = isOnly ? process.argv[4] ?? "" : ""
 const pathReport_Again = isAgain ? process.argv[4] ?? "" : ""
 const runsAgain = isAgain ? process.argv[5] ?? "1000" : ""
 const count = isOnly || isAgain ? 1 : Number(process.argv[3] ?? "60")
 const seed = isOnly || isAgain ? 0 : Number(process.argv[4] ?? "1")
-const testsGiven = process.argv.slice(isAgain ? 6 : 5)
+const testsGiven = process.argv.slice(isAgain || isEffect || isShow ? 6 : 5)
 const tests = testsGiven.length > 0 ? testsGiven : testsDefault
 if ((await Bun.$`git -C ${dirRoot} diff --quiet HEAD -- ${pathFile}`.nothrow()).exitCode !== 0) {
   console.log(`${pathFile} has changes not committed: mutants are drawn from the committed tree, so commit it first`)
@@ -106,6 +188,8 @@ const textFile = await Bun.file(join(
   dirRoot,
   pathFile
 )).text()
+const commitHead = (await Bun.$`git -C ${dirRoot} rev-parse --short HEAD`.text()).trim()
+const hashTests = await hashOf__Tests()
 await Parser.init()
 const mutants = mutantsOf({
   text: textFile,
@@ -117,6 +201,18 @@ const mutants = mutantsOf({
   ))
 })
 const dirTree = treeCopied()
+// the copy taken away, then the program left, as leaving from inside the
+// try below would pass its finally by, the copy left behind
+const exited: (code: number) => never = (code) => {
+  rmSync(
+    dirTree,
+    {
+      recursive: true,
+      force: true
+    }
+  )
+  process.exit(code)
+}
 try {
   const baseline = await runOf({
     dirTree,
@@ -126,13 +222,13 @@ try {
   })
   if (baseline.isKilled) {
     console.log(`the tree as it is fails its tests: nothing a mutant says can be trusted till it passes`)
-    process.exit(1)
+    exited(1)
   }
   if (isOnly) {
     const mutant = mutants.find((mutant_Each) => mutant_Each.id === idOnly)
     if (mutant === undefined) {
       console.log(`there's no mutant ${idOnly} of ${pathFile}`)
-      process.exit(1)
+      exited(1)
     }
     const result = await runOf({
       dirTree,
@@ -141,28 +237,56 @@ try {
       runs: ""
     })
     console.log(`${mutant.id}, line ${mutant.line}: ${JSON.stringify(mutant.text)} to ${JSON.stringify(mutant.replacement)}: ${result.isKilled ? "killed" : "survived"}`)
-    process.exit(0)
+    exited(0)
+  }
+  if (isShow) {
+    await shownOf({
+      dirTree,
+      ids: idsShow,
+      commits: commitsShow
+    })
+    exited(0)
+  }
+  if (isEffect) {
+    await effectsOf({
+      dirTree,
+      pathReport: pathReport_Effect,
+      commits: commitsEffect
+    })
+    exited(0)
   }
   if (isAgain) {
-    const report_Again: {
-      survived: Array<{
-        id: string
-      }>
-    } = JSON.parse(await Bun.file(pathReport_Again).text())
+    const textReport_Again = await Bun.file(pathReport_Again).text()
+    const report_Again: _Report_Survivors_ = JSON.parse(textReport_Again)
     const survivors = report_Again.survived.flatMap((survivor) => mutants.filter((mutant) => mutant.id === survivor.id))
+    const progress_Again = progressOf<_Run_Mutant_>({
+      name: `again-${runsAgain}`,
+      key: JSON.stringify({
+        mode: "again",
+        commit: commitHead,
+        report: Bun.hash(textReport_Again).toString(16),
+        runs: runsAgain,
+        tests,
+        hashTests
+      })
+    })
     let count_Killed = 0
     for (const [index, mutant] of survivors.entries()) {
-      const run = await runOf({
-        dirTree,
-        text: textMutated(mutant),
-        isShown: false,
-        runs: runsAgain
+      const run = await resultOf__Progress({
+        progress: progress_Again,
+        id: mutant.id,
+        made: () => runOf({
+          dirTree,
+          text: textMutated(mutant),
+          isShown: false,
+          runs: runsAgain
+        })
       })
       if (run.isKilled) count_Killed += 1
       console.log(`${index + 1}/${survivors.length} ${run.isKilled ? "killed at depth " : "SURVIVED still  "} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 50))} to ${JSON.stringify(mutant.replacement.slice(0, 50))}`)
     }
     console.log(`\n${count_Killed} of ${survivors.length} survivors killed with ${runsAgain} runs a property; ${survivors.length - count_Killed} seen by none`)
-    process.exit(0)
+    exited(0)
   }
   const canaries = mutants.filter((mutant) => mutant.id.startsWith("canary"))
   for (const canary of canaries) {
@@ -174,7 +298,7 @@ try {
     })
     if (!result.isKilled) {
       console.log(`canary ${canary.id} survived: the tests don't run this file's code, or the runner's broken`)
-      process.exit(1)
+      exited(1)
     }
   }
   const drawn = drawnOf({
@@ -182,13 +306,28 @@ try {
     count,
     seed
   })
+  const progress_Sample = progressOf<_Run_Mutant_>({
+    name: String(seed),
+    key: JSON.stringify({
+      mode: "sample",
+      commit: commitHead,
+      seed,
+      count,
+      tests,
+      hashTests
+    })
+  })
   const results: Array<_Result_Mutant_> = []
   for (const [index, mutant] of drawn.entries()) {
-    const run = await runOf({
-      dirTree,
-      text: textMutated(mutant),
-      isShown: false,
-      runs: ""
+    const run = await resultOf__Progress({
+      progress: progress_Sample,
+      id: mutant.id,
+      made: () => runOf({
+        dirTree,
+        text: textMutated(mutant),
+        isShown: false,
+        runs: ""
+      })
     })
     results.push({
       mutant,
@@ -200,7 +339,7 @@ try {
   const killed = results.filter((result) => result.isKilled).length
   const report = {
     file: pathFile,
-    commit: (await Bun.$`git -C ${dirRoot} rev-parse --short HEAD`.text()).trim(),
+    commit: commitHead,
     tests,
     seed,
     sites: mutants.length - canaries.length,
@@ -215,17 +354,6 @@ try {
       replacement: result.mutant.replacement
     }))
   }
-  const dirReport = join(
-    dirRoot,
-    ".coverage",
-    "mutants"
-  )
-  mkdirSync(
-    dirReport,
-    {
-      recursive: true
-    }
-  )
   const pathReport = join(
     dirReport,
     `${pathFile.split("/").join("_")}-${seed}.json`
@@ -255,6 +383,358 @@ interface _Site_Mutant_ {
   kind: string
   node: Node
   replacement: string
+}
+
+interface _Api___effectsOf_ {
+  dirTree: string
+  pathReport: string
+  commits: number
+}
+
+// each survivor's effect on the readings of real changes: the last commits'
+// changes to files doctor reads by syntax, their texts read from git once,
+// into the copy, each read by the copy's own doctor, the file as it is and
+// then with each survivor made, a reading told apart by its hash
+async function effectsOf({
+  dirTree,
+  pathReport,
+  commits
+}: _Api___effectsOf_): Promise<void> {
+  const textReport_Effect = await Bun.file(pathReport).text()
+  const report_Effect: _Report_Survivors_ = JSON.parse(textReport_Effect)
+  const progress_Effect = progressOf<Array<string>>({
+    name: `effect-${commits}`,
+    key: JSON.stringify({
+      mode: "effect",
+      commit: commitHead,
+      report: Bun.hash(textReport_Effect).toString(16),
+      commits
+    })
+  })
+  const texts = await textsOf__Commits(commits)
+  await Bun.write(
+    join(
+      dirTree,
+      "effect-texts.json"
+    ),
+    JSON.stringify(texts)
+  )
+  const digestOf = (text: string) => digestOf__Tree({
+    dirTree,
+    text,
+    script: textDigest
+  })
+  const baseline = await digestOf(textFile)
+  if (baseline === null) throw new Error("the file as it is couldn't read the changes")
+  console.log(`${baseline.size} real changes read, from the last ${commits} commits`)
+  const survivors = report_Effect.survived.flatMap((survivor) => mutants.filter((mutant) => mutant.id === survivor.id))
+  let count_None = 0
+  for (const [index, mutant] of survivors.entries()) {
+    const keys_Changed = await resultOf__Progress({
+      progress: progress_Effect,
+      id: mutant.id,
+      made: async () => {
+        const digest = await digestOf(textMutated(mutant))
+        return digest === null ? ["(it threw or hung)"] : [...baseline].flatMap(([
+          key,
+          hash
+        ]) => digest.get(key) === hash ? [] : [key])
+      }
+    })
+    if (keys_Changed.length === 0) count_None += 1
+    console.log(`${index + 1}/${survivors.length} ${keys_Changed.length === 0 ? "no effect     " : `${String(keys_Changed.length).padStart(4)} changed`} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 40))} to ${JSON.stringify(mutant.replacement.slice(0, 30))}${keys_Changed.length === 0 ? "" : `, as ${keys_Changed[0]}`}`)
+  }
+  console.log(`\n${count_None} of ${survivors.length} survivors change no reading of ${baseline.size} real changes; ${survivors.length - count_None} change some, blind spots`)
+}
+
+interface _Api___progressOf_ {
+  name: string
+  key: string
+}
+
+interface _Progress_<Result> {
+  path: string
+  done: Map<string, Result>
+}
+
+interface _Entry_Progress_<Result> {
+  id: string
+  result: Result
+}
+
+// a long run's progress, kept in .coverage/mutants/ as it's made: its key,
+// what makes it the same run, on the first line, then each mutant's result,
+// a line each; its results kept from before if the key's the same, or none,
+// the file begun again, if it isn't. A line cut short as the run was stopped
+// is passed over, its mutant run again
+function progressOf<Result>({
+  name,
+  key
+}: _Api___progressOf_): _Progress_<Result> {
+  mkdirSync(
+    dirReport,
+    {
+      recursive: true
+    }
+  )
+  const path = join(
+    dirReport,
+    `${pathFile.split("/").join("_")}-${name}.progress.jsonl`
+  )
+  const lines = existsSync(path) ? readFileSync(
+    path,
+    "utf8"
+  ).split("\n").filter((line) => line !== "") : []
+  const isSame = lines[0] === key
+  if (!isSame) writeFileSync(
+    path,
+    `${key}\n`
+  )
+  const done = new Map((isSame ? lines.slice(1) : []).flatMap((line) => entriesOf__Line<Result>(line)).map((entry) => [
+    entry.id,
+    entry.result
+  ]))
+  if (done.size > 0) console.log(`${done.size} done before, kept in ${path}: taken up from there`)
+  return {
+    path,
+    done
+  }
+}
+
+// a progress line's entry, or none if the line was cut short
+function entriesOf__Line<Result>(
+  line: string
+): Array<_Entry_Progress_<Result>> {
+  try {
+    return [JSON.parse(line)]
+  }
+  catch {
+    return []
+  }
+}
+
+interface _Api___resultOf__Progress_<Result> {
+  progress: _Progress_<Result>
+  id: string
+  made: () => Promise<Result>
+}
+
+// a mutant's result, kept from before, or made now and kept
+async function resultOf__Progress<Result>({
+  progress,
+  id,
+  made
+}: _Api___resultOf__Progress_<Result>): Promise<Result> {
+  const result_Kept = progress.done.get(id)
+  if (result_Kept !== undefined) return result_Kept
+  const result = await made()
+  const entry: _Entry_Progress_<Result> = {
+    id,
+    result
+  }
+  appendFileSync(
+    progress.path,
+    `${JSON.stringify(entry)}\n`
+  )
+  return result
+}
+
+interface _Text_Commit_ {
+  key: string
+  extension: string
+  before: string
+  after: string
+}
+
+// the last commits' changes to files doctor reads by syntax, each file's
+// text before and after, read from git
+async function textsOf__Commits(commits: number): Promise<Array<_Text_Commit_>> {
+  const revisions = (await Bun.$`git -C ${dirRoot} rev-list --no-merges -n ${commits} HEAD`.text()).trim().split("\n")
+  const texts: Array<_Text_Commit_> = []
+  for (const revision of revisions) {
+    const changed = (await Bun.$`git -C ${dirRoot} diff-tree --no-commit-id -r --name-status ${revision}`.nothrow().text()).trim().split("\n")
+    for (const line of changed) {
+      const [
+        status,
+        path
+      ] = line.split("\t")
+      const extension = path?.slice(path.lastIndexOf(".") + 1) ?? ""
+      if (status !== "M" || path === undefined || ![
+        "ts",
+        "tsx",
+        "md",
+        "json"
+      ].includes(extension)) continue
+      const before = await Bun.$`git -C ${dirRoot} show ${`${revision}~1:${path}`}`.nothrow().text()
+      const after = await Bun.$`git -C ${dirRoot} show ${`${revision}:${path}`}`.nothrow().text()
+      if (before !== after) {
+        texts.push({
+          key: `${revision.slice(
+            0,
+            7
+          )} ${path}`,
+          extension,
+          before,
+          after
+        })
+      }
+    }
+  }
+  return texts
+}
+
+interface _Api___digestOf__Tree_ {
+  dirTree: string
+  text: string
+  script: string
+}
+
+// the file given put in the copy, and a script run there, reading the texts
+// written beside it, its lines taken as each text's key and what it says
+async function digestOf__Tree({
+  dirTree,
+  text,
+  script
+}: _Api___digestOf__Tree_): Promise<Map<string, string> | null> {
+  await Bun.write(
+    join(
+      dirTree,
+      pathFile
+    ),
+    text
+  )
+  await Bun.write(
+    join(
+      dirTree,
+      "effect-script.ts"
+    ),
+    script
+  )
+  const subprocess = Bun.spawn(
+    [
+      "bun",
+      "effect-script.ts"
+    ],
+    {
+      cwd: dirTree,
+      stdout: "pipe",
+      stderr: "ignore",
+      timeout: secondsMost * 4 * 1000
+    }
+  )
+  const output = await new Response(subprocess.stdout).text()
+  const code = await subprocess.exited
+  stoppedIfKilled__Outside(subprocess.signalCode)
+  if (code !== 0) return null
+  return new Map(output.trim().split("\n\u0000\n").map((entry) => {
+    const at = entry.indexOf(" ")
+    return [
+      entry.slice(
+        0,
+        at
+      ),
+      entry.slice(at + 1)
+    ]
+  }))
+}
+
+interface _Api___shownOf_ {
+  dirTree: string
+  ids: Array<string>
+  commits: number
+}
+
+// each survivor's effect shown on the smallest of the real changes it reads
+// otherwise: what each reading says that the other doesn't
+async function shownOf({
+  dirTree,
+  ids,
+  commits
+}: _Api___shownOf_): Promise<void> {
+  const texts = await textsOf__Commits(commits)
+  await Bun.write(
+    join(
+      dirTree,
+      "effect-texts.json"
+    ),
+    JSON.stringify(texts)
+  )
+  const baseline = await digestOf__Tree({
+    dirTree,
+    text: textFile,
+    script: textDigest
+  })
+  for (const id of ids) {
+    const mutant = mutants.find((mutant_Each) => mutant_Each.id === id)
+    if (mutant === undefined) throw new Error(`no mutant ${id}`)
+    await shownOf__Mutant({
+      dirTree,
+      mutant,
+      texts,
+      baseline
+    })
+  }
+}
+
+interface _Api___shownOf__Mutant_ {
+  dirTree: string
+  mutant: _Mutant_
+  texts: Array<_Text_Commit_>
+  baseline: Map<string, string> | null
+}
+
+async function shownOf__Mutant({
+  dirTree,
+  mutant,
+  texts,
+  baseline
+}: _Api___shownOf__Mutant_): Promise<void> {
+  await Bun.write(
+    join(
+      dirTree,
+      "effect-texts.json"
+    ),
+    JSON.stringify(texts)
+  )
+  const digest = await digestOf__Tree({
+    dirTree,
+    text: textMutated(mutant),
+    script: textDigest
+  })
+  if (baseline === null || digest === null) throw new Error("a reading threw or hung")
+  const texts_Changed = texts
+    .filter((text) => baseline.get(text.key.split(" ").join("_")) !== digest.get(text.key.split(" ").join("_")))
+    .sort((one, other) => one.before.length + one.after.length - other.before.length - other.after.length)
+    .slice(
+      0,
+      3
+    )
+  console.log(`\n######## ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text)} to ${JSON.stringify(mutant.replacement)}, read otherwise in ${texts.filter((text) => baseline.get(text.key.split(" ").join("_")) !== digest.get(text.key.split(" ").join("_"))).length} of ${texts.length}`)
+  await Bun.write(
+    join(
+      dirTree,
+      "effect-texts.json"
+    ),
+    JSON.stringify(texts_Changed)
+  )
+  const shown_Before = await digestOf__Tree({
+    dirTree,
+    text: textFile,
+    script: textShown
+  })
+  const shown_After = await digestOf__Tree({
+    dirTree,
+    text: textMutated(mutant),
+    script: textShown
+  })
+  for (const text of texts_Changed) {
+    const key = text.key.split(" ").join("_")
+    const lines_Before = (shown_Before?.get(key) ?? "").split("\n")
+    const lines_After = (shown_After?.get(key) ?? "").split("\n")
+    console.log(`\n== ${text.key}, ${text.before.length + text.after.length} characters`)
+    for (const line of lines_Before.filter((line_Before) => !lines_After.includes(line_Before))) console.log(`- ${line}`)
+    for (const line of lines_After.filter((line_After) => !lines_Before.includes(line_After))) console.log(`+ ${line}`)
+  }
 }
 
 interface _Api___mutantsOf_ {
@@ -415,6 +895,9 @@ function drawnOf({
 
 // the committed tree copied outside the repository, the repository's own
 // node_modules linked in
+// the committed tree, its tests as they are in the working tree, so a test
+// written to kill a survivor is tried before it's committed; the file
+// mutated must be as committed, the tests needn't
 function treeCopied(): string {
   const dir = mkdtempSync(join(tmpdir(), "doctor-mutants-"))
   Bun.spawnSync(
@@ -424,6 +907,25 @@ function treeCopied(): string {
       `git -C "${dirRoot}" archive HEAD | tar -x -C "${dir}"`
     ]
   )
+  Bun.spawnSync(
+    [
+      "sh",
+      "-c",
+      `tar -C "${dirRoot}" -c tests | tar -x -C "${dir}"`
+    ]
+  )
+  if (Bun.spawnSync(
+    [
+      "git",
+      "-C",
+      dirRoot,
+      "diff",
+      "--quiet",
+      "HEAD",
+      "--",
+      "tests"
+    ]
+  ).exitCode !== 0) console.log("the tests as they are in the working tree, not as committed")
   symlinkSync(
     join(
       dirRoot,
@@ -435,6 +937,27 @@ function treeCopied(): string {
     )
   )
   return dir
+}
+
+// the tests as they are in the working tree, which the copy runs, by their
+// paths and texts: a result kept stands only for the tests it was had with
+async function hashOf__Tests(): Promise<string> {
+  const paths = (await Bun.$`git -C ${dirRoot} ls-files -co --exclude-standard tests`.text())
+    .trim()
+    .split("\n")
+    .filter((path) => existsSync(join(
+      dirRoot,
+      path
+    )))
+    .toSorted()
+  const texts = await Promise.all(paths.map((path) => Bun.file(join(
+    dirRoot,
+    path
+  )).text()))
+  return Bun.hash(JSON.stringify([
+    paths,
+    texts
+  ])).toString(16)
 }
 
 // runs, each property's inputs, or none to draw the suite's own budget
@@ -492,8 +1015,19 @@ async function runOf({
     }
   )
   const code = await subprocess.exited
+  stoppedIfKilled__Outside(subprocess.signalCode)
   return {
     isKilled: code !== 0,
     seconds: (performance.now() - started) / 1000
   }
+}
+
+// a run killed by SIGKILL was killed from outside, by the memory guard or
+// the kernel out of memory, as its own time's up by SIGTERM: what it says
+// isn't the mutant's doing, so the campaign stops, every result before it
+// kept, rather than count it killed
+function stoppedIfKilled__Outside(
+  signalCode: NodeJS.Signals | number | null
+): void {
+  if (signalCode === "SIGKILL") throw new Error("a run was killed from outside, by the memory guard or the kernel: stopped, so it isn't counted; run it again the same way to take up where it left off")
 }

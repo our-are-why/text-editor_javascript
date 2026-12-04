@@ -558,6 +558,32 @@ test("TypeScript, TSX and JSON read by their structure, as JavaScript is: an int
   ])
 })
 
+test("a separator joins what's new or removed beside it, never what's edited beside it, touching it as well as across spacing: a comma put in between a value edited and a pair put in joins the pair, the value's edit keeping only its own words; minified JSON's comma joins the pair put in after it, taken out after it, or put in before it", () => {
+  expect(readIn(
+    "json",
+    "{\"a\": 1}\n",
+    "{\"a\": 2, \"b\": 3}\n"
+  )).toEqual([
+    `EDITED pair: TAKEN_OUT "1", PUT_IN "2"`,
+    `NEW pair: PUT_IN ", \\"b\\": 3"`
+  ])
+  expect(readIn(
+    "json",
+    "{\"a\":1}\n",
+    "{\"a\":1,\"b\":2}\n"
+  )).toEqual([`NEW pair: PUT_IN ",\\"b\\":2"`])
+  expect(readIn(
+    "json",
+    "{\"a\":1,\"b\":2}\n",
+    "{\"a\":1}\n"
+  )).toEqual([`REMOVED pair: TAKEN_OUT ",\\"b\\":2"`])
+  expect(readIn(
+    "json",
+    "{\"a\":1}\n",
+    "{\"b\":2,\"a\":1}\n"
+  )).toEqual([`NEW pair: PUT_IN "\\"b\\":2,"`])
+})
+
 // Markdown's structure, doctor:markdown: its blocks, a paragraph's
 // sentences, a code block's lines, and their words, every mark a word of
 // its own, so every character but spacing is in one

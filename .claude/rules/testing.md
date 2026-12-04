@@ -94,6 +94,29 @@ layer, starting a fuzz run or picking the next area to reach.
 - Say what a long run costs before starting it, and stop what it started:
   `pgrep -c chromium` is 0 after.
 
+## One heavy job at a time
+
+The container has 6 GiB and no swap, VS Code and Claude holding about 2.5
+of it, and its cgroup's limit is above the RAM, so nothing stops a job
+running it out but the kernel, too late: the machine freezes and the
+container's restarted, `/tmp` lost with it. On 2026-12-04, three campaigns
+at once.
+
+- One heavy job at a time: the suite, a campaign, a measure, a property at
+  length, a browser sweep. A quick test file beside one is fine; a second
+  heavy job isn't.
+- Each through `bash .claude-session/watch/testrun.sh <name> <MiB>
+  <command…>`, which kills it past the MiB given, 4500 as the suite's, and
+  keeps its output beside its memory log, in `.claude-session/watch/`,
+  which outlives a restart.
+- The watcher's guard, `.claude-session/watch/guard.sh`, kills the biggest
+  job past 4.75 GiB, whoever started it, and logs it in `guard-<date>.log`
+  there. A run stopped "killed from outside" was its doing: read the log,
+  and run one job at a time.
+- A campaign keeps each result as it has it: `scripts/mutants.ts` in
+  `.coverage/mutants/`, taken up where it left off when it's run again the
+  same way.
+
 ## Findings
 
 - In what's being changed: it blocks, and is fixed now.
