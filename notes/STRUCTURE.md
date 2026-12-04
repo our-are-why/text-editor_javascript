@@ -279,9 +279,18 @@ read by its structure soundly.
    `sleep` in a folder of its own: the guard, `const onAbort =` and its
    `;` green, `resolve` and the timer's new arrow function's ends amber,
    its two statements green, `onAbort` in the call amber, the arrow
-   function moved either side. Still: each unit's rings lit together, the
-   moved arrow function's two halves among them; the gutter marking a
-   moved line moved, not taken out and put in; a task's problems first.
+   function moved either side. **Lit together, built 2026-12-04:** a
+   reading's box says its group, `_Group_Box_`, its own place, `OWN`,
+   as the text and Markdown readings' every box, or a unit's, `UNIT` and
+   its key, as the host's each part's; carried to its runs, so the places
+   of a proposal's own changes give a unit's runs one place, and pointing
+   at any of its rings lights every one, either side, across changes:
+   `sleep`'s arrow function pointed at where it was lights where it went.
+   A proposal's places counted, not its runs, so a frame holding all of a
+   unit says nothing of changes elsewhere. Still: the gutter marking a
+   moved line moved, not taken out and put in, as a run's kind is MOVED
+   only for a whole move now, and much assumes that; a task's problems
+   first.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

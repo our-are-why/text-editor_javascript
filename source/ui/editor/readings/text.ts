@@ -1,6 +1,7 @@
-import type {
-  _Module_Reading_,
-  _Box_Reading_
+import {
+  type _Module_Reading_,
+  type _Box_Reading_,
+  GROUP_OWN
 } from "../Projection_TextEditor.ts"
 import {
   keysOf__Text,
@@ -91,7 +92,8 @@ function restyledOf__Run({
             index: index_After
           })
         },
-        word: "restyled"
+        word: "restyled",
+        group: GROUP_OWN
       })
       from_Restyled = null
     }
@@ -153,6 +155,7 @@ function changedOf__Run({
     {
       range_Before: run_Comparison.range_Before,
       range_After: run_Comparison.range_After,
+      group: GROUP_OWN,
       word: indexes.from_Before === indexes.to_Before
         ? "inserted"
         : indexes.from_After === indexes.to_After

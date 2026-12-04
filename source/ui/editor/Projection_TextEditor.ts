@@ -138,6 +138,10 @@ export {
   type _Module_Reading_,
   type _Api___boxesOf__Replacement_,
   type _Box_Reading_,
+  type _Group_Box_,
+  type _OWN_Group_Box_,
+  type _UNIT_Group_Box_,
+  GROUP_OWN,
   ISAPPLIEDMAP__DECISION_PROPOSAL,
   LABELMAP__STATE_TASK,
   NOTEMAP__STATE_TASK,
@@ -1719,6 +1723,23 @@ interface _Box_Reading_ {
   range_Before: _Range_Text_
   range_After: _Range_Text_
   word: string
+  group: _Group_Box_
+}
+
+type _Group_Box_ = _OWN_Group_Box_ | _UNIT_Group_Box_
+
+interface __BASE_Group_Box_<Kind extends string> {
+  kind: Kind
+}
+
+interface _OWN_Group_Box_ extends __BASE_Group_Box_<"OWN"> {}
+
+interface _UNIT_Group_Box_ extends __BASE_Group_Box_<"UNIT"> {
+  key: string
+}
+
+const GROUP_OWN: _Group_Box_ = {
+  kind: "OWN"
 }
 
 interface _Api___placedOf__Changes_ {
@@ -1738,6 +1759,28 @@ function placedOf__Changes({
     string,
     number
   >()
+  const places_Unit = new Map<
+    string,
+    number
+  >()
+  const placeOf = (
+    source: string,
+    group: _Group_Box_
+  ): number => {
+    const key = group.kind === "UNIT" ? `${source}\u0000${group.key}` : ""
+    const place_Unit = places_Unit.get(key)
+    if (place_Unit !== undefined) return place_Unit
+    const place = (places_Source.get(source) ?? 0) + 1
+    places_Source.set(
+      source,
+      place
+    )
+    if (group.kind === "UNIT") places_Unit.set(
+      key,
+      place
+    )
+    return place
+  }
   const changes_Compared = model_TextEditor.proposed
     .flatMap((changes_Source) => changes_Source.changes.map((
       change,
@@ -1785,7 +1828,8 @@ function placedOf__Changes({
                 kind: "MOVED",
                 word: module_Reading.word_Move,
                 range_Before: change.range,
-                range_After: null
+                range_After: null,
+                group: GROUP_OWN
               }
             ],
             runs_Spacing: []
@@ -1793,14 +1837,12 @@ function placedOf__Changes({
       const runs_Change = read_Change.runs
       const runs: Array<_Run_Placed_> = []
       for (const run_Change of runs_Change) {
-        const place = (places_Source.get(change_Model.source) ?? 0) + 1
-        places_Source.set(
-          change_Model.source,
-          place
-        )
         runs.push({
           ...run_Change,
-          place
+          place: placeOf(
+            change_Model.source,
+            run_Change.group
+          )
         })
       }
       return {
@@ -2066,6 +2108,7 @@ interface _Box_Indexed_ {
   from_After: number
   to_After: number
   word: string
+  group: _Group_Box_
 }
 
 interface _Api___indexedOf__Box_ {
@@ -2096,7 +2139,8 @@ function indexedOf__Box({
       text_Model: text_After,
       position: box_Reading.range_After.to
     }),
-    word: box_Reading.word
+    word: box_Reading.word,
+    group: box_Reading.group
   }
 }
 
@@ -2134,12 +2178,14 @@ function spacedOf__Box({
           to_Before: box_Indexed.from_Before,
           from_After: box_Indexed.from_After,
           to_After: box_Indexed.to_After - count_Last,
-          word: WORD_INSERTED
+          word: WORD_INSERTED,
+          group: box_Indexed.group
         },
         {
           ...box_Indexed,
           from_After: box_Indexed.to_After - count_Last,
-          word: WORD_REPLACED
+          word: WORD_REPLACED,
+          group: box_Indexed.group
         }
       ]
     }
@@ -2148,14 +2194,16 @@ function spacedOf__Box({
         {
           ...box_Indexed,
           to_After: box_Indexed.from_After + count_First,
-          word: WORD_REPLACED
+          word: WORD_REPLACED,
+          group: box_Indexed.group
         },
         {
           from_Before: box_Indexed.to_Before,
           to_Before: box_Indexed.to_Before,
           from_After: box_Indexed.from_After + count_First,
           to_After: box_Indexed.to_After,
-          word: WORD_INSERTED
+          word: WORD_INSERTED,
+          group: box_Indexed.group
         }
       ]
     }
@@ -2170,12 +2218,14 @@ function spacedOf__Box({
           to_Before: box_Indexed.to_Before - count_Last,
           from_After: box_Indexed.from_After,
           to_After: box_Indexed.from_After,
-          word: WORD_REMOVED
+          word: WORD_REMOVED,
+          group: box_Indexed.group
         },
         {
           ...box_Indexed,
           from_Before: box_Indexed.to_Before - count_Last,
-          word: WORD_REPLACED
+          word: WORD_REPLACED,
+          group: box_Indexed.group
         }
       ]
     }
@@ -2184,14 +2234,16 @@ function spacedOf__Box({
         {
           ...box_Indexed,
           to_Before: box_Indexed.from_Before + count_First,
-          word: WORD_REPLACED
+          word: WORD_REPLACED,
+          group: box_Indexed.group
         },
         {
           from_Before: box_Indexed.from_Before + count_First,
           to_Before: box_Indexed.to_Before,
           from_After: box_Indexed.to_After,
           to_After: box_Indexed.to_After,
-          word: WORD_REMOVED
+          word: WORD_REMOVED,
+          group: box_Indexed.group
         }
       ]
     }
@@ -2250,7 +2302,8 @@ function readingOf__Box({
         index: box_Indexed.to_After
       })
     },
-    word: box_Indexed.word
+    word: box_Indexed.word,
+    group: box_Indexed.group
   }
 }
 
@@ -2274,7 +2327,8 @@ function runOf__Box({
       range: box_Reading.range_Before,
       origin
     }),
-    range_After: box_Reading.range_After
+    range_After: box_Reading.range_After,
+    group: box_Reading.group
   }
 }
 
@@ -2344,6 +2398,7 @@ interface _Run_Change_ {
   word: string
   range_Before: _Range_Text_
   range_After: _Range_Text_ | null
+  group: _Group_Box_
 }
 
 type _Kind_Change_ = "REMOVED" | "INSERTED" | "REPLACED" | "MOVED"
@@ -5799,18 +5854,12 @@ function placesOf__Source({
         range_Change
       ])).values()
   ]
-  const count_All = [
+  const count_All = new Set([
     ...changes_Placed,
     ...changes_Within
   ]
     .filter((change_Placed) => change_Placed.source === source)
-    .reduce(
-      (
-        count,
-        change_Placed
-      ) => count + change_Placed.runs.length,
-      0
-    )
+    .flatMap((change_Placed) => change_Placed.runs.map((run_Placed) => run_Placed.place))).size
   const kinds_Outer: Array<_Kind_Outer_> = [
     "WITHIN",
     "CARRIED",

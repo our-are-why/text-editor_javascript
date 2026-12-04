@@ -172,6 +172,55 @@ function runsIn(
   return viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? block.parts.flatMap((part) => isLines__Part_Frame(part) ? [part.run] : []) : [block.run])
 }
 
+test("a unit's boxes, a reading's boxes grouped as one unit, in two changes of one proposal, lit as one, their rings one place either side, and counted as one, so a frame holding it says nothing of changes elsewhere, where its runs had been counted, two; each box its own place where a reading groups none, as the text reading's, each frame one of two", () => {
+  const text = "a\nb\nc\nd\ne"
+  const placesOf = (module_Reading: typeof MODULE_READING_TEXT) => {
+    const viewModel = viewModelOf__Model({
+      isListening_Agent: false,
+      isShown_Board: false,
+      state_Program: "RUNNING",
+      toasts: [],
+      model_TextEditor: modelOf(text, [{ source: "one", changes: [linesOf(text, 1, 1, "B"), linesOf(text, 3, 3, "D")] }]),
+      name_Document: "notes/digits.txt",
+      proposals: [proposalOf("one", "One", "")],
+      source_Yours: "yours",
+      rounds_Landed: [],
+      mode: { kind: "MANUAL" },
+      tasks: [],
+      files: [],
+      ranges_Frame: [],
+      reshapes_Frame: [],
+      module_Language: MODULE_PLAINTEXT,
+      module_Reading,
+      notice: { kind: "NONE" }
+    })
+    const places = new Set<string>()
+    const counts: Array<string> = []
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(walk)
+      else if (typeof value === "object" && value !== null) {
+        const record = value as Record<string, unknown>
+        if (record["data-source"] === "one" && typeof record["data-place"] === "string") places.add(record["data-place"])
+        if (record["kind"] === "COUNT" && typeof record["count_All"] === "number") counts.push(`${String(record["count_Here"])} of ${record["count_All"]}`)
+        Object.values(record).forEach(walk)
+      }
+    }
+    walk(viewModel)
+    return { places: places.size, counts }
+  }
+  const module_Unit: typeof MODULE_READING_TEXT = {
+    boxesOf__Replacement: ({ text_Before, text_After }) => [{
+      range_Before: { from: { line: 0, offset: 0 }, to: { line: text_Before.lines.length - 1, offset: [...`${text_Before.lines.at(-1) ?? ""}`].length } },
+      range_After: { from: { line: 0, offset: 0 }, to: { line: text_After.lines.length - 1, offset: [...`${text_After.lines.at(-1) ?? ""}`].length } },
+      word: "replaced",
+      group: { kind: "UNIT", key: "0" }
+    }],
+    word_Move: "moved"
+  }
+  expect(placesOf(module_Unit)).toEqual({ places: 1, counts: [] })
+  expect(placesOf(MODULE_READING_TEXT)).toEqual({ places: 2, counts: ["1 of 2", "1 of 2"] })
+})
+
 test("frames are the lines changes touch, run together only where they share a line, so frames back to back stay two; a host's range joins the frames it shares a line with, and widens them, but makes none where nothing changes, and never cuts a change", () => {
   const text = "a\nb\nc\nd\ne"
   const framesOf = (proposed: Array<_Changes_Host_>, ranges_Frame: Array<_Range_Lines_>) => viewModelOf__Model({

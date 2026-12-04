@@ -3,7 +3,8 @@ import {
   type _Box_Reading_,
   type _Perspective_TextEditor_,
   parseLines_ViewModel,
-  LOOK_CHANGES
+  LOOK_CHANGES,
+  GROUP_OWN
 } from "../source/ui/editor/index.ts"
 import {
   comparisonOf__Texts,
@@ -53,6 +54,7 @@ const module_Reading_Markdown: _Module_Reading_ = {
         range_Before: { from: positionOf__Index({ text_Model: text_Before, index: box.from_Before }), to: positionOf__Index({ text_Model: text_Before, index: box.to_Before }) },
         range_After: { from: positionOf__Index({ text_Model: text_After, index: box.from_After }), to: positionOf__Index({ text_Model: text_After, index: box.to_After }) },
         word: box.word,
+        group: GROUP_OWN
       }))
   },
   word_Move: "moved",

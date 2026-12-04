@@ -123,7 +123,11 @@ function boxesOf__Change({
         word: wordOf__Part({
           part,
           word_Move
-        })
+        }),
+        group: {
+          kind: "UNIT" as const,
+          key: `${part.unit}`
+        }
       }
     })
 }
