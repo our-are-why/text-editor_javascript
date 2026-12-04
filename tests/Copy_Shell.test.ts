@@ -4,7 +4,7 @@ import { _Host_ } from "../source/ui/host/index.ts"
 import { taskHostOf__Task, proposalsHostOf__Task } from "../source/ui/host/Projection_Host.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
-import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, problemsOf__Task, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
+import { _Shell_, changesOf__Copy, holdsOf__Changes, movesOf__Holds, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, problemsOf__Task, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
 import { onFile } from "./threads.ts"
 import { readingsOf__Copy } from "../source/program/Structures_Program.ts"
 import { structuresReady } from "./structures.ts"
@@ -274,9 +274,10 @@ test("a task's problems fixed by a proposal: a job given the file as the task ha
   expect(flatOf__Text(shell.documentOf("retry.js").text)).toBe(TEXT.replace("= 5;", "= f(5);").replace("retry() {}", "retry() { return 1 }"))
 })
 
-test("a task's file accepted all at once while it has problems where what's waiting in it leaves it parsing, as that's a fix, and not where it doesn't", async () => {
+test("a task's file accepted all at once while it has problems where what's waiting in it leaves it parsing, as that's a fix, and not where it doesn't; a file named beside it with nothing waiting in it no matter", async () => {
   const structures = structuresReady
   const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "wait.js", text: textOf("const WAIT = 1;\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
   shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
@@ -302,7 +303,7 @@ test("a task's file accepted all at once while it has problems where what's wait
   expect([checked_Fix.issues, checked_Fix.reports]).toEqual([[], []])
   shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: checked_Fix.landing })
   expect(told()).toEqual({ id_Task: "T-1", problems: [expect.objectContaining({ line: 1 })], ids_Fixing: ["j-2.1"], paths_Fixing: ["retry.js"] })
-  expect(shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js"] }).kind).not.toBe("DECLINED")
+  expect(shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js", "wait.js"] }).kind).not.toBe("DECLINED")
   expect(shell.state().problems).toEqual([])
   expect(told().problems).toEqual([])
 })
@@ -1256,4 +1257,88 @@ test("an accepted change inside a proposal's span carried into its words where t
   const wait_Later = kept.handedBack((text) => text.replace("100", "250"), { kind: "NEW" }, "Wait longer", false)
   kept.shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: wait_Later, decision: "ACCEPTED" })
   expect([kept.textWith([all]), kept.textWith([wait_Later, all])]).toEqual(["retryAll(load, 5, 100);\n", "retryAll(load, 5, 250);\n"])
+})
+
+test("a proposal's reading by its file's syntax: read, a plain replacement of the document's own text; unreadable, one that's a move, one carrying another source's changes within it, or one leaving its file not parsing, a single problem enough", () => {
+  const replacementOf = (from: number, to: number, next: string, within: Array<_Changes_Source_>): _Change_ => ({ kind: "REPLACE", reading: "EDITED", within, kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: from }, to: { line: 0, offset: to } }, next: textOf(next) })
+  const kindOf = (change: _Change_) => readingOf__Proposal({
+    head: { path: "retry.js", version: "v", proposed: [{ source: "p-1", changes: [change] }], stale: [], frames: [] },
+    text_Document: textOf(TEXT),
+    id_Proposal: "p-1",
+    module_Structure: structuresReady["js"]!
+  }).kind
+  expect(kindOf(replacementOf(17, 18, "9", []))).toBe("READ")
+  expect(kindOf({ kind: "MOVE", range: { from: { line: 0, offset: 0 }, to: { line: 1, offset: 0 } }, at: { line: 2, offset: 0 } })).toBe("UNREADABLE")
+  expect(kindOf(replacementOf(17, 18, "9", [{ source: "q-1", changes: [replacementOf(0, 1, "x", [])] }]))).toBe("UNREADABLE")
+  expect(structuresReady["js"]!.problemsOf("const ATTEMPTS = f(9;\nconst DELAY_MS = 100;\n\nexport function retry() {}\n")).toHaveLength(1)
+  expect(kindOf(replacementOf(17, 18, "f(9", []))).toBe("UNREADABLE")
+})
+
+test("a task's problem is on the line it starts on, one starting at a line's very start on that line, not the one before", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "stray.js", text: textOf("const a = 1;\n@@ x\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Look.", aim: { kind: "DOCUMENT" as const, path: "stray.js", words: { kind: "ALL" as const } } }, isStarting: false, path: "stray.js" })
+  const task_Drafted = shell.taskOf("T-1")
+  if (task_Drafted?.kind !== "OPEN") throw new Error("no open task")
+  const task = { ...task_Drafted, heads: [{ path: "stray.js", version: shell.documentOf("stray.js").version, proposed: [], stale: [], frames: [] }] }
+  const problems = problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: () => structuresReady["js"] }).problems
+  expect(problems.map((problem) => [problem.line, problem.range.from])).toEqual([[2, { line: 1, offset: 0 }]])
+})
+
+test("what each change holds, by its file's reading, in the order it's met in the change, and the moves found: two statements from two functions moved together into a third, each a change taken out, one change putting both in, which holds each in its order there, two moves into the one change both kept; and a change not as its file has it, its text before not the file's, leaves the file holding nothing", () => {
+  const before = "function a() {\n  const total = compute(options, 21)\n  keep(a)\n}\nfunction b() {\n  keep(b)\n  record(options.items, 32)\n}\nfunction c() {\n  keep(c)\n}\n"
+  const after = "function a() {\n  keep(a)\n}\nfunction b() {\n  keep(b)\n}\nfunction c() {\n  keep(c)\n  const total = compute(options, 21)\n  record(options.items, 32)\n}\n"
+  const files: Array<_File_Copy_> = [{ given: { path: "a.js", version: "v", text_Document: textOf(before), ending: "LF", proposed: [], sources: [], text: textOf(before), isPresent: true, frames: [] }, effect: { kind: "CHANGE" }, text_Copy: textOf(after) }]
+  const readings = readingsOf__Copy({ files, structures: structuresReady })
+  const changes = changesOf__Copy({ readings, files })
+  expect(changes.map((change) => [change.number, change.before, change.after])).toEqual([
+    [1, "const total = compute(options, 21)\n  ", ""],
+    [2, "  record(options.items, 32)\n", ""],
+    [3, "", "  const total = compute(options, 21)\n  record(options.items, 32)\n"]
+  ])
+  const holds = holdsOf__Changes({ files, changes, readings })
+  expect(holds.map((hold) => [hold.number, hold.kind, hold.type, hold.numbers_Moved])).toEqual([
+    [1, "MOVED", "lexical_declaration", [3]],
+    [2, "MOVED", "expression_statement", [3]],
+    [3, "MOVED", "lexical_declaration", [1]],
+    [3, "MOVED", "expression_statement", [2]]
+  ])
+  expect(movesOf__Holds({ files, changes, holds })).toEqual([
+    { number_From: 1, number_To: 3 },
+    { number_From: 2, number_To: 3 }
+  ])
+  expect(holdsOf__Changes({ files, changes: changes.map((change) => change.number === 2 ? { ...change, before: "  record(options.items, 33)\n" } : change), readings })).toEqual([])
+})
+
+test("a fix accepted clears only its own files' problems: of a task's problems in two files, each with its own fix, the first file's fixed, its problem, its fix and its path dropped, the other file's problem, fix and path kept", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "wait.js", text: textOf("const WAIT = 1;\n"), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
+  const { job_Shell } = takenOf(shell, "j-1")
+  const { checked } = filesLanded(shell, job_Shell, [
+    { given: givenOf(shell, "retry.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(TEXT.replace("= 5;", "= 6;")) },
+    { given: givenOf(shell, "wait.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf("const WAIT = 2;\n") }
+  ], ["Fix retry", "Fix wait"], "r-1")
+  expect(checked.issues).toEqual([])
+  const problemOf = (path_Problem: string) => ({ path: path_Problem, line: 1, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, label: "missing \")\"" })
+  shell.handle({ kind: "PROBLEMS", problems_Task: { id_Task: "T-1", problems: [problemOf("retry.js"), problemOf("wait.js")], ids_Fixing: ["j-1.1", "j-1.2"], paths_Fixing: ["retry.js", "wait.js"] } })
+  shell.problemsFixed({ id_Task: "T-1", paths: ["retry.js"] })
+  expect(shell.state().problems).toEqual([{ id_Task: "T-1", problems: [problemOf("wait.js")], ids_Fixing: ["j-1.2"], paths_Fixing: ["wait.js"] }])
+})
+
+test("a copy's file read by its syntax only where both its texts parse: one problem in either, the file as given or as the copy has it, and it has no reading of its own, cut by its lines", () => {
+  const fileOf = (before: string, after: string): _File_Copy_ => ({ given: { path: "a.js", version: "v", text_Document: textOf(before), ending: "LF", proposed: [], sources: [], text: textOf(before), isPresent: true, frames: [] }, effect: { kind: "CHANGE" }, text_Copy: textOf(after) })
+  expect(readingsOf__Copy({ files: [fileOf("const a = 1;\n", "const a = 2;\n")], structures: structuresReady }).map((reading) => reading.path)).toEqual(["a.js"])
+  expect(readingsOf__Copy({ files: [fileOf("const a = 1;\n", "const a = f(2;\n")], structures: structuresReady })).toEqual([])
+  expect(readingsOf__Copy({ files: [fileOf("const a = f(1;\n", "const a = 2;\n")], structures: structuresReady })).toEqual([])
+})
+
+test("a proposal's change keeps its parts only where they hold all its text either side, each side by its own parts: one keeping a token the reading kept, its parts leaving it unboxed, has none, though the other side's parts fall where it is", () => {
+  const change: _Change_ = { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 10 }, to: { line: 0, offset: 15 } }, next: textOf("ccc + d") }
+  expect(readingOf__Proposal({
+    head: { path: "a.js", version: "v", proposed: [{ source: "p-1", changes: [change] }], stale: [], frames: [] },
+    text_Document: textOf("const x = a + b;\n"),
+    id_Proposal: "p-1",
+    module_Structure: structuresReady["js"]!
+  })).toEqual({ kind: "READ", changes: [{ before: "a + b", after: "ccc + d", parts: [] }] })
 })

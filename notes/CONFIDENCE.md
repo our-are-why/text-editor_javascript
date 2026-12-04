@@ -76,6 +76,19 @@ time; survived if every test passes.
 - **Its time:** ten times the tree's own run, or half a minute, whichever's
   longer, so a file whose tests take fifteen seconds doesn't count a
   mutant only slower killed.
+- **Only the tests that run its line:** each test file's lines of the file
+  found first by Bun's coverage, run alone in the copy; a mutant's run only
+  against those that run its line, its time ten times theirs; one no test
+  file reaches survives unrun, said so. The suite's deterministic, so a
+  test file that never runs the line runs the same with the mutant in and
+  can't kill it. Checked: `structures/markdown.ts`'s 30 both ways, every
+  verdict the same and every kill failing as many tests, 413s to 111s. A
+  run never stops at its first failure, `--bail`, though a kill's any: how
+  many tests fail is how broadly a mutant's caught, one caught by one test
+  the suite's thin there, the user's point. Give every test file that runs
+  the file at all: trimming them to those running the most of it, as a
+  first try did, dropped tests that kill, `Changed.test.ts` the protocol's
+  problems sentence, its two mutants read as survivors.
 - **Reproducible:** a mutant's id is its kind, line and column, the same
   each run of the same commit; a sample's drawn by seed. Run one again, its
   tests' output shown: `bun scripts/mutants.ts <file> only <id>`.

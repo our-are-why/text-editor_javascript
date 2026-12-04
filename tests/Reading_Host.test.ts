@@ -73,3 +73,69 @@ test("a change read by its syntax boxed by its parts, each its own box, resolve 
   const runs = [{ kind: "CHANGED" as const, range_Before: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, range_After: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } } }]
   expect(module_Reading.boxesOf__Replacement({ text_Before: textOf("a"), text_After: textOf("b"), runs })).toEqual(MODULE_READING_TEXT.boxesOf__Replacement({ text_Before: textOf("a"), text_After: textOf("b"), runs }))
 })
+
+test("the change boxed is the first a proposal read by its syntax holds, with parts, of these texts: a proposal not read passed over, a change of no parts passed over, a change of one part taken", () => {
+  const before = "resolve"
+  const after = "resolve()"
+  const task = taskOf(before, after)
+  const proposal = task.proposals[0]!
+  const tasks: Array<_Task_Tasks_> = [
+    {
+      ...task,
+      proposals: [
+        { ...proposal, id: "j-1.1", reading: { kind: "UNREAD" } },
+        { ...proposal, id: "j-1.2", reading: { kind: "READ", changes: [{ before, after, parts: [] }] } },
+        { ...proposal, id: "j-1.3", reading: { kind: "READ", changes: [{ before, after, parts: [{ unit: 0, kind: "EDITED", isMoved: false, side: "AFTER", role: "PUT_IN", from: 7, to: 9 }] }] } }
+      ]
+    }
+  ]
+  const module_Reading = moduleOf__Reading_Host({
+    tasksOf: () => tasks,
+    module_Reading: MODULE_READING_TEXT
+  })
+  const boxes = module_Reading.boxesOf__Replacement({ text_Before: textOf(before), text_After: textOf(after), runs: [] })
+  expect(boxes.map((box) => [box.word, JSON.stringify(box.range_Before), JSON.stringify(box.range_After)])).toEqual([
+    ["replaced", JSON.stringify({ from: { line: 0, offset: 7 }, to: { line: 0, offset: 7 } }), JSON.stringify({ from: { line: 0, offset: 7 }, to: { line: 0, offset: 9 } })]
+  ])
+})
+
+test("a change's parts boxed in order, what was before what's after, each side by where it starts, however they're given; a part moved worded as a move, one removed as removed", () => {
+  const before = "a b"
+  const after = "b a"
+  const task = taskOf(before, after)
+  const proposal = task.proposals[0]!
+  const tasks: Array<_Task_Tasks_> = [
+    {
+      ...task,
+      proposals: [
+        {
+          ...proposal,
+          reading: {
+            kind: "READ",
+            changes: [
+              {
+                before,
+                after,
+                parts: [
+                  { unit: 1, kind: "REMOVED", isMoved: false, side: "BEFORE", role: "TAKEN_OUT", from: 2, to: 3 },
+                  { unit: 0, kind: "EDITED", isMoved: true, side: "AFTER", role: "MOVED_IN", from: 2, to: 3 },
+                  { unit: 0, kind: "EDITED", isMoved: true, side: "BEFORE", role: "MOVED_OUT", from: 0, to: 1 }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+  const module_Reading = moduleOf__Reading_Host({
+    tasksOf: () => tasks,
+    module_Reading: MODULE_READING_TEXT
+  })
+  const boxes = module_Reading.boxesOf__Replacement({ text_Before: textOf(before), text_After: textOf(after), runs: [] })
+  expect(boxes.map((box) => [box.word, JSON.stringify(box.range_Before), JSON.stringify(box.range_After)])).toEqual([
+    ["moved", JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }), JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } })],
+    ["removed", JSON.stringify({ from: { line: 0, offset: 2 }, to: { line: 0, offset: 3 } }), JSON.stringify({ from: { line: 0, offset: 3 }, to: { line: 0, offset: 3 } })],
+    ["moved", JSON.stringify({ from: { line: 0, offset: 3 }, to: { line: 0, offset: 3 } }), JSON.stringify({ from: { line: 0, offset: 2 }, to: { line: 0, offset: 3 } })]
+  ])
+})

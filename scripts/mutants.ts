@@ -66,6 +66,15 @@ import {
 // MUTANTS_SINCE=<commit> draws a sample only from the lines changed since
 // that commit, all of them if the file's new since: a branch's own pass,
 // its lines and not what it came with.
+//
+// A sample's mutant is run only against the test files that run its line,
+// each test file's lines found first by Bun's coverage, run alone in the
+// copy; the suite's deterministic, so one that never runs the line runs
+// the same with the mutant in, and can't kill it. One no test file reaches
+// survives unrun, said so. The canary and the control run against them all.
+// A run never stops at its first failure, though a kill's any: how many
+// tests a mutant fails is how broadly it's caught, one caught by only one
+// the suite's thin there, which stopping at the first would hide.
 
 interface _Mutant_ {
   id: string
@@ -116,6 +125,8 @@ const secondsMost = 30
 const regexpColour = /\x1b\[[0-9;]*m/g
 const regexpFail = /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/
 const regexpError = /^(?:error:|# Unhandled error)/
+// a line Bun's coverage says was run, its number
+const regexpLineHit = /^DA:(\d+),[1-9]\d*$/gm
 // a hunk of git's diff, the lines it holds now, from and how many
 const regexpHunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm
 // what a mutant's never made in, a type's syntax, and each operator's flip
@@ -251,7 +262,8 @@ try {
     text: textFile,
     isShown: false,
     runs: runsAgain,
-    seconds_Most: (runsAgain === "" ? secondsMost : secondsMost * 10) * 10
+    seconds_Most: (runsAgain === "" ? secondsMost : secondsMost * 10) * 10,
+    tests_Run: tests
   })
   if (isKilled__Run(baseline)) {
     console.log(`the tree as it is fails its tests: nothing a mutant says can be trusted till it passes`)
@@ -272,7 +284,8 @@ try {
       text: textMutated(mutant),
       isShown: true,
       runs: "",
-      seconds_Most: seconds_Run
+      seconds_Most: seconds_Run,
+      tests_Run: tests
     })
     console.log(`${mutant.id}, line ${mutant.line}: ${JSON.stringify(mutant.text)} to ${JSON.stringify(mutant.replacement)}: ${labelOf__Run(result)}${result.said.map((said) => `\n  ${said}`).join("")}`)
     exited(0)
@@ -327,7 +340,8 @@ try {
           text: textMutated(mutant),
           isShown: false,
           runs: runsAgain,
-          seconds_Most: seconds_Run
+          seconds_Most: seconds_Run,
+          tests_Run: tests
         })
       })
       runs_Again.push(run)
@@ -367,18 +381,30 @@ try {
       hashScript
     })
   })
+  const lines_Tests = await linesOf__Tests(dirTree)
   const results: Array<_Result_Mutant_> = []
   for (const [index, mutant] of drawn.entries()) {
+    const reached = lines_Tests.filter((each) => each.lines.has(mutant.line))
     const run = await resultOf__Progress({
       progress: progress_Sample,
       id: mutant.id,
-      made: () => runOf({
-        dirTree,
-        text: textMutated(mutant),
-        isShown: false,
-        runs: "",
-        seconds_Most: seconds_Run
-      })
+      made: () => reached.length === 0
+        ? Promise.resolve<_Run_Mutant_>({
+          outcome: "UNREACHED",
+          said: [],
+          seconds: 0
+        })
+        : runOf({
+          dirTree,
+          text: textMutated(mutant),
+          isShown: false,
+          runs: "",
+          seconds_Most: Math.max(
+            secondsMost,
+            Math.ceil(reached.reduce((sum, each) => sum + each.seconds, 0) * 10)
+          ),
+          tests_Run: reached.map((each) => each.test)
+        })
     })
     results.push({
       mutant,
@@ -402,14 +428,15 @@ try {
     sites: mutants.filter((mutant) => !isCheck__Mutant(mutant) && isSince__Mutant(mutant)).length,
     drawn: results.length,
     killed: kills.length,
-    score: results.length === 0 ? 1 : Math.round(kills.length / results.length * 1000) / 10,
+    score: results.length === 0 ? 100 : Math.round(kills.length / results.length * 1000) / 10,
     killedHow: countsOf__Outcomes(results.map((result) => result.run)),
     seconds: Math.round(results.reduce((sum, result) => sum + result.run.seconds, 0)),
     survived: results.filter((result) => !isKilled__Run(result.run)).map((result) => ({
       id: result.mutant.id,
       line: result.mutant.line,
       text: result.mutant.text,
-      replacement: result.mutant.replacement
+      replacement: result.mutant.replacement,
+      isReached: result.run.outcome !== "UNREACHED"
     })),
     // kills no test names, to be read as a survivor is: one past its time
     // run again alone, as the machine may have been slow; one that failed
@@ -1015,6 +1042,70 @@ function textMutated(
   return `${textFile.slice(0, mutant.from)}${mutant.replacement}${textFile.slice(mutant.to)}`
 }
 
+interface _Lines_Test_ {
+  test: string
+  lines: Set<number>
+  seconds: number
+}
+
+// each test file's lines of the file, run alone in the copy with Bun's
+// coverage, and its time; one that fails alone stops the campaign, as its
+// kills wouldn't be its mutants'
+async function linesOf__Tests(
+  dirTree: string
+): Promise<Array<_Lines_Test_>> {
+  const lines_Tests: Array<_Lines_Test_> = []
+  for (const [index, test] of tests.entries()) {
+    const dirCoverage = join(
+      dirTree,
+      `.coverage-${index}`
+    )
+    const started = performance.now()
+    const subprocess = Bun.spawn(
+      [
+        "bun",
+        "test",
+        "--coverage",
+        "--coverage-reporter=lcov",
+        `--coverage-dir=${dirCoverage}`,
+        test
+      ],
+      {
+        cwd: dirTree,
+        stdout: "ignore",
+        stderr: "ignore",
+        timeout: secondsMost * 20 * 1000
+      }
+    )
+    const code = await subprocess.exited
+    stoppedIfKilled__Outside(subprocess.signalCode)
+    if (code !== 0) {
+      console.log(`${test} fails run alone: its kills wouldn't be its mutants'; give the tests that pass alone`)
+      exited(1)
+    }
+    const lcov = existsSync(join(
+      dirCoverage,
+      "lcov.info"
+    ))
+      ? readFileSync(
+        join(
+          dirCoverage,
+          "lcov.info"
+        ),
+        "utf8"
+      )
+      : ""
+    const record = lcov.split("end_of_record").find((each) => each.includes(`SF:${pathFile}\n`) || each.includes(`/${pathFile}\n`)) ?? ""
+    lines_Tests.push({
+      test,
+      lines: new Set([...record.matchAll(regexpLineHit)].map((match) => Number(match[1]))),
+      seconds: (performance.now() - started) / 1000
+    })
+  }
+  console.log(`each test file's lines of ${pathFile}: ${lines_Tests.map((each) => `${each.test.replace("tests/", "")} ${each.lines.size}`).join(", ")}`)
+  return lines_Tests
+}
+
 // a mutant on a line changed since MUTANTS_SINCE, or any, none given
 function isSince__Mutant(
   mutant: _Mutant_
@@ -1070,7 +1161,8 @@ async function checked__Controls({
       text: textMutated(mutant),
       isShown: false,
       runs,
-      seconds_Most
+      seconds_Most,
+      tests_Run: tests
     })
     if (mutant.id.startsWith("canary") && !isKilled__Run(run)) {
       console.log(`${when}, the canary ${mutant.id} survived: the tests don't run this file's code, or the runner's broken`)
@@ -1191,20 +1283,23 @@ async function hashOf__Tests(): Promise<string> {
 }
 
 // runs, each property's inputs, or none to draw the suite's own budget;
-// seconds_Most, its time, past which it's killed
+// seconds_Most, its time, past which it's killed; tests_Run, the test files
+// it runs
 interface _Api___runOf_ {
   dirTree: string
   text: string
   isShown: boolean
   runs: string
   seconds_Most: number
+  tests_Run: Array<string>
 }
 
 // how a run of the tests ended: every test passing; some failing, named,
 // whether or not it ran past its time after; past its time with none
 // named, hung or slowed ten times over; or failing with no test named, the
-// file not loading, an error between tests
-type _Outcome_Run_ = "PASSED" | "FAILED" | "TIMED_OUT" | "CRASHED"
+// file not loading, an error between tests; or never run, no test file
+// running the mutant's line, a survivor
+type _Outcome_Run_ = "PASSED" | "FAILED" | "TIMED_OUT" | "CRASHED" | "UNREACHED"
 
 interface _Said_Run_ {
   outcome: _Outcome_Run_
@@ -1223,7 +1318,8 @@ async function runOf({
   text,
   isShown,
   runs,
-  seconds_Most
+  seconds_Most,
+  tests_Run
 }: _Api___runOf_): Promise<_Run_Mutant_> {
   await Bun.write(
     join(
@@ -1237,7 +1333,7 @@ async function runOf({
     [
       "bun",
       "test",
-      ...tests,
+      ...tests_Run,
       ...runs === ""
         ? []
         : [
@@ -1328,7 +1424,7 @@ function saidOf__Output({
 function isKilled__Run(
   run: _Said_Run_
 ): boolean {
-  return run.outcome !== "PASSED"
+  return run.outcome === "FAILED" || run.outcome === "TIMED_OUT" || run.outcome === "CRASHED"
 }
 
 // what a run said of how its mutant was killed, for a line of the log
@@ -1336,6 +1432,7 @@ function saidOf__Run(
   run: _Said_Run_
 ): string {
   if (run.outcome === "PASSED") return ""
+  if (run.outcome === "UNREACHED") return ", no test file runs its line"
   if (run.outcome === "TIMED_OUT") return ", past its time"
   if (run.outcome === "CRASHED") return `, failing with no test named${run.said.length === 0 ? "" : `: ${run.said[0]!.slice(0, 80)}`}`
   return `, by ${run.said.length}: ${run.said[0]!.slice(0, 60)}`
@@ -1353,7 +1450,7 @@ function countsOf__Outcomes(
   runs: Array<_Said_Run_>
 ): string {
   const kills = runs.filter((run) => isKilled__Run(run))
-  return `${kills.filter((run) => run.outcome === "FAILED").length} by a test named, ${kills.filter((run) => run.outcome === "TIMED_OUT").length} past their time, ${kills.filter((run) => run.outcome === "CRASHED").length} failing with none named`
+  return `${kills.filter((run) => run.outcome === "FAILED").length} by a test named, ${kills.filter((run) => run.outcome === "TIMED_OUT").length} past their time, ${kills.filter((run) => run.outcome === "CRASHED").length} failing with none named; ${runs.filter((run) => run.outcome === "UNREACHED").length} survivors no test file reaches`
 }
 
 // a run killed by SIGKILL was killed from outside, by the memory guard or

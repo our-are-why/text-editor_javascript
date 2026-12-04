@@ -239,6 +239,15 @@ test("a text that parses has no problems; one with a call never closed has what'
   ])
 })
 
+test("what doesn't parse is named by its text, cut at forty characters with an ellipsis, forty whole and forty-one cut, its first character kept", () => {
+  expect(problemsOf(`const a = 1;\n@@ ${"a".repeat(37)}\n`)).toEqual([
+    `doesn't parse: "@@ ${"a".repeat(37)}" at 13–53`
+  ])
+  expect(problemsOf(`const a = 1;\n@@ ${"a".repeat(38)}\n`)).toEqual([
+    `doesn't parse: "@@ ${"a".repeat(37)}…" at 13–54`
+  ])
+})
+
 test("an agent's copy's problems, each changed file's by the module for its kind, its extension's, each by its file and line: none for one that parses, none for a kind with no module, as Markdown here, none for a file removed", async () => {
   const structures = structuresReady
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
@@ -839,6 +848,27 @@ test("a function whose body was taken out into a new one is still itself, paired
     `NEW return_statement: PUT_IN "return { id: task.id, problems }"`,
     `NEW function_declaration: PUT_IN "function problemsIn({ task, textOf }) {", PUT_IN "}"`
   ])
+})
+
+test("TypeScript's and JSON's declarations are paired by their names too, an interface by its name, a pair by its key: an interface's members taken into a new one, the interface still itself, its members moved; a pair's value taken into a new pair, the pair still itself, its value moved; where TypeScript's own declarations or JSON's pairs hadn't been named, each had been read as renamed to the new one, and a new one of its name put in", () => {
+  expect(readIn(
+    "ts",
+    "export type { Options }\ninterface Options {\n  attempts: number\n  delay: number\n}\n",
+    "export type { Options }\ninterface Options {\n  retry: Retry\n  verbose: boolean\n}\ninterface Retry {\n  attempts: number\n  delay: number\n}\n"
+  )).toEqual([
+    `MOVED property_signature: MOVED_OUT "attempts: number", MOVED_IN "attempts: number"`,
+    `MOVED property_signature: MOVED_OUT "delay: number", MOVED_IN "delay: number"`,
+    `NEW property_signature: PUT_IN "retry: Retry"`,
+    `NEW property_signature: PUT_IN "verbose: boolean"`,
+    `NEW interface_declaration: PUT_IN "interface Retry {", PUT_IN "}"`
+  ])
+  const read = readIn(
+    "json",
+    "{\n  \"retry\": { \"attempts\": 3, \"delay\": 100 },\n  \"notes\": \"retry\"\n}\n",
+    "{\n  \"retry\": \"policy\",\n  \"policy\": { \"attempts\": 3, \"delay\": 100 },\n  \"notes\": \"retry\"\n}\n"
+  )
+  expect(read).toContain(`MOVED object: MOVED_OUT "{ \\"attempts\\": 3, \\"delay\\": 100 }", MOVED_IN "{ \\"attempts\\": 3, \\"delay\\": 100 }"`)
+  expect(read.filter((line) => line.includes(`TAKEN_OUT "\\"retry\\""`))).toEqual([])
 })
 
 test("the tallest of what's the same either side is matched first, from the whole file's height down: an array wrapped in a call where it is, a copy of it put in after, and no unit taken out and put back unchanged, whatever's said of the copy; where the top-down pass had begun at the first statement's height, the array's pairs were each read as taken out and put in again", () => {

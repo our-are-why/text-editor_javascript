@@ -277,7 +277,7 @@ test("a line a reading reads as moved, inside a change that moves it past two ot
 })
 
 test("a task's problem squiggled where it's drawn, by the text it's in: one in the document's own words on its line, a token missing given the character before it; one in an edit of yours, as applying the task would leave it, where the edit's words are drawn, as proposed", () => {
-  const squigglesOf = (text: string, proposed: Array<_Changes_Host_>, range: { from: { line: number, offset: number }, to: { line: number, offset: number } }) => {
+  const squigglesOf = (text: string, proposed: Array<_Changes_Host_>, range: { from: { line: number, offset: number }, to: { line: number, offset: number } }, proposals: Array<_Proposal_Host_>) => {
     const viewModel = viewModelOf__Model({
       isListening_Agent: false,
       isShown_Board: false,
@@ -285,7 +285,7 @@ test("a task's problem squiggled where it's drawn, by the text it's in: one in t
       toasts: [],
       model_TextEditor: modelOf(text, proposed),
       name_Document: "notes/digits.js",
-      proposals: [proposalOf("yours", "Your edits", "")],
+      proposals,
       source_Yours: "yours",
       rounds_Landed: [],
       mode: { kind: "TASK", task: { id: "T-1", name: "Tidy", state: "YOUR_TURN", summary: "", reason: "", documents: [], summary_Document: "", requests: [], questions: [], actions: [], actions_Document: [], problems: [{ path: "notes/digits.js", line: range.from.line + 1, range, label: "missing \")\"" }] } },
@@ -322,9 +322,26 @@ test("a task's problem squiggled where it's drawn, by the text it's in: one in t
     walk(viewModel)
     return [...squiggles.values()]
   }
-  expect(squigglesOf("const a = f(1;\nconst b = 2;\n", [], { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } })).toEqual(['"1"'])
+  const yours = [proposalOf("yours", "Your edits", "")]
+  expect(squigglesOf("const a = f(1;\nconst b = 2;\n", [], { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } }, yours)).toEqual(['"1"'])
   const text_Edited = "const a = f(1);\nconst b = 2;\n"
-  expect(squigglesOf(text_Edited, [{ source: "yours", changes: [linesOf(text_Edited, 0, 0, "const a = g(1;")] }], { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } })).toEqual(['"1"'])
+  expect(squigglesOf(text_Edited, [{ source: "yours", changes: [linesOf(text_Edited, 0, 0, "const a = g(1;")] }], { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } }, yours)).toEqual(['"1"'])
+  // in the text applying the task would leave, yours and what's accepted,
+  // never an undecided proposal's, which would move it
+  const text_Proposed = "const a = f(1;\nconst b = 2;\n"
+  const proposed_Round = [{ source: "round", changes: [linesOf(text_Proposed, 0, 0, "const xx = f(1;")] }]
+  expect(squigglesOf(text_Proposed, proposed_Round, { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } }, [proposalOf("yours", "Your edits", ""), proposalOf("round", "Round", "")])).toEqual(['"1"'])
+  // the same proposal accepted, its words are what applying the task leaves
+  expect(squigglesOf(text_Proposed, proposed_Round, { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } }, [proposalOf("yours", "Your edits", ""), { ...proposalOf("round", "Round", ""), state: "ACCEPTED" }])).toEqual(['"("'])
+  // one on a line after the first, found by where the lines start
+  expect(squigglesOf("const a = 1;\n@@ x\n", [], { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } }, yours)).toEqual(['"@@ x"'])
+  // a token missing at the text's very start given the character after it,
+  // one just after the first character given that character
+  expect(squigglesOf("(const a = 1;\n", [], { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, yours)).toEqual(['"("'])
+  expect(squigglesOf("const a = 1;\n", [], { from: { line: 0, offset: 1 }, to: { line: 0, offset: 1 } }, yours)).toEqual(['"c"'])
+  // one crossing from the document's words into an edit of yours, squiggled
+  // in each, each where it is in its own text
+  expect(squigglesOf("const a = f(1);\nconst b = 2;\n", [{ source: "yours", changes: [linesOf("const a = f(1);\nconst b = 2;\n", 1, 1, "const b = g(2;")] }], { from: { line: 0, offset: 10 }, to: { line: 1, offset: 11 } }, yours)).toEqual(['"f(1);"', '"const b = g"'])
 })
 
 test("frames are the lines changes touch, run together only where they share a line, so frames back to back stay two; a host's range joins the frames it shares a line with, and widens them, but makes none where nothing changes, and never cuts a change", () => {
