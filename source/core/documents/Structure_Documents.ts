@@ -1,0 +1,974 @@
+export {
+  type _Module_Structure_,
+  type _Node_Structure_,
+  type _Api___readOf__Structure_,
+  type _Reading_Structure_,
+  type _Unit_Structure_,
+  type _Kind_Unit_,
+  type _Part_Unit_,
+  type _Side_Part_,
+  type _Role_Part_,
+  readOf__Structure
+}
+
+interface _Module_Structure_ {
+  treeOf: (text: string) => _Node_Structure_
+  isUnit: (type: string) => boolean
+}
+
+interface _Node_Structure_ {
+  type: string
+  from: number
+  to: number
+  children: Array<_Node_Structure_>
+}
+
+interface _Api___readOf__Structure_ {
+  module_Structure: _Module_Structure_
+  text_Before: string
+  text_After: string
+}
+
+interface _Reading_Structure_ {
+  units: Array<_Unit_Structure_>
+}
+
+interface _Unit_Structure_ {
+  kind: _Kind_Unit_
+  type: string
+  isMoved: boolean
+  parts: Array<_Part_Unit_>
+}
+
+type _Kind_Unit_ = "NEW" | "REMOVED" | "EDITED" | "REWRITTEN" | "MOVED"
+
+interface _Part_Unit_ {
+  side: _Side_Part_
+  role: _Role_Part_
+  from: number
+  to: number
+}
+
+type _Side_Part_ = "BEFORE" | "AFTER"
+
+type _Role_Part_ = "TAKEN_OUT" | "PUT_IN" | "MOVED_OUT" | "MOVED_IN"
+
+function readOf__Structure({
+  module_Structure,
+  text_Before,
+  text_After
+}: _Api___readOf__Structure_): _Reading_Structure_ {
+  const keys = new Map<string, number>()
+  const tree_Before = flatOf__Tree({
+    node_Root: module_Structure.treeOf(text_Before),
+    text: text_Before,
+    module_Structure,
+    keys
+  })
+  const tree_After = flatOf__Tree({
+    node_Root: module_Structure.treeOf(text_After),
+    text: text_After,
+    module_Structure,
+    keys
+  })
+  const matching = matchingOf__Trees({
+    tree_Before,
+    tree_After
+  })
+  const roles = rolesOf__Leaves({
+    tree_Before,
+    tree_After,
+    matching
+  })
+  return unitsOf__Roles({
+    tree_Before,
+    tree_After,
+    matching,
+    roles
+  })
+}
+
+interface _Tree_Flat_ {
+  nodes: Array<_Node_Flat_>
+  leaves: Array<number>
+}
+
+interface _Node_Flat_ {
+  type: string
+  from: number
+  to: number
+  parent: number
+  children: Array<number>
+  height: number
+  size: number
+  key: number
+  first_Leaf: number
+  end_Leaf: number
+  text: string
+  isUnit: boolean
+}
+
+interface _Api___flatOf__Tree_ {
+  node_Root: _Node_Structure_
+  text: string
+  module_Structure: _Module_Structure_
+  keys: Map<string, number>
+}
+
+function flatOf__Tree({
+  node_Root,
+  text,
+  module_Structure,
+  keys
+}: _Api___flatOf__Tree_): _Tree_Flat_ {
+  const codePoints = [...text]
+  const nodes: Array<_Node_Flat_> = []
+  const leaves: Array<number> = []
+  const visit = (
+    node: _Node_Structure_,
+    parent: number
+  ): number => {
+    const id = nodes.length
+    const isLeaf = node.children.length === 0
+    nodes.push({
+      type: node.type,
+      from: node.from,
+      to: node.to,
+      parent,
+      children: [],
+      height: 1,
+      size: 1,
+      key: 0,
+      first_Leaf: leaves.length,
+      end_Leaf: leaves.length,
+      text: isLeaf ? codePoints.slice(node.from, node.to).join("") : "",
+      isUnit: module_Structure.isUnit(node.type)
+    })
+    if (isLeaf) {
+      if (node.to > node.from) leaves.push(id)
+    }
+    const children = node.children.map((child) => visit(child, id))
+    const entry = nodes[id]!
+    entry.children = children
+    entry.height = 1 + Math.max(0, ...children.map((child) => nodes[child]!.height))
+    entry.size = 1 + children.reduce((sum, child) => sum + nodes[child]!.size, 0)
+    entry.end_Leaf = leaves.length
+    entry.key = keyOf__Node({
+      keys,
+      name: isLeaf
+        ? `L${node.type}\u0000${entry.text}`
+        : `N${node.type}\u0000${children.map((child) => nodes[child]!.key).join(",")}`
+    })
+    return id
+  }
+  visit(node_Root, -1)
+  return {
+    nodes,
+    leaves
+  }
+}
+
+interface _Api___keyOf__Node_ {
+  keys: Map<string, number>
+  name: string
+}
+
+function keyOf__Node({
+  keys,
+  name
+}: _Api___keyOf__Node_): number {
+  const key = keys.get(name)
+  if (key !== undefined) return key
+  keys.set(name, keys.size)
+  return keys.size - 1
+}
+
+interface _Matching_Trees_ {
+  before: Int32Array
+  after: Int32Array
+}
+
+interface _Api___matchingOf__Trees_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+}
+
+const HEIGHT_LEAST__TOP = 2
+
+const DICE_LEAST__BOTTOM = 0.5
+
+const SHARE_LEAST__RECOVERY = 0.3
+
+const COUNT_LEAST__MOVE = 12
+
+function matchingOf__Trees({
+  tree_Before,
+  tree_After
+}: _Api___matchingOf__Trees_): _Matching_Trees_ {
+  const matching: _Matching_Trees_ = {
+    before: new Int32Array(tree_Before.nodes.length).fill(-1),
+    after: new Int32Array(tree_After.nodes.length).fill(-1)
+  }
+  matchedTopDown__Trees({
+    tree_Before,
+    tree_After,
+    matching
+  })
+  matchedBottomUp__Trees({
+    tree_Before,
+    tree_After,
+    matching
+  })
+  unmatchedOf__Strays({
+    tree_Before,
+    tree_After,
+    matching
+  })
+  return matching
+}
+
+interface _Api___matchedTopDown__Trees_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+}
+
+function matchedTopDown__Trees({
+  tree_Before,
+  tree_After,
+  matching
+}: _Api___matchedTopDown__Trees_): void {
+  const height_Most = Math.min(tree_Before.nodes[0]?.height ?? 0, tree_After.nodes[0]?.height ?? 0)
+  for (let height = height_Most; height >= HEIGHT_LEAST__TOP; height -= 1) {
+    const groups_Before = groupsOf__Height({
+      tree: tree_Before,
+      matched: matching.before,
+      height
+    })
+    const groups_After = groupsOf__Height({
+      tree: tree_After,
+      matched: matching.after,
+      height
+    })
+    const pairs_Ambiguous: Array<[number, number]> = []
+    for (const [key, ids_Before] of groups_Before) {
+      const ids_After = groups_After.get(key)
+      if (ids_After === undefined) continue
+      if (ids_Before.length === 1 && ids_After.length === 1) {
+        matchedSubtree__Trees({
+          tree_Before,
+          tree_After,
+          matching,
+          id_Before: ids_Before[0]!,
+          id_After: ids_After[0]!
+        })
+        continue
+      }
+      for (const id_Before of ids_Before) {
+        for (const id_After of ids_After) pairs_Ambiguous.push([id_Before, id_After])
+      }
+    }
+    const pairs_Scored = pairs_Ambiguous
+      .map(([id_Before, id_After]) => ({
+        id_Before,
+        id_After,
+        score: diceOf__Nodes({
+          tree_Before,
+          tree_After,
+          matching,
+          id_Before: tree_Before.nodes[id_Before]!.parent,
+          id_After: tree_After.nodes[id_After]!.parent
+        }) - Math.abs(tree_Before.nodes[id_Before]!.first_Leaf / Math.max(1, tree_Before.leaves.length) - tree_After.nodes[id_After]!.first_Leaf / Math.max(1, tree_After.leaves.length)) / 1000
+      }))
+      .toSorted((
+        pair,
+        pair_Other
+      ) => pair_Other.score - pair.score)
+    for (const pair of pairs_Scored) {
+      if (matching.before[pair.id_Before] !== -1 || matching.after[pair.id_After] !== -1) continue
+      matchedSubtree__Trees({
+        tree_Before,
+        tree_After,
+        matching,
+        id_Before: pair.id_Before,
+        id_After: pair.id_After
+      })
+    }
+  }
+}
+
+interface _Api___groupsOf__Height_ {
+  tree: _Tree_Flat_
+  matched: Int32Array
+  height: number
+}
+
+function groupsOf__Height({
+  tree,
+  matched,
+  height
+}: _Api___groupsOf__Height_): Map<number, Array<number>> {
+  const groups = new Map<number, Array<number>>()
+  tree.nodes.forEach((node, id) => {
+    if (node.height !== height || matched[id] !== -1) return
+    const group = groups.get(node.key)
+    if (group === undefined) groups.set(node.key, [id])
+    else group.push(id)
+  })
+  return groups
+}
+
+interface _Api___matchedSubtree__Trees_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+  id_After: number
+}
+
+function matchedSubtree__Trees({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before,
+  id_After
+}: _Api___matchedSubtree__Trees_): void {
+  const size = tree_Before.nodes[id_Before]!.size
+  for (let offset = 0; offset < size; offset += 1) {
+    matching.before[id_Before + offset] = id_After + offset
+    matching.after[id_After + offset] = id_Before + offset
+  }
+  if (tree_After.nodes[id_After]!.size !== size) throw new Error("matched subtrees of different sizes")
+}
+
+interface _Api___diceOf__Nodes_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+  id_After: number
+}
+
+function diceOf__Nodes({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before,
+  id_After
+}: _Api___diceOf__Nodes_): number {
+  if (id_Before < 0 || id_After < 0) return 0
+  const end_Before = id_Before + tree_Before.nodes[id_Before]!.size
+  const end_After = id_After + tree_After.nodes[id_After]!.size
+  let count_Common = 0
+  let count_Away = 0
+  for (let id = id_Before + 1; id < end_Before; id += 1) {
+    const id_Matched = matching.before[id]!
+    if (id_Matched === -1) continue
+    if (id_Matched > id_After && id_Matched < end_After) count_Common += 1
+    else count_Away += 1
+  }
+  let count_In = 0
+  for (let id = id_After + 1; id < end_After; id += 1) {
+    const id_Matched = matching.after[id]!
+    if (id_Matched !== -1 && !(id_Matched > id_Before && id_Matched < end_Before)) count_In += 1
+  }
+  const count_Total = (end_Before - id_Before - 1 - count_Away) + (end_After - id_After - 1 - count_In)
+  return count_Total === 0 ? 0 : 2 * count_Common / count_Total
+}
+
+interface _Api___matchedBottomUp__Trees_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+}
+
+function matchedBottomUp__Trees({
+  tree_Before,
+  tree_After,
+  matching
+}: _Api___matchedBottomUp__Trees_): void {
+  for (let id_Before = tree_Before.nodes.length - 1; id_Before >= 0; id_Before -= 1) {
+    const node_Before = tree_Before.nodes[id_Before]!
+    if (matching.before[id_Before] !== -1 || node_Before.children.length === 0) continue
+    if (id_Before === 0) {
+      if (matching.after[0] === -1) {
+        matching.before[0] = 0
+        matching.after[0] = 0
+      }
+      continue
+    }
+    const candidates = new Set<number>()
+    for (let id = id_Before + 1; id < id_Before + node_Before.size; id += 1) {
+      let id_After = matching.before[id]!
+      if (id_After === -1) continue
+      id_After = tree_After.nodes[id_After]!.parent
+      while (id_After >= 0) {
+        if (matching.after[id_After] === -1 && tree_After.nodes[id_After]!.type === node_Before.type) candidates.add(id_After)
+        id_After = tree_After.nodes[id_After]!.parent
+      }
+    }
+    let id_Best = -1
+    let dice_Best = DICE_LEAST__BOTTOM
+    for (const id_After of candidates) {
+      const dice = diceOf__Nodes({
+        tree_Before,
+        tree_After,
+        matching,
+        id_Before,
+        id_After
+      })
+      if (dice >= dice_Best) {
+        id_Best = id_After
+        dice_Best = dice
+      }
+    }
+    if (id_Best === -1) continue
+    matching.before[id_Before] = id_Best
+    matching.after[id_Best] = id_Before
+  }
+  for (let id_Before = 0; id_Before < tree_Before.nodes.length; id_Before += 1) {
+    const id_After = matching.before[id_Before]!
+    if (id_After === -1 || tree_Before.nodes[id_Before]!.children.length === 0) continue
+    recovered__Children({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before,
+      id_After
+    })
+  }
+}
+
+interface _Api___recovered__Children_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+  id_After: number
+}
+
+function recovered__Children({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before,
+  id_After
+}: _Api___recovered__Children_): void {
+  const children_Before = tree_Before.nodes[id_Before]!.children.filter((id) => matching.before[id] === -1)
+  const children_After = tree_After.nodes[id_After]!.children.filter((id) => matching.after[id] === -1)
+  if (children_Before.length === 0 || children_After.length === 0) return
+  for (const child_Before of children_Before) {
+    const key = tree_Before.nodes[child_Before]!.key
+    const child_After = children_After.find((id) => matching.after[id] === -1 && tree_After.nodes[id]!.key === key)
+    if (child_After === undefined) continue
+    matchedSubtree__Trees({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before: child_Before,
+      id_After: child_After
+    })
+  }
+  const pairs = children_Before
+    .filter((id) => matching.before[id] === -1)
+    .flatMap((child_Before) => children_After
+      .filter((id) => matching.after[id] === -1 && tree_After.nodes[id]!.type === tree_Before.nodes[child_Before]!.type)
+      .map((child_After) => ({
+        child_Before,
+        child_After,
+        share: shareOf__Leaves({
+          tree_Before,
+          tree_After,
+          matching,
+          id_Before: child_Before,
+          id_After: child_After
+        })
+      })))
+    .filter((pair) => pair.share >= SHARE_LEAST__RECOVERY)
+    .toSorted((
+      pair,
+      pair_Other
+    ) => pair_Other.share - pair.share)
+  for (const pair of pairs) {
+    if (matching.before[pair.child_Before] !== -1 || matching.after[pair.child_After] !== -1) continue
+    matching.before[pair.child_Before] = pair.child_After
+    matching.after[pair.child_After] = pair.child_Before
+    recovered__Children({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before: pair.child_Before,
+      id_After: pair.child_After
+    })
+  }
+}
+
+interface _Api___shareOf__Leaves_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+  id_After: number
+}
+
+function shareOf__Leaves({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before,
+  id_After
+}: _Api___shareOf__Leaves_): number {
+  const weights_Before = weightsOf__Leaves({
+    tree: tree_Before,
+    matched: matching.before,
+    id: id_Before
+  })
+  const weights_After = weightsOf__Leaves({
+    tree: tree_After,
+    matched: matching.after,
+    id: id_After
+  })
+  let weight_Common = 0
+  let weight_Total = 0
+  for (const [text, weight] of weights_Before) {
+    weight_Common += Math.min(weight, weights_After.get(text) ?? 0)
+    weight_Total += weight
+  }
+  for (const weight of weights_After.values()) weight_Total += weight
+  if (weight_Total === 0) return tree_Before.nodes[id_Before]!.children.length === 0 ? 0.5 : 0
+  return 2 * weight_Common / weight_Total
+}
+
+interface _Api___weightsOf__Leaves_ {
+  tree: _Tree_Flat_
+  matched: Int32Array
+  id: number
+}
+
+function weightsOf__Leaves({
+  tree,
+  matched,
+  id
+}: _Api___weightsOf__Leaves_): Map<string, number> {
+  const node = tree.nodes[id]!
+  const weights = new Map<string, number>()
+  for (let index = node.first_Leaf; index < node.end_Leaf; index += 1) {
+    const leaf = tree.leaves[index]!
+    if (matched[leaf] !== -1) continue
+    const text = tree.nodes[leaf]!.text
+    weights.set(text, (weights.get(text) ?? 0) + [...text].length)
+  }
+  return weights
+}
+
+interface _Api___unmatchedOf__Strays_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+}
+
+function unmatchedOf__Strays({
+  tree_Before,
+  tree_After,
+  matching
+}: _Api___unmatchedOf__Strays_): void {
+  for (let id_Before = 1; id_Before < tree_Before.nodes.length; id_Before += 1) {
+    const id_After = matching.before[id_Before]!
+    if (id_After === -1) continue
+    const parent_Before = tree_Before.nodes[id_Before]!.parent
+    const parent_After = tree_After.nodes[id_After]!.parent
+    if (parent_Before >= 0 && matching.before[parent_Before] === parent_After) continue
+    const node = tree_Before.nodes[id_Before]!
+    let count = 0
+    for (let index = node.first_Leaf; index < node.end_Leaf; index += 1) count += [...tree_Before.nodes[tree_Before.leaves[index]!]!.text].length
+    if (count >= COUNT_LEAST__MOVE) continue
+    for (let offset = 0; offset < node.size; offset += 1) {
+      const id_Matched = matching.before[id_Before + offset]!
+      if (id_Matched !== -1) matching.after[id_Matched] = -1
+      matching.before[id_Before + offset] = -1
+    }
+  }
+}
+
+type _Role_Leaf_ = "KEPT" | "CHANGED" | "MOVED"
+
+interface _Roles_Leaves_ {
+  before: Array<_Role_Leaf_>
+  after: Array<_Role_Leaf_>
+}
+
+interface _Api___rolesOf__Leaves_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+}
+
+function rolesOf__Leaves({
+  tree_Before,
+  tree_After,
+  matching
+}: _Api___rolesOf__Leaves_): _Roles_Leaves_ {
+  const index_After = new Int32Array(tree_After.nodes.length).fill(-1)
+  tree_After.leaves.forEach((leaf, index) => {
+    index_After[leaf] = index
+  })
+  const pairs = tree_Before.leaves.flatMap((leaf, index) => {
+    const leaf_After = matching.before[leaf]!
+    if (leaf_After === -1 || index_After[leaf_After] === -1) return []
+    if (tree_After.nodes[leaf_After]!.text !== tree_Before.nodes[leaf]!.text) return []
+    return [
+      {
+        index_Before: index,
+        index_After: index_After[leaf_After]!,
+        weight: [...tree_Before.nodes[leaf]!.text].length
+      }
+    ]
+  })
+  const kept = keptOf__Pairs({
+    pairs,
+    count_After: tree_After.leaves.length
+  })
+  const before: Array<_Role_Leaf_> = tree_Before.leaves.map((leaf) => matching.before[leaf] === -1 ? "CHANGED" : "MOVED")
+  const after: Array<_Role_Leaf_> = tree_After.leaves.map((leaf) => matching.after[leaf] === -1 ? "CHANGED" : "MOVED")
+  for (const pair of pairs) {
+    before[pair.index_Before] = "MOVED"
+    after[pair.index_After] = "MOVED"
+  }
+  tree_Before.leaves.forEach((leaf, index) => {
+    const leaf_After = matching.before[leaf]!
+    if (leaf_After !== -1 && tree_After.nodes[leaf_After]!.text !== tree_Before.nodes[leaf]!.text) {
+      before[index] = "CHANGED"
+      if (index_After[leaf_After] !== -1) after[index_After[leaf_After]!] = "CHANGED"
+    }
+  })
+  for (const pair of kept) {
+    before[pair.index_Before] = "KEPT"
+    after[pair.index_After] = "KEPT"
+  }
+  return {
+    before,
+    after
+  }
+}
+
+interface _Pair_Leaves_ {
+  index_Before: number
+  index_After: number
+  weight: number
+}
+
+interface _Api___keptOf__Pairs_ {
+  pairs: Array<_Pair_Leaves_>
+  count_After: number
+}
+
+function keptOf__Pairs({
+  pairs,
+  count_After
+}: _Api___keptOf__Pairs_): Array<_Pair_Leaves_> {
+  const bests = new Float64Array(count_After + 1)
+  const owners = new Int32Array(count_After + 1).fill(-1)
+  const totals = new Float64Array(pairs.length)
+  const previous = new Int32Array(pairs.length).fill(-1)
+  pairs.forEach((pair, index) => {
+    let total_Before = 0
+    let owner_Before = -1
+    for (let position = pair.index_After; position > 0; position -= position & -position) {
+      if (bests[position]! > total_Before) {
+        total_Before = bests[position]!
+        owner_Before = owners[position]!
+      }
+    }
+    totals[index] = total_Before + pair.weight
+    previous[index] = owner_Before
+    for (let position = pair.index_After + 1; position <= count_After; position += position & -position) {
+      if (totals[index]! > bests[position]!) {
+        bests[position] = totals[index]!
+        owners[position] = index
+      }
+    }
+  })
+  let index_Best = -1
+  totals.forEach((total, index) => {
+    if (index_Best === -1 || total > totals[index_Best]!) index_Best = index
+  })
+  const kept: Array<_Pair_Leaves_> = []
+  for (let index = index_Best; index !== -1; index = previous[index]!) kept.push(pairs[index]!)
+  return kept.reverse()
+}
+
+interface _Api___unitsOf__Roles_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  roles: _Roles_Leaves_
+}
+
+interface _Owner_Leaf_ {
+  key: string
+  id_Before: number
+  id_After: number
+  isMove: boolean
+}
+
+function unitsOf__Roles({
+  tree_Before,
+  tree_After,
+  matching,
+  roles
+}: _Api___unitsOf__Roles_): _Reading_Structure_ {
+  const counts_Kept_Before = countsOf__Role({
+    roles: roles.before,
+    role: "KEPT"
+  })
+  const counts_Kept_After = countsOf__Role({
+    roles: roles.after,
+    role: "KEPT"
+  })
+  const counts_Moved_Before = countsOf__Role({
+    roles: roles.before,
+    role: "MOVED"
+  })
+  const counts_Moved_After = countsOf__Role({
+    roles: roles.after,
+    role: "MOVED"
+  })
+  const count = (
+    counts: Int32Array,
+    node: _Node_Flat_
+  ): number => counts[node.end_Leaf]! - counts[node.first_Leaf]!
+  const isWholeMoved = (
+    id_Before: number,
+    id_After: number
+  ): boolean => {
+    const node_Before = tree_Before.nodes[id_Before]!
+    const node_After = tree_After.nodes[id_After]!
+    return count(counts_Moved_Before, node_Before) === node_Before.end_Leaf - node_Before.first_Leaf
+      && count(counts_Moved_After, node_After) === node_After.end_Leaf - node_After.first_Leaf
+  }
+  const isKeptNone = (
+    id_Before: number,
+    id_After: number
+  ): boolean => count(counts_Kept_Before, tree_Before.nodes[id_Before]!) === 0
+    && count(counts_Kept_After, tree_After.nodes[id_After]!) === 0
+  const rootOf__Move = (id_Before: number): number => {
+    let id = id_Before
+    for (;;) {
+      const parent = tree_Before.nodes[id]!.parent
+      if (parent < 0) return id
+      const parent_After = matching.before[parent]!
+      if (parent_After === -1 || !isWholeMoved(parent, parent_After)) return id
+      id = parent
+    }
+  }
+  const ownerOf = (
+    tree: _Tree_Flat_,
+    matched: Int32Array,
+    leaf: number,
+    isBefore: boolean,
+    role: _Role_Leaf_
+  ): _Owner_Leaf_ => {
+    let unit = leaf
+    while (unit > 0 && !tree.nodes[unit]!.isUnit) unit = tree.nodes[unit]!.parent
+    let owner = unit
+    if (matched[unit] === -1) {
+      for (let id = tree.nodes[unit]!.parent; id >= 0; id = tree.nodes[id]!.parent) {
+        if (!tree.nodes[id]!.isUnit) continue
+        if (matched[id] !== -1) break
+        owner = id
+      }
+    }
+    else {
+      for (let id = unit; id >= 0; id = tree.nodes[id]!.parent) {
+        if (!tree.nodes[id]!.isUnit || matched[id] === -1) continue
+        const id_Before = isBefore ? id : matched[id]!
+        const id_After = isBefore ? matched[id]! : id
+        if (id > 0 && isKeptNone(id_Before, id_After)) owner = id
+        else break
+      }
+    }
+    if (role === "MOVED") {
+      const leaf_Before = isBefore ? leaf : matched[leaf]!
+      const root_Before = rootOf__Move(leaf_Before)
+      const root = isBefore ? root_Before : matching.before[root_Before]!
+      const isOwnerMovedWhole = matched[owner] !== -1
+        && owner > 0
+        && isKeptNone(isBefore ? owner : matched[owner]!, isBefore ? matched[owner]! : owner)
+      const isRootInOwner = root >= owner && root < owner + tree.nodes[owner]!.size
+      if (!(isOwnerMovedWhole && isRootInOwner)) {
+        return {
+          key: `B${root_Before}`,
+          id_Before: root_Before,
+          id_After: matching.before[root_Before]!,
+          isMove: true
+        }
+      }
+    }
+    const id_Before = isBefore ? owner : matched[owner]!
+    const id_After = isBefore ? matched[owner]! : owner
+    return {
+      key: id_Before !== -1 ? `B${id_Before}` : `A${id_After}`,
+      id_Before,
+      id_After,
+      isMove: false
+    }
+  }
+  const units = new Map<string, {
+    owner: _Owner_Leaf_
+    parts: Array<_Part_Unit_>
+  }>()
+  const sides = [
+    {
+      tree: tree_Before,
+      matched: matching.before,
+      roles_Side: roles.before,
+      isBefore: true
+    },
+    {
+      tree: tree_After,
+      matched: matching.after,
+      roles_Side: roles.after,
+      isBefore: false
+    }
+  ]
+  for (const side of sides) {
+    let part_Open: _Part_Unit_ | null = null
+    let key_Open = ""
+    side.tree.leaves.forEach((leaf, index) => {
+      const role = side.roles_Side[index]!
+      if (role === "KEPT") {
+        part_Open = null
+        return
+      }
+      const owner = ownerOf(side.tree, side.matched, leaf, side.isBefore, role)
+      const role_Part: _Role_Part_ = role === "MOVED"
+        ? side.isBefore ? "MOVED_OUT" : "MOVED_IN"
+        : side.isBefore ? "TAKEN_OUT" : "PUT_IN"
+      const node = side.tree.nodes[leaf]!
+      if (part_Open !== null && key_Open === owner.key && part_Open.role === role_Part) {
+        part_Open.to = node.to
+        return
+      }
+      part_Open = {
+        side: side.isBefore ? "BEFORE" : "AFTER",
+        role: role_Part,
+        from: node.from,
+        to: node.to
+      }
+      key_Open = owner.key
+      const unit = units.get(owner.key)
+      if (unit === undefined) {
+        units.set(owner.key, {
+          owner,
+          parts: [part_Open]
+        })
+      }
+      else unit.parts.push(part_Open)
+    })
+  }
+  return {
+    units: [...units.values()].map(({
+      owner,
+      parts
+    }) => {
+      const type = owner.id_Before !== -1 ? tree_Before.nodes[owner.id_Before]!.type : tree_After.nodes[owner.id_After]!.type
+      if (owner.id_After === -1) {
+        return {
+          kind: "REMOVED" as const,
+          type,
+          isMoved: false,
+          parts
+        }
+      }
+      if (owner.id_Before === -1) {
+        return {
+          kind: "NEW" as const,
+          type,
+          isMoved: false,
+          parts
+        }
+      }
+      const isEdited = parts.some((part) => part.role === "TAKEN_OUT" || part.role === "PUT_IN")
+      const isMoved = owner.isMove || parts.some((part) => part.role === "MOVED_OUT" || part.role === "MOVED_IN")
+      if (!isEdited) {
+        return {
+          kind: "MOVED" as const,
+          type,
+          isMoved,
+          parts
+        }
+      }
+      return {
+        kind: shareOf__Unit({
+          tree_Before,
+          tree_After,
+          roles,
+          id_Before: owner.id_Before,
+          id_After: owner.id_After
+        }) < DICE_LEAST__BOTTOM ? "REWRITTEN" as const : "EDITED" as const,
+        type,
+        isMoved,
+        parts
+      }
+    })
+  }
+}
+
+interface _Api___countsOf__Role_ {
+  roles: Array<_Role_Leaf_>
+  role: _Role_Leaf_
+}
+
+function countsOf__Role({
+  roles,
+  role
+}: _Api___countsOf__Role_): Int32Array {
+  const counts = new Int32Array(roles.length + 1)
+  roles.forEach((role_Leaf, index) => {
+    counts[index + 1] = counts[index]! + (role_Leaf === role ? 1 : 0)
+  })
+  return counts
+}
+
+interface _Api___shareOf__Unit_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  roles: _Roles_Leaves_
+  id_Before: number
+  id_After: number
+}
+
+function shareOf__Unit({
+  tree_Before,
+  tree_After,
+  roles,
+  id_Before,
+  id_After
+}: _Api___shareOf__Unit_): number {
+  const weigh = (
+    tree: _Tree_Flat_,
+    roles_Side: Array<_Role_Leaf_>,
+    id: number
+  ) => {
+    const node = tree.nodes[id]!
+    let weight_Own = 0
+    let weight_Same = 0
+    for (let index = node.first_Leaf; index < node.end_Leaf; index += 1) {
+      const leaf = tree.leaves[index]!
+      let unit = tree.nodes[leaf]!.parent
+      while (unit !== id && unit >= 0 && !tree.nodes[unit]!.isUnit) unit = tree.nodes[unit]!.parent
+      if (unit !== id) continue
+      const weight = [...tree.nodes[leaf]!.text].length
+      weight_Own += weight
+      if (roles_Side[index] !== "CHANGED") weight_Same += weight
+    }
+    return {
+      weight_Own,
+      weight_Same
+    }
+  }
+  const before = weigh(tree_Before, roles.before, id_Before)
+  const after = weigh(tree_After, roles.after, id_After)
+  const total = before.weight_Own + after.weight_Own
+  return total === 0 ? 1 : (before.weight_Same + after.weight_Same) / total
+}

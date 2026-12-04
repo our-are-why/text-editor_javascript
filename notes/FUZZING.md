@@ -617,6 +617,20 @@ lines and branches, above:
   of it refused, `issuesOf__Descendants`. 2,000 runs on eleven seeds,
   holding.
 
+  `tests/Structure.test.ts`, `structured`, 2026-12-04, a change read by
+  its syntax, `readOf__Structure`, `STRUCTURE.md`: a JavaScript text,
+  one of four, edited at random by its lines as an agent's change is,
+  lines taken out, copied, moved, swapped, statements put in, names
+  changed, much of it broken syntax. Holding that what's outside every
+  part reads the same either side, spacing aside, so the parts hold every
+  change, whatever's matched; and that the proposed side indented again
+  reads the same where its tree's the same. Its first finding, at its
+  131st run: indented again, a broken text's tree wasn't the same, as
+  tree-sitter recovers from broken syntax by what it costs, spacing
+  counted, so the check is held to the trees, which are all the matching
+  answers to; for a text that parses, spacing never changes its tree.
+  2,000 runs on seed 20261204, holding.
+
   Fixed from what was open, 2026-12-03, the user's to decide: a proposal
   carried across an edit of its line, not its words, made stale and its
   line doubled, `carriedOf__Head` comparing the file's versions as drawing

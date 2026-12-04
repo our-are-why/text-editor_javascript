@@ -1,0 +1,249 @@
+import {
+  expect,
+  test
+} from "bun:test"
+import fc from "fast-check"
+import {
+  readOf__Structure,
+  type _Reading_Structure_,
+  type _Node_Structure_
+} from "../source/core/documents/index.ts"
+import {
+  structureOf__Grammar,
+  isUnit__JavaScript,
+  PATH_GRAMMAR__JAVASCRIPT
+} from "../source/program/Structures_Program.ts"
+import { checkedFuzz } from "./fuzzing.ts"
+
+// a change read by its syntax, both sides' trees matched: each unit a
+// construct, new, removed, edited, rewritten or moved, its parts the runs
+// of its own text taken out, put in, moved out or moved in
+
+const module_JavaScript = await structureOf__Grammar({
+  path_Grammar: PATH_GRAMMAR__JAVASCRIPT,
+  isUnit: isUnit__JavaScript
+})
+
+const readOf = (
+  text_Before: string,
+  text_After: string
+): Array<string> => summariesOf(readOf__Structure({
+  module_Structure: module_JavaScript,
+  text_Before,
+  text_After
+}), text_Before, text_After)
+
+const summariesOf = (
+  reading: _Reading_Structure_,
+  text_Before: string,
+  text_After: string
+): Array<string> => reading.units
+  .map((unit) => `${unit.kind}${unit.isMoved && unit.kind !== "MOVED" ? " and moved" : ""} ${unit.type}: ${unit.parts
+    .map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`)
+    .join(", ")}`)
+  .toSorted()
+
+const SLEEP_BEFORE = `function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }, { once: true });
+  });
+}
+`
+
+const SLEEP_AFTER = `function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+`
+
+test("sleep, from the retry demo, read by its syntax: the guard new; the listener's arrow function moved, whole, out of the call into a new declaration, const onAbort; the timer edited where it is, resolve its callback no longer, a new arrow function round two new statements; the call edited where it is, onAbort where the arrow function was; where a line comparison had paired the guard with the timer, and the call's last line with six", () => {
+  expect(readOf(SLEEP_BEFORE, SLEEP_AFTER)).toEqual([
+    `EDITED expression_statement: PUT_IN "onAbort"`,
+    `EDITED lexical_declaration: TAKEN_OUT "resolve", PUT_IN "() => {", PUT_IN "}"`,
+    `MOVED arrow_function: MOVED_OUT "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }", MOVED_IN "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }"`,
+    `NEW expression_statement: PUT_IN "resolve();"`,
+    `NEW expression_statement: PUT_IN "signal?.removeEventListener(\\"abort\\", onAbort);"`,
+    `NEW if_statement: PUT_IN "if (signal?.aborted) return reject(signal.reason);"`,
+    `NEW lexical_declaration: PUT_IN "const onAbort =", PUT_IN ";"`
+  ])
+})
+
+test("a text the same either side reads as no units", () => {
+  expect(readOf(SLEEP_BEFORE, SLEEP_BEFORE)).toEqual([])
+})
+
+test("a change of spacing alone, a block indented again and a line broken, reads as no units, as what's matched is the syntax's tokens, never the space between them", () => {
+  const text_After = SLEEP_BEFORE
+    .replaceAll("\n  ", "\n      ")
+    .replace("setTimeout(resolve, ms)", "setTimeout(\n  resolve,\n  ms\n)")
+  expect(readOf(SLEEP_BEFORE, text_After)).toEqual([])
+})
+
+test("a function moved whole, past another, reads as one move, not one taken out and one put in", () => {
+  const first = `function first(a) {\n  return a + 1;\n}\n`
+  const second = `function second(b) {\n  const c = b * 2;\n  return c - 1;\n}\n`
+  expect(readOf(`${first}\n${second}`, `${second}\n${first}`)).toEqual([
+    `MOVED function_declaration: MOVED_OUT "function first(a) {\\n  return a + 1;\\n}", MOVED_IN "function first(a) {\\n  return a + 1;\\n}"`
+  ])
+})
+
+// a property: a JavaScript text edited at random, by lines, as an agent's
+// change is, lines taken out, copied, moved, swapped, statements put in,
+// names changed; whatever's matched, what's outside every part reads the
+// same either side, spacing aside, so the parts hold every change; and the
+// proposed side indented again reads the same, so spacing never changes
+// what's matched, where its tree's the same: a grammar recovering from
+// broken syntax may recover otherwise once it's spaced otherwise, as
+// tree-sitter does, and what's matched can only answer to the trees
+
+const TEXTS_BASE = [
+  SLEEP_BEFORE,
+  SLEEP_AFTER,
+  `class Queue {
+  #items = [];
+  // the oldest first
+  push(item) {
+    this.#items.push(item);
+    return this;
+  }
+  shift() {
+    return this.#items.shift();
+  }
+}
+const options = { attempts: 3, delay: 100, onRetry: null };
+export default new Queue();
+`,
+  `import { retry } from "./retry.js";
+for (const id of ids) {
+  if (id < 0) continue;
+  try {
+    await retry(() => fetchUser(id), { attempts: 3 });
+  } catch (error) {
+    console.error(error);
+  }
+}
+`
+]
+
+const STATEMENTS_NEW = [
+  "const extra = compute(1, 2);",
+  "if (ready) return;",
+  "// a note",
+  "console.log(\"done\");",
+  "let count = 0;"
+]
+
+const NAMES = [
+  "timer",
+  "signal",
+  "item",
+  "id",
+  "resolve"
+]
+
+type _Edit_Structured_ =
+  | [kind: "REMOVE", at: number]
+  | [kind: "COPY", from: number, to: number]
+  | [kind: "MOVE", from: number, to: number]
+  | [kind: "SWAP", at: number, other: number]
+  | [kind: "PUT", at: number, statement: number]
+  | [kind: "RENAME", name: number, name_Other: number]
+
+const editStructured: fc.Arbitrary<_Edit_Structured_> = fc.oneof(
+  fc.tuple(fc.constant("REMOVE" as const), fc.nat()),
+  fc.tuple(fc.constant("COPY" as const), fc.nat(), fc.nat()),
+  fc.tuple(fc.constant("MOVE" as const), fc.nat(), fc.nat()),
+  fc.tuple(fc.constant("SWAP" as const), fc.nat(), fc.nat()),
+  fc.tuple(fc.constant("PUT" as const), fc.nat(), fc.nat({ max: STATEMENTS_NEW.length - 1 })),
+  fc.tuple(fc.constant("RENAME" as const), fc.nat({ max: NAMES.length - 1 }), fc.nat({ max: NAMES.length - 1 }))
+)
+
+const editedOf = (
+  text: string,
+  edits: Array<_Edit_Structured_>
+): string => {
+  let lines = text.split("\n")
+  for (const edit of edits) {
+    const at = (index: number) => index % Math.max(1, lines.length)
+    if (edit[0] === "REMOVE") lines.splice(at(edit[1]), 1)
+    else if (edit[0] === "COPY") lines.splice(at(edit[2]), 0, lines[at(edit[1])] ?? "")
+    else if (edit[0] === "MOVE") {
+      const [line] = lines.splice(at(edit[1]), 1)
+      lines.splice(at(edit[2]), 0, line ?? "")
+    }
+    else if (edit[0] === "SWAP") {
+      const index = at(edit[1])
+      const index_Other = at(edit[2])
+      const line = lines[index] ?? ""
+      lines[index] = lines[index_Other] ?? ""
+      lines[index_Other] = line
+    }
+    else if (edit[0] === "PUT") lines.splice(at(edit[1]), 0, `  ${STATEMENTS_NEW[edit[2]]}`)
+    else lines = lines.map((line) => line.replaceAll(NAMES[edit[1]]!, NAMES[edit[2]]!))
+  }
+  return lines.join("\n")
+}
+
+const shapeOf = (node: _Node_Structure_): string => node.children.length === 0
+  ? node.type
+  : `(${node.type} ${node.children.map(shapeOf).join(" ")})`
+
+const outsideOf = (
+  text: string,
+  reading: _Reading_Structure_,
+  side: "BEFORE" | "AFTER"
+): string => {
+  const codePoints = [...text]
+  for (const part of reading.units.flatMap((unit) => unit.parts)) {
+    if (part.side !== side) continue
+    for (let index = part.from; index < part.to; index += 1) codePoints[index] = ""
+  }
+  return codePoints.join("").replace(/\s+/g, "")
+}
+
+test("structured: a JavaScript text edited at random by its lines, what's outside every part the same either side, spacing aside, and the proposed side indented again reading the same", () => {
+  checkedFuzz({
+    name: "structured",
+    arbitrary: fc.tuple(
+      fc.nat({ max: TEXTS_BASE.length - 1 }),
+      fc.array(editStructured, { minLength: 1, maxLength: 6 }),
+      fc.array(fc.boolean(), { maxLength: 40 })
+    ),
+    predicate: ([
+      index_Base,
+      edits,
+      indents
+    ]) => {
+      const text_Before = TEXTS_BASE[index_Base]!
+      const text_After = editedOf(text_Before, edits)
+      const reading = readOf__Structure({
+        module_Structure: module_JavaScript,
+        text_Before,
+        text_After
+      })
+      expect(outsideOf(text_After, reading, "AFTER")).toBe(outsideOf(text_Before, reading, "BEFORE"))
+      const text_Indented = text_After
+        .split("\n")
+        .map((line, index) => indents[index] === true ? `  ${line}` : line)
+        .join("\n")
+      if (shapeOf(module_JavaScript.treeOf(text_Indented)) !== shapeOf(module_JavaScript.treeOf(text_After))) return
+      const spaceless = (summaries: Array<string>) => summaries.map((summary) => summary.replace(/\\n|\s+/g, ""))
+      expect(spaceless(readOf(text_Before, text_Indented))).toEqual(spaceless(readOf(text_Before, text_After)))
+    },
+    numRuns: 300
+  })
+})

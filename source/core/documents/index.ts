@@ -164,6 +164,17 @@ import {
   textOf__File,
   isSame__File
 } from "./File_Documents.ts"
+import {
+  type _Module_Structure_,
+  type _Node_Structure_,
+  type _Reading_Structure_,
+  type _Unit_Structure_,
+  type _Kind_Unit_,
+  type _Part_Unit_,
+  type _Side_Part_,
+  type _Role_Part_,
+  readOf__Structure
+} from "./Structure_Documents.ts"
 
 import {
   checkedOf__Model_Documents,
@@ -200,6 +211,15 @@ export {
   TEXTMAP__ENDING,
   textOf__File,
   isSame__File,
+  type _Module_Structure_,
+  type _Node_Structure_,
+  type _Reading_Structure_,
+  type _Unit_Structure_,
+  type _Kind_Unit_,
+  type _Part_Unit_,
+  type _Side_Part_,
+  type _Role_Part_,
+  readOf__Structure,
   type _Edit_Documents_,
   type _From_Edit_,
   type __BASE_From_Edit_,
