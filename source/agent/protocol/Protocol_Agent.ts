@@ -2,6 +2,9 @@ import {
   changesOf__Copy,
   previewOf__Landing,
   movedOf__Changes,
+  holdsOf__Changes,
+  movesOf__Holds,
+  type _Hold_Change_,
   framesOf__Copy,
   givensOf__Copy,
   stampOf__Changes,
@@ -37,7 +40,9 @@ import {
 } from "../../core/shell/index.ts"
 import type {
   _Lines_Unit_,
-  _Reading_Change_
+  _Reading_Change_,
+  _Kind_Unit_,
+  _Role_Part_
 } from "../../core/documents/index.ts"
 import {
   pathsOf__Task,
@@ -257,6 +262,7 @@ interface _STILL_ON__Answer_Agent_ extends __BASE_Answer_Agent_<"STILL_ON"> {}
 interface _CHANGES_Answer_Agent_ extends __BASE_Answer_Agent_<"CHANGES"> {
   stamp: string
   changes: Array<_Change_Said_>
+  moves: Array<_Move_Found_>
   frames: Array<_Frame_Listed_>
   issues: Array<string>
 }
@@ -269,8 +275,15 @@ interface _Change_Said_ {
   step: string
   lines: string
   copy: string
+  holds: Array<string>
   before: string
   after: string
+}
+
+// a move found, as an agent says one
+interface _Move_Found_ {
+  from: number
+  to: number
 }
 
 interface _VERIFIED_Answer_Agent_ extends __BASE_Answer_Agent_<"VERIFIED"> {
@@ -473,6 +486,11 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       changes: read.changes,
       moves: said_Moves.moves
     })
+    const holds = holdsOf__Changes({
+      files: copy.files,
+      changes: read.changes,
+      readings: copy.readings
+    })
     return {
       commands_Shell: [],
       answer_Agent: {
@@ -488,8 +506,17 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
           moves: moved.moves,
           step: chain.length === 1
             ? ""
-            : `step ${index + 1} of ${chain.length}${index === 0 ? "" : `, within change ${chain[index - 1]?.number ?? 0}`}`
+            : `step ${index + 1} of ${chain.length}${index === 0 ? "" : `, within change ${chain[index - 1]?.number ?? 0}`}`,
+          holds: chain.length === 1 ? holds.filter((hold) => hold.number === change_Step.number) : []
         }))),
+        moves: movesOf__Holds({
+          files: copy.files,
+          changes: read.changes,
+          holds
+        }).map((move) => ({
+          from: move.number_From,
+          to: move.number_To
+        })),
         frames: framesOf__Copy({
           givens: givensOf__Copy({
             job_Shell,
@@ -977,12 +1004,14 @@ interface _Api___saidOf__Change_ {
   change: _Change_Copy_
   moves: Array<_Move_Copy_>
   step: string
+  holds: Array<_Hold_Change_>
 }
 
 function saidOf__Change({
   change,
   moves,
-  step
+  step,
+  holds
 }: _Api___saidOf__Change_): _Change_Said_ {
   const line_From = change.range.from.line + 1
   const line_To = change.range.to.offset === 0 && change.range.to.line > change.range.from.line
@@ -1014,9 +1043,43 @@ function saidOf__Change({
     copy: change.effect.kind === "RENAME" || change.effect.kind === "REMOVE" || move?.numbers_Inside.includes(change.number) === true
       ? ""
       : saidOf__Lines_Unit(change.unit.after),
+    holds: holds.map((hold) => saidOf__Hold(hold)),
     before: change.before,
     after: change.after
   }
+}
+
+// what a change holds, said: the unit's kind and type, each of its parts
+// there, quoted, what's done with it, and where a moved part's other side is
+function saidOf__Hold(
+  hold: _Hold_Change_
+): string {
+  const kind = hold.isMoved && hold.kind !== "MOVED"
+    ? `moved and ${WORDMAP__KIND_UNIT[hold.kind]}`
+    : WORDMAP__KIND_UNIT[hold.kind]
+  const type = hold.type.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()
+  const numbers = hold.numbers_Moved.join(" and ")
+  return `${kind} ${type}: ${[
+    ...hold.parts.map((part) => `${quotedOf(part.text)} ${WORDMAP__ROLE_PART[part.role]}`),
+    ...hold.numbers_Moved.length === 0
+      ? []
+      : [hold.parts.some((part) => part.role === "MOVED_OUT") ? `to change ${numbers}` : `from change ${numbers}`]
+  ].join(", ")}`
+}
+
+const WORDMAP__KIND_UNIT: { [Kind in _Kind_Unit_]: string } = {
+  NEW: "new",
+  REMOVED: "removed",
+  EDITED: "edited",
+  REWRITTEN: "rewritten",
+  MOVED: "moved"
+}
+
+const WORDMAP__ROLE_PART: { [Role in _Role_Part_]: string } = {
+  TAKEN_OUT: "taken out",
+  PUT_IN: "put in",
+  MOVED_OUT: "moved out",
+  MOVED_IN: "moved in"
 }
 
 function saidOf__Lines_Unit(
@@ -1512,8 +1575,10 @@ function nextOf__Grouping({
   return [
     "These are your changes, numbered, each what was there and what's there now. Group them into proposals, each one idea, decided whole, in one file: give each a title, why, the numbers of its changes, and the ids of the requests it answers.",
     "doctor finds your changes by lines, or, in a file of a kind the project names a structure module for, in its .doctor/config.json, and that parses either side, by its syntax: each is a run of what you changed between what you didn't, of lines, or of a statement's tokens, a statement or declaration put in, taken out or changed a change of its own where it can be, its lines as you were given them, \"lines\", and in your copy, \"copy\"; in a file read by lines, a line's changes are one change. Say how each reads, as it's drawn for review so: edited, a few words changed, its words that differ marked, which is how a number alone reads; or rewritten, made anew, drawn whole each side, {\"change\": 3, \"as\": \"rewritten\"} in its proposal's \"changes\".",
+    "Where it reads a file by its syntax, each change says what it holds, under \"holds\": each construct with a part in it, new, removed, edited, rewritten or moved, what it takes out and puts in there, and the change a moved part comes from or goes to, so you can group what makes one idea.",
     `Where doctor's changes aren't what you did, as where it kept a line of yours that matches one you took out, a new function's body that was a line elsewhere, read them yourself, under "units": {"path": "<the file>", "before": [<first>, <last>], "after": [<first>, <last>], "as": "edited", "rewritten", "new" or "removed"}, its lines as you were given them and in your copy, [n, n - 1] for none, before line n. A unit takes in every change of doctor's it meets, and may take in lines doctor kept; where your units read every change in a file, they read the file. Lines outside your units must be the same either side, so they give your copy exactly; verify says where they don't. Your units are numbered after doctor's changes, in the order you give them: ask \`${command_Agent} changes ${job_Shell.id} <file>\` with your file to see them, and name them in proposals and moves.`,
     `Where one stretch of lines holds two ideas, each a proposal of its own, as a rewrite of a line and a rename on it, read it in steps, "steps" in place of its "as": [{"as": "rewritten", "lines": ["<its lines with the first idea alone>", ...]}, {"as": "edited"}], the last step's lines your copy's. Each step is a change, numbered in order, each in a proposal apart, each stated on the text of the one before it, so it applies only with it: put first what stands alone, as a rename the rewrite needs.`,
+    "The moves doctor found, whole changes it can review as moves, are under \"moves\", as you'd say them: say them under \"moves\" too, if you mean them.",
     `Text you moved shows as a change taking it out and one putting it in: say every move, edited or not, under "moves", {"from": <the one taking it out>, "to": <the one putting it in>}, and put both in one proposal, which reviews it as a move. Where an edit at its edge is read into the lines around it, read its lines removed and new as units, and move one to the other. Any edits you made in the moved text are numbered after the rest once the move's said: ask \`${command_Agent} changes ${job_Shell.id} <file>\` with your file to see them; they go in a proposal apart from the move's, as they're drawn inside it.`,
     "A file you made or deleted is one change, the whole of its text, said \"made\" or \"deleted\": give it a proposal of its own, which reviews it as a new file or a deletion.",
     "A file you renamed, however you did it, is one change more, said \"renamed to <its new path>\", its edits listed under its old path, as it's reviewed there: give the rename a proposal of its own, which reviews it as a rename; a frame on it may name it either way.",

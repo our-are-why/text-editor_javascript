@@ -30,6 +30,9 @@ import {
   changesOf__Reading,
   type _Change_Unit_,
   type _Reading_Structure_,
+  type _Kind_Unit_,
+  type _Role_Part_,
+  type _Part_Unit_,
   issuesOf__Units,
   composedOf__Units,
   aloneOf__Units,
@@ -58,6 +61,12 @@ import type {
 
 export {
   changesOf__Copy,
+  type _Api___holdsOf__Changes_,
+  type _Hold_Change_,
+  type _Part_Hold_,
+  holdsOf__Changes,
+  type _Api___movesOf__Holds_,
+  movesOf__Holds,
   type _Api___changesOf__Copy_,
   type _File_Copy_,
   type _Change_Copy_,
@@ -280,6 +289,163 @@ function changesOf__Copy({
       number: index + 1,
       ...change
     }))
+}
+
+interface _Api___holdsOf__Changes_ {
+  files: Array<_File_Copy_>
+  changes: Array<_Change_Copy_>
+  readings: Array<_Reading_Copy_>
+}
+
+// what a change holds, by its file's reading: a unit with a part inside it,
+// its kind and type, each of its parts there, what it takes out, puts in or
+// moves; and, for a unit moved, the changes its other side's in
+interface _Hold_Change_ {
+  number: number
+  kind: _Kind_Unit_
+  type: string
+  isMoved: boolean
+  parts: Array<_Part_Hold_>
+  numbers_Moved: Array<number>
+}
+
+interface _Part_Hold_ {
+  role: _Role_Part_
+  text: string
+}
+
+// each change's holds, a file's changes placed on both its texts, in order,
+// each after where the ones before it leave the copy, as they rebuild it; a
+// file with no reading, or whose changes don't rebuild its copy so, holds
+// nothing said
+function holdsOf__Changes({
+  files,
+  changes,
+  readings
+}: _Api___holdsOf__Changes_): Array<_Hold_Change_> {
+  return files.flatMap((file) => {
+    const reading = readings.find((reading_Each) => reading_Each.path === file.given.path)
+    if (reading === undefined) return []
+    const codePoints_Before = Array.from(flatOf__Text(file.given.text))
+    const codePoints_After = Array.from(flatOf__Text(file.text_Copy))
+    const indexOf = (position: _Position_Text_) => indexOf__Position({
+      text_Model: file.given.text,
+      position
+    })
+    const spans: Array<_Span_Hold_> = []
+    let delta = 0
+    let end = 0
+    for (const change of changes
+      .filter((change_Each) => change_Each.path === file.given.path)
+      .toSorted((
+        change_Each,
+        change_Other
+      ) => indexOf(change_Each.range.from) - indexOf(change_Other.range.from))) {
+      const from = indexOf(change.range.from)
+      const to = indexOf(change.range.to)
+      const count_After = Array.from(change.after).length
+      if (from < end || codePoints_Before.slice(from, to).join("") !== change.before || codePoints_After.slice(from + delta, from + delta + count_After).join("") !== change.after) return []
+      spans.push({
+        number: change.number,
+        before: {
+          from,
+          to
+        },
+        after: {
+          from: from + delta,
+          to: from + delta + count_After
+        }
+      })
+      delta += count_After - (to - from)
+      end = to
+    }
+    const isIn = (
+      part: _Part_Unit_,
+      span: _Span_Hold_
+    ) => {
+      const range = part.side === "BEFORE" ? span.before : span.after
+      return part.from < range.to && range.from < part.to
+    }
+    // where in the change a part is, from the start of its side's text there
+    const placeOf = (
+      part: _Part_Unit_,
+      span: _Span_Hold_
+    ) => part.from - (part.side === "BEFORE" ? span.before : span.after).from
+    return spans.flatMap((span) => reading.reading.units.flatMap((unit): Array<_Placed_Hold_> => {
+      const parts_Here = unit.parts.filter((part) => isIn(part, span))
+      if (parts_Here.length === 0) return []
+      return [
+        {
+          place: Math.min(...parts_Here.map((part) => placeOf(part, span))),
+          hold: {
+            number: span.number,
+            kind: unit.kind,
+            type: unit.type,
+            isMoved: unit.isMoved,
+            parts: parts_Here.map((part) => ({
+              role: part.role,
+              text: (part.side === "BEFORE" ? codePoints_Before : codePoints_After).slice(part.from, part.to).join("")
+            })),
+            numbers_Moved: [
+              ...new Set(unit.parts
+                .filter((part) => (part.role === "MOVED_OUT" || part.role === "MOVED_IN") && !parts_Here.includes(part))
+                .flatMap((part) => spans.filter((span_Other) => span_Other !== span && isIn(part, span_Other)).map((span_Other) => span_Other.number)))
+            ]
+          }
+        }
+      ]
+    })
+      .toSorted((
+        placed,
+        placed_Other
+      ) => placed.place - placed_Other.place)
+      .map((placed) => placed.hold))
+  })
+}
+
+interface _Api___movesOf__Holds_ {
+  files: Array<_File_Copy_>
+  changes: Array<_Change_Copy_>
+  holds: Array<_Hold_Change_>
+}
+
+// the moves a reading found, each a change whose part's moved out and the
+// one it's moved into, kept where they're whole changes a move can be
+// reviewed as, as a move said of them would be
+function movesOf__Holds({
+  files,
+  changes,
+  holds
+}: _Api___movesOf__Holds_): Array<_Move_Grouped_> {
+  const moves = holds.flatMap((hold) => hold.parts.some((part) => part.role === "MOVED_OUT")
+    ? hold.numbers_Moved.map((number_To) => ({
+      number_From: hold.number,
+      number_To
+    }))
+    : [])
+  return moves
+    .filter((move, index) => moves.findIndex((move_Other) => move_Other.number_From === move.number_From && move_Other.number_To === move.number_To) === index)
+    .filter((move) => movedOf__Changes({
+      files,
+      changes,
+      moves: [move]
+    }).issues.length === 0)
+}
+
+interface _Span_Hold_ {
+  number: number
+  before: _Range_Offsets_
+  after: _Range_Offsets_
+}
+
+interface _Placed_Hold_ {
+  place: number
+  hold: _Hold_Change_
+}
+
+interface _Range_Offsets_ {
+  from: number
+  to: number
 }
 
 interface _Api___changesOf__File_ {

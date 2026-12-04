@@ -257,7 +257,24 @@ read by its structure soundly.
    side, falls back to lines. Not yet: a move offered as one, the arrow
    function's taken out and put in inside a run that holds more, so said
    as text taken out and text put in for now; what each change holds told
-   the agent, its units; their drawing, step 4.
+   the agent, its units; their drawing, step 4. **Told the agent, built
+   2026-12-04,** from the user's: continue. `doctor changes` says what
+   each change holds, `holds`, by its file's reading, `holdsOf__Changes`:
+   each unit with a part inside it, in the order they come, its kind and
+   type, `new if statement`, `moved and edited function declaration`, each
+   of its parts there quoted with what's done with it, taken out, put in,
+   moved out or in, and the change a moved part goes to or comes from; a
+   file's changes placed on both its texts in order, each after where the
+   ones before leave the copy, a file whose changes don't rebuild it so
+   holding nothing said. And the moves it found, `moves`, `movesOf__Holds`,
+   as the agent says one, `{"from": 3, "to": 1}`, each a change a part's
+   moved out of and the one it's moved into, kept where `movedOf__Changes`
+   takes it, so only one a move can be reviewed as is offered: `sleep`'s
+   arrow function among them, though it lands among new text, the guard
+   and `const onAbort =` put in around it, its edges, which the move's
+   shaping takes, where it had seemed it couldn't be; said so, it verifies
+   clean and previews as moved from lines 4–7 to line 3. The agent's told
+   to say them under `moves` too, if it means them.
 4. the editor drawing a unit's parts, lit together; a task's problems
    shown first. **Its reading, built 2026-12-04:** a reading module sees a
    change's own texts alone, no file round them, so it can't read a
