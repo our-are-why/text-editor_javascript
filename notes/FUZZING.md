@@ -974,3 +974,19 @@ user says, each with its repro:
   a small move that was real, `isShown: false` taken into a new function
   with its call, and the case it was found in no longer reads with a hole
   on today's code; not taken. Stays open, rare.
+- **a short statement given a block read as removed and put back,** the
+  matcher: `if (ready) start();` made `if (ready) {\n  start();\n  log();\n}`
+  reads `start();` removed and `{\n  start();` new, as a statement of four
+  tokens isn't paired once it's wrapped in a block, where a longer one,
+  `startEngine(config, options);`, is kept. A wrap, a statement moved a
+  level deeper where it stands: the case the wrapped and unwrapped reading,
+  after semantic-units, is to read. Found 2026-12-04 writing the control for
+  the demo's callback fix, `tests/Structure.test.ts`, "a construct new
+  around what's kept isn't new whole".
+- **a block's closing brace read with the statement before it,**
+  `joinedOf__Separators`: in the same change, the block's `}` is read with
+  the new `log();` beside it, as a comma put in is with its pair, while
+  its `{` is the if's: the block's braces split between two units. The
+  separator rule meant for a list's commas reaches a block's brace; to be
+  held to marks that separate, or a brace kept with its partner. Found
+  with the one above.

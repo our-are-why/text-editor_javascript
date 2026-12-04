@@ -360,3 +360,26 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   on a real change shrunk, a sentence split, `tests/Structure.test.ts`.
   Proved alone: it, the protocol's six step labels, the reading panel's
   order; its other order mutant equivalent, a stable sort.
+- **2026-12-04, the reading rules after the triage:** every hand test's
+  reader, `readOf`, `readIn`, `changesOf` and `readOf__Markdown`, holds
+  what it reads to `tests/held.ts`, 51 tests, none found wanting; unrelated
+  text, a function or a paragraph none of the input's words are in, added
+  the same to both sides, changes no other unit, held in `structured`
+  where both sides parse, about 690 of 2,000 inputs, prepended and
+  appended, and in `structured-markdown` prepended only, as an unclosed
+  fence takes in what's appended, 2,000 runs each, seed 20261205. The
+  history measure keeps each reading's cost and names any made dearer
+  next time: its baseline on 4a8cbc7, 2,653 readings, 4,111,437; with
+  `symmetry`, 487 of them aren't the mirror of the change read the other
+  way, how much a tie decides by which side is which, a figure to bring
+  down after the merge, not a finding.
+- **2026-12-04, the ratchet's first use, a construct put in whole:** the
+  user, piloting the retry demo, saw the timer's new callback read as its
+  braces in the timer and its two statements new of their own. Owned
+  whole by the unit around it now, `wholeOf__Unmatched`: 342 of 2,653
+  readings cheaper, none dearer, 4,100,932; the symmetry count the same,
+  487. Fewer units cost less by the measure's own terms, so a sample of
+  the cheaper read by hand: an argument replaced by an object, an object
+  put in an array whole, a destructuring taken out whole, each read
+  before as braces and members apart; TypeScript's only, no Markdown or
+  JSON reading moved.

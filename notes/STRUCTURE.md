@@ -174,7 +174,17 @@ read by its structure soundly.
    in, by the side they're on, a part's owner its innermost unit. A unit
    matched either side with parts is edited, or rewritten where too little
    is shared; unmatched, new or removed; a moved subtree's parts answer to
-   each other.
+   each other. What's put in or taken out whole is one part, the units in
+   it with it: a new unit's those inside it; and where what's whole isn't
+   a unit, a callback for a call's argument, an object passed in, it's
+   the unit's around it, so the argument reads as replaced. Decided
+   2026-12-04 from the user's, piloting the retry demo, of the timer's
+   callback read as braces in the timer and two new statements of their
+   own: "maybe what should have happened at the very least was the
+   uninvoked resolver argument was replaced with that arrow function".
+   Over the history it read 342 of 2,653 readings cheaper, none dearer,
+   each a construct put in or taken out whole that had been its braces
+   and its members apart.
 5. **reading and drawing.** A unit's parts are its boxes, lit together
    with their counterparts; inside, the boxes its matching gives, not a
    word comparison. To come once the core reads it right.
@@ -190,9 +200,15 @@ read by its structure soundly.
   new one;
 - a construct the same either side, in place, is in no unit;
 - `sleep` reads as above: the guard new; `const onAbort = ` and its `;`
-  new, the arrow function moved into it from the call; the timer edited
-  round `resolve`; the call edited, the arrow function out and `onAbort`
-  in its place.
+  new, the arrow function moved into it from the call; the timer edited,
+  `resolve` out and the new arrow function in its place, whole; the call
+  edited, the arrow function out and `onAbort` in its place;
+- what's put in or taken out whole is one part, whatever it holds;
+- unrelated text added the same to both sides changes no other unit's
+  reading, a property of `structured` and `structured-markdown`;
+- no unit's reading is dearer than the history measure last kept it,
+  `bun scripts/measureStructure.ts 0`, its costs kept in
+  `.coverage/measure-structure.json`.
 
 ## the plan
 

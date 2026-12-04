@@ -41,11 +41,20 @@ import {
 const readOf = (
   text_Before: string,
   text_After: string
-): Array<string> => summariesOf(readOf__Structure({
-  module_Structure: module_JavaScript,
-  text_Before,
-  text_After
-}), text_Before, text_After)
+): Array<string> => {
+  const reading = readOf__Structure({
+    module_Structure: module_JavaScript,
+    text_Before,
+    text_After
+  })
+  // held to what any reading must hold, besides what the example says
+  expect(issuesOf(
+    text_Before,
+    text_After,
+    reading
+  )).toEqual([])
+  return summariesOf(reading, text_Before, text_After)
+}
 
 const summariesOf = (
   reading: _Reading_Structure_,
@@ -84,15 +93,55 @@ const SLEEP_AFTER = `function sleep(ms, signal) {
 }
 `
 
-test("sleep, from the retry demo, read by its syntax: the guard new; the listener's arrow function moved, whole, out of the call into a new declaration, const onAbort; the timer edited where it is, resolve its callback no longer, a new arrow function round two new statements; the call edited where it is, onAbort where the arrow function was; where a line comparison had paired the guard with the timer, and the call's last line with six", () => {
+test("sleep, from the retry demo, read by its syntax: the guard new; the listener's arrow function moved, whole, out of the call into a new declaration, const onAbort; the timer edited where it is, resolve its callback no longer, a new arrow function put in its place whole, its statements with it; the call edited where it is, onAbort where the arrow function was; where a line comparison had paired the guard with the timer, and the call's last line with six, and the new arrow function had been its braces in the timer and its statements new of their own", () => {
   expect(readOf(SLEEP_BEFORE, SLEEP_AFTER)).toEqual([
     `EDITED expression_statement: PUT_IN "onAbort"`,
-    `EDITED lexical_declaration: TAKEN_OUT "resolve", PUT_IN "() => {", PUT_IN "}"`,
+    `EDITED lexical_declaration: TAKEN_OUT "resolve", PUT_IN "() => {\\n      signal?.removeEventListener(\\"abort\\", onAbort);\\n      resolve();\\n    }"`,
     `MOVED arrow_function: MOVED_OUT "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }", MOVED_IN "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }"`,
-    `NEW expression_statement: PUT_IN "resolve();"`,
-    `NEW expression_statement: PUT_IN "signal?.removeEventListener(\\"abort\\", onAbort);"`,
     `NEW if_statement: PUT_IN "if (signal?.aborted) return reject(signal.reason);"`,
     `NEW lexical_declaration: PUT_IN "const onAbort =", PUT_IN ";"`
+  ])
+})
+
+const WAIT_BEFORE = `function wait(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+`
+
+const WAIT_AFTER = `function wait(ms) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      console.log("waited");
+      resolve();
+    }, ms);
+  });
+}
+`
+
+test("a construct put in whole that isn't a unit, a callback for a call's argument, is put in whole in the unit around it, its statements with it, so the argument reads as replaced; where its braces had been the call's and its statements new units of their own, the retry demo's timer showing it", () => {
+  expect(readOf(WAIT_BEFORE, WAIT_AFTER)).toEqual([
+    `EDITED expression_statement: TAKEN_OUT "resolve", PUT_IN "() => {\\n      console.log(\\"waited\\");\\n      resolve();\\n    }"`
+  ])
+})
+
+test("a construct taken out whole that isn't a unit, a callback for a call's argument, is taken out whole from the unit around it, its statements with it; where its braces had been the call's and its statements removed units of their own", () => {
+  expect(readOf(WAIT_AFTER, WAIT_BEFORE)).toEqual([
+    `EDITED expression_statement: TAKEN_OUT "() => {\\n      console.log(\\"waited\\");\\n      resolve();\\n    }", PUT_IN "resolve"`
+  ])
+})
+
+test("an object put in whole as an argument is put in whole in the call, its pairs with it; where its braces and commas had been the call's and its pairs new units of their own", () => {
+  expect(readOf("configure(name);\n", "configure(name, { retries: 3, verbose: true });\n")).toEqual([
+    `EDITED expression_statement: PUT_IN ", { retries: 3, verbose: true }"`
+  ])
+})
+
+test("a construct new around what's kept isn't new whole: a statement put in a block given to an if that had none is a unit of its own, the block's opening brace the if's, its closing one read with the statement beside it, as a mark beside a new unit is", () => {
+  expect(readOf("if (ready) startEngine(config, options);\n", "if (ready) {\n  startEngine(config, options);\n  log();\n}\n")).toEqual([
+    `EDITED if_statement: PUT_IN "{"`,
+    `NEW expression_statement: PUT_IN "log();\\n}"`
   ])
 })
 
@@ -105,14 +154,21 @@ const changesOf = (
   text_After: string
 ): Array<[string, string]> => {
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const reading = readOf__Structure({
+    module_Structure: module_JavaScript,
+    text_Before,
+    text_After
+  })
+  // held to what any reading must hold, besides what the example says
+  expect(issuesOf(
+    text_Before,
+    text_After,
+    reading
+  )).toEqual([])
   const changes = changesOf__Reading({
     text_Before: textOf(text_Before),
     text_After: textOf(text_After),
-    reading: readOf__Structure({
-      module_Structure: module_JavaScript,
-      text_Before,
-      text_After
-    })
+    reading
   })
   if (changes.kind === "UNREAD") return []
   const sliceOf = (text: string, range: _Range_Text_) => {
@@ -372,7 +428,10 @@ const shapeOf = (node: _Node_Structure_): string => node.children.length === 0
   ? node.type
   : `(${node.type} ${node.children.map(shapeOf).join(" ")})`
 
-test("structured: a JavaScript text edited at random by its lines, what's outside every part the same either side, spacing aside; its changes, cut by its reading, in order, none two at one point, rebuilding the copy exactly; and the proposed side indented again reading the same", () => {
+// a function untouched either side, of words no base text has
+const ASIDE = "function asideQx(zetaQx) {\n  return zetaQx + 7\n}\n"
+
+test("structured: a JavaScript text edited at random by its lines, what's outside every part the same either side, spacing aside; its changes, cut by its reading, in order, none two at one point, rebuilding the copy exactly; an untouched function of its own words put first, and last, either side, every other unit read the same; and the proposed side indented again reading the same", () => {
   checkedFuzz({
     name: "structured",
     arbitrary: fc.tuple(
@@ -393,13 +452,23 @@ test("structured: a JavaScript text edited at random by its lines, what's outsid
         text_After
       })
       expectHeld(text_Before, text_After, reading)
+      const spaceless = (summaries: Array<string>) => summaries.map((summary) => summary.replace(/\\n|\s+/g, "")).toSorted()
+      // unrelated text the same either side changes nothing: where a
+      // construct sits, and how long the file is, never sway what's said
+      // of the rest; where both sides parse, as doctor reads a file by its
+      // syntax only then, a broken one's tree the parser's recovery
+      const summaries = spaceless(readOf(text_Before, text_After))
+      const isParsed = module_JavaScript.problemsOf(text_Before).length === 0 && module_JavaScript.problemsOf(text_After).length === 0
+      if (isParsed) {
+        expect(spaceless(readOf(`${ASIDE}${text_Before}`, `${ASIDE}${text_After}`))).toEqual(summaries)
+        expect(spaceless(readOf(`${text_Before}\n${ASIDE}`, `${text_After}\n${ASIDE}`))).toEqual(summaries)
+      }
       const text_Indented = text_After
         .split("\n")
         .map((line, index) => indents[index] === true ? `  ${line}` : line)
         .join("\n")
       if (shapeOf(module_JavaScript.treeOf(text_Indented)) !== shapeOf(module_JavaScript.treeOf(text_After))) return
-      const spaceless = (summaries: Array<string>) => summaries.map((summary) => summary.replace(/\\n|\s+/g, "")).toSorted()
-      expect(spaceless(readOf(text_Before, text_Indented))).toEqual(spaceless(readOf(text_Before, text_After)))
+      expect(spaceless(readOf(text_Before, text_Indented))).toEqual(summaries)
     },
     numRuns: 300
   })
@@ -790,11 +859,19 @@ const readIn = (
   const module_Structure = structuresReady[extension]
   if (module_Structure === undefined) throw new Error(`no module for .${extension}`)
   expect([module_Structure.problemsOf(text_Before), module_Structure.problemsOf(text_After)]).toEqual([[], []])
-  return readOf__Structure({
+  const reading = readOf__Structure({
     module_Structure,
     text_Before,
     text_After
-  }).units.map((unit) => `${unit.kind} ${unit.type}: ${unit.parts.map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`).join(", ")}`)
+  })
+  // every example's reading held to what any reading must hold, as the
+  // properties' and the history's are, besides what the example says
+  expect(issuesOf(
+    text_Before,
+    text_After,
+    reading
+  )).toEqual([])
+  return reading.units.map((unit) => `${unit.kind} ${unit.type}: ${unit.parts.map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`).join(", ")}`)
 }
 
 test("TypeScript, TSX and JSON read by their structure, as JavaScript is: an interface's member put in, new on its own, a return type edited in its function, a call made a return; an enum's member edited, a type literal's member put in; a component's prop and an element put in, in their own constructs; a JSON value edited in its pair, a pair put in; a separator put in beside what's new read with it, where a comma had been a ring of its own round it, read as an edit of what holds it", () => {
@@ -1044,11 +1121,20 @@ test("Markdown's structure, doctor:markdown: its blocks as micromark finds them,
 const readOf__Markdown = (
   text_Before: string,
   text_After: string
-) => readOf__Structure({
-  module_Structure: module_Markdown,
-  text_Before,
-  text_After
-}).units.map((unit) => `${unit.kind} ${unit.type}${unit.isMoved ? " moved" : ""}: ${unit.parts.map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`).join(", ")}`)
+) => {
+  const reading = readOf__Structure({
+    module_Structure: module_Markdown,
+    text_Before,
+    text_After
+  })
+  // held to what any reading must hold, besides what the example says
+  expect(issuesOf(
+    text_Before,
+    text_After,
+    reading
+  )).toEqual([])
+  return reading.units.map((unit) => `${unit.kind} ${unit.type}${unit.isMoved ? " moved" : ""}: ${unit.parts.map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`).join(", ")}`)
+}
 
 test("Markdown read by its structure: a few words put in a sentence, that sentence edited; a sentence rewritten, in a paragraph that keeps another, that sentence rewritten, one unit; a list item put in, new on its own; a code block's line changed, that line; a table's cell, its row; a sentence moved to another paragraph, moved; a paragraph put in whole, one unit; the same text, nothing; where a paragraph with one of its two sentences rewritten had read as the paragraph taken out and another put in, the words of the sentence it kept not counted as what the two share", () => {
   const base = "# Retry\n\nIt waits between attempts. It gives up after five.\n\n- one\n- two\n\nThe delay doubles each time, from a tenth of a second.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nconst a = 1\n```\n"
@@ -1139,7 +1225,10 @@ const WORDS__MARKDOWN = [
   "It"
 ]
 
-test("structured-markdown: a Markdown text edited at random by its lines, every character but spacing in exactly one of its tree's words, in order, either side; what's outside every part the same either side, spacing aside; its changes, cut by its reading, in order, none two at one point, rebuilding what's proposed", () => {
+// a paragraph untouched either side, of words no base text has
+const ASIDE__MARKDOWN = "Qxorb wends zeltry plums.\n\n"
+
+test("structured-markdown: a Markdown text edited at random by its lines, every character but spacing in exactly one of its tree's words, in order, either side; what's outside every part the same either side, spacing aside; its changes, cut by its reading, in order, none two at one point, rebuilding what's proposed; a paragraph of its own words put first either side, every other unit read the same", () => {
   checkedFuzz({
     name: "structured-markdown",
     arbitrary: fc.tuple(
@@ -1163,6 +1252,13 @@ test("structured-markdown: a Markdown text edited at random by its lines, every 
         text_Before,
         text_After
       }))
+      // unrelated text the same either side changes nothing: a paragraph
+      // of words of its own put first, every other unit read the same, as
+      // where a block sits never sways what's said of the rest. First only:
+      // put last, it isn't unrelated, as a code fence left open runs to the
+      // text's end and takes it in
+      const spaceless = (summaries: Array<string>) => summaries.map((summary) => summary.replace(/\\n|\s+/g, "")).toSorted()
+      expect(spaceless(readOf__Markdown(`${ASIDE__MARKDOWN}${text_Before}`, `${ASIDE__MARKDOWN}${text_After}`))).toEqual(spaceless(readOf__Markdown(text_Before, text_After)))
     },
     numRuns: 300
   })

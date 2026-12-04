@@ -216,9 +216,7 @@ test("asked what it changed in a file read by its syntax, each change says what 
       `moved arrow function: ${ARROW} moved in, from change 3`
     ]],
     [2, [
-      "edited lexical declaration: \"resolve\" taken out, \"() => {\" put in, \"}\" put in",
-      "new expression statement: \"signal?.removeEventListener(\\\"abort\\\", onAbort);\" put in",
-      "new expression statement: \"resolve();\" put in"
+      "edited lexical declaration: \"resolve\" taken out, \"() => {\\n      signal?.removeEventListener(\\\"abort\\\", onAbort);\\n      resolve();\\n    }\" put in"
     ]],
     [3, [
       `moved arrow function: ${ARROW} moved out, to change 1`

@@ -49,8 +49,17 @@ layer, starting a fuzz run or picking the next area to reach.
 - **The history's measure**, `bun scripts/measureStructure.ts [commits]`:
   every commit's change to a kind of file doctor has a module for, read by
   its structure and held to `tests/held.ts`, as the properties' readings
-  are, then counted; its findings listed by commit and file. Not part of
-  `bun test`: run it after changing how a reading's matched.
+  are, then counted; its findings listed by commit and file. Each
+  reading's cost, `tests/cost.ts`, is kept in
+  `.coverage/measure-structure.json` and the next run's compared with it,
+  every reading made dearer named: a ratchet, so a change to the matcher
+  says what it made worse. With `symmetry`, `bun
+  scripts/measureStructure.ts 0 symmetry`, each change is read the other
+  way too, and the readings not each other's mirror counted. Not part of
+  `bun test`: run it after changing how a reading's matched or its units
+  made. The hand tests' readers hold every reading they read to
+  `tests/held.ts` too, and `structured` and `structured-markdown` hold
+  that unrelated text added to both sides changes no other unit.
 - **Confidence in the tests**, `notes/CONFIDENCE.md`: campaigns that test
   the tests both ways, blind to what's wrong or crying wolf, never in `bun
   test`, reproducible by seed and by name: `bun scripts/mutants.ts <file>`,

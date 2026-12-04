@@ -1708,6 +1708,14 @@ function unitsOf__Roles({
     tree_After,
     matching
   })
+  const isWhole_Before = wholeOf__Unmatched({
+    tree: tree_Before,
+    matched: matching.before
+  })
+  const isWhole_After = wholeOf__Unmatched({
+    tree: tree_After,
+    matched: matching.after
+  })
   // a move's root: where it left its parent, the highest matched node of
   // what moved away, so all of it moved is one move, its edits inside it,
   // where a call chain moved into a new function, a parameter renamed in
@@ -1733,12 +1741,26 @@ function unitsOf__Roles({
   const ownerOf = (
     tree: _Tree_Flat_,
     matched: Int32Array,
+    isWhole: Uint8Array,
     leaf: number,
     isBefore: boolean,
     role: _Role_Leaf_
   ): _Owner_Leaf_ => {
     let unit = leaf
     while (unit > 0 && !tree.nodes[unit]!.isUnit) unit = tree.nodes[unit]!.parent
+    // a unit in what's put in or taken out whole, where that isn't a unit,
+    // as a callback's statements for a call's argument, is part of it, and
+    // it all the unit's around it, so the argument reads as replaced, where
+    // the callback's braces had been the call's and its statements units
+    // of their own
+    if (matched[unit] === -1) {
+      let top = unit
+      while (tree.nodes[top]!.parent > 0 && isWhole[tree.nodes[top]!.parent] === 1) top = tree.nodes[top]!.parent
+      if (!tree.nodes[top]!.isUnit) {
+        unit = top
+        while (unit > 0 && !tree.nodes[unit]!.isUnit) unit = tree.nodes[unit]!.parent
+      }
+    }
     let owner = unit
     if (matched[unit] === -1) {
       for (let id = tree.nodes[unit]!.parent; id >= 0; id = tree.nodes[id]!.parent) {
@@ -1790,12 +1812,14 @@ function unitsOf__Roles({
     {
       tree: tree_Before,
       matched: matching.before,
+      isWhole: isWhole_Before,
       roles_Side: roles.before,
       isBefore: true
     },
     {
       tree: tree_After,
       matched: matching.after,
+      isWhole: isWhole_After,
       roles_Side: roles.after,
       isBefore: false
     }
@@ -1809,7 +1833,7 @@ function unitsOf__Roles({
         part_Open = null
         return
       }
-      const owner = ownerOf(side.tree, side.matched, leaf, side.isBefore, role)
+      const owner = ownerOf(side.tree, side.matched, side.isWhole, leaf, side.isBefore, role)
       const role_Part: _Role_Part_ = role === "MOVED"
         ? side.isBefore ? "MOVED_OUT" : "MOVED_IN"
         : side.isBefore ? "TAKEN_OUT" : "PUT_IN"
@@ -1881,6 +1905,25 @@ function unitsOf__Roles({
       }
     })
   }
+}
+
+interface _Api___wholeOf__Unmatched_ {
+  tree: _Tree_Flat_
+  matched: Int32Array
+}
+
+// each node unmatched with all it holds, what's put in or taken out whole:
+// a node's descendants come after it, so each is weighed before its parent
+function wholeOf__Unmatched({
+  tree,
+  matched
+}: _Api___wholeOf__Unmatched_): Uint8Array {
+  const isWhole = new Uint8Array(tree.nodes.length)
+  for (let id = 0; id < tree.nodes.length; id += 1) isWhole[id] = matched[id] === -1 ? 1 : 0
+  for (let id = tree.nodes.length - 1; id > 0; id -= 1) {
+    if (isWhole[id] === 0) isWhole[tree.nodes[id]!.parent] = 0
+  }
+  return isWhole
 }
 
 interface _Api___countsOf__Role_ {

@@ -174,10 +174,7 @@ test("handed back read by its syntax, then each proposal landed read by it alone
   expect(summaryOf("j-1.2")).toEqual([
     [
       `0 EDITED TAKEN_OUT "resolve"`,
-      `0 EDITED PUT_IN "() => {"`,
-      `0 EDITED PUT_IN "}"`,
-      `1 NEW PUT_IN "signal?.removeEventListener(\\"abort\\", onAbort);"`,
-      `2 NEW PUT_IN "resolve();"`
+      `0 EDITED PUT_IN "() => {\\n      signal?.removeEventListener(\\"abort\\", onAbort);\\n      resolve();\\n    }"`
     ]
   ])
 })
