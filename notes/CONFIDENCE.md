@@ -67,6 +67,15 @@ time; survived if every test passes.
   time run again alone, `only`, as the machine may have been slow, one
   failing with none named its error read. So a kill's believed only where a
   test says it.
+- **A branch's own lines:** `MUTANTS_SINCE=<commit>` draws only from the
+  lines changed since that commit, every line of a file new since, so a
+  branch's pass tests what it wrote, not what it came with. Each file's
+  tests, which of them run its lines, measured by Bun's coverage one test
+  file at a time, those running at least a fifth as many of its lines as
+  the most, Chromium's left out.
+- **Its time:** ten times the tree's own run, or half a minute, whichever's
+  longer, so a file whose tests take fifteen seconds doesn't count a
+  mutant only slower killed.
 - **Reproducible:** a mutant's id is its kind, line and column, the same
   each run of the same commit; a sample's drawn by seed. Run one again, its
   tests' output shown: `bun scripts/mutants.ts <file> only <id>`.
@@ -297,3 +306,7 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   call it was its else branch; the fourth an import's list given a name
   and a type. One more, a dice bound, cheaper in 14 and dearer in 13,
   noise.
+- **2026-12-04, oracles again, 200 files, seed 1,** after `tests/held.ts`
+  took two checks more, no change the same either side and no run of them
+  side by side: the truth's reading taken by every check, 199 of 199; every
+  corruption said; renamed words and doubled indents, no verdict changed.

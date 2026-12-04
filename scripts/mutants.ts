@@ -62,6 +62,10 @@ import {
 // so one stopped, by the memory guard or a restart, takes up where it left
 // off when it's run again the same way, on the same commit, with the same
 // tests. A run of the tests killed from outside isn't counted: the run stops.
+//
+// MUTANTS_SINCE=<commit> draws a sample only from the lines changed since
+// that commit, all of them if the file's new since: a branch's own pass,
+// its lines and not what it came with.
 
 interface _Mutant_ {
   id: string
@@ -102,13 +106,18 @@ const testsDefault = [
   "tests/Copy_Shell.test.ts",
   "tests/Agent.test.ts"
 ]
-// a run of the tests takes seconds, so one past half a minute has hung or slowed
-// ten times over, killed as surely as one that fails
+// a run of the matcher's tests takes seconds, so one past half a minute has
+// hung or slowed ten times over, killed as surely as one that fails; past
+// ten times the tree's own run, for tests that take longer, as a file's
+// whose tests take fifteen seconds, where a mutant only slower had been
+// counted killed
 const secondsMost = 30
 // what a run of the tests says: its colours, a test failed, an error
 const regexpColour = /\x1b\[[0-9;]*m/g
 const regexpFail = /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/
 const regexpError = /^(?:error:|# Unhandled error)/
+// a hunk of git's diff, the lines it holds now, from and how many
+const regexpHunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm
 // what a mutant's never made in, a type's syntax, and each operator's flip
 const typesType = new Set([
   "type_annotation",
@@ -200,6 +209,7 @@ const count = isOnly || isAgain ? 1 : Number(process.argv[3] ?? "60")
 const seed = isOnly || isAgain ? 0 : Number(process.argv[4] ?? "1")
 const testsGiven = process.argv.slice(isAgain || isEffect || isShow ? 6 : 5)
 const tests = testsGiven.length > 0 ? testsGiven : testsDefault
+const since = process.env["MUTANTS_SINCE"] ?? ""
 if ((await Bun.$`git -C ${dirRoot} diff --quiet HEAD -- ${pathFile}`.nothrow()).exitCode !== 0) {
   console.log(`${pathFile} has changes not committed: mutants are drawn from the committed tree, so commit it first`)
   process.exit(1)
@@ -221,6 +231,7 @@ const mutants = mutantsOf({
     pathFile.endsWith(".tsx") ? "tree-sitter-tsx.wasm" : "tree-sitter-typescript.wasm"
   ))
 })
+const linesSince = await linesSinceOf(since)
 const dirTree = treeCopied()
 // the copy taken away, then the program left, as leaving from inside the
 // try below would pass its finally by, the copy left behind
@@ -239,12 +250,17 @@ try {
     dirTree,
     text: textFile,
     isShown: false,
-    runs: runsAgain
+    runs: runsAgain,
+    seconds_Most: (runsAgain === "" ? secondsMost : secondsMost * 10) * 10
   })
   if (isKilled__Run(baseline)) {
     console.log(`the tree as it is fails its tests: nothing a mutant says can be trusted till it passes`)
     exited(1)
   }
+  const seconds_Run = Math.max(
+    runsAgain === "" ? secondsMost : secondsMost * 10,
+    Math.ceil(baseline.seconds * 10)
+  )
   if (isOnly) {
     const mutant = mutants.find((mutant_Each) => mutant_Each.id === idOnly)
     if (mutant === undefined) {
@@ -255,7 +271,8 @@ try {
       dirTree,
       text: textMutated(mutant),
       isShown: true,
-      runs: ""
+      runs: "",
+      seconds_Most: seconds_Run
     })
     console.log(`${mutant.id}, line ${mutant.line}: ${JSON.stringify(mutant.text)} to ${JSON.stringify(mutant.replacement)}: ${labelOf__Run(result)}${result.said.map((said) => `\n  ${said}`).join("")}`)
     exited(0)
@@ -296,6 +313,7 @@ try {
     await checked__Controls({
       dirTree,
       runs: runsAgain,
+      seconds_Most: seconds_Run,
       when: "before the survivors"
     })
     let count_Killed = 0
@@ -308,7 +326,8 @@ try {
           dirTree,
           text: textMutated(mutant),
           isShown: false,
-          runs: runsAgain
+          runs: runsAgain,
+          seconds_Most: seconds_Run
         })
       })
       runs_Again.push(run)
@@ -318,6 +337,7 @@ try {
     await checked__Controls({
       dirTree,
       runs: runsAgain,
+      seconds_Most: seconds_Run,
       when: "after the survivors"
     })
     console.log(`\n${count_Killed} of ${survivors.length} survivors killed with ${runsAgain} runs a property, ${countsOf__Outcomes(runs_Again)}; ${survivors.length - count_Killed} seen by none`)
@@ -326,10 +346,11 @@ try {
   await checked__Controls({
     dirTree,
     runs: "",
+    seconds_Most: seconds_Run,
     when: "before the mutants"
   })
   const drawn = drawnOf({
-    mutants: mutants.filter((mutant) => !isCheck__Mutant(mutant)),
+    mutants: mutants.filter((mutant) => !isCheck__Mutant(mutant) && isSince__Mutant(mutant)),
     count,
     seed
   })
@@ -338,6 +359,7 @@ try {
     key: JSON.stringify({
       mode: "sample",
       commit: commitHead,
+      since,
       seed,
       count,
       tests,
@@ -354,7 +376,8 @@ try {
         dirTree,
         text: textMutated(mutant),
         isShown: false,
-        runs: ""
+        runs: "",
+        seconds_Most: seconds_Run
       })
     })
     results.push({
@@ -366,6 +389,7 @@ try {
   await checked__Controls({
     dirTree,
     runs: "",
+    seconds_Most: seconds_Run,
     when: "after the mutants"
   })
   const kills = results.filter((result) => isKilled__Run(result.run))
@@ -374,7 +398,8 @@ try {
     commit: commitHead,
     tests,
     seed,
-    sites: mutants.filter((mutant) => !isCheck__Mutant(mutant)).length,
+    since,
+    sites: mutants.filter((mutant) => !isCheck__Mutant(mutant) && isSince__Mutant(mutant)).length,
     drawn: results.length,
     killed: kills.length,
     score: results.length === 0 ? 1 : Math.round(kills.length / results.length * 1000) / 10,
@@ -990,6 +1015,29 @@ function textMutated(
   return `${textFile.slice(0, mutant.from)}${mutant.replacement}${textFile.slice(mutant.to)}`
 }
 
+// a mutant on a line changed since MUTANTS_SINCE, or any, none given
+function isSince__Mutant(
+  mutant: _Mutant_
+): boolean {
+  return since === "" || linesSince.has(mutant.line)
+}
+
+// the lines of the file changed since a commit, by git's own diff, each
+// hunk's lines as they are now; every line, the file new since; none
+// asked, none
+async function linesSinceOf(
+  commit: string
+): Promise<Set<number>> {
+  if (commit === "") return new Set()
+  if ((await Bun.$`git -C ${dirRoot} cat-file -e ${commit}:${pathFile}`.nothrow().quiet()).exitCode !== 0) return new Set(textFile.split("\n").map((_line, index) => index + 1))
+  const diff = await Bun.$`git -C ${dirRoot} diff -U0 ${commit} HEAD -- ${pathFile}`.text()
+  return new Set([...diff.matchAll(regexpHunk)].flatMap((match) => {
+    const first = Number(match[1])
+    const count = match[2] === undefined ? 1 : Number(match[2])
+    return Array.from({ length: count }, (_each, index) => first + index)
+  }))
+}
+
 // a mutant that's the campaign's own check, not one of its mutants
 function isCheck__Mutant(
   mutant: _Mutant_
@@ -1000,6 +1048,7 @@ function isCheck__Mutant(
 interface _Api___checked__Controls_ {
   dirTree: string
   runs: string
+  seconds_Most: number
   when: string
 }
 
@@ -1011,6 +1060,7 @@ interface _Api___checked__Controls_ {
 async function checked__Controls({
   dirTree,
   runs,
+  seconds_Most,
   when
 }: _Api___checked__Controls_): Promise<void> {
   const said: Array<string> = []
@@ -1019,7 +1069,8 @@ async function checked__Controls({
       dirTree,
       text: textMutated(mutant),
       isShown: false,
-      runs
+      runs,
+      seconds_Most
     })
     if (mutant.id.startsWith("canary") && !isKilled__Run(run)) {
       console.log(`${when}, the canary ${mutant.id} survived: the tests don't run this file's code, or the runner's broken`)
@@ -1139,12 +1190,14 @@ async function hashOf__Tests(): Promise<string> {
   ])).toString(16)
 }
 
-// runs, each property's inputs, or none to draw the suite's own budget
+// runs, each property's inputs, or none to draw the suite's own budget;
+// seconds_Most, its time, past which it's killed
 interface _Api___runOf_ {
   dirTree: string
   text: string
   isShown: boolean
   runs: string
+  seconds_Most: number
 }
 
 // how a run of the tests ended: every test passing; some failing, named,
@@ -1169,7 +1222,8 @@ async function runOf({
   dirTree,
   text,
   isShown,
-  runs
+  runs,
+  seconds_Most
 }: _Api___runOf_): Promise<_Run_Mutant_> {
   await Bun.write(
     join(
@@ -1195,7 +1249,7 @@ async function runOf({
       cwd: dirTree,
       stdout: "pipe",
       stderr: "pipe",
-      timeout: (runs === "" ? secondsMost : secondsMost * 10) * 1000,
+      timeout: seconds_Most * 1000,
       env: runs === ""
         ? process.env
         : {
