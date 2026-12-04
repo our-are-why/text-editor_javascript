@@ -4493,7 +4493,8 @@ const MEASUREMAP__UNDERLAY_TEXT: _MeasureMap__Underlay_Text_ = {
   STRETCH: measureOf__Stretch,
   POINT: measureOf__Point,
   BOUNDARY: measureOf__Boundary,
-  UNDERLINE: measureOf__Underline
+  UNDERLINE: measureOf__Underline,
+  SQUIGGLE: measureOf__Squiggle
 }
 
 function measureOf__Stretch({
@@ -4604,23 +4605,11 @@ function measureOf__Underline({
   context_Measure
 }: _Api___measureOf__Underlay_Text_<"UNDERLINE">): _Measure_Underlay_ {
   const reach = context_Measure.inset_Underlay.knockout
-  const row$ = context_Measure.divElement$_text
-    .slice(
-      underlay_Text.from.line,
-      underlay_Text.to.line + 1
-    )
-    .flatMap((
-      divElement_text,
-      index
-    ) => rowsOf__Rects(rectsOf__Offsets({
-      placed$_Text: placedOf__Text$(text$Of__Element(divElement_text).filter((text) => text.parentElement?.closest(".note_htmlView") === null)),
-      from: index === 0 ? underlay_Text.from.offset : 0,
-      to: underlay_Text.from.line + index === underlay_Text.to.line ? underlay_Text.to.offset : Infinity
-    })).map((rect_Row) => ({
-      left: rect_Row.left - context_Measure.origin.left,
-      right: rect_Row.right - context_Measure.origin.left,
-      y: rect_Row.bottom - context_Measure.origin.top
-    })))
+  const row$ = row$Of__Underline({
+    from: underlay_Text.from,
+    to: underlay_Text.to,
+    context_Measure
+  })
   return {
     layer: "MARKS",
     attributes: {
@@ -4636,6 +4625,81 @@ function measureOf__Underline({
       : row$.map((row) => `M ${row.left - reach} ${row.y - reach} H ${row.right + reach} V ${row.y + reach} H ${row.left - reach} Z`).join(" ")
   }
 }
+
+interface _Api___row$Of__Underline_ {
+  from: _Position_Run_
+  to: _Position_Run_
+  context_Measure: _Context_Measure_
+}
+
+interface _Row_Underline_ {
+  left: number
+  right: number
+  y: number
+}
+
+function row$Of__Underline({
+  from,
+  to,
+  context_Measure
+}: _Api___row$Of__Underline_): Array<_Row_Underline_> {
+  return context_Measure.divElement$_text
+    .slice(
+      from.line,
+      to.line + 1
+    )
+    .flatMap((
+      divElement_text,
+      index
+    ) => rowsOf__Rects(rectsOf__Offsets({
+      placed$_Text: placedOf__Text$(text$Of__Element(divElement_text).filter((text) => text.parentElement?.closest(".note_htmlView") === null)),
+      from: index === 0 ? from.offset : 0,
+      to: from.line + index === to.line ? to.offset : Infinity
+    })).map((rect_Row) => ({
+      left: rect_Row.left - context_Measure.origin.left,
+      right: rect_Row.right - context_Measure.origin.left,
+      y: rect_Row.bottom - context_Measure.origin.top
+    })))
+}
+
+function measureOf__Squiggle({
+  underlay_Text,
+  context_Measure
+}: _Api___measureOf__Underlay_Text_<"SQUIGGLE">): _Measure_Underlay_ {
+  return {
+    layer: "MARKS",
+    attributes: {
+      ...underlay_Text.attributes,
+      "data-squiggle": ""
+    },
+    d_Area: "",
+    d: row$Of__Underline({
+      from: underlay_Text.from,
+      to: underlay_Text.to,
+      context_Measure
+    }).map((row_Underline) => dOf__Squiggle(row_Underline)).join(" "),
+    d_Seam$: [],
+    lap$: [],
+    d_Knockout: ""
+  }
+}
+
+function dOf__Squiggle(
+  row_Underline: _Row_Underline_
+): string {
+  const point$: Array<string> = [`M ${row_Underline.left} ${row_Underline.y}`]
+  let isUp = true
+  for (let x = row_Underline.left + LENGTH_STEP__SQUIGGLE; x < row_Underline.right; x += LENGTH_STEP__SQUIGGLE) {
+    point$.push(`L ${x} ${isUp ? row_Underline.y - HEIGHT__SQUIGGLE : row_Underline.y}`)
+    isUp = !isUp
+  }
+  point$.push(`L ${row_Underline.right} ${row_Underline.y}`)
+  return point$.join(" ")
+}
+
+const LENGTH_STEP__SQUIGGLE = 2
+
+const HEIGHT__SQUIGGLE = 1.5
 
 interface _Size_Notch_ {
   width: number

@@ -40,6 +40,7 @@ export {
   type _POINT_Underlay_Text_,
   type _BOUNDARY_Underlay_Text_,
   type _UNDERLINE_Underlay_Text_,
+  type _SQUIGGLE_Underlay_Text_,
   type _Position_Run_,
   type _FRAME_Block__ViewModel_,
   type _Edges_Frame_,
@@ -90,6 +91,8 @@ export {
   segmentsOf__Stretches,
   stretchesOf__Segments,
   underlinedIn__Blocks,
+  type _Api___squiggledIn__Blocks_,
+  squiggledIn__Blocks,
   underlinedOf__Run,
   headOf__Quote,
   sizeOf__Quote,
@@ -529,7 +532,7 @@ interface _Group_Underlay_ {
   underlays: Array<_Underlay_Text_>
 }
 
-type _Underlay_Text_ = _STRETCH_Underlay_Text_ | _POINT_Underlay_Text_ | _BOUNDARY_Underlay_Text_ | _UNDERLINE_Underlay_Text_
+type _Underlay_Text_ = _STRETCH_Underlay_Text_ | _POINT_Underlay_Text_ | _BOUNDARY_Underlay_Text_ | _UNDERLINE_Underlay_Text_ | _SQUIGGLE_Underlay_Text_
 
 interface __BASE_Underlay_Text_<Kind extends string> {
   kind: Kind
@@ -550,6 +553,11 @@ interface _BOUNDARY_Underlay_Text_ extends __BASE_Underlay_Text_<"BOUNDARY"> {
 }
 
 interface _UNDERLINE_Underlay_Text_ extends __BASE_Underlay_Text_<"UNDERLINE"> {
+  from: _Position_Run_
+  to: _Position_Run_
+}
+
+interface _SQUIGGLE_Underlay_Text_ extends __BASE_Underlay_Text_<"SQUIGGLE"> {
   from: _Position_Run_
   to: _Position_Run_
 }
@@ -1220,6 +1228,72 @@ function underlinedIn__Blocks({
   })
 }
 
+interface _Api___squiggledIn__Blocks_ {
+  blocks_ViewModel: Array<_Block_ViewModel_>
+  pieces: Array<_Piece_Text_>
+}
+
+function squiggledIn__Blocks({
+  blocks_ViewModel,
+  pieces
+}: _Api___squiggledIn__Blocks_): Array<_Block_ViewModel_> {
+  if (pieces.length === 0) return blocks_ViewModel
+  return runsMappedIn__Blocks({
+    blocks_ViewModel,
+    map: (run_Lines) => squiggledOf__Run({
+      run_Lines,
+      pieces
+    })
+  })
+}
+
+interface _Api___squiggledOf__Run_ {
+  run_Lines: _Run_Lines_
+  pieces: Array<_Piece_Text_>
+}
+
+function squiggledOf__Run({
+  run_Lines,
+  pieces
+}: _Api___squiggledOf__Run_): _Run_Lines_ {
+  const underlays = run_Lines.lines.flatMap((
+    line_Run,
+    index_Line
+  ) => stretchesOf__Pieces({
+    line_Run,
+    text: line_Run.segments.map((segment_Line) => segment_Line.text).join(""),
+    pieces,
+    attributes: ATTRIBUTES_PROBLEM
+  }).map((stretch_Line): _Underlay_Text_ => ({
+    kind: "SQUIGGLE",
+    attributes: ATTRIBUTES_PROBLEM,
+    from: {
+      line: index_Line,
+      offset: stretch_Line.from
+    },
+    to: {
+      line: index_Line,
+      offset: stretch_Line.to
+    }
+  })))
+  return underlays.length === 0
+    ? run_Lines
+    : {
+      ...run_Lines,
+      groups: [
+        ...run_Lines.groups,
+        {
+          attributes: ATTRIBUTES_PROBLEM,
+          underlays
+        }
+      ]
+    }
+}
+
+const ATTRIBUTES_PROBLEM: _Attributes_Element_ = {
+  "data-problem": ""
+}
+
 interface _Api___underlinedOf__Run_ {
   run_Lines: _Run_Lines_
   pieces_References: Array<Array<_Piece_Text_>>
@@ -1595,6 +1669,10 @@ const ISCOVERINGMAP__UNDERLAY_TEXT: _IsCoveringMap__Underlay_Text_ = {
   }) => underlay_Text.at.line === index_Line,
   BOUNDARY: () => false,
   UNDERLINE: ({
+    underlay_Text,
+    index_Line
+  }) => underlay_Text.from.line <= index_Line && index_Line <= underlay_Text.to.line,
+  SQUIGGLE: ({
     underlay_Text,
     index_Line
   }) => underlay_Text.from.line <= index_Line && index_Line <= underlay_Text.to.line

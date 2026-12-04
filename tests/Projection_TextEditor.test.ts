@@ -116,9 +116,9 @@ function drawnAs(
       known(underlay, ["kind", "at", "attributes"], "notch")
       return `      POINT ${underlay.at.line}:${underlay.at.offset} ${attributes}`
     }
-    if (underlay.kind === "UNDERLINE") {
+    if (underlay.kind === "UNDERLINE" || underlay.kind === "SQUIGGLE") {
       known(underlay, ["kind", "from", "to", "attributes"], "underline")
-      return `      UNDERLINE ${underlay.from.line}:${underlay.from.offset}-${underlay.to.line}:${underlay.to.offset} ${attributes}`
+      return `      ${underlay.kind} ${underlay.from.line}:${underlay.from.offset}-${underlay.to.line}:${underlay.to.offset} ${attributes}`
     }
     known(underlay, ["kind", "line", "attributes"], "notch")
     return `      BOUNDARY ${underlay.line} ${attributes}`
@@ -274,6 +274,57 @@ test("a line a reading reads as moved, inside a change that moves it past two ot
   }
   expect(markersOf(module_Moved)).toEqual(["moved \"2\"", "moved \"→\""])
   expect(markersOf(MODULE_READING_TEXT)).toEqual([])
+})
+
+test("a task's problem squiggled where it's drawn, by the text it's in: one in the document's own words on its line, a token missing given the character before it; one in an edit of yours, as applying the task would leave it, where the edit's words are drawn, as proposed", () => {
+  const squigglesOf = (text: string, proposed: Array<_Changes_Host_>, range: { from: { line: number, offset: number }, to: { line: number, offset: number } }) => {
+    const viewModel = viewModelOf__Model({
+      isListening_Agent: false,
+      isShown_Board: false,
+      state_Program: "RUNNING",
+      toasts: [],
+      model_TextEditor: modelOf(text, proposed),
+      name_Document: "notes/digits.js",
+      proposals: [proposalOf("yours", "Your edits", "")],
+      source_Yours: "yours",
+      rounds_Landed: [],
+      mode: { kind: "TASK", task: { id: "T-1", name: "Tidy", state: "YOUR_TURN", summary: "", reason: "", documents: [], summary_Document: "", requests: [], questions: [], actions: [], actions_Document: [], problems: [{ path: "notes/digits.js", line: range.from.line + 1, range, label: "missing \")\"" }] } },
+      tasks: [],
+      files: [],
+      ranges_Frame: [],
+      reshapes_Frame: [],
+      module_Language: MODULE_PLAINTEXT,
+      module_Reading: MODULE_READING_TEXT,
+      notice: { kind: "NONE" }
+    })
+    // each run's squiggles, by the run's id, as the view model holds a
+    // run more than once
+    const squiggles = new Map<string, string>()
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(walk)
+      else if (typeof value === "object" && value !== null) {
+        const record = value as Record<string, unknown>
+        if (Array.isArray(record["lines"]) && Array.isArray(record["groups"])) {
+          const lines = record["lines"] as Array<{ segments: Array<{ text: string }> }>
+          for (const group of record["groups"] as Array<{ underlays: Array<Record<string, unknown>> }>) {
+            for (const underlay of group.underlays) {
+              if (underlay["kind"] !== "SQUIGGLE") continue
+              const from = underlay["from"] as { line: number, offset: number }
+              const to = underlay["to"] as { line: number, offset: number }
+              squiggles.set(`${String(record["id"])} ${from.line}:${from.offset}`, `"${(lines[from.line]?.segments.map((segment) => segment.text).join("") ?? "").slice(from.offset, to.offset)}"`)
+            }
+          }
+          return
+        }
+        Object.values(record).forEach(walk)
+      }
+    }
+    walk(viewModel)
+    return [...squiggles.values()]
+  }
+  expect(squigglesOf("const a = f(1;\nconst b = 2;\n", [], { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } })).toEqual(['"1"'])
+  const text_Edited = "const a = f(1);\nconst b = 2;\n"
+  expect(squigglesOf(text_Edited, [{ source: "yours", changes: [linesOf(text_Edited, 0, 0, "const a = g(1;")] }], { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } })).toEqual(['"1"'])
 })
 
 test("frames are the lines changes touch, run together only where they share a line, so frames back to back stay two; a host's range joins the frames it shares a line with, and widens them, but makes none where nothing changes, and never cuts a change", () => {

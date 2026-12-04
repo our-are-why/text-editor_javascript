@@ -323,9 +323,17 @@ read by its structure soundly.
    is where revisions staged or under way come first. In VS Code the
    eighth a theme colour of its own, `doctor.problem`, described as the
    others are. Seen on `sleep` with an edit
-   of yours taking out a `)`. To come: squiggles, where a problem is in
-   the text the editor draws, the document's or a change's, as its range
-   is in the text applying the task would leave; and a job told first.
+   of yours taking out a `)`. **Squiggled, built 2026-12-04:** a problem's
+   range is in what applying the task would leave, so the projection walks
+   it through that text's pieces, `piecesOf__Problems`, each a stretch of
+   the document's or of a change's, the task's own sources being yours and
+   what's accepted, into a range in each text it crosses; a token missing,
+   with no width, given the character before it; and each run's lines
+   squiggled where they draw those texts, `squiggledIn__Blocks`, as words
+   asked about are underlined, by origin, either side: a `SQUIGGLE`
+   underlay, measured as a wave along the rows an underline takes, in the
+   problem's orange. Seen on `sleep`: the `l` before the `)` your edit
+   took out, squiggled where your edit's drawn. To come: a job told first.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

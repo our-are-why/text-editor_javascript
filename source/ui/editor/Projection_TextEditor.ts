@@ -34,7 +34,9 @@ import {
   linesOf__Landing,
   lineOf__Point,
   positionOf__Index,
-  indexOf__Position
+  indexOf__Position,
+  sourcesOf__Proposed,
+  piecesWith__Sources
 } from "../../core/documents/index.ts"
 import {
   isLines__Part_Frame,
@@ -100,6 +102,7 @@ import {
   segmentsOf__Stretches,
   stretchesOf__Segments,
   underlinedIn__Blocks,
+  squiggledIn__Blocks,
   underlinedOf__Run,
   headOf__Quote,
   sizeOf__Quote,
@@ -325,19 +328,26 @@ function viewModelOf__Model<State>({
     )
   }
   return {
-    ...viewModelOf__Blocks(underlinedIn__Blocks({
-      blocks_ViewModel: [
-        ...blocks,
-        ...blocksOf__Lines({
-          lines_Run: lines_Edged.slice(line_Next),
-          line_First: line_Next
-        })
-      ],
-      references: (mode.kind === "TASK" ? mode.task.requests : []).flatMap((request_Task) => request_Task.status !== "ADDRESSED" && request_Task.aim.reference !== null ? [request_Task.aim.reference] : []),
-      references_Running: (mode.kind === "TASK" ? mode.task.requests : []).flatMap((request_Task) => (request_Task.status === "RUNNING" || request_Task.status === "QUESTION") && request_Task.aim.reference !== null ? [request_Task.aim.reference] : []),
-      attributes: {
-        "data-requested": ""
-      }
+    ...viewModelOf__Blocks(squiggledIn__Blocks({
+      blocks_ViewModel: underlinedIn__Blocks({
+        blocks_ViewModel: [
+          ...blocks,
+          ...blocksOf__Lines({
+            lines_Run: lines_Edged.slice(line_Next),
+            line_First: line_Next
+          })
+        ],
+        references: (mode.kind === "TASK" ? mode.task.requests : []).flatMap((request_Task) => request_Task.status !== "ADDRESSED" && request_Task.aim.reference !== null ? [request_Task.aim.reference] : []),
+        references_Running: (mode.kind === "TASK" ? mode.task.requests : []).flatMap((request_Task) => (request_Task.status === "RUNNING" || request_Task.status === "QUESTION") && request_Task.aim.reference !== null ? [request_Task.aim.reference] : []),
+        attributes: {
+          "data-requested": ""
+        }
+      }),
+      pieces: piecesOf__Problems({
+        model_TextEditor,
+        problems: mode.kind === "TASK" ? mode.task.problems.filter((problem_Host) => problem_Host.path === name_Document) : [],
+        sources: sourcesOf__Proposed(model_TextEditor.proposed).filter((source) => source === source_Yours || proposals.find((proposal_Host) => proposal_Host.source === source)?.state === "ACCEPTED")
+      })
     })),
     header: headerOf__Proposals({
       model_TextEditor,
@@ -1753,6 +1763,110 @@ interface _UNIT_Group_Box_ extends __BASE_Group_Box_<"UNIT"> {
 
 const GROUP_OWN: _Group_Box_ = {
   kind: "OWN"
+}
+
+interface _Api___piecesOf__Problems_ {
+  model_TextEditor: _Model_TextEditor_
+  problems: Array<_Problem_Host_>
+  sources: Array<string>
+}
+
+// where a task's problems are in the texts the editor draws: each problem's
+// range is in what applying the task now would leave, the document with the
+// task's own sources, so it's walked through that text's pieces, each a
+// stretch of the document's or of a change's, into a range in each it
+// crosses; a problem with no width, a token missing, given the character
+// before it, or after it at the text's start, so it has somewhere to be
+function piecesOf__Problems({
+  model_TextEditor,
+  problems,
+  sources
+}: _Api___piecesOf__Problems_): Array<_Piece_Text_> {
+  if (problems.length === 0) return []
+  const lines_Document = model_TextEditor.document.lines
+  const pieces_Applied = piecesWith__Sources({
+    model_TextEditor,
+    sources,
+    range: {
+      from: {
+        line: 0,
+        offset: 0
+      },
+      to: {
+        line: lines_Document.length - 1,
+        offset: countOf__CodePoints(lines_Document.at(-1) ?? "")
+      }
+    },
+    isOpen_Start: true,
+    isOpen_End: true
+  })
+  const codePoints_Applied = Array.from(pieces_Applied.map((piece_Applied) => piece_Applied.text).join(""))
+  const starts_Line: Array<number> = [0]
+  codePoints_Applied.forEach((codePoint, index) => {
+    if (codePoint === "\n") starts_Line.push(index + 1)
+  })
+  const offsetOf = (position: _Position_Text_) => (starts_Line[position.line] ?? codePoints_Applied.length) + position.offset
+  return problems.flatMap((problem_Host) => {
+    let from = offsetOf(problem_Host.range.from)
+    let to = offsetOf(problem_Host.range.to)
+    if (to <= from) {
+      if (from > 0) from -= 1
+      else to = Math.min(codePoints_Applied.length, from + 1)
+    }
+    let start = 0
+    return pieces_Applied.flatMap((piece_Applied): Array<_Piece_Text_> => {
+      const codePoints_Piece = Array.from(piece_Applied.text)
+      const start_Piece = start
+      start += codePoints_Piece.length
+      const from_Piece = Math.max(from, start_Piece) - start_Piece
+      const to_Piece = Math.min(to, start) - start_Piece
+      if (to_Piece <= from_Piece) return []
+      return [
+        {
+          id_Text: piece_Applied.kind === "DOCUMENT"
+            ? {
+              kind: "DOCUMENT"
+            }
+            : {
+              kind: "CHANGE",
+              source: piece_Applied.source,
+              index: piece_Applied.index,
+              on: piece_Applied.on
+            },
+          range: {
+            from: advancedBy__CodePoints({
+              position: piece_Applied.range.from,
+              codePoints: codePoints_Piece.slice(0, from_Piece)
+            }),
+            to: advancedBy__CodePoints({
+              position: piece_Applied.range.from,
+              codePoints: codePoints_Piece.slice(0, to_Piece)
+            })
+          }
+        }
+      ]
+    })
+  })
+}
+
+interface _Api___advancedBy__CodePoints_ {
+  position: _Position_Text_
+  codePoints: Array<string>
+}
+
+function advancedBy__CodePoints({
+  position,
+  codePoints
+}: _Api___advancedBy__CodePoints_): _Position_Text_ {
+  return codePoints.reduce((position_At, codePoint) => codePoint === "\n"
+    ? {
+      line: position_At.line + 1,
+      offset: 0
+    }
+    : {
+      line: position_At.line,
+      offset: position_At.offset + 1
+    }, position)
 }
 
 interface _Api___placedOf__Changes_ {
