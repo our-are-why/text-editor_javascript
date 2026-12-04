@@ -425,7 +425,8 @@ const readPlanted = (
   input: _Input_Planted_
 ): Array<string> => {
   const planted = plantedOf({
-    input
+    input,
+    isApart: false
   })
   return readOf(
     planted.text_Before,
@@ -475,6 +476,26 @@ test("a construct known by its own words and its parts, not what it holds: two c
     `MOVED lexical_declaration: MOVED_OUT "const total1 = compute1(options, 21);", MOVED_IN "const total1 = compute1(options, 21);"`,
     `NEW expression_statement: PUT_IN "added2(value, 202);"`,
     `REMOVED expression_statement: TAKEN_OUT "record3(value, 13);"`
+  ])
+})
+
+test("statements moved together, side by side either side, one change taken out, so one move's said of them: two statements taken out of a callback into a new function, one change taking both out, the call put in and the new function each their own; where each had been a change of its own, into the one change the function's put in by, two moves offered that couldn't both be said, found by planted-grouped", () => {
+  const planted = plantedOf({
+    input: { blocks: [{ kind: "CALLBACK", count: 2 }, { kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["EXTRACT", 0, 0, 166357341]] },
+    isApart: true
+  })
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const changes = changesOf__Reading({
+    text_Before: textOf(planted.text_Before),
+    text_After: textOf(planted.text_After),
+    reading: readOf__Structure({ module_Structure: module_JavaScript, text_Before: planted.text_Before, text_After: planted.text_After })
+  })
+  const offsetOf = (text: string, line: number, offset: number) => text.split("\n").slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
+  const textIn = (text: string, range: _Range_Text_) => [...text].slice(offsetOf(text, range.from.line, range.from.offset), offsetOf(text, range.to.line, range.to.offset)).join("")
+  expect(changes.kind === "READ" ? changes.changes.map((change) => [textIn(planted.text_Before, change.range_Before), textIn(planted.text_After, change.range_After)]) : changes.kind).toEqual([
+    ["const total1 = compute1(options, 21);\n  options.items2.push(value * 32);", ""],
+    ["", "helper0(value, options);"],
+    ["", "function helper0(value, options) {\n  const total1 = compute1(options, 21);\n  options.items2.push(value * 32);\n}\n\n"]
   ])
 })
 

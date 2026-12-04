@@ -5,7 +5,9 @@ import {
 import { checkedFuzz } from "./fuzzing.ts"
 import {
   arbitrary_Planted,
-  issuesOf__Planted
+  issuesOf__Planted,
+  arbitrary_Apart,
+  issuesOf__Grouped
 } from "./planted.ts"
 
 // a property: ideas planted in a JavaScript file, tests/planted.ts, each
@@ -25,5 +27,18 @@ test("planted: ideas planted in a JavaScript file, each known for what it touche
       })).toEqual([])
     },
     numRuns: 300
+  })
+})
+
+test("planted-grouped: ideas planted apart, each in blocks of its own, handed back by an agent that knows them, through doctor's own protocol, one proposal for each idea; no change holds two ideas' words, the grouping's taken, each idea's proposal applied alone gives the file with that idea alone, and all of them the copy", () => {
+  checkedFuzz({
+    name: "planted-grouped",
+    arbitrary: arbitrary_Apart,
+    predicate: (input) => {
+      expect(issuesOf__Grouped({
+        input
+      })).toEqual([])
+    },
+    numRuns: 200
   })
 })

@@ -754,10 +754,34 @@ function cutOf__Region({
     index_Before = end_Before
     index_After = end_After
   }
+  // the units a group takes out, each moved whole, and where the first of
+  // them lands and the last ends, in what's proposed; none if it puts
+  // anything in, or takes out what isn't moved
+  const landingOf = (group: (typeof groups)[number]) => {
+    if (group.end_After !== group.first_After || group.end_Before === group.first_Before) return undefined
+    const units = [...new Set(segments_Before.slice(group.first_Before, group.end_Before).map((segment) => segment.unit).filter((unit) => unit !== -1))]
+    const parts_In = units.flatMap((unit) => {
+      const unit_Reading = reading.units[unit]
+      return unit_Reading === undefined || unit_Reading.kind !== "MOVED" ? [undefined] : unit_Reading.parts.filter((part) => part.role === "MOVED_IN")
+    })
+    if (parts_In.length === 0 || parts_In.some((part) => part === undefined)) return undefined
+    return {
+      from: Math.min(...parts_In.map((part) => part!.from)),
+      to: Math.max(...parts_In.map((part) => part!.to))
+    }
+  }
   const merged = groups.reduce<typeof groups>((done, group) => {
     const last = done.at(-1)
     const isSpace = (segments: Array<_Segment_Region_>, first: number, end: number) => segments.slice(first, end).every((segment) => segment.unit === -1)
-    if (last !== undefined && ((last.end_Before === last.first_Before && group.end_Before === group.first_Before) || (isSpace(segments_Before, group.first_Before, group.end_Before) && isSpace(segments_After, group.first_After, group.end_After)))) {
+    // two taken out side by side, each only moves, landing side by side in
+    // the same order, one stretch moved, so one change, as a move's said of
+    // one change each side; where an extraction's statements had been a
+    // change each, into the one change their new function's put in by, so
+    // no move could be said of them, two offered that couldn't both be
+    const landing_Last = last === undefined ? undefined : landingOf(last)
+    const landing = landingOf(group)
+    const isMovedTogether = landing_Last !== undefined && landing !== undefined && landing_Last.to <= landing.from && side_After.chars.slice(landing_Last.to, landing.from).every((char) => char.trim() === "")
+    if (last !== undefined && (isMovedTogether || (last.end_Before === last.first_Before && group.end_Before === group.first_Before) || (isSpace(segments_Before, group.first_Before, group.end_Before) && isSpace(segments_After, group.first_After, group.end_After)))) {
       last.end_Before = group.end_Before
       last.end_After = group.end_After
       return done

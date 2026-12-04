@@ -499,6 +499,12 @@ read by its structure soundly.
    of its type either side, paired with its counterpart's, its place taken
    from one out of place; recovery's share weighing words found once either
    side ten times; and the move floor measuring all a move's region, edits
-   and all. Open: what's left of
+   and all. **Grouped, 2026-12-04,** `planted-grouped`, a stand-in agent
+   handing ideas back through the protocol: statements moved together,
+   taken out side by side, each a move landing side by side in the same
+   order, are one change taken out, `changesOf__Reading`'s cut, so one
+   move's said of them, where an extraction's statements had each been a
+   change of their own, into the one change their new function's put in
+   by, and two moves were offered that couldn't both be said. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

@@ -1,0 +1,31 @@
+{
+ "message": "doctor verify: change 4 is in more than one move, or both sides of one: two statements extracted together, each taken out by a change of its own, into the one change their new function's put in by, two moves offered that couldn't both be said",
+ "input": {
+  "blocks": [
+   {
+    "kind": "CALLBACK",
+    "count": 2
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "EXTRACT",
+    0,
+    0,
+    166357341
+   ]
+  ]
+ }
+}

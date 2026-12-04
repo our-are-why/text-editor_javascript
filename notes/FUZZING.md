@@ -675,9 +675,28 @@ lines and branches, above:
   leaving the function's parts unmatched; a callback's function taken for
   another's. Fixed as STRUCTURE.md says, then 2,000 runs on seeds 1 to 8,
   holding; `structured` and `structured-markdown` on 18 to 23, holding.
-  Next, from the plan: a stand-in agent grouping by idea through the real
-  protocol, each idea's proposal applied alone giving the base and it; then
-  ideas that intersect, threaded.
+  `planted-grouped`, the same file, 2026-12-04, from the user's: okay go
+  ahead with stage 2; asked first, are you saying a real llm or whatever
+  is going to do that work, and answered, no, test code that knows what
+  it planted. Ideas planted apart, each in blocks no other touches, a move
+  two, an extraction its new function too, no rename; handed back by a
+  stand-in agent that knows them, through doctor's own protocol in memory,
+  a shell and the agent's endpoint as tests/Agent.test.ts wires them, the
+  copy's readings the real modules': `doctor changes`, each change known
+  by the blocks of the words it takes out and puts in, so by its idea; a
+  proposal for each idea, the moves found between its own changes, a frame
+  over the file; `doctor verify`, `doctor done`. Holding that no change
+  holds two ideas' words, nor a block's no idea touched; that the grouping's
+  taken; that each idea's proposal applied alone gives the file with that
+  idea alone; and that all of them give the copy. Its findings: the
+  stand-in's own frame stopping short of an insertion at the file's very
+  end, the frame now over every line given; and, doctor's, two moves
+  offered that couldn't both be said, an extraction's two statements a
+  change each, into the one change their new function's put in by, fixed
+  in the cut, STRUCTURE.md, its input kept. Then 2,000 runs on seeds 1, 2
+  and 3, holding; `planted` on 9 and 10, `structured` and
+  `structured-markdown` on 24 and 25, holding. Next: ideas that
+  intersect, threaded.
 
   Fixed from what was open, 2026-12-03, the user's to decide: a proposal
   carried across an edit of its line, not its words, made stale and its

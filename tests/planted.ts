@@ -2,18 +2,40 @@ import fc from "fast-check"
 import {
   readOf__Structure,
   type _Reading_Structure_,
-  type _Role_Part_
+  type _Role_Part_,
+  parseTexts_Line,
+  type _Text_Model_,
+  flatOf__Text,
+  indexOf__Position,
+  textWith__Sources
 } from "../source/core/documents/index.ts"
 import { MODULE_STRUCTURE as module_JavaScript } from "../structures/javascript.ts"
 import { issuesOf } from "./held.ts"
+import {
+  _Shell_,
+  changesOf__Copy,
+  type _File_Copy_
+} from "../source/core/shell/index.ts"
+import {
+  _Agent_,
+  type _Copy_Agent_
+} from "../source/agent/protocol/index.ts"
+import { readingsOf__Copy } from "../source/program/Structures_Program.ts"
+import { structuresReady } from "./structures.ts"
 
 export {
   arbitrary_Planted,
+  arbitrary_Apart,
+  issuesOf__Grouped,
+  type _Api___issuesOf__Grouped_,
   type _Input_Planted_,
   issuesOf__Planted,
   type _Api___issuesOf__Planted_,
   plantedOf,
-  type _Planted_
+  type _Api___plantedOf_,
+  type _Planted_,
+  textOf__Idea,
+  type _Api___textOf__Idea_
 }
 
 // ideas planted in a JavaScript file, each known for what it touched, so a
@@ -85,6 +107,346 @@ const arbitrary_Planted: fc.Arbitrary<_Input_Planted_> = fc.record({
   )
 })
 
+// ideas apart: enough blocks for each idea its own, and no rename, as it
+// touches every block
+const arbitrary_Apart: fc.Arbitrary<_Input_Planted_> = fc.record({
+  blocks: fc.array(
+    fc.record({
+      kind: fc.constantFrom<_Kind_Block_>(
+        "FUNCTION",
+        "CALLBACK"
+      ),
+      count: fc.integer({
+        min: 1,
+        max: 4
+      })
+    }),
+    {
+      minLength: 3,
+      maxLength: 6
+    }
+  ),
+  ideas: fc.array(
+    fc.tuple(
+      fc.constantFrom<_Kind_Idea_>(
+        "ADD",
+        "REMOVE",
+        "MOVE",
+        "NUMBER",
+        "WRAP",
+        "EXTRACT"
+      ),
+      fc.nat(),
+      fc.nat(),
+      fc.nat()
+    ),
+    {
+      minLength: 1,
+      maxLength: 3
+    }
+  )
+})
+
+interface _Api___issuesOf__Grouped_ {
+  input: _Input_Planted_
+}
+
+// ideas planted apart, handed back by an agent that knows them, through
+// the protocol itself: `doctor changes`, each change known by the blocks
+// its words are in, either side, so by its idea; one proposal for each
+// idea, the moves found between its own changes, a frame over the file;
+// `doctor verify`, `doctor done`. What's wrong said: a change holding two
+// ideas, which no agent could part; a grouping verify or done won't take;
+// an idea's proposal that, applied alone, isn't the file with that idea
+// alone; all of them applied together not the copy
+function issuesOf__Grouped({
+  input
+}: _Api___issuesOf__Grouped_): Array<string> {
+  const planted = plantedOf({
+    input,
+    isApart: true
+  })
+  if (planted.text_Before === planted.text_After) return []
+  const textOf = (text: string): _Text_Model_ => ({
+    lines: parseTexts_Line(text),
+    marks: []
+  })
+  const shell = new _Shell_({
+    model_Shell: {
+      model_Tasks: {
+        tasks: []
+      },
+      model_Documents: {
+        documents: []
+      },
+      jobs: [],
+      renames: [],
+      bases_Edit: new Map(),
+      problems_Task: new Map()
+    },
+    clock: () => 0,
+    observers: [
+      {
+        changed: () => {},
+        effected: () => {}
+      }
+    ]
+  })
+  const agent = new _Agent_({
+    modelOf: () => shell.model_Shell,
+    observers: [
+      {
+        sent: (command_Shell) => shell.handle(command_Shell)
+      }
+    ]
+  })
+  shell.handle({
+    kind: "OPEN_DOCUMENT",
+    ending: "LF",
+    path: PATH_PLANTED,
+    text: textOf(planted.text_Before),
+    isPresent: true
+  })
+  shell.handle({
+    kind: "DRAFT",
+    request: {
+      id: "r-1",
+      notes: "Plant the ideas.",
+      aim: {
+        kind: "DOCUMENT",
+        path: PATH_PLANTED,
+        words: {
+          kind: "ALL"
+        }
+      }
+    },
+    isStarting: true,
+    path: PATH_PLANTED
+  })
+  agent.offeredOf({
+    from: {
+      kind: "ANY"
+    },
+    at: 0,
+    command_Agent: "doctor",
+    command_Wait: "doctor wait"
+  })
+  const calledOf = (
+    kind_Call: "CHECK" | "CHANGES" | "VERIFY" | "DONE",
+    said: object,
+    copy: _Copy_Agent_
+  ) => agent.called({
+    kind_Call,
+    id_Job: "j-1",
+    note: "",
+    said,
+    copy,
+    clashesOf: () => [],
+    at: 1,
+    command_Agent: "doctor"
+  })
+  calledOf(
+    "CHECK",
+    {},
+    {
+      path: "/copy",
+      files: [],
+      unplaceables: [],
+      problems: [],
+      readings: []
+    }
+  )
+  const document = shell.documentOf(PATH_PLANTED)
+  const files: Array<_File_Copy_> = [
+    {
+      given: {
+        path: PATH_PLANTED,
+        version: document.version,
+        text_Document: document.text,
+        ending: document.ending,
+        proposed: [],
+        sources: [],
+        text: document.text,
+        isPresent: true,
+        frames: []
+      },
+      effect: {
+        kind: "CHANGE"
+      },
+      text_Copy: textOf(planted.text_After)
+    }
+  ]
+  const copy: _Copy_Agent_ = {
+    path: "/copy",
+    files,
+    unplaceables: [],
+    problems: [],
+    readings: readingsOf__Copy({
+      files,
+      structures: structuresReady
+    })
+  }
+  const answer_Changes = calledOf(
+    "CHANGES",
+    {},
+    copy
+  )
+  if (answer_Changes.kind !== "CHANGES") return [`doctor changes answered ${answer_Changes.kind}`]
+  const ideas_Change = ideasOf__Changes({
+    planted,
+    changes: changesOf__Copy({
+      files,
+      readings: copy.readings
+    }),
+    given: document.text
+  })
+  const issues_Fused = [...ideas_Change].flatMap(([
+    number,
+    ideas
+  ]) => ideas.length === 1 && ideas[0] !== -1
+    ? []
+    : ideas.includes(-1)
+      ? [`change ${number} holds words of a block no idea touched`]
+      : [`change ${number} holds the words of ideas ${ideas.join(" and ")}, which no agent could part`])
+  if (issues_Fused.length > 0) return issues_Fused
+  const indices_Idea = [...new Set([...ideas_Change.values()].flat())].toSorted((index, index_Other) => index - index_Other)
+  const ideaOf = (number: number) => ideas_Change.get(number)?.[0] ?? -1
+  const said = {
+    stamp: answer_Changes.stamp,
+    moves: answer_Changes.moves.filter((move) => ideaOf(move.from) === ideaOf(move.to)),
+    frames: [
+      {
+        path: PATH_PLANTED,
+        first: 1,
+        last: document.text.lines.length
+      }
+    ],
+    proposals: indices_Idea.map((index) => ({
+      title: `Idea ${index}`,
+      why: "Planted.",
+      changes: [...ideas_Change].flatMap(([
+        number,
+        ideas
+      ]) => ideas[0] === index ? [number] : []),
+      answers: ["r-1"]
+    })),
+    notes: [
+      {
+        request: "r-1",
+        note: "Each idea its own proposal."
+      }
+    ]
+  }
+  const answer_Verified = calledOf(
+    "VERIFY",
+    said,
+    copy
+  )
+  if (answer_Verified.kind !== "VERIFIED" || answer_Verified.issues.length > 0) return [`doctor verify: ${answer_Verified.kind === "VERIFIED" ? answer_Verified.issues.join("; ") : answer_Verified.kind}`]
+  const answer_Done = calledOf(
+    "DONE",
+    said,
+    copy
+  )
+  if (answer_Done.kind !== "HANDED_BACK") return [`doctor done: ${answer_Done.kind === "REFUSED" ? answer_Done.issues.join("; ") : answer_Done.kind}`]
+  const task = shell.taskOf("T-1")
+  const head = task?.kind === "OPEN" ? task.heads.find((head_Each) => head_Each.path === PATH_PLANTED) : undefined
+  if (task === undefined || head === undefined) return ["no head landed on the task"]
+  const textWith = (sources: Array<string>) => flatOf__Text(textWith__Sources({
+    model_TextEditor: {
+      document: shell.documentOf(PATH_PLANTED).text,
+      proposed: head.proposed
+    },
+    sources
+  }))
+  const ids_Proposal = indices_Idea.map((index) => task.proposals.find((proposal) => proposal.title === `Idea ${index}`)?.id ?? "")
+  return [
+    ...indices_Idea.flatMap((index, position) => textWith([ids_Proposal[position] ?? ""]) === textOf__Idea({
+      planted,
+      index
+    })
+      ? []
+      : [`idea ${index}'s proposal, applied alone, isn't the file with that idea alone`]),
+    ...textWith(ids_Proposal) === planted.text_After ? [] : ["every idea's proposal applied isn't the copy"]
+  ]
+}
+
+const PATH_PLANTED = "planted.js"
+
+interface _Api___ideasOf__Changes_ {
+  planted: _Planted_
+  changes: ReturnType<typeof changesOf__Copy>
+  given: _Text_Model_
+}
+
+// each change's ideas, by the blocks of the words it takes out and puts
+// in, its spans placed on both texts in order, each after where the ones
+// before it leave the copy
+function ideasOf__Changes({
+  planted,
+  changes,
+  given
+}: _Api___ideasOf__Changes_): Map<number, Array<number>> {
+  const ideaOf__Block = new Map<number, number>()
+  planted.ids_Block__Idea.forEach((ids_Block, index) => {
+    for (const id_Block of ids_Block) {
+      ideaOf__Block.set(
+        id_Block,
+        index
+      )
+    }
+  })
+  const blockOf__Line = (
+    lines: Array<_Line_Rendered_>,
+    statements: Map<number, _Statement_Placed_>,
+    line: number
+  ) => {
+    const tag = lines[line]?.tag
+    if (tag === undefined || tag.kind === "BLANK") return -1
+    return tag.kind === "HEAD" || tag.kind === "FOOT" ? tag.id : statements.get(tag.id)?.id_Block ?? -1
+  }
+  const linesOf = (text: string) => {
+    const starts = [0]
+    Array.from(text).forEach((codePoint, index) => {
+      if (codePoint === "\n") starts.push(index + 1)
+    })
+    return (offset: number) => {
+      let line = 0
+      while (line + 1 < starts.length && (starts[line + 1] ?? 0) <= offset) line += 1
+      return line
+    }
+  }
+  const lineOf__Before = linesOf(planted.text_Before)
+  const lineOf__After = linesOf(planted.text_After)
+  const ideas = new Map<number, Array<number>>()
+  let delta = 0
+  for (const change of changes.toSorted((change, change_Other) => change.number - change_Other.number)) {
+    const from = indexOf__Position({
+      text_Model: given,
+      position: change.range.from
+    })
+    const before = Array.from(change.before)
+    const after = Array.from(change.after)
+    const ideas_Here = new Set<number>()
+    before.forEach((codePoint, offset) => {
+      if (codePoint.trim() === "") return
+      const idea = ideaOf__Block.get(blockOf__Line(planted.lines_Before, planted.statements_Before, lineOf__Before(from + offset)))
+      ideas_Here.add(idea ?? -1)
+    })
+    after.forEach((codePoint, offset) => {
+      if (codePoint.trim() === "") return
+      const idea = ideaOf__Block.get(blockOf__Line(planted.lines_After, planted.statements_After, lineOf__After(from + delta + offset)))
+      ideas_Here.add(idea ?? -1)
+    })
+    delta += after.length - before.length
+    ideas.set(
+      change.number,
+      [...ideas_Here].toSorted((idea, idea_Other) => idea - idea_Other)
+    )
+  }
+  return ideas
+}
+
 interface _Api___issuesOf__Planted_ {
   input: _Input_Planted_
 }
@@ -98,7 +460,8 @@ function issuesOf__Planted({
   input
 }: _Api___issuesOf__Planted_): Array<string> {
   const planted = plantedOf({
-    input
+    input,
+    isApart: false
   })
   const reading = readOf__Structure({
     module_Structure: module_JavaScript,
@@ -138,6 +501,9 @@ function issuesOf__Planted({
 }
 
 interface _Planted_ {
+  model_Before: _Model_Planted_
+  model_After: _Model_Planted_
+  ids_Block__Idea: Array<Set<number>>
   text_Before: string
   text_After: string
   lines_Before: Array<_Line_Rendered_>
@@ -157,17 +523,23 @@ interface _Statement_Placed_ {
 
 interface _Api___plantedOf_ {
   input: _Input_Planted_
+  isApart: boolean
 }
 
 // the file before and after the ideas, its lines each tagged with what they
-// are, and what each statement and block was either side
+// are, and what each statement and block was either side; and the blocks
+// each idea touched. Apart, each idea's given blocks no other's touched, a
+// move two, an extraction its new function too, and no rename, as it
+// touches every block, so no two ideas share a line
 function plantedOf({
-  input
+  input,
+  isApart
 }: _Api___plantedOf_): _Planted_ {
   const model_Before = modelOf__Input({
     blocks: input.blocks
   })
   const ids_Moved = new Set<number>()
+  const ids_Block__Idea: Array<Set<number>> = []
   const model_After = input.ideas.reduce(
     (
       model,
@@ -177,7 +549,9 @@ function plantedOf({
       model,
       idea,
       index,
-      ids_Moved
+      ids_Moved,
+      ids_Block__Idea,
+      isApart
     }),
     model_Before
   )
@@ -188,6 +562,9 @@ function plantedOf({
     model: model_After
   })
   return {
+    model_Before,
+    model_After,
+    ids_Block__Idea,
     text_Before: rendered_Before.text,
     text_After: rendered_After.text,
     lines_Before: rendered_Before.lines,
@@ -295,15 +672,21 @@ interface _Api___appliedOf__Idea_ {
   idea: _Idea_Input_
   index: number
   ids_Moved: Set<number>
+  ids_Block__Idea: Array<Set<number>>
+  isApart: boolean
 }
 
 // an idea applied to the file's model, its targets picked by its numbers,
-// nothing done where it can't be, a block left with no statement
+// nothing done where it can't be, a block left with no statement; apart,
+// only among blocks no idea touched before it, and no rename. What blocks
+// it touched kept by its index
 function appliedOf__Idea({
   model,
   idea,
   index,
-  ids_Moved
+  ids_Moved,
+  ids_Block__Idea,
+  isApart
 }: _Api___appliedOf__Idea_): _Model_Planted_ {
   const next: _Model_Planted_ = structuredClone(model)
   const [
@@ -312,8 +695,13 @@ function appliedOf__Idea({
     second,
     third
   ] = idea
-  const block = next.blocks[first % next.blocks.length]
-  if (block === undefined) return next
+  const ids_Used = new Set(ids_Block__Idea.flatMap((ids_Block) => [...ids_Block]))
+  const blocks_Free = isApart ? next.blocks.filter((block_Each) => !ids_Used.has(block_Each.id)) : next.blocks
+  const ids_Touched = new Set<number>()
+  ids_Block__Idea[index] = ids_Touched
+  const block = blocks_Free[first % Math.max(1, blocks_Free.length)]
+  if (block === undefined || (isApart && kind === "RENAME")) return next
+  const statements_Before = JSON.stringify(block.statements)
   const id_New = next.count_Made + 1
   next.count_Made = id_New
   if (kind === "ADD") {
@@ -333,8 +721,8 @@ function appliedOf__Idea({
       1
     )
   }
-  if (kind === "MOVE" && block.statements.length > 0 && next.blocks.length > 1) {
-    const others = next.blocks.filter((block_Other) => block_Other !== block)
+  if (kind === "MOVE" && block.statements.length > 0 && blocks_Free.length > 1) {
+    const others = blocks_Free.filter((block_Other) => block_Other !== block)
     const target = others[third % others.length]
     const [statement] = block.statements.splice(
       second % block.statements.length,
@@ -347,6 +735,7 @@ function appliedOf__Idea({
         statement
       )
       ids_Moved.add(statement.id)
+      ids_Touched.add(target.id)
     }
   }
   if (kind === "NUMBER" && block.statements.length > 0) {
@@ -392,8 +781,38 @@ function appliedOf__Idea({
         statements
       }
     )
+    ids_Touched.add(100 + index)
   }
+  if (JSON.stringify(block.statements) !== statements_Before || ids_Touched.size > 0) ids_Touched.add(block.id)
   return next
+}
+
+interface _Api___textOf__Idea_ {
+  planted: _Planted_
+  index: number
+}
+
+// the file with one idea alone, as it was where no other touched it: each
+// block of the file as it was, but those the idea touched as they are now,
+// and the function it made, none of another's; ideas apart, so the same as
+// had it been the only one
+function textOf__Idea({
+  planted,
+  index
+}: _Api___textOf__Idea_): string {
+  const ids_Touched = planted.ids_Block__Idea[index] ?? new Set<number>()
+  const ids_Before = new Set(planted.model_Before.blocks.map((block) => block.id))
+  return renderedOf__Model({
+    model: {
+      ...planted.model_After,
+      names: planted.model_Before.names,
+      blocks: planted.model_After.blocks.flatMap((block) => ids_Touched.has(block.id)
+        ? [block]
+        : ids_Before.has(block.id)
+          ? planted.model_Before.blocks.filter((block_Before) => block_Before.id === block.id)
+          : [])
+    }
+  }).text
 }
 
 interface _Rendered_ {
