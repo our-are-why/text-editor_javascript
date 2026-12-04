@@ -167,6 +167,7 @@ const richOf = () => {
     () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:1", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: [replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }] }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: yoursOf([replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }]) } }),
     () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:2", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf_Rich("9") }] }, mode: { kind: "MANUAL" } }),
     () => ({ kind: "EDIT", path: "README.md", version: versionOf("README.md"), id_After: "rich:3", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 0 } }, next: textOf_Rich("It ") }] }, mode: { kind: "MANUAL" } }),
+    () => ({ kind: "TASKS", command_Tasks: { kind: "READ_PROPOSAL", id_Task: "T-1", id_Proposal: "j-1.1", reading: { kind: "READ", changes: [{ before: "5", after: "10", parts: [{ unit: 0, kind: "EDITED", isMoved: false, side: "BEFORE", role: "TAKEN_OUT", from: 0, to: 1 }, { unit: 0, kind: "EDITED", isMoved: false, side: "AFTER", role: "PUT_IN", from: 0, to: 2 }] }] } } }),
     () => ({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" }),
     () => ({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" }),
     () => ({ kind: "FRAME", id_Task: "T-1", path: "retry.js", frames: [{ first: 0, last: 1 }], frames_Yours: [] }),
@@ -204,7 +205,7 @@ test("a state as a session leaves one, made by the core's own commands, every ki
   expect(new Set(kindsIn(JSON.parse(text_Rich), ""))).toEqual(new Set([
     "tasks:OPEN", "tasks:RESOLVED", "from:ASKED", "from:KEPT", "from:YOURS", "from:OUTSIDE", "from:APPLIED", "seen:NONE", "seen:TAKEN", "decision:OPEN", "decision:ACCEPTED", "dismissal:NONE", "aim:DOCUMENT", "aim:TASK", "aim:PROPOSAL", "words:ALL", "words:QUOTED", "id_Text:DOCUMENT",
     "status:STAGED", "status:WITH_AGENT", "status:ADDRESSED", "answer:PROPOSALS", "answer:NOTHING", "turns:NOTE", "on:REQUEST", "on:TASK", "on:DOCUMENT", "state:OPEN", "state:ANSWERED", "state:LAPSED",
-    "effect:CHANGE", "effect:RENAME", "round:NONE", "round:ASKED", "start:UNSTARTED", "start:STARTED", "changes:REPLACE", "changes:MOVE", "over:RANGE", "frames:PROPOSED",
+    "effect:CHANGE", "effect:RENAME", "round:NONE", "round:ASKED", "reading:UNREAD", "reading:READ", "parts:EDITED", "start:UNSTARTED", "start:STARTED", "changes:REPLACE", "changes:MOVE", "over:RANGE", "frames:PROPOSED",
     "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE", "kept:COMPARED", "kept:RECORDED"
   ]))
   expect(new Set(rich.shell.model_Shell.model_Documents.documents.map((document) => document.ending))).toEqual(new Set(["LF", "CRLF", "CR"]))
@@ -270,7 +271,7 @@ test("whatever's damaged in what's saved, a field missing, one of the wrong type
 
 test("what doctor saved before a replacement said how it reads, read back, each replacement read as edited, as every one was drawn then; one saying how it reads read as it says; one saying something else refused at its place", () => {
   const saved = JSON.parse(text_Rich)
-  const keys$_Reading = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) === "reading").map((place) => place.keys)
+  const keys$_Reading = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) === "reading" && typeof place.value === "string").map((place) => place.keys)
   const unread = keys$_Reading.reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { delete parent[key] }), saved)
   const rewritten = keys$_Reading.reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { parent[key] = "REWRITTEN" }), saved)
   const readingsOf = (checked: ReturnType<typeof modelOf__Saved_Shell>) => checked.kind === "VALID" ? checked.value.model_Tasks.tasks.flatMap((task) => task.kind === "OPEN" ? task.heads.flatMap((head) => head.proposed.flatMap((changes_Source) => changes_Source.changes.flatMap((change) => change.kind === "REPLACE" ? [change.reading] : []))) : []) : ["INVALID"]
@@ -280,6 +281,16 @@ test("what doctor saved before a replacement said how it reads, read back, each 
   expect([...new Set(readingsOf(modelOf__Saved_Shell({ saved: unread })))]).toEqual(["EDITED"])
   expect([...new Set(readingsOf(modelOf__Saved_Shell({ saved: rewritten })))]).toEqual(["REWRITTEN"])
   expect(checked_Wrong.kind === "INVALID" && checked_Wrong.issues.some((issue) => issue.includes("reading isn't one of EDITED, REWRITTEN"))).toBe(true)
+})
+
+test("what doctor saved before proposals were read by their syntax, read back: every proposal unread, so it's read again; one read, read back as it was read", () => {
+  const saved = JSON.parse(text_Rich)
+  const keys$_Reading = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) === "reading" && typeof place.value === "object").map((place) => place.keys)
+  const unread = keys$_Reading.reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { delete parent[key] }), saved)
+  const readingsOf = (checked: ReturnType<typeof modelOf__Saved_Shell>) => checked.kind === "VALID" ? checked.value.model_Tasks.tasks.flatMap((task) => task.proposals.map((proposal) => proposal.reading.kind)) : []
+  expect(keys$_Reading.length).toBeGreaterThan(0)
+  expect([...new Set(readingsOf(modelOf__Saved_Shell({ saved: unread })))]).toEqual(["UNREAD"])
+  expect(readingsOf(modelOf__Saved_Shell({ saved }))).toContain("READ")
 })
 
 test("what doctor saved before a change could be stated on another's text, read back: every replacement with nothing within it, the same as what's saved now", () => {

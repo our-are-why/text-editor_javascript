@@ -247,7 +247,26 @@ read by its structure soundly.
    as text taken out and text put in for now; what each change holds told
    the agent, its units; their drawing, step 4.
 4. the editor drawing a unit's parts, lit together; a task's problems
-   shown first;
+   shown first. **Its reading, built 2026-12-04:** a reading module sees a
+   change's own texts alone, no file round them, so it can't read a
+   fragment's syntax, nor tie a move across two changes; so a proposal's
+   read once it's landed, its changes on the text they're stated on, the
+   two sides its frames show, `readingOf__Proposal`,
+   `source/core/shell/Reading_Shell.ts`, given the module as plain data,
+   and kept with it in the tasks model, `_Reading_Proposal_`: `UNREAD`,
+   as a proposal's made and once it's revised; `READ`, each change's
+   texts as they were read and its parts, a unit's index, its kind, the
+   part's side and role, its span in the change's text; or `UNREADABLE`,
+   a file with no module or with problems, a proposal with a move or in
+   another's words, for now. The program reads every unread proposal as
+   the shell changes, on the document's version its head is on, and keeps
+   it, `READ_PROPOSAL`, so a proposal made before reads once doctor's
+   started; one saved before reads unread, as the check fills it in, as
+   it does a replacement's kept words. `sleep`'s two proposals read as
+   the notes say, the arrow function one unit in the change taking it out
+   and the one putting it in. To come: the editor drawing a change from
+   its parts while its texts are as they were read, each unit's rings lit
+   together; a task's problems first.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

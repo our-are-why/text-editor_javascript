@@ -1,7 +1,10 @@
 import type {
   _Head_Document_,
   _Selected_Text_,
-  _Text_Model_
+  _Text_Model_,
+  _Kind_Unit_,
+  _Side_Part_,
+  _Role_Part_
 } from "../documents/index.ts"
 
 export {
@@ -54,6 +57,12 @@ export {
   type _ANSWERED_State_Question_,
   type _LAPSED_State_Question_,
   type _Proposal_Tasks_,
+  type _Reading_Proposal_,
+  type _UNREAD_Reading_Proposal_,
+  type _READ_Reading_Proposal_,
+  type _UNREADABLE_Reading_Proposal_,
+  type _Change_Reading_,
+  type _Part_Reading_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
   type _CHANGE_Effect_Proposal_Tasks_,
@@ -120,6 +129,7 @@ export {
   type _RENAME_Command_Tasks_,
   type _MOVE_FILE__Command_Tasks_,
   type _SUMMARIZE_Command_Tasks_,
+  type _READ_PROPOSAL__Command_Tasks_,
   type _APPLY_Command_Tasks_,
   type _CANCEL_Command_Tasks_,
   type _DISCARD_Command_Tasks_,
@@ -344,6 +354,37 @@ interface _Proposal_Tasks_ {
   decision: _Decision_Proposal_Tasks_
   dismissal: _Dismissal_Proposal_
   round: _Round_Proposal_
+  reading: _Reading_Proposal_
+}
+
+type _Reading_Proposal_ = _UNREAD_Reading_Proposal_ | _READ_Reading_Proposal_ | _UNREADABLE_Reading_Proposal_
+
+interface __BASE_Reading_Proposal_<Kind extends string> {
+  kind: Kind
+}
+
+interface _UNREAD_Reading_Proposal_ extends __BASE_Reading_Proposal_<"UNREAD"> {}
+
+interface _READ_Reading_Proposal_ extends __BASE_Reading_Proposal_<"READ"> {
+  changes: Array<_Change_Reading_>
+}
+
+interface _UNREADABLE_Reading_Proposal_ extends __BASE_Reading_Proposal_<"UNREADABLE"> {}
+
+interface _Change_Reading_ {
+  before: string
+  after: string
+  parts: Array<_Part_Reading_>
+}
+
+interface _Part_Reading_ {
+  unit: number
+  kind: _Kind_Unit_
+  isMoved: boolean
+  side: _Side_Part_
+  role: _Role_Part_
+  from: number
+  to: number
 }
 
 type _Round_Proposal_ = _NONE_Round_Proposal_ | _ASKED_Round_Proposal_
@@ -460,7 +501,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _KEEP_Command_Tasks_ | _SEE_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _KEEP_Command_Tasks_ | _SEE_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_ | _READ_PROPOSAL__Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -634,6 +675,12 @@ interface _SUMMARIZE_Command_Tasks_ extends __BASE_Command_Tasks_<"SUMMARIZE"> {
   summaries_Document: Array<_Summary_Document_>
 }
 
+interface _READ_PROPOSAL__Command_Tasks_ extends __BASE_Command_Tasks_<"READ_PROPOSAL"> {
+  id_Task: string
+  id_Proposal: string
+  reading: _Reading_Proposal_
+}
+
 interface _APPLY_Command_Tasks_ extends __BASE_Command_Tasks_<"APPLY"> {
   id_Task: string
   stamp: _Stamp_Tasks_
@@ -679,6 +726,7 @@ const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   RENAME: RENAME_modelAfter__Command,
   MOVE_FILE: MOVE_FILE_modelAfter__Command,
   SUMMARIZE: SUMMARIZE_modelAfter__Command,
+  READ_PROPOSAL: READ_PROPOSAL_modelAfter__Command,
   APPLY: APPLY_modelAfter__Command,
   CANCEL: CANCEL_modelAfter__Command,
   DISCARD: DISCARD_modelAfter__Command,
@@ -1075,6 +1123,9 @@ function PROPOSE_modelAfter__Command({
             rationale: command.proposal.rationale,
             decision: {
               kind: "OPEN"
+            },
+            reading: {
+              kind: "UNREAD"
             }
           }
           : proposal)
@@ -1098,6 +1149,9 @@ function PROPOSE_modelAfter__Command({
             },
             round: {
               kind: "NONE"
+            },
+            reading: {
+              kind: "UNREAD"
             }
           }
         ]
@@ -1462,6 +1516,24 @@ function SUMMARIZE_modelAfter__Command({
       ...task,
       summary: command.summary,
       summaries_Document: command.summaries_Document
+    })
+  })
+}
+
+function READ_PROPOSAL_modelAfter__Command({
+  model_Tasks,
+  command
+}: _Api___modelAfter__Command_<"READ_PROPOSAL">): _Model_Tasks_ {
+  return openChangedIn__Model({
+    model_Tasks,
+    id_Task: command.id_Task,
+    change: (task) => proposalChangedIn__Task({
+      task,
+      id_Proposal: command.id_Proposal,
+      change: (proposal) => ({
+        ...proposal,
+        reading: command.reading
+      })
     })
   })
 }

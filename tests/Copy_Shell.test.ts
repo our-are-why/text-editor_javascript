@@ -3,7 +3,7 @@ import { parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sourc
 import { _Host_ } from "../source/ui/host/index.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
-import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, issueOf__Problem, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
+import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
 import { onFile } from "./threads.ts"
 import { structuresOf__Program, readingsOf__Copy } from "../source/program/Structures_Program.ts"
 import { grownOf, type _Step_Grown_ } from "./grown.ts"
@@ -100,7 +100,7 @@ test("an agent's changes read by lines: each run of lines changed one change, na
 const SLEEP_BEFORE = "function sleep(ms, signal) {\n  return new Promise((resolve, reject) => {\n    const timer = setTimeout(resolve, ms);\n    signal?.addEventListener(\"abort\", () => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }, { once: true });\n  });\n}\n"
 const SLEEP_AFTER = "function sleep(ms, signal) {\n  return new Promise((resolve, reject) => {\n    if (signal?.aborted) return reject(signal.reason);\n    const onAbort = () => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    };\n    const timer = setTimeout(() => {\n      signal?.removeEventListener(\"abort\", onAbort);\n      resolve();\n    }, ms);\n    signal?.addEventListener(\"abort\", onAbort, { once: true });\n  });\n}\n"
 
-test("handed back read by its syntax: a file the program's given a reading has its changes cut by it, sleep's four, the guard and new declaration put in at one point, resolve made a callback, the arrow function taken out, onAbort put in where it was; grouped into two proposals as an agent would, the listener let go of and the timer's callback, landing with nothing wrong; where its changes had been two rewritten runs of lines", async () => {
+test("handed back read by its syntax, then each proposal landed read by it alone, as it's drawn, its changes' parts by unit, a unit's parts in two changes the same unit, as the arrow function moved out of the call and into the new declaration: a file the program's given a reading has its changes cut by it, sleep's four, the guard and new declaration put in at one point, resolve made a callback, the arrow function taken out, onAbort put in where it was; grouped into two proposals as an agent would, the listener let go of and the timer's callback, landing with nothing wrong; where its changes had been two rewritten runs of lines", async () => {
   const structures = await structuresOf__Program()
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
@@ -122,6 +122,37 @@ test("handed back read by its syntax: a file the program's given a reading has i
     { aim: { kind: "NEW" as const }, title: "Take the listener off as the timer fires", why: "One more listener per retry otherwise.", changes: numbered([2]), ids_Request: ["r-1"] }
   ], nothings: [], notes: notesFor(["r-1"]) } })
   expect([checked.issues, checked.reports]).toEqual([[], []])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  const task_Landed = shell.taskOf("T-1")
+  const head = task_Landed?.kind === "OPEN" ? task_Landed.heads.find((head_Each) => head_Each.path === "sleep.js") : undefined
+  if (head === undefined || structures["js"] === undefined) throw new Error("no head")
+  const summaryOf = (id_Proposal: string) => {
+    const reading = readingOf__Proposal({ head, text_Document: shell.documentOf("sleep.js").text, id_Proposal, module_Structure: structures["js"]! })
+    return reading.kind !== "READ" ? reading.kind : reading.changes.map((change) => change.parts.map((part) => `${part.unit} ${part.kind} ${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? change.before : change.after)].slice(part.from, part.to).join(""))}`))
+  }
+  expect(summaryOf("j-1.1")).toEqual([
+    [
+      `0 MOVED MOVED_IN "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }"`,
+      `1 NEW PUT_IN "if (signal?.aborted) return reject(signal.reason);"`,
+      `2 NEW PUT_IN "const onAbort ="`,
+      `2 NEW PUT_IN ";"`
+    ],
+    [
+      `0 MOVED MOVED_OUT "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }"`
+    ],
+    [
+      `3 EDITED PUT_IN "onAbort"`
+    ]
+  ])
+  expect(summaryOf("j-1.2")).toEqual([
+    [
+      `0 EDITED TAKEN_OUT "resolve"`,
+      `0 EDITED PUT_IN "() => {"`,
+      `0 EDITED PUT_IN "}"`,
+      `1 NEW PUT_IN "signal?.removeEventListener(\\"abort\\", onAbort);"`,
+      `2 NEW PUT_IN "resolve();"`
+    ]
+  ])
 })
 
 test("handed back with a file it changed that doesn't parse, refused, each problem named by its file and line, as a proposal's read by its syntax and a task's problems come first; where a copy with broken syntax had been taken as any other", () => {

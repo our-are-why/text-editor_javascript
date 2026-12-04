@@ -109,6 +109,10 @@ import {
   type _Note_Handed_
 } from "./Copy_Shell.ts"
 import {
+  type _Api___readingOf__Proposal_,
+  readingOf__Proposal
+} from "./Reading_Shell.ts"
+import {
   previewOf__Landing,
   type _File_Preview_,
   type _Frame_Preview_,
@@ -127,6 +131,8 @@ import type {
 
 export {
   _Shell_,
+  type _Api___readingOf__Proposal_,
+  readingOf__Proposal,
   type _Api__Shell_,
   type _Model_Shell_,
   type _Effect_Shell_,

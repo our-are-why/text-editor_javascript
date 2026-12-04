@@ -42,7 +42,8 @@ import {
   type _Model_Shell_,
   savedOf__Model_Shell,
   checkedOf__Saved_Shell,
-  modelOf__Saved_Shell
+  modelOf__Saved_Shell,
+  readingOf__Proposal
 } from "../core/shell/index.ts"
 import {
   _Agent_,
@@ -72,7 +73,8 @@ import {
 import {
   problemsOf__Copy,
   readingsOf__Copy,
-  structuresOf__Program
+  structuresOf__Program,
+  type _Structures_Program_
 } from "./Structures_Program.ts"
 
 export {
@@ -153,6 +155,7 @@ class _Program_ {
   wakers: Array<() => void>
   isClosing: boolean
   isQueued_State: boolean
+  isQueued_Reading: boolean
   mailbox: _Mailbox_Shell_
   shell: _Shell_
   pages: _Pages_Program_
@@ -197,6 +200,7 @@ class _Program_ {
       waits_Job: []
     }
     this.isQueued_State = false
+    this.isQueued_Reading = false
     this.shell = new _Shell_({
       model_Shell,
       clock: () => Date.now(),
@@ -850,8 +854,56 @@ class _Program_ {
   ): void {
     this.changed(state_Shell)
     this.stateQueued()
+    this.readingQueued()
     this.woken()
     this.pages.told(state_Shell)
+  }
+
+  readingQueued(): void {
+    if (this.isQueued_Reading) return
+    this.isQueued_Reading = true
+    PROMISE__STRUCTURES
+      .then((structures) => {
+        this.isQueued_Reading = false
+        this.readProposals(structures)
+      })
+      .catch((error: unknown) => {
+        this.isQueued_Reading = false
+        console.error("doctor couldn't read its proposals:", error)
+      })
+  }
+
+  readProposals(
+    structures: _Structures_Program_
+  ): void {
+    for (const task of this.shell.model_Shell.model_Tasks.tasks) {
+      if (task.kind !== "OPEN") continue
+      for (const proposal of task.proposals) {
+        if (proposal.reading.kind !== "UNREAD") continue
+        const head = task.heads.find((head_Each) => head_Each.path === proposal.path)
+        const document = this.shell.isKept(proposal.path) ? this.shell.documentOf(proposal.path) : undefined
+        if (head === undefined || document === undefined || head.version !== document.version) continue
+        const module_Structure = structures[proposal.path.slice(proposal.path.lastIndexOf(".") + 1)]
+        this.shell.handle({
+          kind: "TASKS",
+          command_Tasks: {
+            kind: "READ_PROPOSAL",
+            id_Task: task.id,
+            id_Proposal: proposal.id,
+            reading: module_Structure === undefined
+              ? {
+                kind: "UNREADABLE"
+              }
+              : readingOf__Proposal({
+                head,
+                text_Document: document.text,
+                id_Proposal: proposal.id,
+                module_Structure
+              })
+          }
+        })
+      }
+    }
   }
 
   stateQueued(): void {

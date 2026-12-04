@@ -61,6 +61,12 @@ import type {
   _ANSWERED_State_Question_,
   _LAPSED_State_Question_,
   _Proposal_Tasks_,
+  _Reading_Proposal_,
+  _UNREAD_Reading_Proposal_,
+  _READ_Reading_Proposal_,
+  _UNREADABLE_Reading_Proposal_,
+  _Change_Reading_,
+  _Part_Reading_,
   _Effect_Proposal_Tasks_,
   _CHANGE_Effect_Proposal_Tasks_,
   _MAKE_Effect_Proposal_Tasks_,
@@ -485,7 +491,70 @@ function checkedOf__Proposal_Tasks({
     made: checkedOf__Stamp_Tasks,
     decision: checkedOf__Decision_Proposal,
     dismissal: checkedOf__Dismissal_Proposal,
-    round: checkedOf__Round_Proposal
+    round: checkedOf__Round_Proposal,
+    reading: checkedOf__Reading_Proposal
+  })({
+    value: readingOf__Unread(value),
+    path
+  })
+}
+
+// a proposal as doctor saved it before proposals were read by their syntax:
+// unread, so it's read again
+function readingOf__Unread(
+  value: unknown
+): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !("reading" in value)
+    ? {
+      ...value,
+      reading: {
+        kind: "UNREAD"
+      }
+    }
+    : value
+}
+
+function checkedOf__Reading_Proposal({
+  value,
+  path
+}: _Api___check_): _Checked_<_Reading_Proposal_> {
+  return checkOf__Kinds<_Reading_Proposal_>({
+    UNREAD: checkOf__Record<_UNREAD_Reading_Proposal_>({
+      kind: checkOf__Literal("UNREAD")
+    }),
+    READ: checkOf__Record<_READ_Reading_Proposal_>({
+      kind: checkOf__Literal("READ"),
+      changes: checkOf__Array(checkOf__Record<_Change_Reading_>({
+        before: CHECK_STRING,
+        after: CHECK_STRING,
+        parts: checkOf__Array(checkOf__Record<_Part_Reading_>({
+          unit: CHECK_INDEX,
+          kind: checkOf__Literals([
+            "NEW",
+            "REMOVED",
+            "EDITED",
+            "REWRITTEN",
+            "MOVED"
+          ]),
+          isMoved: CHECK_BOOLEAN,
+          side: checkOf__Literals([
+            "BEFORE",
+            "AFTER"
+          ]),
+          role: checkOf__Literals([
+            "TAKEN_OUT",
+            "PUT_IN",
+            "MOVED_OUT",
+            "MOVED_IN"
+          ]),
+          from: CHECK_INDEX,
+          to: CHECK_INDEX
+        }))
+      }))
+    }),
+    UNREADABLE: checkOf__Record<_UNREADABLE_Reading_Proposal_>({
+      kind: checkOf__Literal("UNREADABLE")
+    })
   })({
     value,
     path

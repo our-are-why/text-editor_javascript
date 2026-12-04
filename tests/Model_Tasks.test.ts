@@ -138,8 +138,8 @@ test("a proposal made, then revised by a new round, open again; decided, what wa
   const accepted = after(proposed, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED", stamp: stampAt("9") })
   expect([taskIn(accepted, "T-1").proposals[0]?.decision, statusesIn(accepted, "T-1"), countsOf__Task({ task: taskIn(accepted, "T-1") })]).toEqual([{ kind: "ACCEPTED", stamp: stampAt("9") }, ["r-1 STAGED"], { count_Undecided: 0, count_Conflicts: 0, count_Staged: 1, count_Running: 0 }])
   expect(statusesIn(after(accepted, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "OPEN", stamp: stampAt("9") }), "T-1")).toEqual(["r-1 STAGED"])
-  const revised = after(accepted, { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep each error", rationale: "Shorter." }, stamp: stampAt("4") })
-  expect(taskIn(revised, "T-1").proposals).toEqual([{ id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep each error", rationale: "Shorter.", made: stampAt("2"), decision: { kind: "OPEN" }, dismissal: { kind: "NONE" }, round: { kind: "NONE" } }])
+  const revised = after(after(accepted, { kind: "READ_PROPOSAL", id_Task: "T-1", id_Proposal: "p-1", reading: { kind: "UNREADABLE" } }), { kind: "PROPOSE", id_Task: "T-1", proposal: { id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep each error", rationale: "Shorter." }, stamp: stampAt("4") })
+  expect(taskIn(revised, "T-1").proposals).toEqual([{ id: "p-1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Keep each error", rationale: "Shorter.", made: stampAt("2"), decision: { kind: "OPEN" }, dismissal: { kind: "NONE" }, round: { kind: "NONE" }, reading: { kind: "UNREAD" } }])
   expect(after(accepted, { kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED", stamp: stampAt("9") })).toBe(accepted)
 })
 
