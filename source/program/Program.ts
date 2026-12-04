@@ -883,8 +883,7 @@ class _Program_ {
       if (task.kind !== "OPEN") continue
       this.shell.handle({
         kind: "PROBLEMS",
-        id_Task: task.id,
-        problems: problemsOf__Task({
+        problems_Task: problemsOf__Task({
           task,
           textOf: (path) => this.shell.isKept(path) ? this.shell.documentOf(path).text : undefined,
           structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)]

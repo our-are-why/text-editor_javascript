@@ -1115,7 +1115,7 @@ function Problems_Card__Html({
             </li>
           ))}
         </ol>
-        <p class="note_Problem_htmlView">Fixed first: nothing in the task's accepted or applied till they are.</p>
+        <p class="note_Problem_htmlView">Fixed first: till they are, only a proposal fixing them is accepted, and the task isn't applied.</p>
       </section>
     )
 }

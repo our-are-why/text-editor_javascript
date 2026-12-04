@@ -317,7 +317,7 @@ read by its structure soundly.
    is in the problem's orange, `--accent_problem_htmlView`, an eighth
    meaning in the palette, redder than the amber that's changed, more
    vivid than the brown that's moved; then a note, fixed first, nothing
-   in the task's accepted or applied till they are. An open proposal's
+   in the task's accepted or applied till they are; now a fix is, below. An open proposal's
    first action filled only where it's Accept, so with Accept withheld
    Reject isn't filled as if it were what to press, and, as ever, nothing
    is where revisions staged or under way come first. In VS Code the
@@ -333,7 +333,27 @@ read by its structure soundly.
    asked about are underlined, by origin, either side: a `SQUIGGLE`
    underlay, measured as a wave along the rows an underline takes, in the
    problem's orange. Seen on `sleep`: the `l` before the `)` your edit
-   took out, squiggled where your edit's drawn. To come: a job told first.
+   took out, squiggled where your edit's drawn. **Fixes accepted, and a
+   job told first, built 2026-12-04:** found on the way, a deadlock: a
+   job's copy holds the task's own sources, so a problem of your edit's is
+   in it, and its fix comes back a proposal, which the gate refused as it
+   refused every accept, so only your own hand could fix it. Now, while a
+   task has problems, the only proposals accepted are fixes: the program
+   works out, beside the problems, each undecided proposal on a file with
+   problems that, accepted alone, leaves it parsing, `ids_Fixing`, and
+   each such file that everything waiting in it, accepted at once, leaves
+   parsing, `paths_Fixing`; DECIDE accepts only the first, ACCEPT only
+   where every file it'd accept in is the second, END APPLY still nothing.
+   A fix accepted clears its files' problems at once, `problemsFixed`,
+   as what accepting it would leave was worked out, so the state a page
+   hears next agrees with the decision, and the program says the same
+   once it works them out again; a host doesn't apply a task by itself
+   while it has problems, where rejecting the last proposal with one
+   standing had raised its toast and sent an apply the core refused. The
+   host offers Accept on a fix, Accept all where it's one; the card's
+   note says a fix is still accepted. A job offered on a task with
+   problems is told them first, its brief's `problems` by file and line,
+   its offer saying to fix them before anything else it asks.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

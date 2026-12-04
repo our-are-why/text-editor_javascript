@@ -148,20 +148,28 @@ test("handed back read by its syntax, then each proposal landed read by it alone
   const task_Open = task_Landed?.kind === "OPEN" ? task_Landed : undefined
   if (task_Open === undefined) throw new Error("no open task")
   const problem = { path: "sleep.js", line: 3, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 1 } }, label: "missing \")\"" }
-  const hostOf = (problems: Array<typeof problem>) => ({
-    task: taskHostOf__Task({ task: task_Open, name_Document: "sleep.js", jobs: [], waits_Job: [], at: 0, problems }),
-    proposals: proposalsHostOf__Task({ task: task_Open, content: { attributes: new Map() }, name_Document: "sleep.js", jobs: [], waits_Job: [], at: 0, problems })
-  })
+  const hostOf = (problems: Array<typeof problem>, ids_Fixing: Array<string>, paths_Fixing: Array<string>) => {
+    const problems_Task = { id_Task: task_Open.id, problems, ids_Fixing, paths_Fixing }
+    return {
+      task: taskHostOf__Task({ task: task_Open, name_Document: "sleep.js", jobs: [], waits_Job: [], at: 0, problems_Task }),
+      proposals: proposalsHostOf__Task({ task: task_Open, content: { attributes: new Map() }, name_Document: "sleep.js", jobs: [], waits_Job: [], at: 0, problems_Task })
+    }
+  }
+  // the task's commands, the file's, then each proposal's by its source
   const commandsOf = (host: ReturnType<typeof hostOf>) => [
     ...host.task.actions.map((action) => action.command),
     ...host.task.actions_Document.map((action) => action.command),
-    ...host.proposals.filter((proposal) => proposal.source.startsWith("j-1.")).flatMap((proposal) => proposal.actions.map((action) => action.command))
+    ...host.proposals.filter((proposal) => proposal.source.startsWith("j-1.")).flatMap((proposal) => proposal.actions.map((action) => `${proposal.source} ${action.command}`))
   ]
-  expect(commandsOf(hostOf([]))).toContain("accept")
-  expect(commandsOf(hostOf([]))).toContain("accept-here")
-  expect(commandsOf(hostOf([problem])).filter((command) => command.startsWith("accept"))).toEqual([])
-  expect(commandsOf(hostOf([problem]))).toContain("reject")
-  expect(hostOf([problem]).task.problems).toEqual([problem])
+  const acceptsOf = (host: ReturnType<typeof hostOf>) => commandsOf(host).filter((command) => /(^| )accept/.test(command))
+  expect(acceptsOf(hostOf([], [], []))).toEqual(["accept-task", "accept-here", "j-1.1 accept", "j-1.2 accept"])
+  expect(acceptsOf(hostOf([problem], [], []))).toEqual([])
+  expect(commandsOf(hostOf([problem], [], []))).toContain("j-1.1 reject")
+  expect(hostOf([problem], [], []).task.problems).toEqual([problem])
+  // a fix offered still: a proposal leaving the file parsing, and the
+  // file's accept all, the task's too, where what's waiting fixes it
+  expect(acceptsOf(hostOf([problem], ["j-1.2"], []))).toEqual(["j-1.2 accept"])
+  expect(acceptsOf(hostOf([problem], ["j-1.2"], ["sleep.js"]))).toEqual(["accept-task", "accept-here", "j-1.2 accept"])
   expect(summaryOf("j-1.2")).toEqual([
     [
       `0 EDITED TAKEN_OUT "resolve"`,
@@ -196,7 +204,7 @@ test("a proposal whose changes were cut by lines, as every one was before files 
   expect(reading.kind === "READ" ? reading.changes.length : 0).toBeGreaterThan(0)
 })
 
-test("a task's problems, what applying it now would leave in its files, your edits and what's accepted, by each file's own check: none while it parses; your edit leaving a call unclosed, its problem by its line; told the core, a proposal of it can't be accepted, nor every one at once, nor the task applied, a rejection still taken; told again the same, nothing's told; cleared, nothing's refused for them", async () => {
+test("a task's problems, what applying it now would leave in its files, your edits and what's accepted, by each file's own check: none while it parses; your edit leaving a call unclosed, its problem by its line; told the core, a proposal of it that isn't a fix can't be accepted, nor the task applied, a rejection still taken; told again the same, nothing's told; cleared, nothing's refused for them", async () => {
   const structures = await structuresOf__Program()
   let count_Changed = 0
   const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => 0, observers: [{ changed: () => { count_Changed += 1 }, effected: () => {} }] })
@@ -207,25 +215,95 @@ test("a task's problems, what applying it now would leave in its files, your edi
     if (task === undefined) throw new Error("no task")
     return problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)] })
   }
-  expect(problemsNow()).toEqual([])
+  expect(problemsNow()).toEqual({ id_Task: "T-1", problems: [], ids_Fixing: [], paths_Fixing: [] })
   const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
   shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
-  const problems = problemsNow()
-  expect(problems.map((problem) => [problem.path, problem.line, problem.label])).toEqual([["retry.js", 1, "missing \")\""]])
-  shell.handle({ kind: "PROBLEMS", id_Task: "T-1", problems })
-  expect(shell.state().problems).toEqual([{ id_Task: "T-1", problems }])
+  const problems_Task = problemsNow()
+  expect(problems_Task.problems.map((problem) => [problem.path, problem.line, problem.label])).toEqual([["retry.js", 1, "missing \")\""]])
+  shell.handle({ kind: "PROBLEMS", problems_Task })
+  expect(shell.state().problems).toEqual([problems_Task])
   const reasonsOf = (result: ReturnType<typeof shell.handle>) => result.kind === "DECLINED" ? result.reasons : []
   const isFirst = (reasons: Array<string>) => reasons.some((reason) => reason.startsWith("its problems come first"))
   expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED" })))).toBe(true)
-  expect(isFirst(reasonsOf(shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js"] })))).toBe(true)
   expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(true)
   expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "REJECTED" })))).toBe(false)
   const count_Before = count_Changed
-  shell.handle({ kind: "PROBLEMS", id_Task: "T-1", problems })
+  shell.handle({ kind: "PROBLEMS", problems_Task })
   expect(count_Changed).toBe(count_Before)
-  shell.handle({ kind: "PROBLEMS", id_Task: "T-1", problems: [] })
+  shell.handle({ kind: "PROBLEMS", problems_Task: { id_Task: "T-1", problems: [], ids_Fixing: [], paths_Fixing: [] } })
   expect(shell.state().problems).toEqual([])
   expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(false)
+})
+
+test("a task's problems fixed by a proposal: a job given the file as the task has it, your edit leaving a call unclosed in it, hands back a fix and a change elsewhere; while the problem stands only the fix is accepted, alone, or with what else is waiting where that leaves the file parsing, and the task isn't applied; once it's accepted the problem's gone and the rest is accepted, the task applied; where every accept had been refused while there were any, a fix's too, so nothing but your own hand could fix them", async () => {
+  const structures = await structuresOf__Program()
+  const shell = shellMade()
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
+  const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
+  // the task's problems worked out and told the core, as the program does
+  // each time the core changes
+  const told = () => {
+    const task = shell.taskOf("T-1")
+    if (task === undefined) throw new Error("no task")
+    const problems_Task = problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)] })
+    shell.handle({ kind: "PROBLEMS", problems_Task })
+    return problems_Task
+  }
+  expect(told().problems.map((problem) => problem.line)).toEqual([1])
+  const { job_Shell, givens } = takenOf(shell, "j-1")
+  expect(flatOf__Text(givens[0]?.text ?? textOf(""))).toBe(TEXT.replace("= 5;", "= f(5;"))
+  const checked = checkedOf(shell, job_Shell, TEXT.replace("= 5;", "= f(5);").replace("retry() {}", "retry() { return 1 }"), () => ({ units: [], proposals: [{ aim: { kind: "NEW" }, title: "Close the call", why: "It doesn't parse.", changes: numbered([1]), ids_Request: ["r-1"] }, { aim: { kind: "NEW" }, title: "Return one", why: "Callers want a value.", changes: numbered([2]), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) }))
+  expect([checked.issues, checked.reports]).toEqual([[], []])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  expect(told()).toEqual({ id_Task: "T-1", problems: [expect.objectContaining({ line: 1 })], ids_Fixing: ["j-1.1"], paths_Fixing: ["retry.js"] })
+  const reasonsOf = (result: ReturnType<typeof shell.handle>) => result.kind === "DECLINED" ? result.reasons : []
+  const isFirst = (reasons: Array<string>) => reasons.some((reason) => reason.startsWith("its problems come first"))
+  expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.2", decision: "ACCEPTED" })))).toBe(true)
+  expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(true)
+  expect(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" }))).toEqual([])
+  const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
+  expect(flatOf__Text(textWith__Sources({ model_TextEditor: { document: shell.documentOf("retry.js").text, proposed: head?.proposed ?? [] }, sources: ["yours", "j-1.1"] }))).toBe(TEXT.replace("= 5;", "= f(5);"))
+  // cleared as it's accepted, as what accepting it would leave was worked out,
+  // and the same once the program works them out again
+  expect(shell.state().problems).toEqual([])
+  expect(told().problems).toEqual([])
+  expect(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.2", decision: "ACCEPTED" }))).toEqual([])
+  expect(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" }))).toEqual([])
+  expect(flatOf__Text(shell.documentOf("retry.js").text)).toBe(TEXT.replace("= 5;", "= f(5);").replace("retry() {}", "retry() { return 1 }"))
+})
+
+test("a task's file accepted all at once while it has problems where what's waiting in it leaves it parsing, as that's a fix, and not where it doesn't", async () => {
+  const structures = await structuresOf__Program()
+  const shell = shellMade()
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
+  const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
+  const told = () => {
+    const task = shell.taskOf("T-1")
+    if (task === undefined) throw new Error("no task")
+    const problems_Task = problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)] })
+    shell.handle({ kind: "PROBLEMS", problems_Task })
+    return problems_Task
+  }
+  const { job_Shell } = takenOf(shell, "j-1")
+  // a change elsewhere only: what's waiting leaves the call unclosed
+  const checked = checkedOf(shell, job_Shell, TEXT.replace("= 5;", "= f(5;").replace("retry() {}", "retry() { return 1 }"), () => ({ units: [], proposals: [{ aim: { kind: "NEW" }, title: "Return one", why: "Callers want a value.", changes: numbered([1]), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) }))
+  expect([checked.issues, checked.reports]).toEqual([[], []])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  expect(told()).toEqual({ id_Task: "T-1", problems: [expect.objectContaining({ line: 1 })], ids_Fixing: [], paths_Fixing: [] })
+  const result = shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js"] })
+  expect(result.kind === "DECLINED" ? result.reasons.some((reason) => reason.startsWith("its problems come first")) : false).toBe(true)
+  // and a fix beside it: all of what's waiting, accepted at once, fixes it
+  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("r-2", "Close it."), isStarting: true, path: "retry.js" })
+  const { job_Shell: job_Fix } = takenOf(shell, "j-2")
+  const checked_Fix = checkedOf(shell, job_Fix, TEXT.replace("= 5;", "= f(5);"), () => ({ units: [], proposals: [{ aim: { kind: "NEW" }, title: "Close the call", why: "It doesn't parse.", changes: numbered([1]), ids_Request: ["r-2"] }], nothings: [], notes: notesFor(["r-2"]) }))
+  expect([checked_Fix.issues, checked_Fix.reports]).toEqual([[], []])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: checked_Fix.landing })
+  expect(told()).toEqual({ id_Task: "T-1", problems: [expect.objectContaining({ line: 1 })], ids_Fixing: ["j-2.1"], paths_Fixing: ["retry.js"] })
+  expect(shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js"] }).kind).not.toBe("DECLINED")
+  expect(shell.state().problems).toEqual([])
+  expect(told().problems).toEqual([])
 })
 
 test("handed back with a file it changed that doesn't parse, refused, each problem named by its file and line, as a proposal's read by its syntax and a task's problems come first; where a copy with broken syntax had been taken as any other", () => {

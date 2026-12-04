@@ -142,6 +142,18 @@ test("the next job's brief says what's changed, each file, since which job, who 
   expect(answer?.next).toContain("What's happened in the task since it last looked")
 })
 
+test("the next job's brief says its task's problems, each by its file and line, and its offer says to fix them first, as nothing else of the task's is accepted till they are; a task with none says nothing of them", () => {
+  const nextOf = (offered: ReturnType<typeof offeredAfter>) => offered.answer?.kind === "JOB" ? offered.answer.next : ""
+  const quiet = offeredAfter(shellMade("NONE"))
+  expect(quiet.brief?.problems).toEqual([])
+  expect(nextOf(quiet)).not.toContain("problems come first")
+  const shell = shellMade("NONE")
+  shell.handle({ kind: "PROBLEMS", problems_Task: { id_Task: "T-1", problems: [{ path: "retry.js", line: 1, range: { from: { line: 0, offset: 20 }, to: { line: 0, offset: 20 } }, label: "missing \")\"" }], ids_Fixing: [], paths_Fixing: [] } })
+  const told = offeredAfter(shell)
+  expect(told.brief?.problems).toEqual([{ path: "retry.js", line: 1, label: "missing \")\"" }])
+  expect(nextOf(told)).toContain("Its task's problems come first: what applying it now would leave in retry.js doesn't parse, each problem under \"problems\" in its brief by its file and line, and it's in your copy too. Fix them before anything else it asks")
+})
+
 test("a diff of two texts as one reads them: each change with two lines either side, lines taken out before lines put in, changes far apart their own hunks, a text as it was none", () => {
   const lines = Array.from({ length: 12 }, (_item, index) => `line ${index + 1}`)
   const before = textOf(`${lines.join("\n")}\n`)

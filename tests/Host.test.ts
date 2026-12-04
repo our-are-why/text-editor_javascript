@@ -1167,7 +1167,7 @@ test("a request sent to a new task, from no task or from the switcher, as the fo
   expect(sentFrom({ kind: "TASK", id: "T-1" }, "REQUEST", "ADD")).toEqual({ tasks: ["T-1 UNSTARTED"], in: "T-1" })
 })
 
-test("a task whose last undecided proposal this window accepts or rejects is applied by itself, as Apply would apply it, once its state's heard with the decision in it, a toast raised for its moment and gone after; not one with a proposal left, nor one with a request staged, nor later once that's removed, nor one decided in another window; accepting all applies it too; the core as it was, where every task was applied by hand alone", () => {
+test("a task whose last undecided proposal this window accepts or rejects is applied by itself, as Apply would apply it, once its state's heard with the decision in it, a toast raised for its moment and gone after; not one with a proposal left, nor one with a request staged, nor later once that's removed, nor one decided in another window; accepting all applies it too; nor one with a problem standing, though one whose last decision accepts its fix is; the core as it was, where every task was applied by hand alone, and where a task with problems had its toast raised and its apply refused, a fix accepted last not applied, as its problems were heard after", () => {
   // the clock held still, so the host's, read as the toast's raised, and
   // the shell's, which tells the host of each change, agree to the
   // millisecond: where the time a decision took had been taken off its six
@@ -1252,6 +1252,20 @@ test("a task whose last undecided proposal this window accepts or rejects is app
     const all = worldOf(false)
     all.host.asked({ kind: "TASK", command: "accept-task" })
     expect(all.seen()).toEqual(applied)
+
+    // a problem in README.md, as the program says one, by what accepting
+    // would leave: nothing waiting fixes it, then j-1.1 does
+    const problemOf = (ids_Fixing: Array<string>, paths_Fixing: Array<string>) => ({ kind: "PROBLEMS" as const, problems_Task: { id_Task: "T-1", problems: [{ path: "README.md", line: 1, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, label: "unclosed" }], ids_Fixing, paths_Fixing } })
+    const standing = worldOf(false)
+    standing.shell.handle(problemOf([], []))
+    standing.host.asked({ kind: "ACTION", source: "j-1.1", command: "reject", notes: null, reference: null })
+    standing.host.asked({ kind: "ACTION", source: "j-1.2", command: "reject", notes: null, reference: null })
+    expect(standing.seen()).toEqual({ task: "OPEN", toasts: [] })
+    const fixed = worldOf(false)
+    fixed.shell.handle(problemOf(["j-1.1"], ["README.md"]))
+    fixed.host.asked({ kind: "ACTION", source: "j-1.2", command: "reject", notes: null, reference: null })
+    fixed.host.asked({ kind: "ACTION", source: "j-1.1", command: "accept", notes: null, reference: null })
+    expect(fixed.seen()).toEqual(applied)
   }
   finally {
     setSystemTime()

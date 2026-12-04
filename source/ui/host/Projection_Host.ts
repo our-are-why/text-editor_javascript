@@ -44,9 +44,9 @@ import type {
 import {
   waitingOf__Task,
   jobOf__Request,
-  type _Job_Shell_
+  type _Job_Shell_,
+  type _Problems_Task_
 } from "../../core/shell/index.ts"
-import type { _Problem_Task_ } from "../../core/shell/index.ts"
 
 export {
   taskHostOf__Task,
@@ -112,7 +112,7 @@ interface _Api___taskHostOf__Task_ {
   jobs: Array<_Job_Shell_>
   waits_Job: Array<string>
   at: number
-  problems: Array<_Problem_Task_>
+  problems_Task: _Problems_Task_
 }
 
 function taskHostOf__Task({
@@ -121,7 +121,7 @@ function taskHostOf__Task({
   jobs,
   waits_Job,
   at,
-  problems
+  problems_Task
 }: _Api___taskHostOf__Task_): _Task_Host_ {
   const paths = pathsOf__Task({
     task
@@ -132,20 +132,21 @@ function taskHostOf__Task({
       ...paths.filter((path) => path !== name_Document)
     ]
     : paths
-  const count_Waiting = (path: string) => problems.length > 0
-    ? 0
-    : waitingOf__Task({
-      task,
-      path
-    }).length
-  const count_Waiting_Task = paths.reduce(
-    (
-      sum,
-      path
-    ) => sum + count_Waiting(path),
-    0
-  )
-  const count_Waiting_Here = count_Waiting(name_Document)
+  const count_Waiting = (path: string) => waitingOf__Task({
+    task,
+    path
+  }).length
+  const isAcceptable = (path: string) => problems_Task.problems.length === 0 || problems_Task.paths_Fixing.includes(path)
+  const count_Waiting_Task = paths.every((path) => count_Waiting(path) === 0 || isAcceptable(path))
+    ? paths.reduce(
+      (
+        sum,
+        path
+      ) => sum + count_Waiting(path),
+      0
+    )
+    : 0
+  const count_Waiting_Here = isAcceptable(name_Document) ? count_Waiting(name_Document) : 0
   return {
     id: task.id,
     name: task.name,
@@ -251,7 +252,7 @@ function taskHostOf__Task({
           section: "PROPOSALS"
         }
       ],
-    problems
+    problems: problems_Task.problems
   }
 }
 
@@ -740,7 +741,7 @@ interface _Api___proposalsHostOf__Task_ {
   jobs: Array<_Job_Shell_>
   waits_Job: Array<string>
   at: number
-  problems: Array<_Problem_Task_>
+  problems_Task: _Problems_Task_
 }
 
 function proposalsHostOf__Task({
@@ -750,7 +751,7 @@ function proposalsHostOf__Task({
   jobs,
   waits_Job,
   at,
-  problems
+  problems_Task
 }: _Api___proposalsHostOf__Task_): Array<_Proposal_Host_> {
   return [
     PROPOSAL_YOURS,
@@ -804,7 +805,7 @@ function proposalsHostOf__Task({
             })
           ]
           : []),
-        actions: SHOWNMAP_STATE[proposal.decision.kind].actions.filter((action_Item) => problems.length === 0 || action_Item.stateAfter !== "ACCEPTED"),
+        actions: SHOWNMAP_STATE[proposal.decision.kind].actions.filter((action_Item) => action_Item.stateAfter !== "ACCEPTED" || problems_Task.problems.length === 0 || problems_Task.ids_Fixing.includes(proposal.id)),
         attributes: content.attributes.get(proposal.id) ?? {}
       }))
   ]

@@ -19,7 +19,9 @@ import {
   type __BASE_By_Run_,
   happenedOf__Task,
   type _Happened_Task_,
-  type __BASE_Happened_Task_
+  type __BASE_Happened_Task_,
+  type _Problem_Task_,
+  type _Problem_Copy_
 } from "../../core/shell/index.ts"
 import { diffOf__Texts } from "./Diff_Agent.ts"
 
@@ -36,10 +38,12 @@ interface _Api___briefOf__Job_ {
   task: _Task_Tasks_
   ids_Request: Array<string>
   model_Documents: _Model_Documents_
+  problems: Array<_Problem_Task_>
 }
 
 interface _Brief_Job_ {
   task: _Task_Brief_
+  problems: Array<_Problem_Copy_>
   requests: Array<_Request_Tasks_>
   requests_Other: Array<_Request_Tasks_>
   questions: Array<_Question_Tasks_>
@@ -70,7 +74,8 @@ interface _Edit_Brief_ {
 function briefOf__Job({
   task,
   ids_Request,
-  model_Documents
+  model_Documents,
+  problems
 }: _Api___briefOf__Job_): _Brief_Job_ {
   return {
     task: {
@@ -78,6 +83,11 @@ function briefOf__Job({
       name: task.name,
       summary: task.summary
     },
+    problems: problems.map((problem_Task) => ({
+      path: problem_Task.path,
+      line: problem_Task.line,
+      label: problem_Task.label
+    })),
     requests: task.requests.filter((request) => ids_Request.includes(request.id)),
     requests_Other: task.requests.filter((request) => !ids_Request.includes(request.id) && request.status.kind !== "ADDRESSED"),
     questions: task.questions,

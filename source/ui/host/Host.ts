@@ -29,6 +29,7 @@ import {
 import type { _Model_TextEditor_ } from "../../core/documents/index.ts"
 import {
   type _State_Shell_,
+  type _Problems_Task_,
   type _Command_Shell_,
   type _Result_Shell_,
   type __BASE_Result_Shell_,
@@ -351,7 +352,10 @@ class _Host_ {
           jobs: this.state_Shell.jobs,
           waits_Job: this.mailbox.waits_Job,
           at: this.atNow(),
-          problems: this.state_Shell.problems.find((problems_Task) => problems_Task.id_Task === task.id)?.problems ?? []
+          problems_Task: problemsOf__State({
+            state_Shell: this.state_Shell,
+            id_Task: task.id
+          })
         }),
       mode: task === undefined
         ? {
@@ -365,7 +369,10 @@ class _Host_ {
             jobs: this.state_Shell.jobs,
             waits_Job: this.mailbox.waits_Job,
             at: this.atNow(),
-            problems: this.state_Shell.problems.find((problems_Task) => problems_Task.id_Task === task.id)?.problems ?? []
+            problems_Task: problemsOf__State({
+              state_Shell: this.state_Shell,
+              id_Task: task.id
+            })
           })
         },
       tasks: this.state_Shell.model_Tasks.tasks.flatMap((task_Each) => task_Each.kind === "OPEN"
@@ -1064,6 +1071,25 @@ const HANDLERMAP__ASKED_BOARD: _HandlerMap__Asked_Board_ = {
     }
   }),
   NEW_TASK: () => {}
+}
+
+interface _Api___problemsOf__State_ {
+  state_Shell: _State_Shell_
+  id_Task: string
+}
+
+// a task's problems and their fixes as the core says them, or none: the
+// core says a task's only while it has any
+function problemsOf__State({
+  state_Shell,
+  id_Task
+}: _Api___problemsOf__State_): _Problems_Task_ {
+  return state_Shell.problems.find((problems_Task) => problems_Task.id_Task === id_Task) ?? {
+    id_Task,
+    problems: [],
+    ids_Fixing: [],
+    paths_Fixing: []
+  }
 }
 
 interface _Api___handle__Result_Host_<Kind extends _Result_Shell_["kind"]> {

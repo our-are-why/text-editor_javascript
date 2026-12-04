@@ -102,7 +102,7 @@ function landedOf__Pending({
     decisions_Pending: decisions_Pending.filter((decision_Pending) => !ids_Landed.includes(decision_Pending.id_Task)),
     tasks_Applicable: ids_Landed.flatMap((id_Task) => {
       const task = taskOf(id_Task)
-      if (task === undefined || task.kind !== "OPEN") return []
+      if (task === undefined || task.kind !== "OPEN" || state_Shell.problems.some((problems_Task) => problems_Task.id_Task === id_Task)) return []
       const standing = standingOf__Tasks({
         task,
         name_Document,

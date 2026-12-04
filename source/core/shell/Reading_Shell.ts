@@ -14,13 +14,19 @@ import {
   type _Part_Reading_,
   type _Task_Tasks_
 } from "../tasks/index.ts"
-import type { _Problem_Task_ } from "./Shell.ts"
+import {
+  waitingOf__Task,
+  type _Problem_Task_,
+  type _Problems_Task_
+} from "./Shell.ts"
 
 export {
   type _Api___readingOf__Proposal_,
   readingOf__Proposal,
   type _Api___problemsOf__Task_,
-  problemsOf__Task
+  problemsOf__Task,
+  type _Api___problemsIn__Task_,
+  problemsIn__Task
 }
 
 interface _Api___readingOf__Proposal_ {
@@ -153,15 +159,75 @@ interface _Api___problemsOf__Task_ {
   structureOf: (path: string) => _Module_Structure_ | undefined
 }
 
-// what applying a task now would leave in each file it has a head on, the
-// file with every source of the task's own, your edits and what's
-// accepted, by its kind of file's own check; each problem where it is in
-// that text, its line, the range it's over, what it is
+// a task's problems, and what fixes them: while it has any, the only
+// proposals accepted are those that fix them, so each undecided proposal on
+// a file with problems is checked accepted alone, and each such file with
+// everything waiting on you in it accepted at once; a fix leaves its file
+// parsing
 function problemsOf__Task({
   task,
   textOf,
   structureOf
-}: _Api___problemsOf__Task_): Array<_Problem_Task_> {
+}: _Api___problemsOf__Task_): _Problems_Task_ {
+  const problems = problemsIn__Task({
+    task,
+    ids_Accepted: [],
+    textOf,
+    structureOf
+  })
+  const paths_Problem = [...new Set(problems.map((problem) => problem.path))]
+  const isFixed = (
+    path: string,
+    ids_Accepted: Array<string>
+  ) => problemsIn__Task({
+    task: {
+      ...task,
+      heads: task.heads.filter((head) => head.path === path)
+    },
+    ids_Accepted,
+    textOf,
+    structureOf
+  }).length === 0
+  return {
+    id_Task: task.id,
+    problems,
+    ids_Fixing: task.proposals
+      .filter((proposal) => proposal.decision.kind === "OPEN" && paths_Problem.includes(proposal.path) && isFixed(
+        proposal.path,
+        [proposal.id]
+      ))
+      .map((proposal) => proposal.id),
+    paths_Fixing: paths_Problem.filter((path) => {
+      const ids_Waiting = waitingOf__Task({
+        task,
+        path
+      }).map((proposal) => proposal.id)
+      return ids_Waiting.length > 0 && isFixed(
+        path,
+        ids_Waiting
+      )
+    })
+  }
+}
+
+interface _Api___problemsIn__Task_ {
+  task: _Task_Tasks_
+  ids_Accepted: Array<string>
+  textOf: (path: string) => _Text_Model_ | undefined
+  structureOf: (path: string) => _Module_Structure_ | undefined
+}
+
+// what applying a task would leave in each file it has a head on, with
+// these proposals accepted too: the file with every source of the task's
+// own, your edits and what's accepted, by its kind of file's own check;
+// each problem where it is in that text, its line, the range it's over,
+// what it is
+function problemsIn__Task({
+  task,
+  ids_Accepted,
+  textOf,
+  structureOf
+}: _Api___problemsIn__Task_): Array<_Problem_Task_> {
   return task.heads.flatMap((head) => {
     const module_Structure = structureOf(head.path)
     const text_Document = textOf(head.path)
@@ -171,7 +237,7 @@ function problemsOf__Task({
         document: text_Document,
         proposed: head.proposed
       },
-      sources: sourcesOf__Proposed(head.proposed).filter((source) => isOwn__Source({
+      sources: sourcesOf__Proposed(head.proposed).filter((source) => ids_Accepted.includes(source) || isOwn__Source({
         task,
         source
       }))

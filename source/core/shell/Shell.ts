@@ -232,33 +232,46 @@ class _Shell_ {
       })),
       jobs: this.model_Shell.jobs,
       renames: this.model_Shell.renames,
-      problems: [...this.model_Shell.problems_Task]
-        .filter(([id_Task]) => this.taskOf(id_Task)?.kind === "OPEN")
-        .map(([
-          id_Task,
-          problems
-        ]) => ({
-          id_Task,
-          problems
-        }))
+      problems: [...this.model_Shell.problems_Task.values()].filter((problems_Task) => this.taskOf(problems_Task.id_Task)?.kind === "OPEN")
     }
   }
 
-  problemsHandled({
-    id_Task,
-    problems
-  }: _Problems_Task_): void {
-    if (JSON.stringify(this.model_Shell.problems_Task.get(id_Task) ?? []) === JSON.stringify(problems)) return
-    const problems_Task = new Map(this.model_Shell.problems_Task)
-    if (problems.length === 0) problems_Task.delete(id_Task)
-    else problems_Task.set(
-      id_Task,
-      problems
+  problemsHandled(
+    problems_Task: _Problems_Task_
+  ): void {
+    const problems_Before = this.model_Shell.problems_Task.get(problems_Task.id_Task)
+    if (problems_Task.problems.length === 0 ? problems_Before === undefined : JSON.stringify(problems_Before) === JSON.stringify(problems_Task)) return
+    const problems_Task$ = new Map(this.model_Shell.problems_Task)
+    if (problems_Task.problems.length === 0) problems_Task$.delete(problems_Task.id_Task)
+    else problems_Task$.set(
+      problems_Task.id_Task,
+      problems_Task
     )
     this.model_Shell = {
       ...this.model_Shell,
-      problems_Task
+      problems_Task: problems_Task$
     }
+  }
+
+  // a fix accepted: the files it was worked out to leave parsing said to
+  // have no problems now, so what's heard next agrees with the decision,
+  // till the program works them out again from the texts
+  problemsFixed({
+    id_Task,
+    paths
+  }: _Api___problemsFixed__Shell_): void {
+    const problems_Task = this.model_Shell.problems_Task.get(id_Task)
+    if (problems_Task === undefined) return
+    const task = this.taskOf(id_Task)
+    this.problemsHandled({
+      id_Task,
+      problems: problems_Task.problems.filter((problem_Task) => !paths.includes(problem_Task.path)),
+      ids_Fixing: problems_Task.ids_Fixing.filter((id_Proposal) => {
+        const proposal = task?.proposals.find((proposal_Each) => proposal_Each.id === id_Proposal)
+        return proposal !== undefined && !paths.includes(proposal.path)
+      }),
+      paths_Fixing: problems_Task.paths_Fixing.filter((path) => !paths.includes(path))
+    })
   }
 
   changed(): void {
@@ -1054,7 +1067,7 @@ interface _Model_Shell_ {
   jobs: Array<_Job_Shell_>
   renames: Array<_Rename_Shell_>
   bases_Edit: Map<string, _Base_Edit_>
-  problems_Task: Map<string, Array<_Problem_Task_>>
+  problems_Task: Map<string, _Problems_Task_>
 }
 
 interface _Problem_Task_ {
@@ -1064,9 +1077,15 @@ interface _Problem_Task_ {
   label: string
 }
 
+// a task's problems, and what fixes them: the undecided proposals each
+// leaving its file parsing, accepted alone, where it has problems now; the
+// files with problems that everything waiting on you in them, accepted at
+// once, leaves parsing
 interface _Problems_Task_ {
   id_Task: string
   problems: Array<_Problem_Task_>
+  ids_Fixing: Array<string>
+  paths_Fixing: Array<string>
 }
 
 type _Effect_Shell_ = _STARTED_Effect_Shell_ | _STOPPED_Effect_Shell_ | _LANDED_Effect_Shell_ | _ENDED_Effect_Shell_
@@ -1213,6 +1232,11 @@ interface _Api___stopped__Shell_ {
   scope: _Scope_Tasks_
 }
 
+interface _Api___problemsFixed__Shell_ {
+  id_Task: string
+  paths: Array<string>
+}
+
 interface _Api___accepted__Shell_ {
   id_Task: string
   ids_Proposal: Array<string>
@@ -1329,8 +1353,7 @@ interface _TASKS_Command_Shell_ extends __BASE_Command_Shell_<"TASKS"> {
 }
 
 interface _PROBLEMS_Command_Shell_ extends __BASE_Command_Shell_<"PROBLEMS"> {
-  id_Task: string
-  problems: Array<_Problem_Task_>
+  problems_Task: _Problems_Task_
 }
 
 interface _DECIDE_Command_Shell_ extends __BASE_Command_Shell_<"DECIDE"> {
@@ -1697,17 +1720,14 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell,
     command_Shell
   }) => {
-    shell.problemsHandled({
-      id_Task: command_Shell.id_Task,
-      problems: command_Shell.problems
-    })
+    shell.problemsHandled(command_Shell.problems_Task)
     return RESULT_DONE
   },
   DECIDE: ({
     shell,
     command_Shell
   }) => {
-    if (command_Shell.decision === "ACCEPTED" && (shell.model_Shell.problems_Task.get(command_Shell.id_Task) ?? []).length > 0) {
+    if (command_Shell.decision === "ACCEPTED" && shell.model_Shell.problems_Task.get(command_Shell.id_Task)?.ids_Fixing.includes(command_Shell.id_Proposal) === false) {
       return resultOf__Reasons({
         reasons: [REASON_PROBLEMS]
       })
@@ -1724,16 +1744,24 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     return resultOf__Changing({
       shell,
       id_Task: command_Shell.id_Task,
-      change: () => shell.tasksHandled({
-        kind: "DECIDE",
-        id_Task: command_Shell.id_Task,
-        id_Proposal: command_Shell.id_Proposal,
-        decision: command_Shell.decision,
-        stamp: stampOf({
-          by: "HUMAN",
-          at: shell.at
+      change: () => {
+        shell.tasksHandled({
+          kind: "DECIDE",
+          id_Task: command_Shell.id_Task,
+          id_Proposal: command_Shell.id_Proposal,
+          decision: command_Shell.decision,
+          stamp: stampOf({
+            by: "HUMAN",
+            at: shell.at
+          })
         })
-      }),
+        if (command_Shell.decision === "ACCEPTED") {
+          shell.problemsFixed({
+            id_Task: command_Shell.id_Task,
+            paths: (shell.taskOf(command_Shell.id_Task)?.proposals ?? []).filter((proposal) => proposal.id === command_Shell.id_Proposal).map((proposal) => proposal.path)
+          })
+        }
+      },
       reasons: [`it's ${command_Shell.decision.toLowerCase()} already`]
     })
   },
@@ -1790,11 +1818,6 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell,
     command_Shell
   }) => {
-    if ((shell.model_Shell.problems_Task.get(command_Shell.id_Task) ?? []).length > 0) {
-      return resultOf__Reasons({
-        reasons: [REASON_PROBLEMS]
-      })
-    }
     const task = shell.taskOf(command_Shell.id_Task)
     if (task?.kind !== "OPEN") {
       return resultOf__Reasons({
@@ -1813,9 +1836,23 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
         reasons: ["there's nothing waiting on you there to accept"]
       })
     }
+    const paths_Waiting = command_Shell.paths.filter((path) => idsWaitingOf__Paths({
+      task,
+      paths: [path]
+    }).length > 0)
+    const paths_Fixing = shell.model_Shell.problems_Task.get(command_Shell.id_Task)?.paths_Fixing
+    if (paths_Fixing !== undefined && paths_Waiting.some((path) => !paths_Fixing.includes(path))) {
+      return resultOf__Reasons({
+        reasons: [REASON_PROBLEMS]
+      })
+    }
     shell.accepted({
       id_Task: command_Shell.id_Task,
       ids_Proposal: ids_Waiting
+    })
+    shell.problemsFixed({
+      id_Task: command_Shell.id_Task,
+      paths: paths_Waiting
     })
     return RESULT_DONE
   },
@@ -1868,7 +1905,7 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
   END: ({
     shell,
     command_Shell
-  }) => command_Shell.kind_End === "APPLY" && (shell.model_Shell.problems_Task.get(command_Shell.id_Task) ?? []).length > 0
+  }) => command_Shell.kind_End === "APPLY" && shell.model_Shell.problems_Task.has(command_Shell.id_Task)
     ? resultOf__Reasons({
       reasons: [REASON_PROBLEMS]
     })
@@ -2690,7 +2727,7 @@ type _ReasonMap__Kind_End_ = {
   [Kind in _Kind_End_]: string
 }
 
-const REASON_PROBLEMS = "its problems come first: every file it changes must parse before a proposal of it's accepted or it's applied, so fix them, then accept"
+const REASON_PROBLEMS = "its problems come first: while a file it changes doesn't parse, the only proposals of it accepted are those fixing it, leaving it parsing, and it isn't applied; so fix them, then accept"
 
 const REASONMAP__KIND_END: _ReasonMap__Kind_End_ = {
   APPLY: "it can't be applied while anything in it's with the agent or in conflict",

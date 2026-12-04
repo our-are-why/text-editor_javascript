@@ -80,11 +80,13 @@ class _Agent_ {
     const brief = briefOf__Job({
       task,
       ids_Request: job_Shell.requests.map((request) => request.id),
-      model_Documents: this.modelOf().model_Documents
+      model_Documents: this.modelOf().model_Documents,
+      problems: model_Shell.problems_Task.get(task.id)?.problems ?? []
     })
     return answerOf__Offer({
       id_Job: job_Shell.id,
       brief,
+      paths_Problem: [...new Set(brief.problems.map((problem) => problem.path))],
       paths_Changed: brief.changed.map((changed) => changed.path),
       count_Happened: brief.happened.length,
       command_Agent,

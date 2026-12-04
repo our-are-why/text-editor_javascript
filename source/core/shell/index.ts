@@ -115,7 +115,9 @@ import {
   type _Api___readingOf__Proposal_,
   readingOf__Proposal,
   type _Api___problemsOf__Task_,
-  problemsOf__Task
+  problemsOf__Task,
+  type _Api___problemsIn__Task_,
+  problemsIn__Task
 } from "./Reading_Shell.ts"
 import {
   previewOf__Landing,
@@ -140,6 +142,8 @@ export {
   readingOf__Proposal,
   type _Api___problemsOf__Task_,
   problemsOf__Task,
+  type _Api___problemsIn__Task_,
+  problemsIn__Task,
   type _Api__Shell_,
   type _Model_Shell_,
   type _Problem_Task_,

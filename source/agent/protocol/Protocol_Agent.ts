@@ -193,6 +193,7 @@ interface _Copy_Agent_ {
 interface _Api___answerOf__Offer_ {
   id_Job: string
   brief: unknown
+  paths_Problem: Array<string>
   paths_Changed: Array<string>
   count_Happened: number
   command_Agent: string
@@ -202,6 +203,7 @@ interface _Api___answerOf__Offer_ {
 function answerOf__Offer({
   id_Job,
   brief,
+  paths_Problem,
   paths_Changed,
   count_Happened,
   command_Agent,
@@ -215,6 +217,7 @@ function answerOf__Offer({
     },
     next: [
       `You're offered job ${id_Job}: what it asks is under "requests" in its brief; the rest of its task is there to inform you, not for you to do.`,
+      ...paths_Problem.length === 0 ? [] : [`Its task's problems come first: what applying it now would leave in ${paths_Problem.join(", ")} doesn't parse, each problem under "problems" in its brief by its file and line, and it's in your copy too. Fix them before anything else it asks, as nothing else of the task's is accepted, nor is it applied, till they're fixed.`],
       ...paths_Changed.length === 0 ? [] : [`Since its task last looked, ${paths_Changed.join(", ")} changed: what changed, and who changed it, is under "changed" in its brief, as a diff for each, so build on it rather than undo it.`],
       ...count_Happened === 0 ? [] : [`What's happened in the task since it last looked, requests asked, questions answered, proposals landed and decided, is under "happened".`],
       `First, take it: run \`${command_Agent} check ${id_Job} "starting"\` now, or it's offered to another agent in a minute.`,
