@@ -181,4 +181,12 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   test would cry wolf when they improve. Of those that change nothing,
   guards that can't fire as they're called, to be taken out rather than
   tested, and a loop's second round that never mattered.
-
+- **2026-12-04, two findings fixed,** the user's go: a mark's never a word,
+  though a word has its text, `isWord__Node`, so a template's colon no
+  longer makes every pair's colon a word found once either side; and no
+  change is the same either side, the cut passing over a group that reads
+  the same. Each with a test failing before its fix. The history after,
+  271 commits, 2,593 files: none found wanting, from 15, and 200 fewer
+  units though a commit more, 1,352 moves from 1,405, fewer taken out and
+  put in again. The small expression anchored across statements stays
+  open, a design question.

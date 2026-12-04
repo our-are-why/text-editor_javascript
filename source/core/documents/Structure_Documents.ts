@@ -305,7 +305,7 @@ function matchingOf__Trees({
   ] as const) {
     for (const leaf of tree.leaves) {
       const node = tree.nodes[leaf]!
-      if (node.type === node.text) continue
+      if (!isWord__Node(node)) continue
       const counts = counts_Text.get(node.text) ?? [0, 0]
       counts[side] += 1
       counts_Text.set(
@@ -369,6 +369,16 @@ function matchingOf__Trees({
     matching
   })
   return matching
+}
+
+// a leaf that's a word, a name, a string's text, a number, not a mark,
+// whose type's its text; a mark's never a word, though a word has its text,
+// as a template's `:` between two substitutions has a pair's, so a word's
+// known by both. Where a template's colon, a word found once either side,
+// had made every pair's colon vote for the last pair after, an untouched
+// pair read as taken out and put in again
+function isWord__Node(node: _Node_Flat_): boolean {
+  return node.type !== node.text
 }
 
 interface _Api___matchedByName__Trees_ {
@@ -457,8 +467,9 @@ function matchedByWords__Units({
   }
   const leaves_After = new Map<string, number>()
   for (const leaf of tree_After.leaves) {
-    const text = tree_After.nodes[leaf]!.text
-    if (matching.texts_Unique.has(text)) {
+    const node = tree_After.nodes[leaf]!
+    const text = node.text
+    if (isWord__Node(node) && matching.texts_Unique.has(text)) {
       leaves_After.set(
         text,
         leaf
@@ -467,9 +478,10 @@ function matchedByWords__Units({
   }
   const votes = new Map<number, Map<number, number>>()
   for (const leaf of tree_Before.leaves) {
-    const text = tree_Before.nodes[leaf]!.text
+    const node = tree_Before.nodes[leaf]!
+    const text = node.text
     const leaf_After = leaves_After.get(text)
-    if (leaf_After === undefined) continue
+    if (!isWord__Node(node) || leaf_After === undefined) continue
     const unit_Before = unitOf(
       tree_Before,
       leaf
@@ -1325,8 +1337,9 @@ function weightsOf__Leaves({
   for (let index = node.first_Leaf; index < node.end_Leaf; index += 1) {
     const leaf = tree.leaves[index]!
     if (matched[leaf] !== -1) continue
-    const text = tree.nodes[leaf]!.text
-    weights.set(text, (weights.get(text) ?? 0) + [...text].length * (texts_Unique.has(text) ? WEIGHT_UNIQUE : 1))
+    const node_Leaf = tree.nodes[leaf]!
+    const text = node_Leaf.text
+    weights.set(text, (weights.get(text) ?? 0) + [...text].length * (isWord__Node(node_Leaf) && texts_Unique.has(text) ? WEIGHT_UNIQUE : 1))
   }
   return weights
 }

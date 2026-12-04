@@ -514,6 +514,17 @@ read by its structure soundly.
    copy's lines of a line taken out said to be the one after; and a step of
    a unit read in steps with no lines refused, saying to take in a kept
    line, as a unit's text is its lines and not the break after, so none
-   had left an empty line where the step meant none. Open: what's left of
+   had left an empty line where the step meant none. **Triaged,
+   2026-12-04,** the mutation survivors read against real changes, two of
+   their findings fixed, the user's go: a word found once either side is a
+   word, never a mark of its text, `isWord__Node`, in the vote and in
+   recovery's weights as in the counts, where a template's `:` between two
+   substitutions, a word found once either side, had made every pair's
+   colon vote for the last pair after, an untouched pair read as taken out
+   and put in again; and no change is the same either side,
+   `cutOf__Region` passing over a group that reads the same, where a unit
+   taking a separator out and putting the same back where it stood had been
+   cut as a change of its own, a comma for a comma, in 15 files of the
+   history. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

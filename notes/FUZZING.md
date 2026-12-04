@@ -957,40 +957,6 @@ user says, each with its repro:
   suite stays green, `[{"run":["let n = 1\n",[0,0],null,[{"kind":"DISK",
   "how":"CHANGED","pick":0},{"kind":"DISK","how":"CHANGED","pick":0}]],
   "faults":[]}]`.
-- **a mark taken for a word of the same text,** the matcher,
-  `matchedByWords__Units` in `source/core/documents/Structure_Documents.ts`:
-  the words found once either side are counted leaving marks out, as a
-  mark's type is its text, but known by their text alone, so a template's
-  `:` between two substitutions, a string fragment, makes `:` a word found
-  once either side; the vote then takes every leaf of that text, marks too,
-  and the last such leaf after, so an untouched pair's `:` votes for
-  another pair, and the pair's read as taken out and put in again, or as
-  moved and rewritten into it; `weightsOf__Leaves` weighs such a mark up
-  as a word found once either side too. Found 2026-12-04 triaging the
-  mutation survivors, `operator@481:45`'s effect on fd250db's
-  `tests/Projection_TextEditor.test.ts`, where `rounds_Landed: []`,
-  untouched, read as moved into another test's `kind: "NONE"`. Repro, as
-  TypeScript, before `` const at = `${line}:${offset}`\nconst one =
-  make({\n  rounds: [],\n})\n ``, after the same with `toasts: [],` put in
-  before `rounds` and `const two = make({ rounds: [], notice: { kind:
-  "NONE" } })\n` after: `rounds: []` read as taken out and put in again;
-  with `-` in the template for `:`, only `toasts` new, as it should be.
-  The fix, words known by their text and that they're words, not marks,
-  in the counts, the vote and the weights alike.
-- **a change that changes nothing,** the cut, `cutOf__Region` in
-  `source/core/documents/Reading_Documents.ts`: a separator the reading
-  takes out with one unit and puts back with another, at the same point,
-  is cut as a change of its own, `,` for `,`, as its units differ either
-  side; only a whole stretch the same either side is passed over, not a
-  group within one. Found 2026-12-04 by a check added to `tests/held.ts`,
-  no change the same either side, in 15 files of this repository's history,
-  `bun scripts/measureStructure.ts` listing them; the smallest, ecc3612's
-  `playground/projected.ts`, its change 5, a `new _Documents_({ …,
-  observers: [] })` rewritten as `modelAfter__Command_Documents({ …,
-  command: { … } })`, the comma after `documents: []` taken out with the
-  declaration and put back with the pair. The properties don't draw it.
-  Either the cut passes over a group the same either side, or the reading
-  keeps a separator where it stands.
 - **a small expression anchored across unrelated statements,** the
   matcher's top-down pass, `HEIGHT_LEAST__TOP`: an expression of height
   two, `planted.lines_Before`, found in a statement taken out and in a new

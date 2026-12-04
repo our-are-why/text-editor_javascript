@@ -158,6 +158,22 @@ test("two statements side by side taken out are a change each, cut where one end
   ])
 })
 
+test("no change is the same either side, though a unit takes text out and puts the same back where it stood: a call rewritten round its untouched first argument, the comma after that argument taken out with the call and put back with it, isn't a change, where it had been one, a comma for a comma", () => {
+  const text_Before = "const documents = new Documents({\n  model: {\n    a: []\n  },\n  observers: []\n})\ndocuments.handle({\n  kind: \"OPEN\",\n  text\n})\n"
+  const text_After = "const opened = after({\n  model: {\n    a: []\n  },\n  command: {\n    kind: \"OPEN\",\n    text\n  }\n})\n"
+  expect(changesOf(
+    text_Before,
+    text_After
+  )).toEqual([
+    ["documents", "opened"],
+    ["new Documents({", "after({"],
+    ["\n  observers", "\n  command"],
+    ["[]", "{\n    kind: \"OPEN\",\n    text\n  }"],
+    ["\n})", ""],
+    ["\ndocuments.handle({\n  kind: \"OPEN\",\n  text", ""]
+  ])
+})
+
 test("a text the same either side reads as no units", () => {
   expect(readOf(SLEEP_BEFORE, SLEEP_BEFORE)).toEqual([])
 })
@@ -669,6 +685,25 @@ test("a declaration's paired by its name only where the name's found once either
     `REMOVED pair: TAKEN_OUT "mode: \\"quick\\","`,
     `REWRITTEN pair: TAKEN_OUT "careful", PUT_IN "more careful"`
   ])
+})
+
+test("a mark's never a word, though a word has its text: an untouched pair stays untouched beside one put in, where a template's colon, a word found once either side, had made every pair's colon vote for the last pair after, so the untouched pair was read as taken out and put in again", () => {
+  const before = "const at = `${line}:${offset}`\nconst one = make({\n  rounds: [],\n})\n"
+  const after = "const at = `${line}:${offset}`\nconst one = make({\n  toasts: [],\n  rounds: [],\n})\nconst two = make({ rounds: [], notice: { kind: \"NONE\" } })\n"
+  const read = readIn(
+    "ts",
+    before,
+    after
+  )
+  expect(read).toEqual([
+    `NEW pair: PUT_IN "toasts: [],"`,
+    `NEW lexical_declaration: PUT_IN "const two = make({ rounds: [], notice: { kind: \\"NONE\\" } })"`
+  ])
+  expect(readIn(
+    "ts",
+    before.replace(":${", "-${"),
+    after.replace(":${", "-${")
+  )).toEqual(read)
 })
 
 // Markdown's structure, doctor:markdown: its blocks, a paragraph's

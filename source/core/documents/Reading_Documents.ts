@@ -793,7 +793,7 @@ function cutOf__Region({
       }
     ]
   }, [])
-  return merged.map((group) => {
+  return merged.flatMap((group) => {
     const span = (
       segments: Array<_Segment_Region_>,
       first: number,
@@ -810,6 +810,11 @@ function cutOf__Region({
       }
     const span_Before = span(segments_Before, group.first_Before, group.end_Before, from_Before)
     const span_After = span(segments_After, group.first_After, group.end_After, from_After)
+    // a group the same either side changes nothing, as where a unit takes a
+    // separator out and puts the same back where it stood, a call rewritten
+    // round its untouched first argument and the comma after it; where it
+    // had been a change, a comma for a comma, for an agent to propose
+    if (side_Before.chars.slice(span_Before.from, span_Before.to).join("") === side_After.chars.slice(span_After.from, span_After.to).join("")) return []
     // a side with nothing, at a line's start, across from whole lines taken
     // out or put in, is before that line, no line of its own, as a change
     // read by lines says it; where it had been given that line, the next,
@@ -844,7 +849,7 @@ function cutOf__Region({
       ...segments_Before.slice(group.first_Before, group.end_Before),
       ...segments_After.slice(group.first_After, group.end_After)
     ].map((segment) => segment.unit))
-    return {
+    return [{
       unit: {
         before: linesOf(
           side_Before,
@@ -870,7 +875,7 @@ function cutOf__Region({
         from: span_After.from,
         to: span_After.to
       })
-    }
+    }]
   })
 }
 
