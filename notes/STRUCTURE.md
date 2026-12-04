@@ -287,10 +287,13 @@ read by its structure soundly.
    at any of its rings lights every one, either side, across changes:
    `sleep`'s arrow function pointed at where it was lights where it went.
    A proposal's places counted, not its runs, so a frame holding all of a
-   unit says nothing of changes elsewhere. Still: the gutter marking a
-   moved line moved, not taken out and put in, as a run's kind is MOVED
-   only for a whole move now, and much assumes that; a task's problems
-   first.
+   unit says nothing of changes elsewhere. **Moved in the gutter, built
+   2026-12-04:** a run whose box is worded as its reading's move is moved,
+   `isMoved`, its kind kept, so a part put in is still nothing on the
+   lines as they are and one taken out nothing as proposed; its ranges, as
+   the gutter reads them, moved, so a line all of a moved part is marked
+   moved either side, `sleep`'s arrow function's body, where it had been
+   marked taken out and put in. Still: a task's problems first.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

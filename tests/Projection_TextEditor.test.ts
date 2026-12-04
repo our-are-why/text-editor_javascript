@@ -221,6 +221,61 @@ test("a unit's boxes, a reading's boxes grouped as one unit, in two changes of o
   expect(placesOf(MODULE_READING_TEXT)).toEqual({ places: 2, counts: ["1 of 2", "1 of 2"] })
 })
 
+test("a line a reading reads as moved, inside a change that moves it past two others, marked moved in the gutter either side, where it had been taken out and put in; the text reading marking no line moved", () => {
+  const text = "a\nb\nc\nd\ne"
+  const markersOf = (module_Reading: typeof MODULE_READING_TEXT) => {
+    const viewModel = viewModelOf__Model({
+      isListening_Agent: false,
+      isShown_Board: false,
+      state_Program: "RUNNING",
+      toasts: [],
+      model_TextEditor: modelOf(text, [{ source: "one", changes: [linesOf(text, 1, 3, "c\nd\nb")] }]),
+      name_Document: "notes/digits.txt",
+      proposals: [proposalOf("one", "One", "")],
+      source_Yours: "yours",
+      rounds_Landed: [],
+      mode: { kind: "MANUAL" },
+      tasks: [],
+      files: [],
+      ranges_Frame: [],
+      reshapes_Frame: [],
+      module_Language: MODULE_PLAINTEXT,
+      module_Reading,
+      notice: { kind: "NONE" }
+    })
+    const markers: Array<string> = []
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(walk)
+      else if (typeof value === "object" && value !== null) {
+        const record = value as Record<string, unknown>
+        if (typeof record["marker"] === "string" && "label" in record && record["marker"] !== "none") markers.push(`${record["marker"]} ${JSON.stringify(record["label"])}`)
+        Object.values(record).forEach(walk)
+      }
+    }
+    walk(viewModel)
+    return [...new Set(markers.filter((marker) => marker.startsWith("moved ")))]
+  }
+  const module_Moved: typeof MODULE_READING_TEXT = {
+    boxesOf__Replacement: () => [
+      {
+        range_Before: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } },
+        range_After: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } },
+        word: "moved",
+        group: { kind: "UNIT", key: "0" }
+      },
+      {
+        range_Before: { from: { line: 2, offset: 1 }, to: { line: 2, offset: 1 } },
+        range_After: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 1 } },
+        word: "moved",
+        group: { kind: "UNIT", key: "0" }
+      }
+    ],
+    word_Move: "moved"
+  }
+  expect(markersOf(module_Moved)).toEqual(["moved \"2\"", "moved \"→\""])
+  expect(markersOf(MODULE_READING_TEXT)).toEqual([])
+})
+
 test("frames are the lines changes touch, run together only where they share a line, so frames back to back stay two; a host's range joins the frames it shares a line with, and widens them, but makes none where nothing changes, and never cuts a change", () => {
   const text = "a\nb\nc\nd\ne"
   const framesOf = (proposed: Array<_Changes_Host_>, ranges_Frame: Array<_Range_Lines_>) => viewModelOf__Model({

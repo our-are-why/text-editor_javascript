@@ -1829,7 +1829,8 @@ function placedOf__Changes({
                 word: module_Reading.word_Move,
                 range_Before: change.range,
                 range_After: null,
-                group: GROUP_OWN
+                group: GROUP_OWN,
+                isMoved: true
               }
             ],
             runs_Spacing: []
@@ -2088,7 +2089,8 @@ function readOf__Change({
       text_Before,
       text_After
     }),
-    origin
+    origin,
+    isMoved: box_Indexed.word === module_Reading.word_Move
   })
   return {
     runs: boxes
@@ -2310,11 +2312,13 @@ function readingOf__Box({
 interface _Api___runOf__Box_ {
   box_Reading: _Box_Reading_
   origin: _Position_Text_
+  isMoved: boolean
 }
 
 function runOf__Box({
   box_Reading,
-  origin
+  origin,
+  isMoved
 }: _Api___runOf__Box_): _Run_Change_ {
   return {
     kind: isEmpty__Range(box_Reading.range_Before)
@@ -2328,7 +2332,8 @@ function runOf__Box({
       origin
     }),
     range_After: box_Reading.range_After,
-    group: box_Reading.group
+    group: box_Reading.group,
+    isMoved
   }
 }
 
@@ -2399,6 +2404,7 @@ interface _Run_Change_ {
   range_Before: _Range_Text_
   range_After: _Range_Text_ | null
   group: _Group_Box_
+  isMoved: boolean
 }
 
 type _Kind_Change_ = "REMOVED" | "INSERTED" | "REPLACED" | "MOVED"
@@ -2608,7 +2614,7 @@ function rangesBefore__Frame(
             line_First: frame_Model.first
           })
         },
-        kind: run_Placed.kind,
+        kind: run_Placed.isMoved ? "MOVED" as const : run_Placed.kind,
         word: run_Placed.word,
         source: end_Change.change_Placed.source,
         outer: end_Change.change_Placed.outer,
@@ -4198,7 +4204,7 @@ function rangesOf__Pieces({
                     to: piece_Placed.position
                   })
                 },
-                kind: run_Placed.kind,
+                kind: run_Placed.isMoved ? "MOVED" : run_Placed.kind,
                 word: run_Placed.word,
                 source: piece_Applied.source,
                 outer: change_Placed.outer,
