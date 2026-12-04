@@ -1,4 +1,4 @@
-/* doctor's palette: a colour for each thing doctor says, seven, each one
+/* doctor's palette: a colour for each thing doctor says, eight, each one
    point a host sets, --view-<meaning>-accent, in VS Code its theme's, and
    every use of it worked out from it here or where it's used, never a
    point of its own: its text, its rings and their labels the colour
@@ -31,6 +31,11 @@
   --accent_changed_htmlView: var(--view-changed-accent, light-dark(#9a6500, #cca700));
   --accent_inserted_htmlView: var(--view-inserted-accent, light-dark(#2d802a, #89d185));
   --accent_moved_htmlView: var(--view-moved-accent, light-dark(#956733, #ac8667));
+  /* and an orange for a problem, what in a file doesn't parse: an eighth
+     meaning, a hue no change has, redder than the amber that's changed,
+     more vivid than the brown that's moved, so red is still only ever
+     taken out */
+  --accent_problem_htmlView: var(--view-problem-accent, light-dark(#c2410c, #fb923c));
   /* a button filled with a colour: the colour at most as light as leaves
      its white words 4.5:1 and, in the dark, stands it off the ground, its
      own in the light, where it's darker; brought down, given back the

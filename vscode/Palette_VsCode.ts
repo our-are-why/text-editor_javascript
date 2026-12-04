@@ -107,7 +107,8 @@ const DESCRIPTIONMAP__MEANING: _DescriptionMap__Meaning_ = {
   removed: "What a change in doctor takes out: its ring and its label.",
   changed: "What a change in doctor changes: its ring and its label.",
   inserted: "What a change in doctor puts in: its ring and its label.",
-  moved: "What a change in doctor moves: its ring and its note."
+  moved: "What a change in doctor moves: its ring and its note.",
+  problem: "What in a file doesn't parse, in a task in doctor: its words in the task's card, and its squiggle where it is."
 }
 
 interface _Api___meaningsOf__Manifest_ {

@@ -3952,7 +3952,7 @@ describe("beside it: what can't live in one document", () => {
       }).draw({
         ...window.viewModelOf__Blocks([]),
         header: {
-          mode: { kind: "TASK", task: { id: "T-40", name: "Rename the retries", state: "WORKING", label_State: "Working", ends: [], summary: "Renames them.", reason: "", proposals: { figure: { value: "16 of 48 decided", more: "" }, documents, actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] } },
+          mode: { kind: "TASK", task: { id: "T-40", name: "Rename the retries", state: "WORKING", label_State: "Working", ends: [], summary: "Renames them.", reason: "", problems: [], proposals: { figure: { value: "16 of 48 decided", more: "" }, documents, actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] } },
           switcher: { label: "Switch task", label_Here: "this editor", label_None: "None", options: [], ask: { label: "New task", label_Form: "New task" }, label_Board: "" },
           picker: { label: "Open a file", label_Here: "this editor", sections: [] },
           parts: [],

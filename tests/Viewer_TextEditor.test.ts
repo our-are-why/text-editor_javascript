@@ -540,7 +540,7 @@ test("a listed request's words pointed at, by the pointer or the keyboard, lit w
     proposals: [{ source: "digit", title: "Write two as a digit", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "spell", notes: "Spell it.", reference: reference_Digit, status: "STAGED", isBehind_Question: false }], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }],
     source_Yours: "yours",
     rounds_Landed: [],
-    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "count", notes: "Count them.", aim: { kind: "DOCUMENT", reference: reference_One }, status: "STAGED", sources_Answering: [], isBehind_Question: false }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "done", notes: "Say it.", aim: { kind: "DOCUMENT", reference: reference_Four }, status: "ADDRESSED", sources_Answering: [], isBehind_Question: false }], reason: "", documents: [], summary_Document: "", actions: [], actions_Document: [], questions: [] } },
+    mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", summary: "", requests: [{ minutes_Quiet: 0, isAwaited: false, turns: [], id: "count", notes: "Count them.", aim: { kind: "DOCUMENT", reference: reference_One }, status: "STAGED", sources_Answering: [], isBehind_Question: false }, { minutes_Quiet: 0, isAwaited: false, turns: [], id: "done", notes: "Say it.", aim: { kind: "DOCUMENT", reference: reference_Four }, status: "ADDRESSED", sources_Answering: [], isBehind_Question: false }], reason: "", documents: [], summary_Document: "", actions: [], problems: [], actions_Document: [], questions: [] } },
     tasks: [],
     files: [],
     ranges_Frame: [],
@@ -707,7 +707,7 @@ test("an action that would drop revisions staged is asked first: pressed, nothin
       ...state_Staged.viewModel_TextEditor,
       header: {
         ...state_Staged.viewModel_TextEditor.header,
-        mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", label_State: "Working", ends: [], summary: "", reason: "", proposals: { figure: null, documents: [], actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] } }
+        mode: { kind: "TASK", task: { id: "T-3", name: "Tidy", state: "WORKING", label_State: "Working", ends: [], summary: "", reason: "", problems: [], proposals: { figure: null, documents: [], actions: [] }, revisions_Scope: { figure: null, start_All: null, stop_All: null, actions: [] }, revisions_Level: { requests: [], isStartable_Requests: false, isStoppable_Requests: false, ask: { label: "Revise", label_Form: "Revise the task" } }, questions_Level: [] } }
       }
     }
   }

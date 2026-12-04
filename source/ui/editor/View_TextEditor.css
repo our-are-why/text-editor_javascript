@@ -1912,12 +1912,17 @@
   outline-offset: 2px;
 }
 
-.htmlView_editor .item_htmlView[data-state="OPEN"] .action_htmlView:first-child {
+/* an open proposal's Accept filled where it's first, the one to press, the
+   rest plain: its first action only where that's Accept, as while its task
+   has problems Accept isn't offered, and Reject, first then, isn't what to
+   press; nor, as ever, where revisions are staged or under way, and
+   something else comes first */
+.htmlView_editor .item_htmlView[data-state="OPEN"] .action_htmlView[data-state-after="ACCEPTED"]:first-child {
   background: var(--fill_proposals_htmlView);
   color: var(--view-action-main-ink, #ffffff);
 }
 
-.htmlView_editor .item_htmlView[data-state="OPEN"] .action_htmlView:first-child:hover {
+.htmlView_editor .item_htmlView[data-state="OPEN"] .action_htmlView[data-state-after="ACCEPTED"]:first-child:hover {
   background: var(--fillHover_proposals_htmlView);
 }
 
@@ -3283,6 +3288,45 @@
   font-size: 0.92em;
 }
 
+/* a task's problems, first in its card, before its proposals, as what's
+   broken is fixed before anything's accepted: each where it is, its file
+   and line, muted, in the editor's font, and what it is in the problem's
+   orange, a colour of its own, as red's only ever taken out; then a note
+   that nothing's accepted or applied till they're fixed, as Accept and
+   Apply aren't offered */
+.htmlView_editor .list_Problem_htmlView {
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.htmlView_editor .problem_Card_htmlView {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.45rem;
+}
+
+.htmlView_editor .problem_Card_htmlView + .problem_Card_htmlView {
+  margin-top: 0.2rem;
+}
+
+.htmlView_editor .where_Problem_htmlView {
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  font-family: var(--view-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+  font-size: 0.92em;
+}
+
+.htmlView_editor .label_Problem_htmlView {
+  color: var(--accent_problem_htmlView);
+}
+
+.htmlView_editor .note_Problem_htmlView {
+  margin: 0.25rem 0 0;
+  color: var(--view-placeholder-ink, color-mix(in srgb, CanvasText 58%, transparent));
+  font-size: 0.85em;
+}
+
 /* the task's Proposals, where it touches more than one document: its
    figure, then its files as a group, as a task's requests are, in the
    proposals' indigo: "Files" over them, its own actions folded beside
@@ -3942,7 +3986,7 @@
 /* the main ones keep their fill, their meaning's, which makes them the
    main ones, an edge as clear as the ground, so one's still there where a
    system forces its colours and drops the fill */
-[data-contrast="more"] .htmlView_editor :is(.item_htmlView[data-state="OPEN"] .action_htmlView:first-child, .asking_htmlView .action_htmlView:is([data-request="SEND"], [data-request="ADD"]), .actions_Edit_htmlView > :is([data-edit-action="SAVE"], [data-answer-action="ANSWER"]), .item_htmlView[data-drafting] .action_htmlView[data-draft="ADD"]) {
+[data-contrast="more"] .htmlView_editor :is(.item_htmlView[data-state="OPEN"] .action_htmlView[data-state-after="ACCEPTED"]:first-child, .asking_htmlView .action_htmlView:is([data-request="SEND"], [data-request="ADD"]), .actions_Edit_htmlView > :is([data-edit-action="SAVE"], [data-answer-action="ANSWER"]), .item_htmlView[data-drafting] .action_htmlView[data-draft="ADD"]) {
   --outline_htmlView: transparent;
 }
 

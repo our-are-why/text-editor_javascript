@@ -142,6 +142,7 @@ export {
   type _Ask_Card_,
   type _Document_Card_,
   type _Task_Header_,
+  type _Problem_Card_,
   type _State_Task_,
   type _End_Task_,
   type _Kind_End_,
@@ -374,10 +375,16 @@ interface _Task_Header_ {
   ends: Array<_End_Task_>
   summary: string
   reason: string
+  problems: Array<_Problem_Card_>
   proposals: _Proposals_Card_
   revisions_Scope: _Revisions_Scope_
   questions_Level: Array<_Question_Item_>
   revisions_Level: _Revisions_Level_
+}
+
+interface _Problem_Card_ {
+  where: string
+  label: string
 }
 
 type _State_Task_ = "DRAFT" | "WAITING" | "WORKING" | "QUIET" | "YOUR_TURN" | "APPLIED" | "CANCELED" | "DISCARDED"

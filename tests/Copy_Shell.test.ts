@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import { parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sources, type _Text_Model_, type _Change_, type _Id_Text_, type _Changes_Source_ } from "../source/core/documents/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
+import { taskHostOf__Task, proposalsHostOf__Task } from "../source/ui/host/Projection_Host.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
 import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, problemsOf__Task, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
@@ -144,6 +145,23 @@ test("handed back read by its syntax, then each proposal landed read by it alone
       `3 EDITED PUT_IN "onAbort"`
     ]
   ])
+  const task_Open = task_Landed?.kind === "OPEN" ? task_Landed : undefined
+  if (task_Open === undefined) throw new Error("no open task")
+  const problem = { path: "sleep.js", line: 3, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 1 } }, label: "missing \")\"" }
+  const hostOf = (problems: Array<typeof problem>) => ({
+    task: taskHostOf__Task({ task: task_Open, name_Document: "sleep.js", jobs: [], waits_Job: [], at: 0, problems }),
+    proposals: proposalsHostOf__Task({ task: task_Open, content: { attributes: new Map() }, name_Document: "sleep.js", jobs: [], waits_Job: [], at: 0, problems })
+  })
+  const commandsOf = (host: ReturnType<typeof hostOf>) => [
+    ...host.task.actions.map((action) => action.command),
+    ...host.task.actions_Document.map((action) => action.command),
+    ...host.proposals.filter((proposal) => proposal.source.startsWith("j-1.")).flatMap((proposal) => proposal.actions.map((action) => action.command))
+  ]
+  expect(commandsOf(hostOf([]))).toContain("accept")
+  expect(commandsOf(hostOf([]))).toContain("accept-here")
+  expect(commandsOf(hostOf([problem])).filter((command) => command.startsWith("accept"))).toEqual([])
+  expect(commandsOf(hostOf([problem]))).toContain("reject")
+  expect(hostOf([problem]).task.problems).toEqual([problem])
   expect(summaryOf("j-1.2")).toEqual([
     [
       `0 EDITED TAKEN_OUT "resolve"`,

@@ -59,6 +59,7 @@ import type {
   _Form_Request_,
   _Id_Request_,
   _Task_Header_,
+  _Problem_Card_,
   _Switcher_Header_,
   _Option_Switcher_,
   __BASE_Option_Switcher_,
@@ -1017,6 +1018,7 @@ function Task_Header__Html({
           </p>
         )}
         {task_Header.reason !== "" && <p class="reason_Card_htmlView">{`Why: ${task_Header.reason}`}</p>}
+        <Problems_Card__Html problem$={task_Header.problems} />
         <Proposals_Card__Html proposals_Card={task_Header.proposals} />
         <Revisions_Scope__Html
           revisions_Scope={task_Header.revisions_Scope}
@@ -1088,6 +1090,34 @@ function Fold_Action$__Html({
 
 interface _Api___Proposals_Card__Html_ {
   proposals_Card: _Proposals_Card_
+}
+
+interface _Api___Problems_Card__Html_ {
+  problem$: Array<_Problem_Card_>
+}
+
+function Problems_Card__Html({
+  problem$
+}: _Api___Problems_Card__Html_): _Node_Jsx_ {
+  return problem$.length === 0
+    ? null
+    : (
+      <section
+        class="section_Card_htmlView problems_Card_htmlView"
+        aria-label="Problems"
+      >
+        <p class="label_Card_htmlView">Problems</p>
+        <ol class="list_Problem_htmlView">
+          {problem$.map((problem_Card) => (
+            <li class="problem_Card_htmlView">
+              <span class="where_Problem_htmlView">{problem_Card.where}</span>
+              <span class="label_Problem_htmlView">{problem_Card.label}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="note_Problem_htmlView">Fixed first: nothing in the task's accepted or applied till they are.</p>
+      </section>
+    )
 }
 
 function Proposals_Card__Html({

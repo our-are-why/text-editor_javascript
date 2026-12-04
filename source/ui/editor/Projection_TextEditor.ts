@@ -128,6 +128,7 @@ export {
   type _Request_Host_,
   type _Question_Host_,
   type _Task_Host_,
+  type _Problem_Host_,
   type _Request_Task_,
   type _Question_Task_,
   type _Kind_Level_,
@@ -553,9 +554,13 @@ function headerOf__Proposals({
           name: mode.task.name,
           state: mode.task.state,
           label_State: LABELMAP__STATE_TASK[mode.task.state],
-          ends: ENDSMAP__STATE_TASK[mode.task.state](totalOf__Counts(counts_Task) - decidedOf__Counts(counts_Task) + counts_Requests_Task.STAGED + countWithAgentOf__Counts(counts_Requests_Task) + (tasks.find((standing_Task) => standing_Task.id === mode.task.id)?.count_Conflicts ?? 0)),
+          ends: ENDSMAP__STATE_TASK[mode.task.state](totalOf__Counts(counts_Task) - decidedOf__Counts(counts_Task) + counts_Requests_Task.STAGED + countWithAgentOf__Counts(counts_Requests_Task) + (tasks.find((standing_Task) => standing_Task.id === mode.task.id)?.count_Conflicts ?? 0) + mode.task.problems.length),
           summary: mode.task.summary,
           reason: mode.task.reason,
+          problems: mode.task.problems.map((problem_Host) => ({
+            where: `${problem_Host.path} · line ${problem_Host.line}`,
+            label: problem_Host.label
+          })),
           proposals: {
             figure: totalOf__Counts(counts_Task) === 0
               ? null
@@ -1662,6 +1667,14 @@ interface _Task_Host_ {
   questions: Array<_Question_Task_>
   actions: Array<_Action_Task_>
   actions_Document: Array<_Action_Task_>
+  problems: Array<_Problem_Host_>
+}
+
+interface _Problem_Host_ {
+  path: string
+  line: number
+  range: _Range_Text_
+  label: string
 }
 
 interface _Document_Task_ {

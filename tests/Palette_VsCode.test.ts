@@ -11,7 +11,7 @@ import {
   VARIABLEMAP__NEUTRAL
 } from "../vscode/Palette_VsCode.ts"
 
-// doctor's palette in VS Code: its seven points read from its stylesheet,
+// doctor's palette in VS Code: its eight points read from its stylesheet,
 // each one of VS Code's theme colours, doctor.<meaning>, its defaults the
 // palette's own, high contrast taking the same, each described; a point
 // with no description refused; the meanings read back from a manifest
@@ -22,7 +22,7 @@ const points = pointsOf__Palette({
   text_Css: await Bun.file(join(import.meta.dir, "..", "source", "ui", "palette", "Palette.css")).text()
 })
 
-test("the palette's seven points read from its stylesheet, each its meaning and its colour light and dark", () => {
+test("the palette's eight points read from its stylesheet, each its meaning and its colour light and dark, a problem's orange the eighth", () => {
   expect(points).toEqual([
     { meaning: "proposals", light: "#4b48c8", dark: "#aaa8ff" },
     { meaning: "revision", light: "#8e3591", dark: "#e39be6" },
@@ -30,7 +30,8 @@ test("the palette's seven points read from its stylesheet, each its meaning and 
     { meaning: "removed", light: "#e10900", dark: "#f95453" },
     { meaning: "changed", light: "#9a6500", dark: "#cca700" },
     { meaning: "inserted", light: "#2d802a", dark: "#89d185" },
-    { meaning: "moved", light: "#956733", dark: "#ac8667" }
+    { meaning: "moved", light: "#956733", dark: "#ac8667" },
+    { meaning: "problem", light: "#c2410c", dark: "#fb923c" }
   ])
 })
 
@@ -83,6 +84,7 @@ test("the page's points mapped to VS Code's colours as a webview has them: its n
   expect(variables).toMatchObject(VARIABLEMAP__NEUTRAL)
   expect(variables["--view-proposals-accent"]).toBe("--vscode-doctor-proposals")
   expect(variables["--view-moved-accent"]).toBe("--vscode-doctor-moved")
-  expect(Object.keys(variables)).toHaveLength(Object.keys(VARIABLEMAP__NEUTRAL).length + 7)
+  expect(variables["--view-problem-accent"]).toBe("--vscode-doctor-problem")
+  expect(Object.keys(variables)).toHaveLength(Object.keys(VARIABLEMAP__NEUTRAL).length + 8)
   expect(Object.keys(variables)).not.toContain("--view-focus-ring")
 })

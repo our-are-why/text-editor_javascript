@@ -307,9 +307,25 @@ read by its structure soundly.
    texts, the same said again changing nothing, so the program's told
    nothing; sent to pages in the core's state; and while a task has any,
    a proposal of it isn't accepted, nor every one at once, nor the task
-   applied, `REASON_PROBLEMS`, a rejection taken as ever. To come: the
-   card's Problems first, Accept and Apply offered no longer, squiggles,
-   problem's colour, and a job told first.
+   applied, `REASON_PROBLEMS`, a rejection taken as ever. **Shown,
+   built 2026-12-04:** the host gives the editor a task's problems, each
+   by its file, line and range, `_Problem_Host_`, and offers no Accept,
+   on a proposal, nor Accept all, a file's or the task's, while there are
+   any; the editor counts them as left to do, so Apply isn't offered
+   either; the task's card shows them first, Problems, before its
+   proposals, each where it is, muted, in the editor's font, and what it
+   is in the problem's orange, `--accent_problem_htmlView`, an eighth
+   meaning in the palette, redder than the amber that's changed, more
+   vivid than the brown that's moved; then a note, fixed first, nothing
+   in the task's accepted or applied till they are. An open proposal's
+   first action filled only where it's Accept, so with Accept withheld
+   Reject isn't filled as if it were what to press, and, as ever, nothing
+   is where revisions staged or under way come first. In VS Code the
+   eighth a theme colour of its own, `doctor.problem`, described as the
+   others are. Seen on `sleep` with an edit
+   of yours taking out a `)`. To come: squiggles, where a problem is in
+   the text the editor draws, the document's or a change's, as its range
+   is in the text applying the task would leave; and a job told first.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

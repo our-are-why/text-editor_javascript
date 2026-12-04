@@ -350,7 +350,8 @@ class _Host_ {
           name_Document: this.name_Document,
           jobs: this.state_Shell.jobs,
           waits_Job: this.mailbox.waits_Job,
-          at: this.atNow()
+          at: this.atNow(),
+          problems: this.state_Shell.problems.find((problems_Task) => problems_Task.id_Task === task.id)?.problems ?? []
         }),
       mode: task === undefined
         ? {
@@ -363,7 +364,8 @@ class _Host_ {
             name_Document: this.name_Document,
             jobs: this.state_Shell.jobs,
             waits_Job: this.mailbox.waits_Job,
-            at: this.atNow()
+            at: this.atNow(),
+            problems: this.state_Shell.problems.find((problems_Task) => problems_Task.id_Task === task.id)?.problems ?? []
           })
         },
       tasks: this.state_Shell.model_Tasks.tasks.flatMap((task_Each) => task_Each.kind === "OPEN"
