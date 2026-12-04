@@ -435,4 +435,29 @@ read by its structure soundly.
 6. measured on this project's own history, every commit's change to a
    TypeScript or Markdown file read, where a unit spans two constructs
    and where a pair shares too little counted, and properties holding
-   what must.
+   what must. **Measured, 2026-12-04,** `bun scripts/measureStructure.ts
+   [commits]`: every commit's change to a `.ts`, `.tsx`, `.md` or `.json`
+   file, both sides read by doctor's own module, held to what any reading
+   must hold, `tests/held.ts`, shared with the properties, and counted.
+   263 commits, 2,546 files read, none passed over, none found wanting;
+   reading 15 ms at the median, 160 at the 95th, 1.2 s at most, a 200 KB
+   test file. But at first 11,071 of 49,628 units were moves, 22%, nearly
+   all noise, three faults of the matcher's, fixed: a parent's children
+   with identical subtrees each paired with the first like it, so a name
+   put in at the head of a list paired every comma after it with the one
+   before, out of order, each a move; now paired in order, as a patience
+   diff pairs lines, anchored on the siblings matched already and those
+   unique either side, `pairsOf__Keys`. Subtrees with copies either side,
+   a test's runs of near-identical lines, paired in the top-down pass by
+   how near they sat, nearest first, so copies shifted unevenly crossed;
+   now left to recovery, which pairs copies in order under parents matched
+   by what's unique in them. And a move too short to be one, a comma, a
+   bracket, a word swapped in its sentence, a move of its own; now, from a
+   moved leaf up while its parent keeps none of its words where they were,
+   what's moved there under `COUNT_LEAST__MOVE` is unmatched, as a stray
+   is, read as taken out and put in, in what holds it,
+   `unmatchedOf__Moves_Short`; a function moved and edited still a move.
+   After: 1,147 of 38,993 units moves, 3%, a block moved, a function, a
+   test's tail, a sentence. Open: what's left of short moves inside a
+   block moved but not whole, its brackets read as edits of what held
+   them, round the block's move.

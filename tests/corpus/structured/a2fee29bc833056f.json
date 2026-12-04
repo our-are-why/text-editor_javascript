@@ -1,0 +1,34 @@
+{
+ "message": "expect(received).toEqual(expected)\n\n@@ -1,4 +1,4 @@\n  [\n-   \"NEWexpression_statement:PUT_IN\"signal?.addEventListener(\\\"abort\\\",()=>{},{once:true});\"\",\n    \"NEWexpression_statement:PUT_IN\"signal?.addEventListener(\\\"abort\\\",()=>{constextra=compute(1,2);}clearTimeout(timer);\"\",\n+   \"NEWexpression_statement:PUT_IN\"signal?.addEventListener(\\\"abort\\\",()=>{},{once:true});\"\",\n    \"REMOVEDfunction_declaration:TAKEN_OUT\"functionsleep(ms,signal){returnnewPromise(\",TAKEN_OUT\"=>{\",TAKEN_OUT\"signal?.addEventListener(\\\"abort\\\",()=>{clearTimeout(timer);\",TAKEN_OUT\"},{once:true});});}\"\",\n\n- Expected  - 1\n+ Received  + 1\n",
+ "input": [
+  0,
+  [
+   [
+    "REMOVE",
+    1162528087
+   ],
+   [
+    "MOVE",
+    1640254138,
+    1997887620
+   ],
+   [
+    "COPY",
+    437746854,
+    1205387413
+   ],
+   [
+    "PUT",
+    1913073714,
+    0
+   ]
+  ],
+  [
+   false,
+   false,
+   false,
+   false,
+   true
+  ]
+ ]
+}

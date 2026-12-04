@@ -46,6 +46,11 @@ layer, starting a fuzz run or picking the next area to reach.
   build drops an earlier rule of a selector written twice where a later
   one sets custom properties of its own; tested in
   `tests/Stylesheets.test.ts`.
+- **The history's measure**, `bun scripts/measureStructure.ts [commits]`:
+  every commit's change to a kind of file doctor has a module for, read by
+  its structure and held to `tests/held.ts`, as the properties' readings
+  are, then counted; its findings listed by commit and file. Not part of
+  `bun test`: run it after changing how a reading's matched.
 - **The measure**, `bun run coverage`: what the properties and the browser
   reach. It isn't a check.
 

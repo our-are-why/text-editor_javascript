@@ -1,0 +1,101 @@
+import {
+  changesOf__Reading,
+  parseTexts_Line,
+  type _Reading_Structure_
+} from "../source/core/documents/index.ts"
+
+export {
+  issuesOf
+}
+
+// what any reading must hold, whatever the kind of file, each thing found
+// wanting said: what's outside every part the same either side, spacing
+// aside, so the parts hold every change; and its changes, cut by its
+// reading, in order, none two at one point, rebuilding what's proposed
+// from what was. The properties hold every reading to it, and the measure
+// of this repository's history, scripts/measureStructure.ts, each it reads
+const issuesOf = (
+  text_Before: string,
+  text_After: string,
+  reading: _Reading_Structure_
+): Array<string> => {
+  if (outsideOf(text_After, reading, "AFTER") !== outsideOf(text_Before, reading, "BEFORE")) return ["what's outside its parts differs either side"]
+  const textOf = (text: string) => ({
+    lines: parseTexts_Line(text),
+    marks: []
+  })
+  const changes = changesOf__Reading({
+    text_Before: textOf(text_Before),
+    text_After: textOf(text_After),
+    reading
+  })
+  if (changes.kind !== "READ") return ["its changes can't be cut by its reading"]
+  const offsetOf = (
+    text: string,
+    line: number,
+    offset: number
+  ) => text.split("\n").slice(0, line).reduce(
+    (
+      sum,
+      each
+    ) => sum + [...each].length + 1,
+    0
+  ) + offset
+  const spans = changes.changes.map((change) => ({
+    from: offsetOf(
+      text_Before,
+      change.range_Before.from.line,
+      change.range_Before.from.offset
+    ),
+    to: offsetOf(
+      text_Before,
+      change.range_Before.to.line,
+      change.range_Before.to.offset
+    ),
+    text: [...text_After].slice(
+      offsetOf(
+        text_After,
+        change.range_After.from.line,
+        change.range_After.from.offset
+      ),
+      offsetOf(
+        text_After,
+        change.range_After.to.line,
+        change.range_After.to.offset
+      )
+    ).join("")
+  }))
+  const issues = spans.slice(1).flatMap((span, index) => {
+    const span_Before = spans[index]!
+    return span_Before.to <= span.from && !(span_Before.from === span.from && span_Before.to === span.to)
+      ? []
+      : [`its changes ${index + 1} and ${index + 2} are out of order, or two at one point`]
+  })
+  const rebuilt = [...text_Before]
+  for (const span of spans.toReversed()) {
+    rebuilt.splice(
+      span.from,
+      span.to - span.from,
+      span.text
+    )
+  }
+  return rebuilt.join("") === text_After
+    ? issues
+    : [
+      ...issues,
+      "its changes don't rebuild what's proposed"
+    ]
+}
+
+const outsideOf = (
+  text: string,
+  reading: _Reading_Structure_,
+  side: "BEFORE" | "AFTER"
+): string => {
+  const codePoints = [...text]
+  for (const part of reading.units.flatMap((unit) => unit.parts)) {
+    if (part.side !== side) continue
+    for (let index = part.from; index < part.to; index += 1) codePoints[index] = ""
+  }
+  return codePoints.join("").replace(/\s+/g, "")
+}

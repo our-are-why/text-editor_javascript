@@ -83,11 +83,23 @@ function readOf__Structure({
     tree_Before,
     tree_After
   })
-  const roles = rolesOf__Leaves({
+  const roles_First = rolesOf__Leaves({
     tree_Before,
     tree_After,
     matching
   })
+  const roles = unmatchedOf__Moves_Short({
+    tree_Before,
+    tree_After,
+    matching,
+    roles: roles_First
+  })
+    ? rolesOf__Leaves({
+      tree_Before,
+      tree_After,
+      matching
+    })
+    : roles_First
   return joinedOf__Separators({
     reading: unitsOf__Roles({
       tree_Before,
@@ -323,48 +335,20 @@ function matchedTopDown__Trees({
       matched: matching.after,
       height
     })
-    const pairs_Ambiguous: Array<[number, number]> = []
+    // a subtree with copies either side is left to recovery, which pairs
+    // copies in order under parents matched by what's unique in them, as
+    // it can tell order there; where every pair of copies had been scored
+    // by its parents and how near it was, nearest first, so copies shifted
+    // unevenly crossed, the second taking the first's, and read as moved
     for (const [key, ids_Before] of groups_Before) {
       const ids_After = groups_After.get(key)
-      if (ids_After === undefined) continue
-      if (ids_Before.length === 1 && ids_After.length === 1) {
-        matchedSubtree__Trees({
-          tree_Before,
-          tree_After,
-          matching,
-          id_Before: ids_Before[0]!,
-          id_After: ids_After[0]!
-        })
-        continue
-      }
-      for (const id_Before of ids_Before) {
-        for (const id_After of ids_After) pairs_Ambiguous.push([id_Before, id_After])
-      }
-    }
-    const pairs_Scored = pairs_Ambiguous
-      .map(([id_Before, id_After]) => ({
-        id_Before,
-        id_After,
-        score: diceOf__Nodes({
-          tree_Before,
-          tree_After,
-          matching,
-          id_Before: tree_Before.nodes[id_Before]!.parent,
-          id_After: tree_After.nodes[id_After]!.parent
-        }) - Math.abs(tree_Before.nodes[id_Before]!.first_Leaf / Math.max(1, tree_Before.leaves.length) - tree_After.nodes[id_After]!.first_Leaf / Math.max(1, tree_After.leaves.length)) / 1000
-      }))
-      .toSorted((
-        pair,
-        pair_Other
-      ) => pair_Other.score - pair.score)
-    for (const pair of pairs_Scored) {
-      if (matching.before[pair.id_Before] !== -1 || matching.after[pair.id_After] !== -1) continue
+      if (ids_After === undefined || ids_Before.length !== 1 || ids_After.length !== 1) continue
       matchedSubtree__Trees({
         tree_Before,
         tree_After,
         matching,
-        id_Before: pair.id_Before,
-        id_After: pair.id_After
+        id_Before: ids_Before[0]!,
+        id_After: ids_After[0]!
       })
     }
   }
@@ -530,16 +514,29 @@ function recovered__Children({
   const children_Before = tree_Before.nodes[id_Before]!.children.filter((id) => matching.before[id] === -1)
   const children_After = tree_After.nodes[id_After]!.children.filter((id) => matching.after[id] === -1)
   if (children_Before.length === 0 || children_After.length === 0) return
-  for (const child_Before of children_Before) {
-    const key = tree_Before.nodes[child_Before]!.key
-    const child_After = children_After.find((id) => matching.after[id] === -1 && tree_After.nodes[id]!.key === key)
-    if (child_After === undefined) continue
+  const siblings_Before = tree_Before.nodes[id_Before]!.children
+  const siblings_After = tree_After.nodes[id_After]!.children
+  for (const pair of pairsOf__Keys({
+    keys_Before: siblings_Before.map((id) => matching.before[id] === -1 ? tree_Before.nodes[id]!.key : KEY_MATCHED),
+    keys_After: siblings_After.map((id) => matching.after[id] === -1 ? tree_After.nodes[id]!.key : KEY_MATCHED),
+    pairs_Matched: siblings_Before.flatMap((id, index_Before) => {
+      const index_After = matching.before[id] === -1 ? -1 : siblings_After.indexOf(matching.before[id]!)
+      return index_After === -1
+        ? []
+        : [
+          {
+            index_Before,
+            index_After
+          }
+        ]
+    })
+  })) {
     matchedSubtree__Trees({
       tree_Before,
       tree_After,
       matching,
-      id_Before: child_Before,
-      id_After: child_After
+      id_Before: siblings_Before[pair.index_Before]!,
+      id_After: siblings_After[pair.index_After]!
     })
   }
   const pairs = children_Before
@@ -592,6 +589,140 @@ function recovered__Children({
     })
   }
 }
+
+interface _Api___pairsOf__Keys_ {
+  keys_Before: Array<number>
+  keys_After: Array<number>
+  pairs_Matched: Array<_Pair_Indices_>
+}
+
+interface _Pair_Indices_ {
+  index_Before: number
+  index_After: number
+}
+
+// a matched parent's unmatched children with identical subtrees paired in
+// order, never crossing, as a patience diff pairs lines: the siblings
+// matched already, and those whose subtree's unique either side, the
+// longest run of them in order the anchors; then between each two anchors,
+// and past either end, each child the next like it on the other side, in
+// order; where each had been paired with the first like it, so a name put
+// in at the head of a list paired every comma after it with the one
+// before, out of order, and each read as moved. A sibling matched already
+// has the key KEY_MATCHED, never paired again
+function pairsOf__Keys({
+  keys_Before,
+  keys_After,
+  pairs_Matched
+}: _Api___pairsOf__Keys_): Array<_Pair_Indices_> {
+  const counts = new Map<number, {
+    count_Before: number
+    count_After: number
+    index_Before: number
+    index_After: number
+  }>()
+  keys_Before.forEach((key, index) => {
+    if (key === KEY_MATCHED) return
+    const count = counts.get(key) ?? {
+      count_Before: 0,
+      count_After: 0,
+      index_Before: -1,
+      index_After: -1
+    }
+    count.count_Before += 1
+    count.index_Before = index
+    counts.set(
+      key,
+      count
+    )
+  })
+  keys_After.forEach((key, index) => {
+    const count = counts.get(key)
+    if (count === undefined) return
+    count.count_After += 1
+    count.index_After = index
+  })
+  const pairs_Unique = [...counts.values()]
+    .filter((count) => count.count_Before === 1 && count.count_After === 1)
+    .map((count) => ({
+      index_Before: count.index_Before,
+      index_After: count.index_After
+    }))
+  const anchors = keptOf__Pairs({
+    pairs: [
+      ...pairs_Matched.map((pair) => ({
+        ...pair,
+        weight: 2
+      })),
+      ...pairs_Unique.map((pair) => ({
+        ...pair,
+        weight: 1
+      }))
+    ]
+      .toSorted((
+        pair,
+        pair_Other
+      ) => pair.index_Before - pair_Other.index_Before),
+    count_After: keys_After.length
+  })
+  const pairs: Array<_Pair_Indices_> = []
+  const ends = [
+    {
+      index_Before: -1,
+      index_After: -1
+    },
+    ...anchors,
+    {
+      index_Before: keys_Before.length,
+      index_After: keys_After.length
+    }
+  ]
+  ends.slice(1).forEach((end, index) => {
+    const start = ends[index]!
+    const positions = new Map<number, {
+      indices: Array<number>
+      cursor: number
+    }>()
+    for (let index_After = start.index_After + 1; index_After < end.index_After; index_After += 1) {
+      const key = keys_After[index_After]!
+      if (key === KEY_MATCHED) continue
+      const positions_Key = positions.get(key) ?? {
+        indices: [],
+        cursor: 0
+      }
+      positions_Key.indices.push(index_After)
+      positions.set(
+        key,
+        positions_Key
+      )
+    }
+    let index_Last = start.index_After
+    for (let index_Before = start.index_Before + 1; index_Before < end.index_Before; index_Before += 1) {
+      const key = keys_Before[index_Before]!
+      if (key === KEY_MATCHED) continue
+      const positions_Key = positions.get(key)
+      if (positions_Key === undefined) continue
+      while (positions_Key.cursor < positions_Key.indices.length && positions_Key.indices[positions_Key.cursor]! <= index_Last) positions_Key.cursor += 1
+      const index_After = positions_Key.indices[positions_Key.cursor]
+      if (index_After === undefined) continue
+      positions_Key.cursor += 1
+      pairs.push({
+        index_Before,
+        index_After
+      })
+      index_Last = index_After
+    }
+    if (end.index_Before < keys_Before.length && keys_Before[end.index_Before] !== KEY_MATCHED) {
+      pairs.push({
+        index_Before: end.index_Before,
+        index_After: end.index_After
+      })
+    }
+  })
+  return pairs
+}
+
+const KEY_MATCHED = -1
 
 interface _Api___pairsOf__Slots_ {
   tree_Before: _Tree_Flat_
@@ -765,6 +896,60 @@ function unmatchedOf__Strays({
       matching.before[id_Before + offset] = -1
     }
   }
+}
+
+interface _Api___unmatchedOf__Moves_Short_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  roles: _Roles_Leaves_
+}
+
+// a move too short to be one unmatched, as a stray is: from a moved leaf
+// up while its parent's matched and keeps none of its words where they
+// were, a function moved and edited up to the function, a comma moved in
+// a list that keeps its names only the comma; what's moved there shorter
+// than COUNT_LEAST__MOVE read as taken out where it was and put in where it
+// is, in what holds it; where a comma, a bracket or a word paired with a
+// twin out of order had been a move of its own, a move's arrow round a
+// comma, as measuring this repository's history found, thousands of them.
+// Whether any was unmatched, so the roles are worked out again
+function unmatchedOf__Moves_Short({
+  tree_Before,
+  tree_After,
+  matching,
+  roles
+}: _Api___unmatchedOf__Moves_Short_): boolean {
+  const isKeptNone = (id: number) => {
+    const node = tree_Before.nodes[id]!
+    for (let index = node.first_Leaf; index < node.end_Leaf; index += 1) {
+      if (roles.before[index] === "KEPT") return false
+    }
+    return true
+  }
+  let isUnmatched = false
+  tree_Before.leaves.forEach((leaf, index) => {
+    if (roles.before[index] !== "MOVED" || matching.before[leaf] === -1) return
+    let root = leaf
+    for (;;) {
+      const parent = tree_Before.nodes[root]!.parent
+      if (parent < 0 || matching.before[parent] === -1 || !isKeptNone(parent)) break
+      root = parent
+    }
+    const node = tree_Before.nodes[root]!
+    let count = 0
+    for (let index_Leaf = node.first_Leaf; index_Leaf < node.end_Leaf; index_Leaf += 1) {
+      if (roles.before[index_Leaf] === "MOVED") count += [...tree_Before.nodes[tree_Before.leaves[index_Leaf]!]!.text].length
+    }
+    if (count >= COUNT_LEAST__MOVE) return
+    for (let offset = 0; offset < node.size; offset += 1) {
+      const id_Matched = matching.before[root + offset]!
+      if (id_Matched !== -1) matching.after[id_Matched] = -1
+      matching.before[root + offset] = -1
+    }
+    isUnmatched = true
+  })
+  return isUnmatched
 }
 
 type _Role_Leaf_ = "KEPT" | "CHANGED" | "MOVED"

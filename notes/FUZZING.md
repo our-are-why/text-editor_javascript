@@ -644,6 +644,13 @@ lines and branches, above:
   again, as indenting changes what Markdown means. 2,000 runs on seeds 7
   and 8, holding, `structured` too after the matcher's recovery changed.
 
+  `structured`, 2026-12-04, after the matcher's pairing of copies changed,
+  found at seed 12 a check crying wolf: the proposed side indented again
+  read the same units, but its summaries, sorted with their spacing, came
+  in another order, and were compared without it; now sorted after the
+  spacing's taken out. Its input kept, `tests/corpus/structured/`. Both
+  properties 2,000 runs on seeds 11, 12 and 13, holding.
+
   Fixed from what was open, 2026-12-03, the user's to decide: a proposal
   carried across an edit of its line, not its words, made stale and its
   line doubled, `carriedOf__Head` comparing the file's versions as drawing

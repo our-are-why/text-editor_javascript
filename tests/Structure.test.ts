@@ -27,6 +27,7 @@ import { MODULE_STRUCTURE as module_JavaScript } from "../structures/javascript.
 import { MODULE_STRUCTURE as module_Markdown } from "../structures/markdown.ts"
 import { checkedFuzz } from "./fuzzing.ts"
 import { structuresReady } from "./structures.ts"
+import { issuesOf } from "./held.ts"
 
 // a change read by its syntax, both sides' trees matched: each unit a
 // construct, new, removed, edited, rewritten or moved, its parts the runs
@@ -289,19 +290,6 @@ const shapeOf = (node: _Node_Structure_): string => node.children.length === 0
   ? node.type
   : `(${node.type} ${node.children.map(shapeOf).join(" ")})`
 
-const outsideOf = (
-  text: string,
-  reading: _Reading_Structure_,
-  side: "BEFORE" | "AFTER"
-): string => {
-  const codePoints = [...text]
-  for (const part of reading.units.flatMap((unit) => unit.parts)) {
-    if (part.side !== side) continue
-    for (let index = part.from; index < part.to; index += 1) codePoints[index] = ""
-  }
-  return codePoints.join("").replace(/\s+/g, "")
-}
-
 test("structured: a JavaScript text edited at random by its lines, what's outside every part the same either side, spacing aside; its changes, cut by its reading, in order, none two at one point, rebuilding the copy exactly; and the proposed side indented again reading the same", () => {
   checkedFuzz({
     name: "structured",
@@ -328,46 +316,20 @@ test("structured: a JavaScript text edited at random by its lines, what's outsid
         .map((line, index) => indents[index] === true ? `  ${line}` : line)
         .join("\n")
       if (shapeOf(module_JavaScript.treeOf(text_Indented)) !== shapeOf(module_JavaScript.treeOf(text_After))) return
-      const spaceless = (summaries: Array<string>) => summaries.map((summary) => summary.replace(/\\n|\s+/g, ""))
+      const spaceless = (summaries: Array<string>) => summaries.map((summary) => summary.replace(/\\n|\s+/g, "")).toSorted()
       expect(spaceless(readOf(text_Before, text_Indented))).toEqual(spaceless(readOf(text_Before, text_After)))
     },
     numRuns: 300
   })
 })
 
-// what any reading must hold, whatever the kind of file: what's outside
-// every part the same either side, spacing aside, so the parts hold every
-// change; its changes, cut by its reading, in order, none two at one
-// point, rebuilding what's proposed from what was
+// what any reading must hold, whatever the kind of file, as tests/held.ts
+// says it, none of it found wanting
 const expectHeld = (
   text_Before: string,
   text_After: string,
   reading: _Reading_Structure_
-) => {
-  expect(outsideOf(text_After, reading, "AFTER")).toBe(outsideOf(text_Before, reading, "BEFORE"))
-  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
-  const changes = changesOf__Reading({
-    text_Before: textOf(text_Before),
-    text_After: textOf(text_After),
-    reading
-  })
-  expect(changes.kind).toBe("READ")
-  if (changes.kind === "READ") {
-    const offsetOf = (text: string, line: number, offset: number) => text.split("\n").slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
-    const spans = changes.changes.map((change) => ({
-      from: offsetOf(text_Before, change.range_Before.from.line, change.range_Before.from.offset),
-      to: offsetOf(text_Before, change.range_Before.to.line, change.range_Before.to.offset),
-      text: [...text_After].slice(offsetOf(text_After, change.range_After.from.line, change.range_After.from.offset), offsetOf(text_After, change.range_After.to.line, change.range_After.to.offset)).join("")
-    }))
-    spans.slice(1).forEach((span, index) => {
-      const span_Before = spans[index]!
-      expect(span_Before.to <= span.from && !(span_Before.from === span.from && span_Before.to === span.to)).toBe(true)
-    })
-    const rebuilt = [...text_Before]
-    for (const span of spans.toReversed()) rebuilt.splice(span.from, span.to - span.from, span.text)
-    expect(rebuilt.join("")).toBe(text_After)
-  }
-}
+) => expect(issuesOf(text_Before, text_After, reading)).toEqual([])
 
 test("a project's structure modules, given in, never fixed: named in its config, doctor's own by doctor: and its name, the project's own by a path from its folder, each kind of file by its extension, a module's file loaded once for every kind it's named for; with no config, none, every file read by its lines and words; what can't be used said and passed over, the rest used, and a config that isn't one, or isn't JSON, said, none used; where the program had fixed JavaScript's, TypeScript's and JSON's itself", async () => {
   const dir = mkdtempSync(join(tmpdir(), "doctor-structures-"))
@@ -414,6 +376,27 @@ test("a project's structure modules, given in, never fixed: named in its config,
     spy.mockRestore()
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("names put in the middle of a list read as one edit of what holds it, its commas in order with its names, none moved; where each comma after them had been paired with the one before it, out of order, and read as moved, found measuring this repository's own history, a name put in an index's export list moving every comma after it", () => {
+  expect(readOf("import {\n  alpha,\n  beta,\n  gamma,\n  delta\n} from \"./m.js\"\n", "import {\n  alpha,\n  omega,\n  epsilon,\n  beta,\n  gamma,\n  delta\n} from \"./m.js\"\n")).toEqual([
+    `EDITED import_statement: PUT_IN "omega,\\n  epsilon,"`
+  ])
+})
+
+test("copies of a statement paired in order, under the block that holds them: a statement put in after three copies of another, only it new, nothing moved; where copies had been paired by how near they sat, nearest first, so the second took the first's and one read as moved, found measuring this repository's history, its tests' runs of near-identical lines", () => {
+  expect(readOf("test(\"a\", () => {\n  checkAll(values)\n  expect(value).toBe(1)\n  checkAll(values)\n  checkAll(values)\n})\n", "test(\"a\", () => {\n  checkAll(values)\n  expect(value).toBe(1)\n  checkAll(values)\n  checkAll(values)\n  unique0(0)\n})\n").map((summary) => summary.split(":")[0])).toEqual([
+    "NEW expression_statement"
+  ])
+})
+
+test("a move too short to be one read as an edit of what holds it: words swapped in a sentence, the sentence edited, each taken out where it was and put in where it is; a function moved and edited still a move; where each word, a comma, a bracket, had been a move of its own, found measuring this repository's history, thousands of them", () => {
+  expect(readOf__Markdown("It waits a while and then it retries the call.\n", "It retries a while and then it waits the call.\n")).toEqual([
+    `EDITED sentence: TAKEN_OUT "waits", TAKEN_OUT "retries", PUT_IN "retries", PUT_IN "waits"`
+  ])
+  expect(readOf("function a() {\n  return compute(1, 2, 3);\n}\n\nfunction b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n", "function b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n\nfunction a() {\n  return compute(1, 2, 4);\n}\n").map((summary) => summary.split(":")[0])).toEqual([
+    "EDITED and moved function_declaration"
+  ])
 })
 
 // TypeScript's, TSX's and JSON's structures, doctor:typescript, doctor:tsx
