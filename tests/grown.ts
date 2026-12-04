@@ -233,7 +233,8 @@ function grownOf({
         path: "/copy",
         files: filesOf(),
         unplaceables: [],
-        problems: []
+        problems: [],
+        readings: []
       },
       clashesOf: (landing) => shell.clashesOf({
         id_Task,

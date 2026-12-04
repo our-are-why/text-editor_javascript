@@ -7,7 +7,9 @@ import {
   readOf__Structure,
   type _Reading_Structure_,
   type _Node_Structure_,
-  parseTexts_Line
+  parseTexts_Line,
+  changesOf__Reading,
+  type _Range_Text_
 } from "../source/core/documents/index.ts"
 import {
   structureOf__Grammar,
@@ -82,6 +84,45 @@ test("sleep, from the retry demo, read by its syntax: the guard new; the listene
     `NEW expression_statement: PUT_IN "signal?.removeEventListener(\\"abort\\", onAbort);"`,
     `NEW if_statement: PUT_IN "if (signal?.aborted) return reject(signal.reason);"`,
     `NEW lexical_declaration: PUT_IN "const onAbort =", PUT_IN ";"`
+  ])
+})
+
+// a file's changes, as an agent's given them to group into proposals, cut by
+// its reading: between tokens kept, each run that differs, cut again where
+// no unit crosses the cut, a run put in at one point one change
+
+const changesOf = (
+  text_Before: string,
+  text_After: string
+): Array<[string, string]> => {
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const changes = changesOf__Reading({
+    text_Before: textOf(text_Before),
+    text_After: textOf(text_After),
+    reading: readOf__Structure({
+      module_Structure: module_JavaScript,
+      text_Before,
+      text_After
+    })
+  })
+  if (changes.kind === "UNREAD") return []
+  const sliceOf = (text: string, range: _Range_Text_) => {
+    const lines = text.split("\n")
+    const offsetOf = (line: number, offset: number) => lines.slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
+    return [...text].slice(offsetOf(range.from.line, range.from.offset), offsetOf(range.to.line, range.to.offset)).join("")
+  }
+  return changes.changes.map((change) => [
+    sliceOf(text_Before, change.range_Before),
+    sliceOf(text_After, change.range_After)
+  ])
+}
+
+test("sleep's changes, as its agent's given them, cut by its reading: the guard and the new declaration put in before the timer, one change, as both go in at one point; resolve made the new callback; the arrow function taken out of the call, a change of its own, so it can be moved; onAbort put in where it was; where the line comparison had given two rewritten runs of lines", () => {
+  expect(changesOf(SLEEP_BEFORE, SLEEP_AFTER)).toEqual([
+    ["", "if (signal?.aborted) return reject(signal.reason);\n    const onAbort = () => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    };\n    "],
+    ["resolve", "() => {\n      signal?.removeEventListener(\"abort\", onAbort);\n      resolve();\n    }"],
+    ["() => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }", ""],
+    ["", "onAbort"]
   ])
 })
 
@@ -256,7 +297,7 @@ const outsideOf = (
   return codePoints.join("").replace(/\s+/g, "")
 }
 
-test("structured: a JavaScript text edited at random by its lines, what's outside every part the same either side, spacing aside, and the proposed side indented again reading the same", () => {
+test("structured: a JavaScript text edited at random by its lines, what's outside every part the same either side, spacing aside; its changes, cut by its reading, in order, none two at one point, rebuilding the copy exactly; and the proposed side indented again reading the same", () => {
   checkedFuzz({
     name: "structured",
     arbitrary: fc.tuple(
@@ -277,6 +318,28 @@ test("structured: a JavaScript text edited at random by its lines, what's outsid
         text_After
       })
       expect(outsideOf(text_After, reading, "AFTER")).toBe(outsideOf(text_Before, reading, "BEFORE"))
+      const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+      const changes = changesOf__Reading({
+        text_Before: textOf(text_Before),
+        text_After: textOf(text_After),
+        reading
+      })
+      expect(changes.kind).toBe("READ")
+      if (changes.kind === "READ") {
+        const offsetOf = (text: string, line: number, offset: number) => text.split("\n").slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
+        const spans = changes.changes.map((change) => ({
+          from: offsetOf(text_Before, change.range_Before.from.line, change.range_Before.from.offset),
+          to: offsetOf(text_Before, change.range_Before.to.line, change.range_Before.to.offset),
+          text: [...text_After].slice(offsetOf(text_After, change.range_After.from.line, change.range_After.from.offset), offsetOf(text_After, change.range_After.to.line, change.range_After.to.offset)).join("")
+        }))
+        spans.slice(1).forEach((span, index) => {
+          const span_Before = spans[index]!
+          expect(span_Before.to <= span.from && !(span_Before.from === span.from && span_Before.to === span.to)).toBe(true)
+        })
+        const rebuilt = [...text_Before]
+        for (const span of spans.toReversed()) rebuilt.splice(span.from, span.to - span.from, span.text)
+        expect(rebuilt.join("")).toBe(text_After)
+      }
       const text_Indented = text_After
         .split("\n")
         .map((line, index) => indents[index] === true ? `  ${line}` : line)

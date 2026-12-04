@@ -149,7 +149,9 @@ import {
   composedOf__Units,
   aloneOf__Units,
   type _Change_Unit_,
-  changesOf__Units
+  changesOf__Units,
+  type _Changes_Reading_,
+  changesOf__Reading
 } from "./Reading_Documents.ts"
 import {
   renamesOf__Files,
@@ -365,6 +367,8 @@ export {
   aloneOf__Units,
   type _Change_Unit_,
   changesOf__Units,
+  type _Changes_Reading_,
+  changesOf__Reading,
   renamesOf__Files,
   type _File_Renamed_,
   type _Rename_Files_,

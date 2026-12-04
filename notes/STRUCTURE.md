@@ -226,7 +226,26 @@ read by its structure soundly.
    it's offered, and a host's own check in a module's place.
 3. `doctor changes` offering structural units, a file with a structure
    module and no problems either side read by it, any other by lines as
-   now;
+   now. **Built 2026-12-04:** the program reads each changed file with a
+   module and no problems either side, `readingsOf__Copy`, an agent's copy
+   carrying its readings as it carries its problems, plain data; a file with
+   one has its changes, the ones an agent groups into proposals, cut by it,
+   `changesOf__Reading`, the core's: between tokens kept, each run that
+   differs, its spacing either side aside, then cut again where no unit
+   crosses the cut and the file's text moves on, so a statement or a
+   declaration is a change of its own where it can be; what's put in at
+   one point one change, as one source's changes can't both be at one
+   point, the units inside it the reading's, to draw. `sleep`'s four: the
+   guard and `const onAbort` put in at one point; `resolve` made the new
+   callback; the arrow function taken out, a change of its own; `onAbort`
+   put in where it was; where the line comparison had given two rewritten
+   runs of lines. The changes rebuild the copy exactly, in order, never
+   two at one point, held by `structured`, 2,000 runs on seed 20261205; a
+   reading that can't be cut, what's outside its parts differing either
+   side, falls back to lines. Not yet: a move offered as one, the arrow
+   function's taken out and put in inside a run that holds more, so said
+   as text taken out and text put in for now; what each change holds told
+   the agent, its units; their drawing, step 4.
 4. the editor drawing a unit's parts, lit together; a task's problems
    shown first;
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and

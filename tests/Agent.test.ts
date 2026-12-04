@@ -9,7 +9,7 @@ import { _Agent_, MS_LAPSE__OFFER, type _Answer_Agent_, type _From_Wait_, type _
 // it; the core holding the jobs, the adapter only its offers
 
 const COMMAND = "doctor"
-const COPY_EMPTY: _Copy_Agent_ = { path: "/copy", files: [], unplaceables: [], problems: [] }
+const COPY_EMPTY: _Copy_Agent_ = { path: "/copy", files: [], unplaceables: [], problems: [], readings: [] }
 // a hand back of a job that changed nothing: why, for each request, as an
 // agent writes it, the stamp of no changes
 const nothingFor = (id_Request: string, why: string) => ({ stamp: stampOf__Changes({ changes: [] }), nothing: [{ request: id_Request, why }] })
@@ -177,7 +177,7 @@ test("asked what it changed with its moves said, each change says its part in a 
   const called = (kind_Call: "CHECK" | "CHANGES", said: object, copy: _Copy_Agent_) => agent.called({ kind_Call, id_Job: "j-1", note: "", said, copy, clashesOf: () => [], at: 10, command_Agent: COMMAND })
   called("CHECK", {}, COPY_EMPTY)
   const document = shell.documentOf("retry.js")
-  const copy: _Copy_Agent_ = { path: "/copy", files: [{ given: { path: "retry.js", version: document.version, text_Document: document.text, ending: document.ending, proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }, effect: { kind: "CHANGE" as const }, text_Copy: textOf("function sleep(ms) { // moved\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n\nfunction attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n") }], unplaceables: [], problems: [] }
+  const copy: _Copy_Agent_ = { path: "/copy", files: [{ given: { path: "retry.js", version: document.version, text_Document: document.text, ending: document.ending, proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }, effect: { kind: "CHANGE" as const }, text_Copy: textOf("function sleep(ms) { // moved\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n\nfunction attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n") }], unplaceables: [], problems: [], readings: [] }
   const plain = called("CHANGES", {}, copy)
   const moved = called("CHANGES", { moves: [{ from: 2, to: 1 }] }, copy)
   const wrong = called("CHANGES", { moves: [{ from: 1, to: 1 }, { to: 2 }] }, copy)

@@ -13,6 +13,7 @@ import {
   type _Unplaceable_Copy_,
   type _Problem_Copy_,
   issueOf__Problem,
+  type _Reading_Copy_,
   type _Change_Copy_,
   type _Move_Copy_,
   type _Grouping_Job_,
@@ -186,6 +187,7 @@ interface _Copy_Agent_ {
   files: Array<_File_Copy_>
   unplaceables: Array<_Unplaceable_Copy_>
   problems: Array<_Problem_Copy_>
+  readings: Array<_Reading_Copy_>
 }
 
 interface _Api___answerOf__Offer_ {
@@ -448,7 +450,8 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
     command_Agent
   }) => {
     const changes = changesOf__Copy({
-      files: copy.files
+      files: copy.files,
+      readings: copy.readings
     })
     const said_Units = unitsOf__Said({
       said
@@ -530,6 +533,7 @@ const VERIFYMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       files: copy.files,
       unplaceables: copy.unplaceables,
       problems: copy.problems,
+      readings: copy.readings,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({
@@ -576,7 +580,8 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
     })
     if (!said_Grouping.isGrouped) {
       const count_Changed = changesOf__Copy({
-        files: copy.files
+        files: copy.files,
+        readings: copy.readings
       }).length + copy.unplaceables.length
       return {
         commands_Shell: [],
@@ -599,6 +604,7 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       files: copy.files,
       unplaceables: copy.unplaceables,
       problems: copy.problems,
+      readings: copy.readings,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({
@@ -663,6 +669,7 @@ const PREVIEWMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       files: copy.files,
       unplaceables: copy.unplaceables,
       problems: copy.problems,
+      readings: copy.readings,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({
@@ -1501,7 +1508,7 @@ function nextOf__Grouping({
 }: _Api___nextOf__Grouping_): string {
   return [
     "These are your changes, numbered, each what was there and what's there now. Group them into proposals, each one idea, decided whole, in one file: give each a title, why, the numbers of its changes, and the ids of the requests it answers.",
-    "doctor finds your changes by lines: each is a run of lines you changed between lines you didn't, its lines as you were given them, \"lines\", and in your copy, \"copy\"; a line's changes are one change. Say how each reads, as it's drawn for review so: edited, a few words changed, its words that differ marked, which is how a number alone reads; or rewritten, made anew, drawn whole each side, {\"change\": 3, \"as\": \"rewritten\"} in its proposal's \"changes\".",
+    "doctor finds your changes by lines, or, in a file of code whose language it knows and that parses either side, by its syntax: each is a run of what you changed between what you didn't, of lines, or of a statement's tokens, a statement or declaration put in, taken out or changed a change of its own where it can be, its lines as you were given them, \"lines\", and in your copy, \"copy\"; in a file read by lines, a line's changes are one change. Say how each reads, as it's drawn for review so: edited, a few words changed, its words that differ marked, which is how a number alone reads; or rewritten, made anew, drawn whole each side, {\"change\": 3, \"as\": \"rewritten\"} in its proposal's \"changes\".",
     `Where doctor's changes aren't what you did, as where it kept a line of yours that matches one you took out, a new function's body that was a line elsewhere, read them yourself, under "units": {"path": "<the file>", "before": [<first>, <last>], "after": [<first>, <last>], "as": "edited", "rewritten", "new" or "removed"}, its lines as you were given them and in your copy, [n, n - 1] for none, before line n. A unit takes in every change of doctor's it meets, and may take in lines doctor kept; where your units read every change in a file, they read the file. Lines outside your units must be the same either side, so they give your copy exactly; verify says where they don't. Your units are numbered after doctor's changes, in the order you give them: ask \`${command_Agent} changes ${job_Shell.id} <file>\` with your file to see them, and name them in proposals and moves.`,
     `Where one stretch of lines holds two ideas, each a proposal of its own, as a rewrite of a line and a rename on it, read it in steps, "steps" in place of its "as": [{"as": "rewritten", "lines": ["<its lines with the first idea alone>", ...]}, {"as": "edited"}], the last step's lines your copy's. Each step is a change, numbered in order, each in a proposal apart, each stated on the text of the one before it, so it applies only with it: put first what stands alone, as a rename the rewrite needs.`,
     `Text you moved shows as a change taking it out and one putting it in: say every move, edited or not, under "moves", {"from": <the one taking it out>, "to": <the one putting it in>}, and put both in one proposal, which reviews it as a move. Where an edit at its edge is read into the lines around it, read its lines removed and new as units, and move one to the other. Any edits you made in the moved text are numbered after the rest once the move's said: ask \`${command_Agent} changes ${job_Shell.id} <file>\` with your file to see them; they go in a proposal apart from the move's, as they're drawn inside it.`,

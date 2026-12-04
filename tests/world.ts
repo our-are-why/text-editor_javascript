@@ -535,7 +535,8 @@ class _World_Simulated_ {
         path: "/copy",
         files,
         unplaceables: [],
-        problems: []
+        problems: [],
+        readings: []
       },
       clashesOf: () => [],
       at: this.at,
@@ -561,6 +562,7 @@ class _World_Simulated_ {
       stamp: answer_Changes.stamp,
       moves: [],
       frames: changesOf__Copy({
+        readings: [],
         files
       }).map((change) => {
         const count_Lines = files.find((file) => file.given.path === change.path)?.given.text.lines.length ?? 1

@@ -6,11 +6,13 @@ import {
 import {
   type _Module_Structure_,
   type _Node_Structure_,
-  type _Problem_Structure_
+  type _Problem_Structure_,
+  readOf__Structure
 } from "../core/documents/index.ts"
 import {
   type _File_Copy_,
-  type _Problem_Copy_
+  type _Problem_Copy_,
+  type _Reading_Copy_
 } from "../core/shell/index.ts"
 
 export {
@@ -21,7 +23,9 @@ export {
   structuresOf__Program,
   type _Structures_Program_,
   type _Api___problemsOf__Copy_,
-  problemsOf__Copy
+  problemsOf__Copy,
+  type _Api___readingsOf__Copy_,
+  readingsOf__Copy
 }
 
 interface _Api___structureOf__Grammar_ {
@@ -235,5 +239,35 @@ function problemsOf__Copy({
         label: problem.label
       }
     })
+  })
+}
+
+interface _Api___readingsOf__Copy_ {
+  files: Array<_File_Copy_>
+  structures: _Structures_Program_
+}
+
+function readingsOf__Copy({
+  files,
+  structures
+}: _Api___readingsOf__Copy_): Array<_Reading_Copy_> {
+  return files.flatMap((file) => {
+    if (file.effect.kind !== "CHANGE" && file.effect.kind !== "RENAME") return []
+    const path = file.effect.kind === "RENAME" ? file.effect.path_To : file.given.path
+    const module_Structure = structures[path.slice(path.lastIndexOf(".") + 1)]
+    if (module_Structure === undefined) return []
+    const text_Before = file.given.text.lines.map((line) => `${line}`).join("\n")
+    const text_After = file.text_Copy.lines.map((line) => `${line}`).join("\n")
+    if (module_Structure.problemsOf(text_Before).length > 0 || module_Structure.problemsOf(text_After).length > 0) return []
+    return [
+      {
+        path: file.given.path,
+        reading: readOf__Structure({
+          module_Structure,
+          text_Before,
+          text_After
+        })
+      }
+    ]
   })
 }

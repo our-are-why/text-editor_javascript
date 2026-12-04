@@ -7,6 +7,7 @@ import {
 } from "./Model_TextEditor.ts"
 import { narrowedOf__Run } from "./Model_Documents.ts"
 import { countOf__CodePoints } from "./Frames_TextEditor.ts"
+import { type _Reading_Structure_ } from "./Structure_Documents.ts"
 
 export {
   type _Unit_Reading_,
@@ -24,7 +25,10 @@ export {
   aloneOf__Units,
   type _Api___changesOf__Units_,
   type _Change_Unit_,
-  changesOf__Units
+  changesOf__Units,
+  type _Api___changesOf__Reading_,
+  type _Changes_Reading_,
+  changesOf__Reading
 }
 
 interface _Unit_Reading_ {
@@ -555,5 +559,368 @@ function rangeOf__Lines({
   return {
     from,
     to: endOf(unit_Lines.last)
+  }
+}
+
+interface _Api___changesOf__Reading_ {
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+  reading: _Reading_Structure_
+}
+
+type _Changes_Reading_ = _READ_Changes_Reading_ | _UNREAD_Changes_Reading_
+
+interface __BASE_Changes_Reading_<Kind extends string> {
+  kind: Kind
+}
+
+interface _READ_Changes_Reading_ extends __BASE_Changes_Reading_<"READ"> {
+  changes: Array<_Change_Unit_>
+}
+
+interface _UNREAD_Changes_Reading_ extends __BASE_Changes_Reading_<"UNREAD"> {}
+
+function changesOf__Reading({
+  text_Before,
+  text_After,
+  reading
+}: _Api___changesOf__Reading_): _Changes_Reading_ {
+  const side_Before = sideOf__Reading({
+    text: text_Before,
+    reading,
+    side: "BEFORE"
+  })
+  const side_After = sideOf__Reading({
+    text: text_After,
+    reading,
+    side: "AFTER"
+  })
+  if (side_Before.outside.length !== side_After.outside.length || side_Before.outside.some((index, position) => side_Before.chars[index] !== side_After.chars[side_After.outside[position]!])) {
+    return {
+      kind: "UNREAD"
+    }
+  }
+  const changes: Array<_Change_Unit_> = []
+  for (let gap = 0; gap <= side_Before.outside.length; gap += 1) {
+    let from_Before = gap === 0 ? 0 : side_Before.outside[gap - 1]! + 1
+    let to_Before = gap === side_Before.outside.length ? side_Before.chars.length : side_Before.outside[gap]!
+    let from_After = gap === 0 ? 0 : side_After.outside[gap - 1]! + 1
+    let to_After = gap === side_After.outside.length ? side_After.chars.length : side_After.outside[gap]!
+    while (from_Before < to_Before && from_After < to_After && side_Before.chars[from_Before] === side_After.chars[from_After] && side_Before.units[from_Before] === -1 && side_After.units[from_After] === -1) {
+      from_Before += 1
+      from_After += 1
+    }
+    while (to_Before > from_Before && to_After > from_After && side_Before.chars[to_Before - 1] === side_After.chars[to_After - 1] && side_Before.units[to_Before - 1] === -1 && side_After.units[to_After - 1] === -1) {
+      to_Before -= 1
+      to_After -= 1
+    }
+    if (to_Before - from_Before === to_After - from_After && side_Before.chars.slice(from_Before, to_Before).join("") === side_After.chars.slice(from_After, to_After).join("")) continue
+    changes.push(...cutOf__Region({
+      side_Before,
+      side_After,
+      from_Before,
+      to_Before,
+      from_After,
+      to_After,
+      reading
+    }))
+  }
+  return {
+    kind: "READ",
+    changes
+  }
+}
+
+interface _Side_Reading_ {
+  chars: Array<string>
+  units: Int32Array
+  outside: Array<number>
+  starts: Array<number>
+}
+
+interface _Api___sideOf__Reading_ {
+  text: _Text_Model_
+  reading: _Reading_Structure_
+  side: "BEFORE" | "AFTER"
+}
+
+function sideOf__Reading({
+  text,
+  reading,
+  side
+}: _Api___sideOf__Reading_): _Side_Reading_ {
+  const lines = text.lines.map((line) => `${line}`)
+  const chars = [...lines.join("\n")]
+  const units = new Int32Array(chars.length).fill(-1)
+  reading.units.forEach((unit, index) => {
+    for (const part of unit.parts) {
+      if (part.side !== side) continue
+      for (let position = part.from; position < part.to; position += 1) units[position] = index
+    }
+  })
+  const starts: Array<number> = []
+  let start = 0
+  for (const line of lines) {
+    starts.push(start)
+    start += countOf__CodePoints(line) + 1
+  }
+  return {
+    chars,
+    units,
+    outside: chars.flatMap((char, index) => units[index] === -1 && !REGEXP_SPACE.test(char) ? [index] : []),
+    starts
+  }
+}
+
+const REGEXP_SPACE = /^\s$/u
+
+interface _Api___cutOf__Region_ {
+  side_Before: _Side_Reading_
+  side_After: _Side_Reading_
+  from_Before: number
+  to_Before: number
+  from_After: number
+  to_After: number
+  reading: _Reading_Structure_
+}
+
+interface _Segment_Region_ {
+  unit: number
+  from: number
+  to: number
+}
+
+function cutOf__Region({
+  side_Before,
+  side_After,
+  from_Before,
+  to_Before,
+  from_After,
+  to_After,
+  reading
+}: _Api___cutOf__Region_): Array<_Change_Unit_> {
+  const segments_Before = segmentsOf__Region({
+    units: side_Before.units,
+    from: from_Before,
+    to: to_Before
+  })
+  const segments_After = segmentsOf__Region({
+    units: side_After.units,
+    from: from_After,
+    to: to_After
+  })
+  const lastOf = (
+    segments: Array<_Segment_Region_>,
+    unit: number
+  ): number => segments.findLastIndex((segment) => segment.unit === unit)
+  const groups: Array<{
+    first_Before: number
+    end_Before: number
+    first_After: number
+    end_After: number
+  }> = []
+  let index_Before = 0
+  let index_After = 0
+  while (index_Before < segments_Before.length || index_After < segments_After.length) {
+    let end_Before = index_Before
+    let end_After = index_After
+    const seed = () => {
+      if (end_Before < segments_Before.length) end_Before += 1
+      else end_After += 1
+    }
+    seed()
+    while ((segments_Before[end_Before - 1]?.unit === -1 && end_Before > index_Before && end_Before < segments_Before.length) || (end_Before === index_Before && segments_After[end_After - 1]?.unit === -1 && end_After < segments_After.length)) seed()
+    for (;;) {
+      const units = new Set([
+        ...segments_Before.slice(index_Before, end_Before),
+        ...segments_After.slice(index_After, end_After)
+      ].map((segment) => segment.unit).filter((unit) => unit !== -1))
+      let end_Before_Next = end_Before
+      let end_After_Next = end_After
+      for (const unit of units) {
+        end_Before_Next = Math.max(end_Before_Next, lastOf(segments_Before, unit) + 1)
+        end_After_Next = Math.max(end_After_Next, lastOf(segments_After, unit) + 1)
+      }
+      if (end_Before_Next === end_Before && end_After_Next === end_After) break
+      end_Before = end_Before_Next
+      end_After = end_After_Next
+    }
+    groups.push({
+      first_Before: index_Before,
+      end_Before,
+      first_After: index_After,
+      end_After
+    })
+    index_Before = end_Before
+    index_After = end_After
+  }
+  const merged = groups.reduce<typeof groups>((done, group) => {
+    const last = done.at(-1)
+    const isSpace = (segments: Array<_Segment_Region_>, first: number, end: number) => segments.slice(first, end).every((segment) => segment.unit === -1)
+    if (last !== undefined && ((last.end_Before === last.first_Before && group.end_Before === group.first_Before) || (isSpace(segments_Before, group.first_Before, group.end_Before) && isSpace(segments_After, group.first_After, group.end_After)))) {
+      last.end_Before = group.end_Before
+      last.end_After = group.end_After
+      return done
+    }
+    return [
+      ...done,
+      {
+        ...group
+      }
+    ]
+  }, [])
+  return merged.map((group) => {
+    const span = (
+      segments: Array<_Segment_Region_>,
+      first: number,
+      end: number,
+      from_Region: number
+    ) => first === end
+      ? {
+        from: first === 0 ? from_Region : segments[first - 1]!.to,
+        to: first === 0 ? from_Region : segments[first - 1]!.to
+      }
+      : {
+        from: segments[first]!.from,
+        to: segments[end - 1]!.to
+      }
+    const span_Before = span(segments_Before, group.first_Before, group.end_Before, from_Before)
+    const span_After = span(segments_After, group.first_After, group.end_After, from_After)
+    const units = new Set([
+      ...segments_Before.slice(group.first_Before, group.end_Before),
+      ...segments_After.slice(group.first_After, group.end_After)
+    ].map((segment) => segment.unit))
+    return {
+      unit: {
+        before: linesOf__Span({
+          starts: side_Before.starts,
+          from: span_Before.from,
+          to: span_Before.to
+        }),
+        after: linesOf__Span({
+          starts: side_After.starts,
+          from: span_After.from,
+          to: span_After.to
+        }),
+        reading: [...units].some((unit) => reading.units[unit]?.kind === "REWRITTEN") ? "REWRITTEN" : "EDITED"
+      },
+      range_Before: rangeOf__Span({
+        starts: side_Before.starts,
+        from: span_Before.from,
+        to: span_Before.to
+      }),
+      range_After: rangeOf__Span({
+        starts: side_After.starts,
+        from: span_After.from,
+        to: span_After.to
+      })
+    }
+  })
+}
+
+interface _Api___segmentsOf__Region_ {
+  units: Int32Array
+  from: number
+  to: number
+}
+
+function segmentsOf__Region({
+  units,
+  from,
+  to
+}: _Api___segmentsOf__Region_): Array<_Segment_Region_> {
+  const segments: Array<_Segment_Region_> = []
+  for (let position = from; position < to; position += 1) {
+    const unit = units[position]!
+    const last = segments.at(-1)
+    if (last !== undefined && last.unit === unit) last.to = position + 1
+    else segments.push({
+      unit,
+      from: position,
+      to: position + 1
+    })
+  }
+  return segments
+}
+
+interface _Api___linesOf__Span_ {
+  starts: Array<number>
+  from: number
+  to: number
+}
+
+function linesOf__Span({
+  starts,
+  from,
+  to
+}: _Api___linesOf__Span_): _Lines_Unit_ {
+  const first = lineOf__Offset({
+    starts,
+    offset: from
+  })
+  return {
+    first,
+    last: to > from
+      ? lineOf__Offset({
+        starts,
+        offset: to - 1
+      })
+      : first
+  }
+}
+
+interface _Api___rangeOf__Span_ {
+  starts: Array<number>
+  from: number
+  to: number
+}
+
+function rangeOf__Span({
+  starts,
+  from,
+  to
+}: _Api___rangeOf__Span_): _Range_Text_ {
+  return {
+    from: positionOf__Offset({
+      starts,
+      offset: from
+    }),
+    to: positionOf__Offset({
+      starts,
+      offset: to
+    })
+  }
+}
+
+interface _Api___lineOf__Offset_ {
+  starts: Array<number>
+  offset: number
+}
+
+function lineOf__Offset({
+  starts,
+  offset
+}: _Api___lineOf__Offset_): number {
+  let line = 0
+  while (line + 1 < starts.length && starts[line + 1]! <= offset) line += 1
+  return line
+}
+
+interface _Api___positionOf__Offset_ {
+  starts: Array<number>
+  offset: number
+}
+
+function positionOf__Offset({
+  starts,
+  offset
+}: _Api___positionOf__Offset_): _Position_Text_ {
+  const line = lineOf__Offset({
+    starts,
+    offset
+  })
+  return {
+    line,
+    offset: offset - starts[line]!
   }
 }

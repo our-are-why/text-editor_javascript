@@ -477,6 +477,7 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
         }
       ]
       const changes = changesOf__Copy({
+        readings: [],
         files
       })
       if (changes.length === 0) return
@@ -492,7 +493,8 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
           path: "/copy",
           files,
           unplaceables: [],
-          problems: []
+          problems: [],
+          readings: []
         },
         clashesOf: () => [],
         command_Agent: "doctor"

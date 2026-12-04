@@ -71,6 +71,7 @@ import {
 } from "./Copy_Program.ts"
 import {
   problemsOf__Copy,
+  readingsOf__Copy,
   structuresOf__Program
 } from "./Structures_Program.ts"
 
@@ -652,7 +653,8 @@ class _Program_ {
       path: join(this.dir_Copies, job_Shell.id_Task),
       files: [],
       unplaceables: [],
-      problems: []
+      problems: [],
+      readings: []
     }
   }
 
@@ -799,6 +801,10 @@ class _Program_ {
       files,
       unplaceables,
       problems: problemsOf__Copy({
+        files,
+        structures: await PROMISE__STRUCTURES
+      }),
+      readings: readingsOf__Copy({
         files,
         structures: await PROMISE__STRUCTURES
       })

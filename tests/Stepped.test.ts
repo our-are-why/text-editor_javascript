@@ -204,7 +204,8 @@ test("one proposal's idea threaded through another's, handed back in steps throu
           path: "/copy",
           files,
           unplaceables: [],
-          problems: []
+          problems: [],
+          readings: []
         },
         clashesOf: () => [],
         command_Agent: "doctor"

@@ -27,6 +27,9 @@ import {
   mergedOf__Frames,
   unitsOf__Lines,
   changesOf__Units,
+  changesOf__Reading,
+  type _Change_Unit_,
+  type _Reading_Structure_,
   issuesOf__Units,
   composedOf__Units,
   aloneOf__Units,
@@ -115,6 +118,7 @@ export {
   type _Unplaceable_Copy_,
   type _Problem_Copy_,
   issueOf__Problem,
+  type _Reading_Copy_,
   type _Grouping_Job_,
   type _Move_Grouped_,
   type _Frame_Grouped_,
@@ -166,6 +170,7 @@ export {
 
 interface _Api___changesOf__Copy_ {
   files: Array<_File_Copy_>
+  readings: Array<_Reading_Copy_>
 }
 
 interface _File_Copy_ {
@@ -186,7 +191,8 @@ interface _Change_Copy_ {
 }
 
 function changesOf__Copy({
-  files
+  files,
+  readings
 }: _Api___changesOf__Copy_): Array<_Change_Copy_> {
   return files
     .toSorted((
@@ -218,13 +224,11 @@ function changesOf__Copy({
           ]
           : []),
         ...(effect.kind === "CHANGE" || effect.kind === "RENAME"
-          ? changesOf__Units({
-            text_Before: file.given.text,
-            text_After: file.text_Copy,
-            units: unitsOf__Lines({
-              lines_Before,
-              lines_After
-            })
+          ? changesOf__File({
+            file,
+            readings,
+            lines_Before,
+            lines_After
           })
           : [
             {
@@ -276,6 +280,38 @@ function changesOf__Copy({
       number: index + 1,
       ...change
     }))
+}
+
+interface _Api___changesOf__File_ {
+  file: _File_Copy_
+  readings: Array<_Reading_Copy_>
+  lines_Before: Array<string>
+  lines_After: Array<string>
+}
+
+function changesOf__File({
+  file,
+  readings,
+  lines_Before,
+  lines_After
+}: _Api___changesOf__File_): Array<_Change_Unit_> {
+  const reading = readings.find((reading_Each) => reading_Each.path === file.given.path)
+  const read = reading === undefined
+    ? null
+    : changesOf__Reading({
+      text_Before: file.given.text,
+      text_After: file.text_Copy,
+      reading: reading.reading
+    })
+  if (read !== null && read.kind === "READ") return read.changes
+  return changesOf__Units({
+    text_Before: file.given.text,
+    text_After: file.text_Copy,
+    units: unitsOf__Lines({
+      lines_Before,
+      lines_After
+    })
+  })
 }
 
 interface _Api___countOf__Lines_Whole_ {
@@ -365,6 +401,7 @@ interface _Api___landingOf__Grouping_ {
   files: Array<_File_Copy_>
   unplaceables: Array<_Unplaceable_Copy_>
   problems: Array<_Problem_Copy_>
+  readings: Array<_Reading_Copy_>
   grouping: _Grouping_Job_
 }
 
@@ -377,6 +414,11 @@ interface _Problem_Copy_ {
   path: string
   line: number
   label: string
+}
+
+interface _Reading_Copy_ {
+  path: string
+  reading: _Reading_Structure_
 }
 
 function issueOf__Problem(problem: _Problem_Copy_): string {
@@ -503,10 +545,12 @@ function landingOf__Grouping({
   files,
   unplaceables,
   problems,
+  readings,
   grouping
 }: _Api___landingOf__Grouping_): _Checked_Landing_ {
   const changes_Copy = changesOf__Copy({
-    files
+    files,
+    readings
   })
   const read = readOf__Grouping({
     files,
