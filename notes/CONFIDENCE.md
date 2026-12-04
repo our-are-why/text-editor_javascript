@@ -18,11 +18,16 @@ confidence in tests and solidify.
   figure written here; they themselves stay scripts, reproducible by seed
   and by name.
 - **Level 3, the campaigns' own checks.** Built into each campaign, so a
-  campaign that can't see is never believed: a baseline that must pass, a
-  canary that must be caught, a check weakened on purpose that must be seen.
+  campaign that can't see, or sees what isn't there, is never believed: a
+  baseline that must pass, a canary that must be caught, a control that
+  changes nothing that must not be, a check weakened on purpose that must
+  be seen.
   Past this nothing's automated: a mutant that survives may change nothing,
-  which only reading it can tell, so a person reads the survivors, and
-  that's where it stops.
+  which only reading it can tell, so a person reads the survivors, and the
+  kills no test names, and that's where it stops. No level 4: each level's
+  smaller than the one it checks, and level 3 is a few fixed checks, each
+  shown to fail when it should, read whole, not drawn, so nothing's left
+  for a fourth to draw.
 
 Each campaign measures both ways:
 
@@ -45,8 +50,23 @@ repository, so nothing running from the repository, doctor's own program,
 an agent's wait, ever loads one. Killed if a test fails or it runs past its
 time; survived if every test passes.
 
-- **Its own checks:** the tree as it is must pass, and a canary, the file's
-  first function made to throw, must be killed; otherwise it stops.
+- **Its own checks,** both ways, as the campaign measures the tests: the
+  tree as it is must pass; a canary, the file's first function made to
+  throw, must be killed, or it's blind, the tests not running the file; and
+  a control, a statement doing nothing put first in that function, must
+  survive, or it cries wolf, the tests failing on what changes nothing, a
+  test of the file's text rather than what it does, or what earlier runs
+  left in the copy failing later ones. Both before the mutants and after
+  them, at their budget, `again`'s too; otherwise it stops. Tried: a test
+  of the matcher's text given, the control killed, the campaign stopped
+  before its first mutant.
+- **Each kill says how:** the tests that failed, by name, from what `bun
+  test` says; past its time; or failing with no test named, its file not
+  loading. The report counts them, `killedHow`, and lists the kills no
+  test names, `killed_Unnamed`, to be read as a survivor is: one past its
+  time run again alone, `only`, as the machine may have been slow, one
+  failing with none named its error read. So a kill's believed only where a
+  test says it.
 - **Reproducible:** a mutant's id is its kind, line and column, the same
   each run of the same commit; a sample's drawn by seed. Run one again, its
   tests' output shown: `bun scripts/mutants.ts <file> only <id>`.
@@ -73,7 +93,8 @@ time; survived if every test passes.
   rather than count its mutant killed. One campaign at a time, each through
   `.claude-session/watch/testrun.sh`, as `.claude/rules/testing.md` says:
   `effect` holds about a gigabyte and a half, and takes about a minute a
-  survivor, reading 524 real changes each time.
+  survivor, reading 524 real changes each time. A campaign's own text is
+  in its key, so one changed starts again.
 - **Reading survivors:** the report's in `.coverage/mutants/`. Each
   survivor is one of: a blind spot, so a test that would kill it is written,
   in the part's test file, proved to fail with the mutant in; dead or
@@ -190,3 +211,21 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   units though a commit more, 1,352 moves from 1,405, fewer taken out and
   put in again. The small expression anchored across statements stays
   open, a design question.
+- **2026-12-04, the campaign checked both ways, and each kill's how,** the
+  user's: do we need to fuzz the fuzzers' fuzzers, as the fuzzers' fuzzer
+  could be flawed. No level 4, but level 3 had been one way only, a canary
+  for blind and nothing for crying wolf, and a kill was believed for any
+  run that failed, unread. Now a control that changes nothing must survive,
+  before the mutants and after; shown to work, a test of the matcher's text
+  given, the control killed, the campaign stopped. And each kill says how.
+  The samples again on aca4d23, seed 1, the suite's budgets: the matcher,
+  107 of 150 killed, 71.3%, of 878 sites, 581s, 97 by a test named, 10 past
+  their time, none failing with none named, from 58.7% on a5c5146, the
+  tests since and its sites moved; the cut, 63 of 80, 78.8%, of 426, 233s,
+  60 named, 3 past their time, from 73.8%. The 13 past their time read:
+  11 loops that can't end by reading, a step of `+= 0`, a flag set again
+  inside its own `while`, a `break` that can't be reached, a bound one past
+  the end; one, the matcher's unique-key filter at `=== 0`, past its time
+  run again alone; and two of the matcher's keeping-in-place guard, run
+  again alone, failing named tests before they hung, so a named failure
+  now says the kill before the time's up does. None a kill no test can see.

@@ -24,7 +24,13 @@ import {
 // runs past its time, is killed; one they all pass survived, a blind spot,
 // or a change that changes nothing, which only reading it can tell. The
 // tree's checked as it is first, every test passing, and canaries, mutants
-// that can't but break it, must be killed, or nothing it says is trusted.
+// that can't but break it, must be killed, or nothing it says is trusted;
+// and a control, a mutant that changes nothing, must survive, before the
+// mutants and after them, or no kill is: a runner counting the harmless as
+// caught, or what earlier runs left in the copy failing later ones. Each
+// kill says how it was had: the tests that failed, by name, or that it ran
+// past its time, or that it failed with no test named, its file not
+// loading; a kill no test names is read, as a survivor is.
 // Not part of bun test: a campaign, run now and then, notes/CONFIDENCE.md.
 //
 // bun scripts/mutants.ts <file> [count] [seed] [test files…]
@@ -64,8 +70,7 @@ interface _Mutant_ {
 
 interface _Result_Mutant_ {
   mutant: _Mutant_
-  isKilled: boolean
-  seconds: number
+  run: _Run_Mutant_
 }
 
 // what's read of a report: its survivors, by id
@@ -95,6 +100,10 @@ const testsDefault = [
 // a run of the tests takes seconds, so one past half a minute has hung or slowed
 // ten times over, killed as surely as one that fails
 const secondsMost = 30
+// what a run of the tests says: its colours, a test failed, an error
+const regexpColour = /\x1b\[[0-9;]*m/g
+const regexpFail = /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/
+const regexpError = /^(?:error:|# Unhandled error)/
 // what a mutant's never made in, a type's syntax, and each operator's flip
 const typesType = new Set([
   "type_annotation",
@@ -190,6 +199,7 @@ const textFile = await Bun.file(join(
 )).text()
 const commitHead = (await Bun.$`git -C ${dirRoot} rev-parse --short HEAD`.text()).trim()
 const hashTests = await hashOf__Tests()
+const hashScript = Bun.hash(await Bun.file(import.meta.path).text()).toString(16)
 await Parser.init()
 const mutants = mutantsOf({
   text: textFile,
@@ -220,7 +230,7 @@ try {
     isShown: false,
     runs: runsAgain
   })
-  if (baseline.isKilled) {
+  if (isKilled__Run(baseline)) {
     console.log(`the tree as it is fails its tests: nothing a mutant says can be trusted till it passes`)
     exited(1)
   }
@@ -236,7 +246,7 @@ try {
       isShown: true,
       runs: ""
     })
-    console.log(`${mutant.id}, line ${mutant.line}: ${JSON.stringify(mutant.text)} to ${JSON.stringify(mutant.replacement)}: ${result.isKilled ? "killed" : "survived"}`)
+    console.log(`${mutant.id}, line ${mutant.line}: ${JSON.stringify(mutant.text)} to ${JSON.stringify(mutant.replacement)}: ${labelOf__Run(result)}${result.said.map((said) => `\n  ${said}`).join("")}`)
     exited(0)
   }
   if (isShow) {
@@ -267,10 +277,17 @@ try {
         report: Bun.hash(textReport_Again).toString(16),
         runs: runsAgain,
         tests,
-        hashTests
+        hashTests,
+        hashScript
       })
     })
+    await checked__Controls({
+      dirTree,
+      runs: runsAgain,
+      when: "before the survivors"
+    })
     let count_Killed = 0
+    const runs_Again: Array<_Run_Mutant_> = []
     for (const [index, mutant] of survivors.entries()) {
       const run = await resultOf__Progress({
         progress: progress_Again,
@@ -282,27 +299,25 @@ try {
           runs: runsAgain
         })
       })
-      if (run.isKilled) count_Killed += 1
-      console.log(`${index + 1}/${survivors.length} ${run.isKilled ? "killed at depth " : "SURVIVED still  "} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 50))} to ${JSON.stringify(mutant.replacement.slice(0, 50))}`)
+      runs_Again.push(run)
+      if (isKilled__Run(run)) count_Killed += 1
+      console.log(`${index + 1}/${survivors.length} ${isKilled__Run(run) ? "killed at depth " : "SURVIVED still  "} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 50))} to ${JSON.stringify(mutant.replacement.slice(0, 50))}${saidOf__Run(run)}`)
     }
-    console.log(`\n${count_Killed} of ${survivors.length} survivors killed with ${runsAgain} runs a property; ${survivors.length - count_Killed} seen by none`)
+    await checked__Controls({
+      dirTree,
+      runs: runsAgain,
+      when: "after the survivors"
+    })
+    console.log(`\n${count_Killed} of ${survivors.length} survivors killed with ${runsAgain} runs a property, ${countsOf__Outcomes(runs_Again)}; ${survivors.length - count_Killed} seen by none`)
     exited(0)
   }
-  const canaries = mutants.filter((mutant) => mutant.id.startsWith("canary"))
-  for (const canary of canaries) {
-    const result = await runOf({
-      dirTree,
-      text: textMutated(canary),
-      isShown: false,
-      runs: ""
-    })
-    if (!result.isKilled) {
-      console.log(`canary ${canary.id} survived: the tests don't run this file's code, or the runner's broken`)
-      exited(1)
-    }
-  }
+  await checked__Controls({
+    dirTree,
+    runs: "",
+    when: "before the mutants"
+  })
   const drawn = drawnOf({
-    mutants: mutants.filter((mutant) => !mutant.id.startsWith("canary")),
+    mutants: mutants.filter((mutant) => !isCheck__Mutant(mutant)),
     count,
     seed
   })
@@ -314,7 +329,8 @@ try {
       seed,
       count,
       tests,
-      hashTests
+      hashTests,
+      hashScript
     })
   })
   const results: Array<_Result_Mutant_> = []
@@ -331,27 +347,48 @@ try {
     })
     results.push({
       mutant,
-      isKilled: run.isKilled,
-      seconds: run.seconds
+      run
     })
-    console.log(`${index + 1}/${drawn.length} ${run.isKilled ? "killed  " : "SURVIVED"} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 50))} to ${JSON.stringify(mutant.replacement.slice(0, 50))}`)
+    console.log(`${index + 1}/${drawn.length} ${isKilled__Run(run) ? "killed  " : "SURVIVED"} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 50))} to ${JSON.stringify(mutant.replacement.slice(0, 50))}${saidOf__Run(run)}`)
   }
-  const killed = results.filter((result) => result.isKilled).length
+  await checked__Controls({
+    dirTree,
+    runs: "",
+    when: "after the mutants"
+  })
+  const kills = results.filter((result) => isKilled__Run(result.run))
   const report = {
     file: pathFile,
     commit: commitHead,
     tests,
     seed,
-    sites: mutants.length - canaries.length,
+    sites: mutants.filter((mutant) => !isCheck__Mutant(mutant)).length,
     drawn: results.length,
-    killed,
-    score: results.length === 0 ? 1 : Math.round(killed / results.length * 1000) / 10,
-    seconds: Math.round(results.reduce((sum, result) => sum + result.seconds, 0)),
-    survived: results.filter((result) => !result.isKilled).map((result) => ({
+    killed: kills.length,
+    score: results.length === 0 ? 1 : Math.round(kills.length / results.length * 1000) / 10,
+    killedHow: countsOf__Outcomes(results.map((result) => result.run)),
+    seconds: Math.round(results.reduce((sum, result) => sum + result.run.seconds, 0)),
+    survived: results.filter((result) => !isKilled__Run(result.run)).map((result) => ({
       id: result.mutant.id,
       line: result.mutant.line,
       text: result.mutant.text,
       replacement: result.mutant.replacement
+    })),
+    // kills no test names, to be read as a survivor is: one past its time
+    // run again alone, as the machine may have been slow; one that failed
+    // with none named, its error read
+    killed_Unnamed: kills.filter((result) => result.run.outcome !== "FAILED").map((result) => ({
+      id: result.mutant.id,
+      line: result.mutant.line,
+      text: result.mutant.text,
+      replacement: result.mutant.replacement,
+      outcome: result.run.outcome,
+      said: result.run.said
+    })),
+    killed_Named: kills.filter((result) => result.run.outcome === "FAILED").map((result) => ({
+      id: result.mutant.id,
+      tests: result.run.said.length,
+      first: result.run.said[0]
     }))
   }
   const pathReport = join(
@@ -366,7 +403,7 @@ try {
       1
     )}\n`
   )
-  console.log(`\n${report.killed} of ${report.drawn} killed, ${report.score}%, of ${report.sites} sites, in ${report.seconds}s; the survivors in ${pathReport}`)
+  console.log(`\n${report.killed} of ${report.drawn} killed, ${report.score}%, ${countsOf__Outcomes(results.map((result) => result.run))}, of ${report.sites} sites, in ${report.seconds}s; the survivors, and the kills no test names, in ${pathReport}`)
 }
 finally {
   rmSync(
@@ -408,7 +445,8 @@ async function effectsOf({
       mode: "effect",
       commit: commitHead,
       report: Bun.hash(textReport_Effect).toString(16),
-      commits
+      commits,
+      hashScript
     })
   })
   const texts = await textsOf__Commits(commits)
@@ -746,7 +784,9 @@ interface _Api___mutantsOf_ {
 // string, a comment or a type: comparisons and equalities flipped, && and ||
 // swapped, + and - swapped, a number nudged, a boolean flipped, a ! dropped,
 // an if's condition made false, a call standing as a statement taken out;
-// and the canaries, the first function's body thrown out at its start. Each
+// and the campaign's own checks there: a canary, the first function's body
+// thrown out at its start, and a control, a statement doing nothing put at
+// its start, a mutant that changes nothing. Each
 // named by its kind, line and column, so it's the same mutant run to run
 function mutantsOf({
   text,
@@ -843,6 +883,14 @@ function mutantsOf({
       text: "{",
       replacement: "{ throw new Error(\"canary\");"
     })
+    mutants.push({
+      id: `control@${body.startPosition.row + 1}:${body.startPosition.column + 1}`,
+      line: body.startPosition.row + 1,
+      from: body.startIndex,
+      to: body.startIndex + 1,
+      text: "{",
+      replacement: "{ void 0;"
+    })
   }
   tree.delete()
   return mutants
@@ -853,6 +901,50 @@ function textMutated(
   mutant: _Mutant_
 ): string {
   return `${textFile.slice(0, mutant.from)}${mutant.replacement}${textFile.slice(mutant.to)}`
+}
+
+// a mutant that's the campaign's own check, not one of its mutants
+function isCheck__Mutant(
+  mutant: _Mutant_
+): boolean {
+  return mutant.id.startsWith("canary") || mutant.id.startsWith("control")
+}
+
+interface _Api___checked__Controls_ {
+  dirTree: string
+  runs: string
+  when: string
+}
+
+// the campaign's own checks, before its mutants and after them, at their
+// budget: each canary must be killed, or the tests don't run this file's
+// code; each control must survive, or the tests fail on what changes
+// nothing, the runner counting the harmless as caught, or what the runs
+// before left in the copy failing those after, so no kill's trusted
+async function checked__Controls({
+  dirTree,
+  runs,
+  when
+}: _Api___checked__Controls_): Promise<void> {
+  const said: Array<string> = []
+  for (const mutant of mutants.filter((mutant_Each) => isCheck__Mutant(mutant_Each))) {
+    const run = await runOf({
+      dirTree,
+      text: textMutated(mutant),
+      isShown: false,
+      runs
+    })
+    if (mutant.id.startsWith("canary") && !isKilled__Run(run)) {
+      console.log(`${when}, the canary ${mutant.id} survived: the tests don't run this file's code, or the runner's broken`)
+      exited(1)
+    }
+    if (mutant.id.startsWith("control") && isKilled__Run(run)) {
+      console.log(`${when}, the control ${mutant.id}, which changes nothing, was killed${saidOf__Run(run)}: the tests fail on what changes nothing, so no kill can be trusted`)
+      exited(1)
+    }
+    said.push(`${mutant.id} ${labelOf__Run(run)}`)
+  }
+  console.log(`${when}: ${said.join(", ")}`)
 }
 
 interface _Api___drawnOf_ {
@@ -968,13 +1060,24 @@ interface _Api___runOf_ {
   runs: string
 }
 
-interface _Run_Mutant_ {
-  isKilled: boolean
+// how a run of the tests ended: every test passing; some failing, named,
+// whether or not it ran past its time after; past its time with none
+// named, hung or slowed ten times over; or failing with no test named, the
+// file not loading, an error between tests
+type _Outcome_Run_ = "PASSED" | "FAILED" | "TIMED_OUT" | "CRASHED"
+
+interface _Said_Run_ {
+  outcome: _Outcome_Run_
+  // the tests that failed, by name, or what a crash said of its error
+  said: Array<string>
+}
+
+interface _Run_Mutant_ extends _Said_Run_ {
   seconds: number
 }
 
 // the tests run with the file as given, killed if they fail or run past
-// their time
+// their time, and how, from what they say
 async function runOf({
   dirTree,
   text,
@@ -1003,8 +1106,8 @@ async function runOf({
     ],
     {
       cwd: dirTree,
-      stdout: isShown ? "inherit" : "ignore",
-      stderr: isShown ? "inherit" : "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
       timeout: (runs === "" ? secondsMost : secondsMost * 10) * 1000,
       env: runs === ""
         ? process.env
@@ -1014,12 +1117,102 @@ async function runOf({
         }
     }
   )
-  const code = await subprocess.exited
+  const [
+    textOut,
+    textErr,
+    code
+  ] = await Promise.all([
+    new Response(subprocess.stdout).text(),
+    new Response(subprocess.stderr).text(),
+    subprocess.exited
+  ])
   stoppedIfKilled__Outside(subprocess.signalCode)
+  if (isShown) console.log(`${textOut}${textErr}`)
   return {
-    isKilled: code !== 0,
+    ...saidOf__Output({
+      text: `${textOut}\n${textErr}`,
+      code,
+      signalCode: subprocess.signalCode
+    }),
     seconds: (performance.now() - started) / 1000
   }
+}
+
+interface _Api___saidOf__Output_ {
+  text: string
+  code: number
+  signalCode: NodeJS.Signals | number | null
+}
+
+// how a run ended, from its exit and what it said: bun test names each test
+// that failed on a line of its own, "(fail) <name> [<time>]", and its own
+// time's up by SIGTERM; a test named failing before the time's up says the
+// kill, though the run hung after it, where two such had been said to be
+// only past their time, unconfirmed
+function saidOf__Output({
+  text,
+  code,
+  signalCode
+}: _Api___saidOf__Output_): _Said_Run_ {
+  if (code === 0) {
+    return {
+      outcome: "PASSED",
+      said: []
+    }
+  }
+  const lines = text.replaceAll(regexpColour, "").split("\n")
+  const tests_Failed = [...new Set(lines.flatMap((line) => {
+    const match = regexpFail.exec(line)
+    return match === null ? [] : [match[1]!]
+  }))]
+  if (tests_Failed.length > 0) {
+    return {
+      outcome: "FAILED",
+      said: tests_Failed
+    }
+  }
+  if (signalCode === "SIGTERM") {
+    return {
+      outcome: "TIMED_OUT",
+      said: []
+    }
+  }
+  return {
+    outcome: "CRASHED",
+    said: lines.filter((line) => regexpError.test(line)).slice(0, 3).map((line) => line.trim().slice(0, 200))
+  }
+}
+
+// a run's mutant killed: any test failing, or the run past its time
+function isKilled__Run(
+  run: _Said_Run_
+): boolean {
+  return run.outcome !== "PASSED"
+}
+
+// what a run said of how its mutant was killed, for a line of the log
+function saidOf__Run(
+  run: _Said_Run_
+): string {
+  if (run.outcome === "PASSED") return ""
+  if (run.outcome === "TIMED_OUT") return ", past its time"
+  if (run.outcome === "CRASHED") return `, failing with no test named${run.said.length === 0 ? "" : `: ${run.said[0]!.slice(0, 80)}`}`
+  return `, by ${run.said.length}: ${run.said[0]!.slice(0, 60)}`
+}
+
+// a run's outcome as the one-run mode says it
+function labelOf__Run(
+  run: _Said_Run_
+): string {
+  return isKilled__Run(run) ? `killed, ${run.outcome}` : "survived"
+}
+
+// the kills of runs, counted by how they were had
+function countsOf__Outcomes(
+  runs: Array<_Said_Run_>
+): string {
+  const kills = runs.filter((run) => isKilled__Run(run))
+  return `${kills.filter((run) => run.outcome === "FAILED").length} by a test named, ${kills.filter((run) => run.outcome === "TIMED_OUT").length} past their time, ${kills.filter((run) => run.outcome === "CRASHED").length} failing with none named`
 }
 
 // a run killed by SIGKILL was killed from outside, by the memory guard or

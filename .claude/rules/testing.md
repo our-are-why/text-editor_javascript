@@ -58,7 +58,9 @@ layer, starting a fuzz run or picking the next area to reach.
   the committed tree; `bun scripts/oracles.ts`, the planted checks against
   the truth's own reading and that reading corrupted. Run after changing
   how a reading's matched or cut, or a property's checks, and now and then;
-  each survivor accounted for, the figures written there.
+  each survivor accounted for, and each kill no test names, the figures
+  written there; each campaign checks itself both ways, a canary it must
+  kill and a control it mustn't.
 - **The measure**, `bun run coverage`: what the properties and the browser
   reach. It isn't a check.
 
