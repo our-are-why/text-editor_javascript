@@ -28,6 +28,9 @@ export {
   arbitrary_Apart,
   issuesOf__Grouped,
   type _Api___issuesOf__Grouped_,
+  issuesOf__Threaded,
+  type _Api___issuesOf__Threaded_,
+  type _Threaded_,
   type _Input_Planted_,
   issuesOf__Planted,
   type _Api___issuesOf__Planted_,
@@ -167,6 +170,434 @@ function issuesOf__Grouped({
     isApart: true
   })
   if (planted.text_Before === planted.text_After) return []
+  const {
+    shell,
+    calledOf,
+    copy,
+    files,
+    document
+  } = wiredOf__Planted({
+    planted
+  })
+  const answer_Changes = calledOf(
+    "CHANGES",
+    {},
+    copy
+  )
+  if (answer_Changes.kind !== "CHANGES") return [`doctor changes answered ${answer_Changes.kind}`]
+  const ideas_Change = ideasOf__Changes({
+    planted,
+    changes: changesOf__Copy({
+      files,
+      readings: copy.readings
+    }),
+    given: document.text
+  })
+  const issues_Fused = [...ideas_Change].flatMap(([
+    number,
+    ideas
+  ]) => ideas.length === 1 && ideas[0] !== -1
+    ? []
+    : ideas.includes(-1)
+      ? [`change ${number} holds words of a block no idea touched`]
+      : [`change ${number} holds the words of ideas ${ideas.join(" and ")}, which no agent could part`])
+  if (issues_Fused.length > 0) return issues_Fused
+  const indices_Idea = [...new Set([...ideas_Change.values()].flat())].toSorted((index, index_Other) => index - index_Other)
+  const ideaOf = (number: number) => ideas_Change.get(number)?.[0] ?? -1
+  const said = {
+    stamp: answer_Changes.stamp,
+    moves: answer_Changes.moves.filter((move) => ideaOf(move.from) === ideaOf(move.to)),
+    frames: [
+      {
+        path: PATH_PLANTED,
+        first: 1,
+        last: document.text.lines.length
+      }
+    ],
+    proposals: indices_Idea.map((index) => ({
+      title: `Idea ${index}`,
+      why: "Planted.",
+      changes: [...ideas_Change].flatMap(([
+        number,
+        ideas
+      ]) => ideas[0] === index ? [number] : []),
+      answers: ["r-1"]
+    })),
+    notes: [
+      {
+        request: "r-1",
+        note: "Each idea its own proposal."
+      }
+    ]
+  }
+  const answer_Verified = calledOf(
+    "VERIFY",
+    said,
+    copy
+  )
+  if (answer_Verified.kind !== "VERIFIED" || answer_Verified.issues.length > 0) return [`doctor verify: ${answer_Verified.kind === "VERIFIED" ? answer_Verified.issues.join("; ") : answer_Verified.kind}`]
+  const answer_Done = calledOf(
+    "DONE",
+    said,
+    copy
+  )
+  if (answer_Done.kind !== "HANDED_BACK") return [`doctor done: ${answer_Done.kind === "REFUSED" ? answer_Done.issues.join("; ") : answer_Done.kind}`]
+  const task = shell.taskOf("T-1")
+  const head = task?.kind === "OPEN" ? task.heads.find((head_Each) => head_Each.path === PATH_PLANTED) : undefined
+  if (task === undefined || head === undefined) return ["no head landed on the task"]
+  const textWith = (sources: Array<string>) => flatOf__Text(textWith__Sources({
+    model_TextEditor: {
+      document: shell.documentOf(PATH_PLANTED).text,
+      proposed: head.proposed
+    },
+    sources
+  }))
+  const ids_Proposal = indices_Idea.map((index) => task.proposals.find((proposal) => proposal.title === `Idea ${index}`)?.id ?? "")
+  return [
+    ...indices_Idea.flatMap((index, position) => textWith([ids_Proposal[position] ?? ""]) === textOf__Idea({
+      planted,
+      index
+    })
+      ? []
+      : [`idea ${index}'s proposal, applied alone, isn't the file with that idea alone`]),
+    ...textWith(ids_Proposal) === planted.text_After ? [] : ["every idea's proposal applied isn't the copy"]
+  ]
+}
+
+interface _Api___issuesOf__Threaded_ {
+  input: _Input_Planted_
+}
+
+// what a threaded hand-back came to: what's wrong with it; or, where the
+// truth can't be followed, a boundary line moved away and back, passed over
+interface _Threaded_ {
+  isPassedOver: boolean
+  why_PassedOver: string
+  issues: Array<string>
+}
+
+// ideas planted anywhere, a rename through them all, sharing lines, handed
+// back by an agent that knows them, through doctor's own protocol: doctor's
+// changes gathered into regions by their lines, bounded by lines kept; each
+// region's text after each idea found by those lines' keys, so the ideas
+// that changed it known, in order; a region one idea changed, doctor's own
+// changes that idea's; one more than one changed, read in steps, a step
+// each, its lines the region after its idea, each step its idea's, stated
+// on the one before it. Asked again with those units, then verify, done.
+// What's wrong said: a grouping verify or done won't take; ideas so far,
+// their proposals applied, not the file with every region as it was after
+// them, as a later idea's step is stated in an earlier's and applies only
+// with it
+function issuesOf__Threaded({
+  input
+}: _Api___issuesOf__Threaded_): _Threaded_ {
+  const planted = plantedOf({
+    input,
+    isApart: false
+  })
+  const passedOver = (why: string): _Threaded_ => ({
+    isPassedOver: true,
+    why_PassedOver: why,
+    issues: []
+  })
+  const failed = (issues: Array<string>): _Threaded_ => ({
+    isPassedOver: false,
+    why_PassedOver: "",
+    issues
+  })
+  if (planted.text_Before === planted.text_After) return passedOver("nothing changed")
+  const {
+    shell,
+    calledOf,
+    copy,
+    files,
+    document
+  } = wiredOf__Planted({
+    planted
+  })
+  const regions = regionsOf__Changes({
+    changes: changesOf__Copy({
+      files,
+      readings: copy.readings
+    })
+  })
+  const linesOf__Model = (model: _Model_Planted_) => renderedOf__Model({
+    model
+  }).lines
+  const lines_Versions = [
+    planted.model_Before,
+    ...planted.models_Idea
+  ].map((model) => linesOf__Model(model))
+  const lines_Before = planted.lines_Before
+  const lines_After = planted.lines_After
+  // a region's lines in a version, between the keys of the lines kept
+  // round it, or none where they aren't found in order
+  const regionIn = (
+    lines: Array<_Line_Rendered_>,
+    key_Above: string | null,
+    key_Below: string | null
+  ): Array<string> | null => {
+    const above = key_Above === null ? -1 : lines.findIndex((line) => line.key === key_Above)
+    const below = key_Below === null ? lines.length : lines.findIndex((line) => line.key === key_Below)
+    if ((key_Above !== null && above === -1) || (key_Below !== null && below === -1) || below < above + 1) return null
+    return lines.slice(above + 1, below).map((line) => line.text)
+  }
+  // every region a unit once any's read in steps, as a file with units
+  // said is read by them alone, every line that changed in one
+  const units_Region: Array<object> = []
+  const steps_Region: Array<Array<number>> = []
+  const ideas_Region: Array<number> = []
+  // a region's bounds, the keys of the lines kept round it, the same either
+  // side; its text in every version, between them; and the ideas that
+  // changed it, in order
+  const readOf__Region = (region: _Region_Changes_) => {
+    const key_Above = region.before.first > 0 ? lines_Before[region.before.first - 1]?.key ?? null : null
+    const key_Below = region.before.last + 1 < lines_Before.length ? lines_Before[region.before.last + 1]?.key ?? null : null
+    const key_Above_After = region.after.first > 0 ? lines_After[region.after.first - 1]?.key ?? null : null
+    const key_Below_After = region.after.last + 1 < lines_After.length ? lines_After[region.after.last + 1]?.key ?? null : null
+    if (key_Above !== key_Above_After || key_Below !== key_Below_After) return `a region's bounds aren't the same lines either side: ${key_Above} ${key_Above_After} ${key_Below} ${key_Below_After}`
+    const texts = lines_Versions.map((lines) => regionIn(lines, key_Above, key_Below))
+    if (texts.some((text) => text === null)) return "a region's bounds aren't found in order in every version"
+    const ideas = texts.flatMap((text, index) => index > 0 && text!.join("\n") !== texts[index - 1]!.join("\n") ? [index - 1] : [])
+    if (ideas.length === 0) return "a region no idea changed"
+    return {
+      texts: texts as Array<Array<string>>,
+      ideas
+    }
+  }
+  for (const [index, region] of regions.entries()) {
+    let read = readOf__Region(region)
+    if (typeof read === "string") return passedOver(read)
+    // one read in steps with no lines one side, put in or taken out whole,
+    // or a step with none, takes in the kept line above it, or below, as a
+    // unit read in steps has lines either side and in every step
+    const texts_Read = read.texts
+    const isEmpty = region.before.last < region.before.first || region.after.last < region.after.first || read.ideas.slice(0, -1).some((idea) => texts_Read[idea + 1]!.length === 0)
+    if (read.ideas.length > 1 && isEmpty) {
+      const above_Free = index === 0 ? 0 : regions[index - 1]!.before.last + 1
+      const below_Free = index === regions.length - 1 ? lines_Before.length - 1 : regions[index + 1]!.before.first - 1
+      if (region.before.first > above_Free && region.after.first > 0) {
+        region.before.first -= 1
+        region.after.first -= 1
+      }
+      else if (region.before.last < below_Free && region.after.last + 1 < lines_After.length) {
+        region.before.last += 1
+        region.after.last += 1
+      }
+      read = readOf__Region(region)
+      if (typeof read === "string") return passedOver(read)
+    }
+    const texts = read.texts
+    const ideas = read.ideas
+    const lines_Unit = {
+      path: PATH_PLANTED,
+      before: [
+        region.before.first + 1,
+        region.before.last + 1
+      ],
+      after: [
+        region.after.first + 1,
+        region.after.last + 1
+      ]
+    }
+    if (ideas.length === 1) {
+      steps_Region.push([])
+      ideas_Region.push(ideas[0]!)
+      units_Region.push({
+        ...lines_Unit,
+        as: "edited"
+      })
+      continue
+    }
+    steps_Region.push(ideas)
+    ideas_Region.push(-1)
+    units_Region.push({
+      ...lines_Unit,
+      steps: ideas.map((idea, position) => position === ideas.length - 1
+        ? {
+          as: "edited"
+        }
+        : {
+          as: "edited",
+          lines: texts[idea + 1]
+        })
+    })
+  }
+  const isStepped = steps_Region.some((steps) => steps.length > 0)
+  const units = isStepped ? units_Region : []
+  const answer_Changes = calledOf(
+    "CHANGES",
+    {
+      units
+    },
+    copy
+  )
+  if (answer_Changes.kind !== "CHANGES") return failed([`doctor changes answered ${answer_Changes.kind}`])
+  if (answer_Changes.issues.length > 0) return failed(answer_Changes.issues.map((issue) => `doctor changes, with the steps: ${issue}`))
+  // the changes as they're numbered now, region by region in order: a
+  // region one idea changed, its changes as doctor gave them; one read in
+  // steps, a step each
+  const numbers_Idea = new Map<number, Array<number>>()
+  const ideas_Plain = new Map<number, number>()
+  let position = 0
+  for (const [index, region] of regions.entries()) {
+    const steps = steps_Region[index]!
+    const count = steps.length > 0 ? steps.length : isStepped ? 1 : region.changes.length
+    const said = answer_Changes.changes.slice(position, position + count)
+    position += count
+    if (said.length !== count || said.some((change) => (change.step === "") !== (steps.length === 0))) return failed([`the changes, asked with the steps, aren't region by region as said: ${JSON.stringify(answer_Changes.changes.map((change) => [change.number, change.step]))}`])
+    said.forEach((change, offset) => {
+      const idea = steps.length === 0 ? ideas_Region[index]! : steps[offset]!
+      numbers_Idea.set(
+        idea,
+        [
+          ...numbers_Idea.get(idea) ?? [],
+          change.number
+        ]
+      )
+      if (steps.length === 0) {
+        ideas_Plain.set(
+          change.number,
+          idea
+        )
+      }
+    })
+  }
+  const ideas = [...numbers_Idea.keys()].toSorted((idea, idea_Other) => idea - idea_Other)
+  const said = {
+    stamp: answer_Changes.stamp,
+    units,
+    moves: answer_Changes.moves.filter((move) => ideas_Plain.has(move.from) && ideas_Plain.get(move.from) === ideas_Plain.get(move.to)),
+    frames: [
+      {
+        path: PATH_PLANTED,
+        first: 1,
+        last: document.text.lines.length
+      }
+    ],
+    proposals: ideas.map((idea) => ({
+      title: `Idea ${idea}`,
+      why: "Planted.",
+      changes: numbers_Idea.get(idea) ?? [],
+      answers: ["r-1"]
+    })),
+    notes: [
+      {
+        request: "r-1",
+        note: "Each idea its own proposal, threaded where they share lines."
+      }
+    ]
+  }
+  const answer_Verified = calledOf(
+    "VERIFY",
+    said,
+    copy
+  )
+  if (answer_Verified.kind !== "VERIFIED" || answer_Verified.issues.length > 0) return failed([`doctor verify: ${answer_Verified.kind === "VERIFIED" ? answer_Verified.issues.join("; ") : answer_Verified.kind}`])
+  const answer_Done = calledOf(
+    "DONE",
+    said,
+    copy
+  )
+  if (answer_Done.kind !== "HANDED_BACK") return failed([`doctor done: ${answer_Done.kind === "REFUSED" ? answer_Done.issues.join("; ") : answer_Done.kind}`])
+  const task = shell.taskOf("T-1")
+  const head = task?.kind === "OPEN" ? task.heads.find((head_Each) => head_Each.path === PATH_PLANTED) : undefined
+  if (task === undefined || head === undefined) return failed(["no head landed on the task"])
+  const idOf = (idea: number) => task.proposals.find((proposal) => proposal.title === `Idea ${idea}`)?.id ?? ""
+  // the file with every region as it was after the ideas so far
+  const textAt = (count_Ideas: number) => {
+    const lines: Array<string> = []
+    let line = 0
+    for (const region of regions) {
+      while (line < region.before.first) lines.push(lines_Before[line++]!.text)
+      const key_Above = region.before.first > 0 ? lines_Before[region.before.first - 1]?.key ?? null : null
+      const key_Below = region.before.last + 1 < lines_Before.length ? lines_Before[region.before.last + 1]?.key ?? null : null
+      lines.push(...regionIn(lines_Versions[count_Ideas]!, key_Above, key_Below) ?? [])
+      line = region.before.last + 1
+    }
+    while (line < lines_Before.length) lines.push(lines_Before[line++]!.text)
+    return `${lines.join("\n")}\n`
+  }
+  if (textAt(0) !== planted.text_Before || textAt(input.ideas.length) !== planted.text_After) return passedOver("the regions don't rebuild either side")
+  return {
+    isPassedOver: false,
+    why_PassedOver: "",
+    issues: input.ideas.flatMap((_idea, index) => {
+      const sources = ideas.filter((idea) => idea <= index).map((idea) => idOf(idea))
+      const text = flatOf__Text(textWith__Sources({
+        model_TextEditor: {
+          document: shell.documentOf(PATH_PLANTED).text,
+          proposed: head.proposed
+        },
+        sources
+      }))
+      return text === textAt(index + 1) ? [] : [`the first ${index + 1} ideas' proposals applied aren't the file as those ideas left it`]
+    })
+  }
+}
+
+interface _Api___regionsOf__Changes_ {
+  changes: ReturnType<typeof changesOf__Copy>
+}
+
+interface _Region_Changes_ {
+  before: _Lines_Region_
+  after: _Lines_Region_
+  changes: ReturnType<typeof changesOf__Copy>
+}
+
+interface _Lines_Region_ {
+  first: number
+  last: number
+}
+
+// doctor's changes gathered by their lines, those whose lines touch or
+// overlap either side one region, as steps are read by whole lines
+function regionsOf__Changes({
+  changes
+}: _Api___regionsOf__Changes_): Array<_Region_Changes_> {
+  const regions: Array<_Region_Changes_> = []
+  for (const change of changes.toSorted((change, change_Other) => change.number - change_Other.number)) {
+    const before = change.unit.before
+    const after = change.unit.after
+    const last = regions.at(-1)
+    if (last !== undefined && (before.first <= last.before.last + 1 || after.first <= last.after.last + 1)) {
+      last.before = {
+        first: Math.min(last.before.first, before.first),
+        last: Math.max(last.before.last, before.last)
+      }
+      last.after = {
+        first: Math.min(last.after.first, after.first),
+        last: Math.max(last.after.last, after.last)
+      }
+      last.changes.push(change)
+      continue
+    }
+    regions.push({
+      before: {
+        first: before.first,
+        last: before.last
+      },
+      after: {
+        first: after.first,
+        last: after.last
+      },
+      changes: [change]
+    })
+  }
+  return regions
+}
+
+interface _Api___wiredOf__Planted_ {
+  planted: _Planted_
+}
+
+// doctor's core and the agent's endpoint, in memory, as the agent's tests
+// wire them: the file opened, a request drafted on it, its job taken; and
+// the copy, the file as the ideas left it, its readings the real modules'
+function wiredOf__Planted({
+  planted
+}: _Api___wiredOf__Planted_) {
   const textOf = (text: string): _Text_Model_ => ({
     lines: parseTexts_Line(text),
     marks: []
@@ -286,89 +717,13 @@ function issuesOf__Grouped({
       structures: structuresReady
     })
   }
-  const answer_Changes = calledOf(
-    "CHANGES",
-    {},
-    copy
-  )
-  if (answer_Changes.kind !== "CHANGES") return [`doctor changes answered ${answer_Changes.kind}`]
-  const ideas_Change = ideasOf__Changes({
-    planted,
-    changes: changesOf__Copy({
-      files,
-      readings: copy.readings
-    }),
-    given: document.text
-  })
-  const issues_Fused = [...ideas_Change].flatMap(([
-    number,
-    ideas
-  ]) => ideas.length === 1 && ideas[0] !== -1
-    ? []
-    : ideas.includes(-1)
-      ? [`change ${number} holds words of a block no idea touched`]
-      : [`change ${number} holds the words of ideas ${ideas.join(" and ")}, which no agent could part`])
-  if (issues_Fused.length > 0) return issues_Fused
-  const indices_Idea = [...new Set([...ideas_Change.values()].flat())].toSorted((index, index_Other) => index - index_Other)
-  const ideaOf = (number: number) => ideas_Change.get(number)?.[0] ?? -1
-  const said = {
-    stamp: answer_Changes.stamp,
-    moves: answer_Changes.moves.filter((move) => ideaOf(move.from) === ideaOf(move.to)),
-    frames: [
-      {
-        path: PATH_PLANTED,
-        first: 1,
-        last: document.text.lines.length
-      }
-    ],
-    proposals: indices_Idea.map((index) => ({
-      title: `Idea ${index}`,
-      why: "Planted.",
-      changes: [...ideas_Change].flatMap(([
-        number,
-        ideas
-      ]) => ideas[0] === index ? [number] : []),
-      answers: ["r-1"]
-    })),
-    notes: [
-      {
-        request: "r-1",
-        note: "Each idea its own proposal."
-      }
-    ]
+  return {
+    shell,
+    calledOf,
+    copy,
+    files,
+    document
   }
-  const answer_Verified = calledOf(
-    "VERIFY",
-    said,
-    copy
-  )
-  if (answer_Verified.kind !== "VERIFIED" || answer_Verified.issues.length > 0) return [`doctor verify: ${answer_Verified.kind === "VERIFIED" ? answer_Verified.issues.join("; ") : answer_Verified.kind}`]
-  const answer_Done = calledOf(
-    "DONE",
-    said,
-    copy
-  )
-  if (answer_Done.kind !== "HANDED_BACK") return [`doctor done: ${answer_Done.kind === "REFUSED" ? answer_Done.issues.join("; ") : answer_Done.kind}`]
-  const task = shell.taskOf("T-1")
-  const head = task?.kind === "OPEN" ? task.heads.find((head_Each) => head_Each.path === PATH_PLANTED) : undefined
-  if (task === undefined || head === undefined) return ["no head landed on the task"]
-  const textWith = (sources: Array<string>) => flatOf__Text(textWith__Sources({
-    model_TextEditor: {
-      document: shell.documentOf(PATH_PLANTED).text,
-      proposed: head.proposed
-    },
-    sources
-  }))
-  const ids_Proposal = indices_Idea.map((index) => task.proposals.find((proposal) => proposal.title === `Idea ${index}`)?.id ?? "")
-  return [
-    ...indices_Idea.flatMap((index, position) => textWith([ids_Proposal[position] ?? ""]) === textOf__Idea({
-      planted,
-      index
-    })
-      ? []
-      : [`idea ${index}'s proposal, applied alone, isn't the file with that idea alone`]),
-    ...textWith(ids_Proposal) === planted.text_After ? [] : ["every idea's proposal applied isn't the copy"]
-  ]
 }
 
 const PATH_PLANTED = "planted.js"
@@ -503,6 +858,7 @@ function issuesOf__Planted({
 interface _Planted_ {
   model_Before: _Model_Planted_
   model_After: _Model_Planted_
+  models_Idea: Array<_Model_Planted_>
   ids_Block__Idea: Array<Set<number>>
   text_Before: string
   text_After: string
@@ -540,19 +896,24 @@ function plantedOf({
   })
   const ids_Moved = new Set<number>()
   const ids_Block__Idea: Array<Set<number>> = []
+  const models_Idea: Array<_Model_Planted_> = []
   const model_After = input.ideas.reduce(
     (
       model,
       idea,
       index
-    ) => appliedOf__Idea({
-      model,
-      idea,
-      index,
-      ids_Moved,
-      ids_Block__Idea,
-      isApart
-    }),
+    ) => {
+      const model_Next = appliedOf__Idea({
+        model,
+        idea,
+        index,
+        ids_Moved,
+        ids_Block__Idea,
+        isApart
+      })
+      models_Idea.push(model_Next)
+      return model_Next
+    },
     model_Before
   )
   const rendered_Before = renderedOf__Model({
@@ -564,6 +925,7 @@ function plantedOf({
   return {
     model_Before,
     model_After,
+    models_Idea,
     ids_Block__Idea,
     text_Before: rendered_Before.text,
     text_After: rendered_After.text,
@@ -822,9 +1184,13 @@ interface _Rendered_ {
   heads: Map<number, string>
 }
 
+// a line, what it is, and its key, what it is across every version of the
+// file: a statement, its if's opening or closing, a block's head or end,
+// or the blank after a block, by their ids
 interface _Line_Rendered_ {
   text: string
   tag: _Tag_Line_
+  key: string
 }
 
 type _Tag_Line_ = _HEAD_Tag_Line_ | _FOOT_Tag_Line_ | _STATEMENT_Tag_Line_ | _WRAP_Tag_Line_ | _BLANK_Tag_Line_
@@ -866,7 +1232,8 @@ function renderedOf__Model({
     if (index > 0) {
       lines.push({
         text: "",
-        tag: TAG_BLANK
+        tag: TAG_BLANK,
+        key: `BLANK:${model.blocks[index - 1]?.id ?? -1}`
       })
     }
     const head = block.kind === "FUNCTION"
@@ -881,7 +1248,8 @@ function renderedOf__Model({
       tag: {
         kind: "HEAD",
         id: block.id
-      }
+      },
+      key: `HEAD:${block.id}`
     })
     for (const statement of block.statements) {
       const text = statement.template.replaceAll("{value}", model.names.value).replaceAll("{options}", model.names.options)
@@ -899,21 +1267,24 @@ function renderedOf__Model({
           tag: {
             kind: "WRAP",
             id: statement.id
-          }
+          },
+          key: `WRAP_OPEN:${statement.id}`
         })
         lines.push({
           text: `    ${text}`,
           tag: {
             kind: "STATEMENT",
             id: statement.id
-          }
+          },
+          key: `STATEMENT:${statement.id}`
         })
         lines.push({
           text: "  }",
           tag: {
             kind: "WRAP",
             id: statement.id
-          }
+          },
+          key: `WRAP_CLOSE:${statement.id}`
         })
       }
       else {
@@ -922,7 +1293,8 @@ function renderedOf__Model({
           tag: {
             kind: "STATEMENT",
             id: statement.id
-          }
+          },
+          key: `STATEMENT:${statement.id}`
         })
       }
     }
@@ -931,7 +1303,8 @@ function renderedOf__Model({
       tag: {
         kind: "FOOT",
         id: block.id
-      }
+      },
+      key: `FOOT:${block.id}`
     })
   })
   return {

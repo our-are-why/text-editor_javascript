@@ -810,22 +810,54 @@ function cutOf__Region({
       }
     const span_Before = span(segments_Before, group.first_Before, group.end_Before, from_Before)
     const span_After = span(segments_After, group.first_After, group.end_After, from_After)
+    // a side with nothing, at a line's start, across from whole lines taken
+    // out or put in, is before that line, no line of its own, as a change
+    // read by lines says it; where it had been given that line, the next,
+    // unchanged, said to be the change's in the copy, a whole line taken
+    // out said to be on the line after it
+    const linesOf = (
+      side: _Side_Reading_,
+      span_Side: {
+        from: number
+        to: number
+      },
+      side_Other: _Side_Reading_,
+      span_Other: {
+        from: number
+        to: number
+      }
+    ) => {
+      const lines = linesOf__Span({
+        starts: side.starts,
+        from: span_Side.from,
+        to: span_Side.to
+      })
+      const isLineStart = span_Side.from === 0 || side.chars[span_Side.from - 1] === "\n"
+      return span_Side.from === span_Side.to && isLineStart && span_Other.to > span_Other.from && side_Other.chars[span_Other.to - 1] === "\n"
+        ? {
+          first: lines.first,
+          last: lines.first - 1
+        }
+        : lines
+    }
     const units = new Set([
       ...segments_Before.slice(group.first_Before, group.end_Before),
       ...segments_After.slice(group.first_After, group.end_After)
     ].map((segment) => segment.unit))
     return {
       unit: {
-        before: linesOf__Span({
-          starts: side_Before.starts,
-          from: span_Before.from,
-          to: span_Before.to
-        }),
-        after: linesOf__Span({
-          starts: side_After.starts,
-          from: span_After.from,
-          to: span_After.to
-        }),
+        before: linesOf(
+          side_Before,
+          span_Before,
+          side_After,
+          span_After
+        ),
+        after: linesOf(
+          side_After,
+          span_After,
+          side_Before,
+          span_Before
+        ),
         reading: [...units].some((unit) => reading.units[unit]?.kind === "REWRITTEN") ? "REWRITTEN" : "EDITED"
       },
       range_Before: rangeOf__Span({

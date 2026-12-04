@@ -505,6 +505,15 @@ read by its structure soundly.
    order, are one change taken out, `changesOf__Reading`'s cut, so one
    move's said of them, where an extraction's statements had each been a
    change of their own, into the one change their new function's put in
-   by, and two moves were offered that couldn't both be said. Open: what's left of
+   by, and two moves were offered that couldn't both be said.
+   **Threaded, 2026-12-04,** `planted-threaded`, ideas sharing lines read
+   in steps through the protocol: a change's side with nothing, at a line's
+   start, across from whole lines taken out or put in, is before that line,
+   no line of its own, `changesOf__Reading`'s lines, as a change read by
+   lines says it, where it had been given the next line, unchanged, the
+   copy's lines of a line taken out said to be the one after; and a step of
+   a unit read in steps with no lines refused, saying to take in a kept
+   line, as a unit's text is its lines and not the break after, so none
+   had left an empty line where the step meant none. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

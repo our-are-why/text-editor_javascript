@@ -922,6 +922,16 @@ function readOf__Grouping({
       issues.push(`change ${number} is read in steps, but has no lines ${unit_Grouped.before.last < unit_Grouped.before.first ? "as you were given them" : "in your copy"}: a unit read in steps has lines on both sides, as one new or removed is one step`)
       return []
     }
+    // a step between with no lines can't be said, as a unit's text is its
+    // lines, not the break after its last, so none would leave a blank line
+    // where the step means none; where it had, silently, the lines a step
+    // took out whole left as an empty line, the text applied not the text
+    // meant
+    const index_Empty = unit_Grouped.betweens.findIndex((between) => between.lines.length === 0)
+    if (index_Empty !== -1) {
+      issues.push(`change ${number}'s step ${index_Empty + 1} has no lines: a step of a unit read in steps keeps a line, as its lines are what's between the unit's first and last, not the break after, so take into the unit a line kept beside it, above or below, in every step`)
+      return []
+    }
     const changeOf = (number_Step: number, reading: _Reading_Change_): _Change_Copy_ => ({
       number: number_Step,
       path: file.given.path,

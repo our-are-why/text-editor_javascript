@@ -695,8 +695,33 @@ lines and branches, above:
   change each, into the one change their new function's put in by, fixed
   in the cut, STRUCTURE.md, its input kept. Then 2,000 runs on seeds 1, 2
   and 3, holding; `planted` on 9 and 10, `structured` and
-  `structured-markdown` on 24 and 25, holding. Next: ideas that
-  intersect, threaded.
+  `structured-markdown` on 24 and 25, holding.
+
+  `planted-threaded`, the same file, 2026-12-04, from the user's: go ahead
+  with stage 3. Ideas planted anywhere, a rename through them all, sharing
+  lines; handed back by the stand-in through the protocol: doctor's
+  changes gathered into regions by their lines, each bounded by kept lines
+  found in every version of the file by their keys, what each line is
+  across versions, so each region's text after each idea known, and the
+  ideas that changed it, in order; a region one idea changed that idea's,
+  one more changed read in steps, a step each, stated one on another, a
+  stepped region with no lines a side or a step taking in a kept line
+  beside it; every region a unit once any's stepped, as a file with units
+  is read by them alone. Holding that the grouping's taken and that the
+  ideas so far, their proposals applied, give the file with every region
+  as they left it, a later idea's step applying only with the earlier's.
+  Runs whose truth can't be followed, a boundary line moved away and back,
+  passed over, about one in twenty-five, `why_PassedOver` saying why. Its
+  findings, doctor's: an empty side across from whole lines taken out or
+  put in given the next line, unchanged, as its own, the copy's lines of a
+  line taken out said to be the line after it, which had passed over
+  nearly half the runs; and a step with no lines taken, its lines left as
+  an empty line, the text applied not the text meant, now refused, saying
+  to take in a kept line; both fixed as STRUCTURE.md says, their inputs
+  kept. Also found, the stand-in's own: units said for stepped regions
+  only, where once any's said every changed line needs one. Then 2,000
+  runs on seeds 1, 2 and 3, holding; `planted` on 11, `planted-grouped`
+  on 4, `structured` and `structured-markdown` on 26, holding.
 
   Fixed from what was open, 2026-12-03, the user's to decide: a proposal
   carried across an edit of its line, not its words, made stale and its

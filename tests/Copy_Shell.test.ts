@@ -703,6 +703,11 @@ test("a unit read in steps refused: its steps in one proposal; one with no lines
   expect(removed.checked.issues).toContain("change 3 is read in steps, but has no lines in your copy: a unit read in steps has lines on both sides, as one new or removed is one step")
 })
 
+test("a step of a unit read in steps with no lines refused, saying to take in a line kept beside the unit; where it had been taken, the lines it took out whole left as an empty line, the text applied not the text meant, found by planted-threaded", () => {
+  const empty = steppedLanded([{ ...UNITS_STEPPED[0]!, betweens: [{ lines: [], reading: "REWRITTEN" }] }], [{ title: "Cap the delay", changes: [3] }, { title: "Name the base delay", changes: [1, 4] }])
+  expect(empty.checked.issues.filter((issue) => issue.startsWith("change 3's step 1 has no lines: a step of a unit read in steps keeps a line"))).toHaveLength(1)
+})
+
 // the cap, with the rename's step stated on its words, revised by a job of
 // its own: the rename isn't in that job's copy, as it's no proposal the job
 // revises nor one the cap is stated on

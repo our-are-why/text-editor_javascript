@@ -7,7 +7,8 @@ import {
   arbitrary_Planted,
   issuesOf__Planted,
   arbitrary_Apart,
-  issuesOf__Grouped
+  issuesOf__Grouped,
+  issuesOf__Threaded
 } from "./planted.ts"
 
 // a property: ideas planted in a JavaScript file, tests/planted.ts, each
@@ -38,6 +39,19 @@ test("planted-grouped: ideas planted apart, each in blocks of its own, handed ba
       expect(issuesOf__Grouped({
         input
       })).toEqual([])
+    },
+    numRuns: 200
+  })
+})
+
+test("planted-threaded: ideas planted anywhere, a rename through them all, sharing lines, handed back by an agent that knows them through doctor's own protocol, a region more than one idea changed read in steps, a step each, stated one on another; the grouping's taken, and the ideas so far, their proposals applied, give the file as those ideas left it, a later idea's step applying only with the earlier's", () => {
+  checkedFuzz({
+    name: "planted-threaded",
+    arbitrary: arbitrary_Planted,
+    predicate: (input) => {
+      expect(issuesOf__Threaded({
+        input
+      }).issues).toEqual([])
     },
     numRuns: 200
   })

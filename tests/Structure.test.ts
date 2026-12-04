@@ -499,6 +499,24 @@ test("statements moved together, side by side either side, one change taken out,
   ])
 })
 
+test("a whole line taken out is before the line after it in what's proposed, no line of its own there, and a whole line put in before the line after it in what was, as a change read by lines says them; where the side with nothing had been given the next line, unchanged, said to be the change's, found by planted-threaded", () => {
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const linesOf = (text_Before: string, text_After: string) => {
+    const changes = changesOf__Reading({
+      text_Before: textOf(text_Before),
+      text_After: textOf(text_After),
+      reading: readOf__Structure({ module_Structure: module_JavaScript, text_Before, text_After })
+    })
+    return changes.kind === "READ" ? changes.changes.map((change) => [change.unit.before, change.unit.after]) : changes.kind
+  }
+  expect(linesOf("const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n", "const a = 1;\nconst c = 3;\n")).toEqual([
+    [{ first: 1, last: 1 }, { first: 1, last: 0 }]
+  ])
+  expect(linesOf("const a = 1;\nconst c = 3;\n", "const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n")).toEqual([
+    [{ first: 1, last: 0 }, { first: 1, last: 1 }]
+  ])
+})
+
 // TypeScript's, TSX's and JSON's structures, doctor:typescript, doctor:tsx
 // and doctor:json, each read as JavaScript's is
 

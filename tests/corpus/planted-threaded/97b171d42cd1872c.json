@@ -1,0 +1,39 @@
+{
+ "message": "the first 1 ideas' proposals applied aren't the file as those ideas left it: a callback's one statement moved out by one idea and another moved in by a later, the step between with no lines, taken by doctor and left as an empty line",
+ "input": {
+  "blocks": [
+   {
+    "kind": "CALLBACK",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 2
+   },
+   {
+    "kind": "CALLBACK",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "MOVE",
+    9,
+    713799991,
+    807960921
+   ],
+   [
+    "REMOVE",
+    863596937,
+    31241963,
+    1411449328
+   ],
+   [
+    "MOVE",
+    1612353145,
+    743501045,
+    227676740
+   ]
+  ]
+ }
+}
