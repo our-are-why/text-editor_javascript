@@ -1,7 +1,15 @@
 import {
   expect,
-  test
+  test,
+  spyOn
 } from "bun:test"
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync
+} from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import fc from "fast-check"
 import {
   readOf__Structure,
@@ -12,22 +20,16 @@ import {
   type _Range_Text_
 } from "../source/core/documents/index.ts"
 import {
-  structureOf__Grammar,
-  isUnit__JavaScript,
-  PATH_GRAMMAR__JAVASCRIPT,
-  structuresOf__Program,
-  problemsOf__Copy
+  problemsOf__Copy,
+  structuresOf__Project
 } from "../source/program/Structures_Program.ts"
+import { MODULE_STRUCTURE as module_JavaScript } from "../structures/javascript.ts"
 import { checkedFuzz } from "./fuzzing.ts"
+import { structuresReady } from "./structures.ts"
 
 // a change read by its syntax, both sides' trees matched: each unit a
 // construct, new, removed, edited, rewritten or moved, its parts the runs
 // of its own text taken out, put in, moved out or moved in
-
-const module_JavaScript = await structureOf__Grammar({
-  path_Grammar: PATH_GRAMMAR__JAVASCRIPT,
-  isUnit: isUnit__JavaScript
-})
 
 const readOf = (
   text_Before: string,
@@ -163,7 +165,7 @@ test("a text that parses has no problems; one with a call never closed has what'
 })
 
 test("an agent's copy's problems, each changed file's by the module for its kind, its extension's, each by its file and line: none for one that parses, none for a kind with no module, as Markdown here, none for a file removed", async () => {
-  const structures = await structuresOf__Program()
+  const structures = structuresReady
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const fileOf = (path: string, text_Copy: string, kind: "CHANGE" | "REMOVE") => ({
     given: { path, version: "", text_Document: textOf(""), ending: "LF" as const, proposed: [], sources: [], text: textOf(""), isPresent: true, frames: [] },
@@ -350,4 +352,51 @@ test("structured: a JavaScript text edited at random by its lines, what's outsid
     },
     numRuns: 300
   })
+})
+
+test("a project's structure modules, given in, never fixed: named in its config, doctor's own by doctor: and its name, the project's own by a path from its folder, each kind of file by its extension, a module's file loaded once for every kind it's named for; with no config, none, every file read by its lines and words; what can't be used said and passed over, the rest used, and a config that isn't one, or isn't JSON, said, none used; where the program had fixed JavaScript's, TypeScript's and JSON's itself", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "doctor-structures-"))
+  const path_Config = join(dir, ".doctor", "config.json")
+  const said: Array<string> = []
+  const spy = spyOn(console, "error").mockImplementation((...items: Array<unknown>) => {
+    said.push(items.map(String).join(" "))
+  })
+  try {
+    expect(await structuresOf__Project({ path_Config, dir_Project: dir })).toEqual({})
+    expect(said).toEqual([])
+    mkdirSync(join(dir, ".doctor"))
+    mkdirSync(join(dir, "tools"))
+    await Bun.write(join(dir, "tools", "words.ts"), "export { MODULE_STRUCTURE }\nconst MODULE_STRUCTURE = { treeOf: (text: string) => ({ type: \"document\", from: 0, to: [...text].length, children: [] }), isUnit: () => false, problemsOf: () => [] }\n")
+    await Bun.write(join(dir, "tools", "nothing.ts"), "export { OTHER }\nconst OTHER = 1\n")
+    await Bun.write(path_Config, JSON.stringify({ structures: { js: "doctor:javascript", mjs: "doctor:javascript", md: "./tools/words.ts", py: "doctor:python", txt: "./tools/nothing.ts", ".ts": "doctor:typescript", rb: "ruby" } }))
+    const structures = await structuresOf__Project({ path_Config, dir_Project: dir })
+    expect(Object.keys(structures).sort()).toEqual(["js", "md", "mjs"])
+    expect(structures["js"]).toBe(module_JavaScript)
+    expect(structures["mjs"]).toBe(module_JavaScript)
+    expect(structures["md"]?.treeOf("a b")).toEqual({ type: "document", from: 0, to: 3, children: [] })
+    expect(said.length).toBe(1)
+    for (const part of [
+      "config.structures.py: doctor:python is ",
+      "which isn't there",
+      "config.structures.txt: ./tools/nothing.ts, ",
+      "gives no MODULE_STRUCTURE with treeOf, isUnit and problemsOf",
+      "config.structures..ts: its extension's written without its dot",
+      "config.structures.rb: ruby isn't one of doctor's own"
+    ]) expect(said[0]).toContain(part)
+    said.length = 0
+    await Bun.write(path_Config, JSON.stringify({ structure: { js: "doctor:javascript" } }))
+    expect(await structuresOf__Project({ path_Config, dir_Project: dir })).toEqual({})
+    expect(said.length).toBe(1)
+    expect(said[0]).toContain("config.structure isn't one of its fields")
+    expect(said[0]).toContain("config.structures is missing")
+    said.length = 0
+    await Bun.write(path_Config, "{ structures")
+    expect(await structuresOf__Project({ path_Config, dir_Project: dir })).toEqual({})
+    expect(said.length).toBe(1)
+    expect(said[0]).toContain("it isn't JSON")
+  }
+  finally {
+    spy.mockRestore()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

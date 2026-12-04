@@ -6,7 +6,8 @@ import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
 import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, problemsOf__Task, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
 import { onFile } from "./threads.ts"
-import { structuresOf__Program, readingsOf__Copy } from "../source/program/Structures_Program.ts"
+import { readingsOf__Copy } from "../source/program/Structures_Program.ts"
+import { structuresReady } from "./structures.ts"
 import { grownOf, type _Step_Grown_ } from "./grown.ts"
 
 // an agent's working copy as the core sees it: what it's given, each file
@@ -102,7 +103,7 @@ const SLEEP_BEFORE = "function sleep(ms, signal) {\n  return new Promise((resolv
 const SLEEP_AFTER = "function sleep(ms, signal) {\n  return new Promise((resolve, reject) => {\n    if (signal?.aborted) return reject(signal.reason);\n    const onAbort = () => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    };\n    const timer = setTimeout(() => {\n      signal?.removeEventListener(\"abort\", onAbort);\n      resolve();\n    }, ms);\n    signal?.addEventListener(\"abort\", onAbort, { once: true });\n  });\n}\n"
 
 test("handed back read by its syntax, then each proposal landed read by it alone, as it's drawn, its changes' parts by unit, a unit's parts in two changes the same unit, as the arrow function moved out of the call and into the new declaration: a file the program's given a reading has its changes cut by it, sleep's four, the guard and new declaration put in at one point, resolve made a callback, the arrow function taken out, onAbort put in where it was; grouped into two proposals as an agent would, the listener let go of and the timer's callback, landing with nothing wrong; where its changes had been two rewritten runs of lines", async () => {
-  const structures = await structuresOf__Program()
+  const structures = structuresReady
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
@@ -182,7 +183,7 @@ test("handed back read by its syntax, then each proposal landed read by it alone
 })
 
 test("a proposal whose changes were cut by lines, as every one was before files were read by their syntax, read with no parts where its parts don't hold all of a change's words: sleep's two runs of lines each take out tokens its reading keeps, the timer's and the call's, and put them back, so its parts alone would leave them unboxed, read as untouched; the change drawn as before", async () => {
-  const structures = await structuresOf__Program()
+  const structures = structuresReady
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
@@ -205,7 +206,7 @@ test("a proposal whose changes were cut by lines, as every one was before files 
 })
 
 test("a task's problems, what applying it now would leave in its files, your edits and what's accepted, by each file's own check: none while it parses; your edit leaving a call unclosed, its problem by its line; told the core, a proposal of it that isn't a fix can't be accepted, nor the task applied, a rejection still taken; told again the same, nothing's told; cleared, nothing's refused for them", async () => {
-  const structures = await structuresOf__Program()
+  const structures = structuresReady
   let count_Changed = 0
   const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => 0, observers: [{ changed: () => { count_Changed += 1 }, effected: () => {} }] })
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf(TEXT), isPresent: true })
@@ -236,7 +237,7 @@ test("a task's problems, what applying it now would leave in its files, your edi
 })
 
 test("a task's problems fixed by a proposal: a job given the file as the task has it, your edit leaving a call unclosed in it, hands back a fix and a change elsewhere; while the problem stands only the fix is accepted, alone, or with what else is waiting where that leaves the file parsing, and the task isn't applied; once it's accepted the problem's gone and the rest is accepted, the task applied; where every accept had been refused while there were any, a fix's too, so nothing but your own hand could fix them", async () => {
-  const structures = await structuresOf__Program()
+  const structures = structuresReady
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
@@ -274,7 +275,7 @@ test("a task's problems fixed by a proposal: a job given the file as the task ha
 })
 
 test("a task's file accepted all at once while it has problems where what's waiting in it leaves it parsing, as that's a fix, and not where it doesn't", async () => {
-  const structures = await structuresOf__Program()
+  const structures = structuresReady
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]

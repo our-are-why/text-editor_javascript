@@ -74,7 +74,7 @@ import {
 import {
   problemsOf__Copy,
   readingsOf__Copy,
-  structuresOf__Program,
+  structuresOf__Project,
   type _Structures_Program_
 } from "./Structures_Program.ts"
 
@@ -157,6 +157,7 @@ class _Program_ {
   isClosing: boolean
   isQueued_State: boolean
   isQueued_Reading: boolean
+  promise_Structures: Promise<_Structures_Program_>
   mailbox: _Mailbox_Shell_
   shell: _Shell_
   pages: _Pages_Program_
@@ -202,6 +203,14 @@ class _Program_ {
     }
     this.isQueued_State = false
     this.isQueued_Reading = false
+    this.promise_Structures = structuresOf__Project({
+      path_Config: join(
+        this.dir_Project,
+        DIR_DOCTOR,
+        NAME_CONFIG
+      ),
+      dir_Project: this.dir_Project
+    })
     this.shell = new _Shell_({
       model_Shell,
       clock: () => Date.now(),
@@ -808,11 +817,11 @@ class _Program_ {
       unplaceables,
       problems: problemsOf__Copy({
         files,
-        structures: await PROMISE__STRUCTURES
+        structures: await this.promise_Structures
       }),
       readings: readingsOf__Copy({
         files,
-        structures: await PROMISE__STRUCTURES
+        structures: await this.promise_Structures
       })
     }
   }
@@ -864,7 +873,7 @@ class _Program_ {
   readingQueued(): void {
     if (this.isQueued_Reading) return
     this.isQueued_Reading = true
-    PROMISE__STRUCTURES
+    this.promise_Structures
       .then((structures) => {
         this.isQueued_Reading = false
         this.readProposals(structures)
@@ -1428,8 +1437,6 @@ async function writtenIf__File({
   return true
 }
 
-const PROMISE__STRUCTURES = structuresOf__Program()
-
 const DIR_DOCTOR = ".doctor"
 
 const NAME_ENDPOINT = "endpoint.json"
@@ -1437,6 +1444,10 @@ const NAME_ENDPOINT = "endpoint.json"
 const NAME_LOCK = "lock"
 
 const NAME_STATE = "state.json"
+
+// a project's config, beside doctor's state but kept with the project, as
+// .doctor/.gitignore leaves it: the structure modules it names
+const NAME_CONFIG = "config.json"
 
 const NAMES_IGNORED = [
   NAME_ENDPOINT,

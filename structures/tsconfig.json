@@ -1,0 +1,12 @@
+{
+  // structures/, the ready-made structure modules beside doctor's source,
+  // each named by a project's .doctor/config.json, doctor:<name>, or used
+  // in a project's own: each a kind of file's syntax from a tree-sitter
+  // grammar, run in doctor's program, so Bun's types, and no DOM
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": ["bun"]
+  },
+  "include": ["./**/*"]
+}

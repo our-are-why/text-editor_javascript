@@ -87,6 +87,18 @@ Decided 2026-12-04, from the user's, and asked:
   own `.wasm`, JavaScript, TypeScript and TSX, JSON, to begin with; their
   native builds never run, `trustedDependencies` empty in `package.json`.
   Markdown's grammar ships no `.wasm`: its parser's chosen when it's built.
+- **given in, never fixed.** Decided 2026-12-04, from the user's: i just
+  want to be clear that doctor should have no parsing baked in what so
+  ever; asked, given in, not fixed. doctor's core and matcher know no
+  syntax, only the tree a module gives; a project names each kind of
+  file's module, by its extension, in its `.doctor/config.json`, kept
+  with the project as `.doctor/.gitignore` leaves it: one of doctor's own,
+  `doctor:<name>`, from `structures/` beside its source, or its own, a path
+  from its folder, a file giving `MODULE_STRUCTURE`, so a project tightens
+  or loosens what's a unit, or what's broken, as it likes. A kind of file
+  with none, every one without a config, is read by its lines and words.
+  A Markdown module, whatever finds its blocks and splits its sentences
+  and words, is a module like any other, never doctor's core.
 - **units at the level a reviewer decides at:** statements and sentences,
   each new, removed, edited, rewritten, moved, or moved and edited; never
   fused with a neighbour, so each answers to one counterpart, one to one,
@@ -354,8 +366,19 @@ read by its structure soundly.
    note says a fix is still accepted. A job offered on a task with
    problems is told them first, its brief's `problems` by file and line,
    its offer saying to fix them before anything else it asks.
-5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
-   indents for the rest;
+   **Given in, built 2026-12-04:** the tree-sitter adapter,
+   `structureOf__Grammar`, and which nodes are units, `isUnit__JavaScript`
+   and the rest, moved out of the program into `structures/`, with a
+   module's file for each, `javascript`, `typescript`, `tsx`, `json`, each
+   giving `MODULE_STRUCTURE`; the program loads what a project's config
+   names as it starts, `structuresOf__Project`, its config checked,
+   `CHECK_CONFIG`, a module's file loaded once for every kind it's named
+   for, what it can't use said and passed over, and no config no modules.
+   The `retry` sample names `doctor:javascript` and `doctor:json`, so a
+   demo made from it reads them by syntax. Read again only as the program
+   starts: a config changed while it runs isn't heard.
+5. TypeScript, JSON; Markdown, a module of its own, its parser chosen; a
+   tree of brackets and indents for the rest;
 6. measured on this project's own history, every commit's change to a
    TypeScript or Markdown file read, where a unit spans two constructs
    and where a pair shares too little counted, and properties holding

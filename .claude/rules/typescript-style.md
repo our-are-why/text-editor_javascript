@@ -50,7 +50,11 @@ sample in a scene's template literal, is content: leave it as written.
   putting the layers together, the core, both transports and the project's
   folder, and no part of the core. Beside `source/`, `vscode/`, a deployment
   target, the program composed with what VS Code needs, its page shown in VS
-  Code's tabs; and `playground/`, a host showing the parts' views. **The
+  Code's tabs; `playground/`, a host showing the parts' views; and
+  `structures/`, the ready-made structure modules a project's
+  `.doctor/config.json` names, `doctor:<name>`, each a kind of file's
+  syntax from a tree-sitter grammar, loaded by the program, using only the
+  core's index, as a project's own module would. **The
   layers:** each imports only its own and the core's, the core only itself,
   and the program the core's and the agent's, the UI's page built by its
   path, never imported; what's a file's, as a selection, is the documents
