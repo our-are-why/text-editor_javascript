@@ -15,6 +15,10 @@ import {
   Language,
   type Node
 } from "web-tree-sitter"
+import {
+  costUnit,
+  costMove
+} from "../tests/cost.ts"
 
 // how much the tests can be trusted to catch what's wrong: a source file
 // changed a little at a time, each change a mutant, each run against the
@@ -101,10 +105,6 @@ const testsDefault = [
 // a run of the tests takes seconds, so one past half a minute has hung or slowed
 // ten times over, killed as surely as one that fails
 const secondsMost = 30
-// a reading's cost, its characters taken out or put in, and a unit said or a
-// move said weighed as so many characters more
-const costUnit = 5
-const costMove = 10
 // what a run of the tests says: its colours, a test failed, an error
 const regexpColour = /\x1b\[[0-9;]*m/g
 const regexpFail = /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/
@@ -133,12 +133,12 @@ const operatorsFlipped = new Map([
 // what the copy runs to read the real changes, by the copy's own doctor and
 // modules: each one's hash of its reading, its changes cut by it, and its
 // changes by lines, as a file read by no module's are; and the reading's
-// cost, what it marks taken out or put in, spacing aside, then that with
-// each unit it says, COST_UNIT, and each move, COST_MOVE, weighed in: a
-// reading that says a change with less costs less, so where neither reading
-// of a survivor's is plainly right, which explains the change the more
-// cheaply is measured, never judged by eye
+// cost, tests/cost.ts, its characters taken out or put in, then that with
+// its units and moves weighed in, so where neither reading of a survivor's
+// is plainly right, which explains the change the more cheaply is measured,
+// never judged by eye
 const textDigest = `import { readOf__Structure, changesOf__Reading, changesOf__Units, unitsOf__Lines, parseTexts_Line } from "./source/core/documents/index.ts"
+import { costOf__Reading } from "./tests/cost.ts"
 import { MODULE_STRUCTURE as ts } from "./structures/typescript.ts"
 import { MODULE_STRUCTURE as tsx } from "./structures/tsx.ts"
 import { MODULE_STRUCTURE as md } from "./structures/markdown.ts"
@@ -152,14 +152,8 @@ for (const text of texts) {
   const model_After = { lines: parseTexts_Line(text.after), marks: [] }
   const changes = changesOf__Reading({ text_Before: model_Before, text_After: model_After, reading })
   const changes_Lines = changesOf__Units({ text_Before: model_Before, text_After: model_After, units: unitsOf__Lines({ lines_Before: text.before.split("\\n"), lines_After: text.after.split("\\n") }) })
-  const codePoints = { BEFORE: Array.from(text.before), AFTER: Array.from(text.after) }
-  let chars = 0
-  let moves = 0
-  for (const unit of reading.units) {
-    if (unit.isMoved) moves += 1
-    for (const part of unit.parts) if (part.role === "TAKEN_OUT" || part.role === "PUT_IN") chars += codePoints[part.side].slice(part.from, part.to).filter((char) => char.trim() !== "").length
-  }
-  lines.push(\`\${text.key.split(" ").join("_")} \${Bun.hash(JSON.stringify([reading.units, changes, changes_Lines])).toString(16)} \${chars} \${chars + ${costUnit} * reading.units.length + ${costMove} * moves}\`)
+  const cost = costOf__Reading({ reading, text_Before: text.before, text_After: text.after })
+  lines.push(\`\${text.key.split(" ").join("_")} \${Bun.hash(JSON.stringify([reading.units, changes, changes_Lines])).toString(16)} \${cost.chars} \${cost.cost}\`)
 }
 console.log(lines.join("\\n\\u0000\\n"))
 `
@@ -537,7 +531,7 @@ async function effectsOf({
     if (changed.length === 0) count_None += 1
     console.log(`${index + 1}/${survivors.length} ${changed.length === 0 ? "no effect     " : `${String(changed.length).padStart(4)} changed`} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 40))} to ${JSON.stringify(mutant.replacement.slice(0, 30))}${changed.length === 0 ? "" : `, ${costsOf__Changed(changed)}, as ${changed[0]!.key}`}`)
   }
-  console.log(`\n${count_None} of ${survivors.length} survivors change no reading of ${baseline.size} real changes; ${survivors.length - count_None} change some, blind spots; the costs, the mutant's against the file's as it is, each a reading's characters taken out or put in, then with ${costUnit} a unit and ${costMove} a move`)
+  console.log(`\n${count_None} of ${survivors.length} survivors change no reading of ${baseline.size} real changes; ${survivors.length - count_None} change some, blind spots; the costs, the mutant's against the file's as it is, each a reading's characters taken out or put in, then with ${costUnit} a unit and ${costMove} a move, tests/cost.ts`)
 }
 
 // a reading the mutant changes, by its real change's key, and its costs, as

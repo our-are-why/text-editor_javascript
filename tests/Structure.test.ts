@@ -27,6 +27,7 @@ import { MODULE_STRUCTURE as module_JavaScript } from "../structures/javascript.
 import { MODULE_STRUCTURE as module_Markdown } from "../structures/markdown.ts"
 import { checkedFuzz } from "./fuzzing.ts"
 import { structuresReady } from "./structures.ts"
+import { costOf__Reading } from "./cost.ts"
 import { issuesOf } from "./held.ts"
 import {
   plantedOf,
@@ -560,6 +561,59 @@ test("a construct only added to is an edit of it, what's added put in, never wha
     `EDITED lexical_declaration: PUT_IN "threadedOf({", PUT_IN ",\\n  thread\\n})"`,
     `NEW pair: PUT_IN "proposed:"`
   ])
+})
+
+// a tangled reading pinned by what it costs, tests/cost.ts: where neither
+// of two readings is plainly right, the one that explains the change the
+// more cheaply is the better, so each test holds a real change, shrunk,
+// to cost no more than it does now; it fails only if the reading gets
+// dearer, never when it gets better. Each mechanism's own, found when
+// scoring the mutation campaign's survivors, its mutant reading it dearer
+
+const costIn = (
+  extension: string,
+  text_Before: string,
+  text_After: string
+): number => costOf__Reading({
+  reading: readOf__Structure({
+    module_Structure: structuresReady[extension]!,
+    text_Before,
+    text_After
+  }),
+  text_Before,
+  text_After
+}).cost
+
+test("the bottom-up pass pairs a construct with the one it shares most with, by its children matched in it: an expression wrapped in a conditional, the call it was the else branch, its reading no dearer than it is, 107, though tangled, as its empty object matches the new call's; where a node's descendants had been counted from the wrong end, the reading dearer", () => {
+  expect(costIn(
+    "ts",
+    "function nodeOf__Tree({\n}: _Api___nodeOf__Tree_): _Node_Structure_ {\n  {\n    node.children.flatMap((child) => child === null\n      ? []\n      : [\n        nodeOf__Tree({\n        })\n      ])\n  }\n}",
+    "function nodeOf__Tree({\n}: _Api___nodeOf__Tree_): _Node_Structure_ {\n  {\n    node.childCount === 0 && isProse(node.type)\n      ? wordsOf__Span({\n      })\n      : node.children.flatMap((child) => child === null\n        ? []\n        : [\n          nodeOf__Tree({\n                       text,\n          })\n        ])\n  }\n}"
+  )).toBeLessThanOrEqual(107)
+})
+
+test("the bottom-up pass weighs a pair by what's matched in it against all either side holds: an expression wrapped in a conditional and its call given more arguments, its reading no dearer than it is, 93; where what's matched away had been added to the count, not taken from it, the reading dearer", () => {
+  expect(costIn(
+    "ts",
+    "function nodeOf__Tree({\n}: _Api___nodeOf__Tree_): _Node_Structure_ {\n  {\n    node.children.flatMap((child) => child === null\n      ? []\n      : [\n        nodeOf__Tree({\n          node: child,\n        })\n      ])\n  }\n}",
+    "function nodeOf__Tree({\n}: _Api___nodeOf__Tree_): _Node_Structure_ {\n  {\n    node.childCount === 0 && isProse(node.type)\n      ? wordsOf__Span({\n      })\n      : node.children.flatMap((child) => child === null\n        ? []\n        : [\n          nodeOf__Tree({\n            node: child,\n            text,\n            indices_CodePoint,\n            isProse\n          })\n        ])\n  }\n}"
+  )).toBeLessThanOrEqual(93)
+})
+
+test("the top-down pass pairs what's the same down to the least height, two: an expression wrapped in a conditional, its call's one argument renamed, its reading no dearer than it is, 108, though tangled; where only what's taller had been paired top-down, the reading dearer", () => {
+  expect(costIn(
+    "ts",
+    "function nodeOf__Tree({\n}: _Api___nodeOf__Tree_): _Node_Structure_ {\n  {\n    node.children.flatMap((child) => child === null\n      ? []\n      : [\n        nodeOf__Tree({\n        })\n      ])\n  }\n}",
+    "function nodeOf__Tree({\n}: _Api___nodeOf__Tree_): _Node_Structure_ {\n  {\n    node.childCount === 0 && isProse(node.type)\n      ? wordsOf__Span({\n      })\n      : node.children.flatMap((child) => child === null\n        ? []\n        : [\n          nodeOf__Tree({\n            child,\n          })\n        ])\n  }\n}"
+  )).toBeLessThanOrEqual(108)
+})
+
+test("recovery weighs what's unmatched by its words, a word found once either side weighing more: an import's list given a name and a type, its reading no dearer than it is, 27, a name and a keyword put in; where nothing had been weighed, the list's names read as taken out and put in again", () => {
+  expect(costIn(
+    "ts",
+    "import {\n  _Box_Reading_\n} from \"s1\"\nimport {\n} from \"s2\"",
+    "import {\n  _Module_Reading_,\n  type _Box_Reading_,\n} from \"s1\"\nimport {\n} from \"s2\""
+  )).toBeLessThanOrEqual(27)
 })
 
 test("a construct known by its own words and its parts, not what it holds: two callbacks, a statement moved from one into the other, only it moved, each callback its own by its label; a statement taken into a new function and edited, moved and edited there, not the call put in its place; a statement moved, its number and a name in it changed, still moved; a function's parameters renamed and its statement replaced, its parameters and body its own; a callback's statement moved into another's in place of one removed, each callback's function and parameters its own; where callbacks had been paired crosswise, statements read as taken out and put in, and parameters as moved", () => {

@@ -284,3 +284,16 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   is, which holds without it, the holder's rule doing that work; then a
   test of what it did wrong, failing with it in. Its four survivors gone
   with it.
+- **2026-12-04, the tangled ones pinned by cost:** the mechanisms that pay
+  their way, scored again on ef304e2 against 436 real changes, the dice
+  dearer without in 26 of 27, recovery's weights in 44 of 48, the least
+  height in 21 of 23, a dice count in its one; for each, the smallest real
+  change its mutant reads dearer, shrunk while it still does, held by a
+  test to cost no more than it does now, `tests/Structure.test.ts`, the
+  cost `tests/cost.ts`, shared with the campaign; so it fails only if the
+  reading gets dearer, never when it gets better. Eight mutants killed, the
+  dice's four, its count, the least height, the weights' two, each run
+  alone. Three of the four an expression wrapped in a conditional, the
+  call it was its else branch; the fourth an import's list given a name
+  and a type. One more, a dice bound, cheaper in 14 and dearer in 13,
+  noise.
