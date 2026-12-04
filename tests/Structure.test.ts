@@ -625,6 +625,25 @@ test("recovery weighs what's unmatched by its words, a word found once either si
   )).toBeLessThanOrEqual(27)
 })
 
+test("a construct wrapped where it is, with an exact copy put in elsewhere, is edited in place, its wrapping put in, the copy new, as a move is something that left its place and its place, the pair under its key, still holds it, only wrapped; where the original had been paired with its exact copy, it was read as moved there, the wrapped one new", () => {
+  const item = "[{ kind: \"REPLACE\", next: \"200\" }]"
+  expect(readIn(
+    "js",
+    `hand({ changes: ${item} })\n`,
+    `hand({ changes: onFile(${item}) })\nconst typed = { changes: ${item} }\n`
+  )).toEqual([
+    `EDITED pair: PUT_IN "onFile(", PUT_IN ")"`,
+    `NEW lexical_declaration: PUT_IN "const typed = { changes: [{ kind: \\"REPLACE\\", next: \\"200\\" }] }"`
+  ])
+  expect(readIn(
+    "js",
+    `hand({ changes: ${item}, id: 1 })\n`,
+    `hand({ id: 1 })\nconst typed = { changes: ${item} }\n`
+  ).filter((line) => line.startsWith("MOVED "))).toEqual([
+    `MOVED pair: MOVED_OUT "changes: [{ kind: \\"REPLACE\\", next: \\"200\\" }]", MOVED_IN "changes: [{ kind: \\"REPLACE\\", next: \\"200\\" }]"`
+  ])
+})
+
 test("a construct known by its own words and its parts, not what it holds: two callbacks, a statement moved from one into the other, only it moved, each callback its own by its label; a statement taken into a new function and edited, moved and edited there, not the call put in its place; a statement moved, its number and a name in it changed, still moved; a function's parameters renamed and its statement replaced, its parameters and body its own; a callback's statement moved into another's in place of one removed, each callback's function and parameters its own; where callbacks had been paired crosswise, statements read as taken out and put in, and parameters as moved", () => {
   expect(readPlanted({ blocks: [{ kind: "CALLBACK", count: 1 }, { kind: "CALLBACK", count: 1 }], ideas: [["MOVE", 1236325663, 0, 0]] })).toEqual([
     `MOVED expression_statement: MOVED_OUT "options.items2.push(value * 32);", MOVED_IN "options.items2.push(value * 32);"`

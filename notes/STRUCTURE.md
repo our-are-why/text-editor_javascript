@@ -554,6 +554,20 @@ read by its structure soundly.
    either side, is kept its owner's, which did the work the weighing was
    for, a callback most of whose body went into a new function itself
    where it is. The history after: 1,199 moves from 1,365, 3,813 rewritten
-   from 4,046, none found wanting. Open: what's left of
+   from 4,046, none found wanting. **Origin, 2026-12-04,** the user's,
+   a move is something that left its place for another: a named construct
+   matched away from its parent's counterpart, where that counterpart
+   still holds an unmatched one of its type and name holding a copy of it,
+   or of a part of it of some height, never left, only wrapped or edited
+   where it is, so it's paired there, `keptAtOrigin__Moves`, and what it
+   had been matched to, a copy put in elsewhere, reads as new; where a
+   pair wrapped in place, an exact copy put in elsewhere, had been read as
+   moved to the copy, the wrapped one new. One there holding none of it, a
+   declaration of its name only, is another, so a declaration taken into
+   a new function still reads as moved there. Over the last sixty
+   commits, 2 readings changed, both the better, a pair edited in place
+   and an interface's member no longer moved to its copy; a wrap is a
+   move along the depth, which doctor doesn't name yet, wrapped and
+   unwrapped to come. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

@@ -323,3 +323,24 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   took two checks more, no change the same either side and no run of them
   side by side: the truth's reading taken by every check, 199 of 199; every
   corruption said; renamed words and doubled indents, no verdict changed.
+- **2026-12-04, the branch's pass,** the user's: only fuzz fuzzers and
+  tests related to this branch for now: its 14 other files changed since
+  development, 30 mutants each from its own lines, `MUTANTS_SINCE`. A first
+  pass on test files trimmed to those running the most of each file, which
+  dropped killers; then again with every test file that runs each, and the
+  tests its survivors had shown wanting, on 6110564. Again, against first:
+  Shell.ts 30 of 30 from 26, Check_Tasks.ts 7 of 7, Units_Structures.ts
+  10 of 10 from 8, the protocol 16 of 17, Copy_Shell.ts 28 of 30 from 26,
+  Reading_Shell.ts 27 from 23, Structures_Program.ts 27 from 24,
+  Reading_Host.ts 26 from 18, Projection_TextEditor.ts 26 from 15,
+  Program.ts 21 from 2, Grammar_Structures.ts 16 of 27 from 12,
+  Words_Structures.ts 6 of 8, markdown.ts 18, Model_Tasks.ts none on its
+  lines. Its findings: the program's reading of proposals and telling the
+  core each task's problems untested, now `tests/Reading_Program.test.ts`;
+  a task's problems squiggled in a text missing an edit at the document's
+  very start or end, fixed. What survives: fallbacks that can't be reached,
+  `?? 0` where the index is always there, the parser's null, a tree's
+  memory freed, a shortcut, a cache, a log; and to come, the program's
+  guard against a stale head and its queue, the projection's unit places,
+  a move's run marked moved, and Markdown's naming and its sentences' and
+  lines' ends, to be measured by their effect.

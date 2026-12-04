@@ -1,4 +1,7 @@
-import { test } from "bun:test"
+import {
+  expect,
+  test
+} from "bun:test"
 import fc from "fast-check"
 import {
   parseTexts_Line,
@@ -250,6 +253,12 @@ test("one proposal's idea threaded through another's, handed back in steps throu
       ] = answer_Changes.changes.filter((change) => change.step !== "").map((change) => change.number)
       const numbers_Rest = answer_Changes.changes.filter((change) => change.step === "").map((change) => change.number)
       if (number_First === undefined || number_Second === undefined) throw new Error(`${name}, its steps not listed: ${JSON.stringify(answer_Changes.changes)}`)
+      // each step said as the agent's told it: its place in the chain, and the
+      // change it's within, the step before
+      expect(answer_Changes.changes.filter((change) => change.step !== "").map((change) => change.step)).toEqual([
+        "step 1 of 2",
+        `step 2 of 2, within change ${number_First}`
+      ])
       const done = called(
         "DONE",
         {

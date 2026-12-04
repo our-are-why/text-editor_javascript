@@ -363,6 +363,11 @@ function matchingOf__Trees({
     tree_After,
     matching
   })
+  keptAtOrigin__Moves({
+    tree_Before,
+    tree_After,
+    matching
+  })
   unmatchedOf__Strays({
     tree_Before,
     tree_After,
@@ -1328,6 +1333,86 @@ function weightsOf__Leaves({
 }
 
 const WEIGHT_UNIQUE = 10
+
+interface _Api___keptAtOrigin__Moves_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+}
+
+// a move is something that left its place for another: a named construct
+// matched away from its parent's counterpart, where that counterpart still
+// holds an unmatched one of its type and name holding a copy of it, or of
+// a part of it of some height, never left, only wrapped or edited where it
+// is; so it's paired there, what's inside it matched to the copies there,
+// and what it had been matched to, a copy put in elsewhere, read as new.
+// Where a pair wrapped in place, an exact copy of it put in elsewhere, had
+// been read as moved to the copy, the wrapped one new. One there holding
+// none of it, a declaration of its name only, is another: what it held was
+// moved, as into a new function, and stays so
+function keptAtOrigin__Moves({
+  tree_Before,
+  tree_After,
+  matching
+}: _Api___keptAtOrigin__Moves_): void {
+  for (let id_Before = 1; id_Before < tree_Before.nodes.length; id_Before += 1) {
+    const node_Before = tree_Before.nodes[id_Before]!
+    const id_After = matching.before[id_Before]!
+    if (id_After === -1 || !node_Before.isNamed) continue
+    const parent_After = matching.before[node_Before.parent]!
+    if (parent_After === -1 || tree_After.nodes[id_After]!.parent === parent_After) continue
+    const name = nameOf__Node({
+      tree: tree_Before,
+      node: node_Before
+    })
+    if (name === "") continue
+    const id_Origin = tree_After.nodes[parent_After]!.children.find((child) => matching.after[child] === -1 && tree_After.nodes[child]!.type === node_Before.type && nameOf__Node({
+      tree: tree_After,
+      node: tree_After.nodes[child]!
+    }) === name)
+    if (id_Origin === undefined) continue
+    const node_Origin = tree_After.nodes[id_Origin]!
+    const copyOf = (id: number): number => {
+      const key = tree_Before.nodes[id]!.key
+      for (let offset = 0; offset < node_Origin.size; offset += 1) {
+        if (tree_After.nodes[id_Origin + offset]!.key === key && matching.after[id_Origin + offset] === -1) return id_Origin + offset
+      }
+      return -1
+    }
+    let isHeld = false
+    for (let offset = 0; offset < node_Before.size && !isHeld; offset += 1) {
+      isHeld = tree_Before.nodes[id_Before + offset]!.height >= HEIGHT_LEAST__TOP && copyOf(id_Before + offset) !== -1
+    }
+    if (!isHeld) continue
+    const node_After = tree_After.nodes[id_After]!
+    for (let offset = 0; offset < node_Before.size; offset += 1) {
+      const matched = matching.before[id_Before + offset]!
+      if (matched >= id_After && matched < id_After + node_After.size) {
+        matching.before[id_Before + offset] = -1
+        matching.after[matched] = -1
+      }
+    }
+    matching.before[id_Before] = id_Origin
+    matching.after[id_Origin] = id_Before
+    for (let offset = 1; offset < node_Before.size; offset += 1) {
+      const id = id_Before + offset
+      if (matching.before[id] !== -1) continue
+      const id_Copy = copyOf(id)
+      if (id_Copy === -1) continue
+      for (let inner = 0; inner < tree_Before.nodes[id]!.size; inner += 1) {
+        matching.before[id + inner] = id_Copy + inner
+        matching.after[id_Copy + inner] = id + inner
+      }
+    }
+    recovered__Children({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before,
+      id_After: id_Origin
+    })
+  }
+}
 
 interface _Api___unmatchedOf__Strays_ {
   tree_Before: _Tree_Flat_

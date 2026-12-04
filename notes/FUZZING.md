@@ -968,12 +968,9 @@ user says, each with its repro:
   raised, or a small anchor's pair kept only under parents paired, to be
   measured on the history first.
   Seen again on aca4d23, `operator@750:41`, 29 of 474.
-- **a construct wrapped in place read as moved to an exact copy put in
-  elsewhere,** the matcher's top-down pass: `hand({ changes: [{ … }] })`
-  wrapped as `hand({ changes: onFile([{ … }]) })`, with `const typed = {
-  changes: [{ … }] }` put in after, reads the pair `changes: [{ … }]` as
-  moved into `typed` and the wrapped one as new, as the copy's the one
-  identical; where the wrapping in place and a copy new would be closer to
-  what was done. Found 2026-12-04 writing the test of the top-down pass's
-  height, `tests/Structure.test.ts`, which holds only that nothing's taken
-  out and put back unchanged. Minor: neither reading's wrong.
+  Measured again 2026-12-04 on 6110564, the user's go to try a small
+  pair's being let go between a unit taken out and one put in, neither
+  matched: over the last sixty commits it changed 2 readings of 394, one
+  a small move that was real, `isShown: false` taken into a new function
+  with its call, and the case it was found in no longer reads with a hole
+  on today's code; not taken. Stays open, rare.
