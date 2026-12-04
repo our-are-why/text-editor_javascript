@@ -17,7 +17,14 @@ import {
   aimOf__Reference
 } from "./Projection_Host.ts"
 
+import {
+  type _Api___moduleOf__Reading_Host_,
+  moduleOf__Reading_Host
+} from "./Reading_Host.ts"
+
 export {
+  type _Api___moduleOf__Reading_Host_,
+  moduleOf__Reading_Host,
   _Host_,
   type _Api__Host_,
   type _Observer_Host_,

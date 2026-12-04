@@ -264,9 +264,24 @@ read by its structure soundly.
    started; one saved before reads unread, as the check fills it in, as
    it does a replacement's kept words. `sleep`'s two proposals read as
    the notes say, the arrow function one unit in the change taking it out
-   and the one putting it in. To come: the editor drawing a change from
-   its parts while its texts are as they were read, each unit's rings lit
-   together; a task's problems first.
+   and the one putting it in. **Drawn, built 2026-12-04:** the host's
+   reading, `moduleOf__Reading_Host`, `source/ui/host/Reading_Host.ts`,
+   a reading module that knows the proposals' readings, the page wrapping
+   each perspective's in it: a change whose texts are a read change's, as
+   they were read, boxed by its parts, each a box on its side, the other a
+   point, worded by what became of its unit, a new unit's inserted, a
+   removed one's removed, an edited or rewritten one's replaced, a moved
+   part moved; any other change, one edited since or never read, as the
+   reading it wraps reads it. A change cut by lines, as every one was
+   before, reads with no parts where its parts don't hold all its words,
+   as it takes out and puts back tokens its reading keeps, so it's drawn
+   as before. The program reads what's unread as it starts, too. Seen on
+   `sleep` in a folder of its own: the guard, `const onAbort =` and its
+   `;` green, `resolve` and the timer's new arrow function's ends amber,
+   its two statements green, `onAbort` in the call amber, the arrow
+   function moved either side. Still: each unit's rings lit together, the
+   moved arrow function's two halves among them; the gutter marking a
+   moved line moved, not taken out and put in; a task's problems first.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

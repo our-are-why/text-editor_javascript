@@ -3,11 +3,13 @@ import {
   readOf__Structure,
   type _Head_Document_,
   type _Text_Model_,
-  type _Module_Structure_
+  type _Module_Structure_,
+  type _Side_Part_
 } from "../documents/index.ts"
 import type {
   _Reading_Proposal_,
-  _Change_Reading_
+  _Change_Reading_,
+  _Part_Reading_
 } from "../tasks/index.ts"
 
 export {
@@ -55,34 +57,70 @@ function readingOf__Proposal({
     const from_After = from_Before + delta
     const to_After = from_After + [...after].length
     delta += [...after].length - (to_Before - from_Before)
+    const before = codePoints_Before.slice(from_Before, to_Before).join("")
+    const parts = reading.units.flatMap((unit, index) => unit.parts.flatMap((part) => {
+      const from_Change = part.side === "BEFORE" ? from_Before : from_After
+      const to_Change = part.side === "BEFORE" ? to_Before : to_After
+      const from = Math.max(part.from, from_Change)
+      const to = Math.min(part.to, to_Change)
+      return to <= from
+        ? []
+        : [
+          {
+            unit: index,
+            kind: unit.kind,
+            isMoved: unit.isMoved,
+            side: part.side,
+            role: part.role,
+            from: from - from_Change,
+            to: to - from_Change
+          }
+        ]
+    }))
     return {
-      before: codePoints_Before.slice(from_Before, to_Before).join(""),
+      before,
       after,
-      parts: reading.units.flatMap((unit, index) => unit.parts.flatMap((part) => {
-        const from_Change = part.side === "BEFORE" ? from_Before : from_After
-        const to_Change = part.side === "BEFORE" ? to_Before : to_After
-        const from = Math.max(part.from, from_Change)
-        const to = Math.min(part.to, to_Change)
-        return to <= from
-          ? []
-          : [
-            {
-              unit: index,
-              kind: unit.kind,
-              isMoved: unit.isMoved,
-              side: part.side,
-              role: part.role,
-              from: from - from_Change,
-              to: to - from_Change
-            }
-          ]
-      }))
+      parts: isHeld__Text({
+        text: before,
+        parts,
+        side: "BEFORE"
+      }) && isHeld__Text({
+        text: after,
+        parts,
+        side: "AFTER"
+      })
+        ? parts
+        : []
     }
   })
   return {
     kind: "READ",
     changes
   }
+}
+
+interface _Api___isHeld__Text_ {
+  text: string
+  parts: Array<_Part_Reading_>
+  side: _Side_Part_
+}
+
+// every character of a change's text that isn't spacing in one of its
+// parts, as in a change cut by its file's reading; one cut by lines may hold
+// tokens the reading keeps, which it takes out and puts back, so its parts
+// alone would leave them unboxed, read as untouched
+function isHeld__Text({
+  text,
+  parts,
+  side
+}: _Api___isHeld__Text_): boolean {
+  const codePoints = [...text]
+  const isInPart = new Array<boolean>(codePoints.length).fill(false)
+  for (const part of parts) {
+    if (part.side !== side) continue
+    for (let index = part.from; index < part.to; index += 1) isInPart[index] = true
+  }
+  return codePoints.every((codePoint, index) => isInPart[index] === true || /^\s$/u.test(codePoint))
 }
 
 const READING_UNREADABLE: _Reading_Proposal_ = {

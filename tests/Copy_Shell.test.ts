@@ -155,6 +155,29 @@ test("handed back read by its syntax, then each proposal landed read by it alone
   ])
 })
 
+test("a proposal whose changes were cut by lines, as every one was before files were read by their syntax, read with no parts where its parts don't hold all of a change's words: sleep's two runs of lines each take out tokens its reading keeps, the timer's and the call's, and put them back, so its parts alone would leave them unboxed, read as untouched; the change drawn as before", async () => {
+  const structures = await structuresOf__Program()
+  const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
+  const { job_Shell } = takenOf(shell, "j-1")
+  const task = shell.taskOf("T-1")
+  if (task === undefined) throw new Error("no task")
+  const files: Array<_File_Copy_> = [{ given: givenOf(shell, "sleep.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(SLEEP_AFTER) }]
+  const changes = changesOf__Copy({ readings: [], files })
+  const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], readings: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: framesWholeOf(files), units: [], proposals: [
+    { aim: { kind: "NEW" as const }, title: "Let go of the abort listener", why: "Named, so the timer can take it off.", changes: numbered(changes.map((change) => change.number)), ids_Request: ["r-1"] }
+  ], nothings: [], notes: notesFor(["r-1"]) } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  const task_Landed = shell.taskOf("T-1")
+  const head = task_Landed?.kind === "OPEN" ? task_Landed.heads.find((head_Each) => head_Each.path === "sleep.js") : undefined
+  if (head === undefined || structures["js"] === undefined) throw new Error("no head")
+  const reading = readingOf__Proposal({ head, text_Document: shell.documentOf("sleep.js").text, id_Proposal: "j-1.1", module_Structure: structures["js"] })
+  expect(reading.kind).toBe("READ")
+  expect(reading.kind === "READ" ? reading.changes.map((change) => change.parts.length) : []).toEqual(reading.kind === "READ" ? reading.changes.map(() => 0) : [])
+  expect(reading.kind === "READ" ? reading.changes.length : 0).toBeGreaterThan(0)
+})
+
 test("handed back with a file it changed that doesn't parse, refused, each problem named by its file and line, as a proposal's read by its syntax and a task's problems come first; where a copy with broken syntax had been taken as any other", () => {
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })

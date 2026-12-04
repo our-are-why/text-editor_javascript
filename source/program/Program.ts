@@ -233,6 +233,7 @@ class _Program_ {
       ]
     })
     this.path_First = path_First
+    this.readingQueued()
     this.server = Bun.serve({
       hostname: "127.0.0.1",
       port,

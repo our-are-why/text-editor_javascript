@@ -4,7 +4,8 @@ import {
   type _Target_Switch_,
   type _Applied_Edit_,
   type _Asked_Host_,
-  type _Update_Host_
+  type _Update_Host_,
+  type _Perspective_TextEditor_
 } from "../editor/index.ts"
 import {
   _Board_,
@@ -13,7 +14,8 @@ import {
 import {
   _Host_,
   type _Shown_Host_,
-  PROPOSAL_YOURS
+  PROPOSAL_YOURS,
+  moduleOf__Reading_Host
 } from "../host/index.ts"
 import type {
   _Languages_Page_,
@@ -156,11 +158,26 @@ class _Page_<State> {
     shown_Host
   }: _Api___made__Page_<State>): _TextEditor_<State> {
     this.element_Style.textContent = language.css
+    const readingOf = (perspective: _Perspective_TextEditor_): _Perspective_TextEditor_ => ({
+      ...perspective,
+      module_Reading: moduleOf__Reading_Host({
+        tasksOf: () => this.host.state_Shell.model_Tasks.tasks,
+        module_Reading: perspective.module_Reading
+      })
+    })
+    const [
+      perspective_First,
+      ...perspectives_Rest
+    ] = this.setup.perspectives
     return new _TextEditor_({
       containerElement: this.containerElement_Editor,
       setup: {
         ...this.setup,
-        module_Language: language.module_Language
+        module_Language: language.module_Language,
+        perspectives: [
+          readingOf(perspective_First),
+          ...perspectives_Rest.map(readingOf)
+        ]
       },
       model_TextEditor: shown_Host.update_Host.model_TextEditor,
       name_Document: shown_Host.update_Host.name_Document,
