@@ -84,6 +84,14 @@ time; survived if every test passes.
   change to make a test of, its reading as it is checked first. `bun
   scripts/mutants.ts <file> show <id>[,<id>…] [commits]` shows each one's
   smallest three of them, what each reading says that the other doesn't.
+  Where neither reading's plainly right, a tangled rewrite, each reading's
+  cost says which explains the change the more cheaply: its characters
+  taken out or put in, spacing aside, and that with 5 a unit said and 10 a
+  move; `effect` gives, for each survivor, how many of its readings it
+  makes cheaper and dearer, and by how much in all, by both, so a verdict
+  hanging on the weights is seen. A report's ids are its commit's: one
+  from a commit where the file's since changed is refused, and a report
+  can be written by hand, its commit this one, to score mutants by id.
 - **Stopped and taken up:** a sample, `again` and `effect` keep each
   mutant's result as it's had, in `.coverage/mutants/`, a
   `.progress.jsonl` beside the reports, its first line what makes it the
@@ -259,3 +267,14 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   missed, in `structured-markdown`; the cut now passes over every such
   run, and the region's pass, its work done so, is taken out, its two
   survivors with it. The history after: none found wanting.
+- **2026-12-04, the tangled survivors scored by cost:** the ten not
+  pinned, the open findings' seven, on adccb53, against 455 real changes;
+  both measures, characters alone and with units and moves, agreeing on
+  every one. Doctor's the cheaper: the bottom-up pass's dice, four
+  mutants, the mutant dearer in 28 of 31, +1,875; recovery's weights, two,
+  dearer in 49 of 55, +3,657; a dice count, 2 of 2; and the top-down
+  pass's least height raised, dearer in 23 of 26, +941, so raising it
+  isn't the open finding's fix. The mutant's the cheaper: keeping a
+  container in place by weight, four, cheaper in 36 of 37, −6,767, the
+  open finding borne out. Noise: a weight's start, the words pass's ties,
+  a dice bound, a handful of readings each, a few characters either way.

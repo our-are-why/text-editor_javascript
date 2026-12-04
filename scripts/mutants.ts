@@ -75,6 +75,7 @@ interface _Result_Mutant_ {
 
 // what's read of a report: its survivors, by id
 interface _Report_Survivors_ {
+  commit: string
   survived: Array<_Survivor_Report_>
 }
 
@@ -100,6 +101,10 @@ const testsDefault = [
 // a run of the tests takes seconds, so one past half a minute has hung or slowed
 // ten times over, killed as surely as one that fails
 const secondsMost = 30
+// a reading's cost, its characters taken out or put in, and a unit said or a
+// move said weighed as so many characters more
+const costUnit = 5
+const costMove = 10
 // what a run of the tests says: its colours, a test failed, an error
 const regexpColour = /\x1b\[[0-9;]*m/g
 const regexpFail = /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/
@@ -127,7 +132,12 @@ const operatorsFlipped = new Map([
 ])
 // what the copy runs to read the real changes, by the copy's own doctor and
 // modules: each one's hash of its reading, its changes cut by it, and its
-// changes by lines, as a file read by no module's are
+// changes by lines, as a file read by no module's are; and the reading's
+// cost, what it marks taken out or put in, spacing aside, then that with
+// each unit it says, COST_UNIT, and each move, COST_MOVE, weighed in: a
+// reading that says a change with less costs less, so where neither reading
+// of a survivor's is plainly right, which explains the change the more
+// cheaply is measured, never judged by eye
 const textDigest = `import { readOf__Structure, changesOf__Reading, changesOf__Units, unitsOf__Lines, parseTexts_Line } from "./source/core/documents/index.ts"
 import { MODULE_STRUCTURE as ts } from "./structures/typescript.ts"
 import { MODULE_STRUCTURE as tsx } from "./structures/tsx.ts"
@@ -142,7 +152,14 @@ for (const text of texts) {
   const model_After = { lines: parseTexts_Line(text.after), marks: [] }
   const changes = changesOf__Reading({ text_Before: model_Before, text_After: model_After, reading })
   const changes_Lines = changesOf__Units({ text_Before: model_Before, text_After: model_After, units: unitsOf__Lines({ lines_Before: text.before.split("\\n"), lines_After: text.after.split("\\n") }) })
-  lines.push(\`\${text.key.split(" ").join("_")} \${Bun.hash(JSON.stringify([reading.units, changes, changes_Lines])).toString(16)}\`)
+  const codePoints = { BEFORE: Array.from(text.before), AFTER: Array.from(text.after) }
+  let chars = 0
+  let moves = 0
+  for (const unit of reading.units) {
+    if (unit.isMoved) moves += 1
+    for (const part of unit.parts) if (part.role === "TAKEN_OUT" || part.role === "PUT_IN") chars += codePoints[part.side].slice(part.from, part.to).filter((char) => char.trim() !== "").length
+  }
+  lines.push(\`\${text.key.split(" ").join("_")} \${Bun.hash(JSON.stringify([reading.units, changes, changes_Lines])).toString(16)} \${chars} \${chars + ${costUnit} * reading.units.length + ${costMove} * moves}\`)
 }
 console.log(lines.join("\\n\\u0000\\n"))
 `
@@ -268,6 +285,7 @@ try {
   if (isAgain) {
     const textReport_Again = await Bun.file(pathReport_Again).text()
     const report_Again: _Report_Survivors_ = JSON.parse(textReport_Again)
+    await checked__Report(report_Again)
     const survivors = report_Again.survived.flatMap((survivor) => mutants.filter((mutant) => mutant.id === survivor.id))
     const progress_Again = progressOf<_Run_Mutant_>({
       name: `again-${runsAgain}`,
@@ -439,7 +457,8 @@ async function effectsOf({
 }: _Api___effectsOf_): Promise<void> {
   const textReport_Effect = await Bun.file(pathReport).text()
   const report_Effect: _Report_Survivors_ = JSON.parse(textReport_Effect)
-  const progress_Effect = progressOf<Array<string>>({
+  await checked__Report(report_Effect)
+  const progress_Effect = progressOf<Array<_Changed_Effect_>>({
     name: `effect-${commits}`,
     key: JSON.stringify({
       mode: "effect",
@@ -466,23 +485,97 @@ async function effectsOf({
   if (baseline === null) throw new Error("the file as it is couldn't read the changes")
   console.log(`${baseline.size} real changes read, from the last ${commits} commits`)
   const survivors = report_Effect.survived.flatMap((survivor) => mutants.filter((mutant) => mutant.id === survivor.id))
+  const ids_Missing = report_Effect.survived.filter((survivor) => !mutants.some((mutant) => mutant.id === survivor.id)).map((survivor) => survivor.id)
+  if (ids_Missing.length > 0) console.log(`no such mutant of ${pathFile}, passed over: ${ids_Missing.join(", ")}`)
   let count_None = 0
   for (const [index, mutant] of survivors.entries()) {
-    const keys_Changed = await resultOf__Progress({
+    const changed = await resultOf__Progress({
       progress: progress_Effect,
       id: mutant.id,
       made: async () => {
         const digest = await digestOf(textMutated(mutant))
-        return digest === null ? ["(it threw or hung)"] : [...baseline].flatMap(([
+        if (digest === null) {
+          return [
+            {
+              key: "(it threw or hung)",
+              chars: 0,
+              chars_Mutant: 0,
+              cost: 0,
+              cost_Mutant: 0
+            }
+          ]
+        }
+        return [...baseline].flatMap(([
           key,
-          hash
-        ]) => digest.get(key) === hash ? [] : [key])
+          said
+        ]) => {
+          const said_Mutant = digest.get(key) ?? ""
+          const [
+            hash,
+            chars,
+            cost
+          ] = said.split(" ")
+          const [
+            hash_Mutant,
+            chars_Mutant,
+            cost_Mutant
+          ] = said_Mutant.split(" ")
+          return hash_Mutant === hash
+            ? []
+            : [
+              {
+                key,
+                chars: Number(chars),
+                chars_Mutant: Number(chars_Mutant),
+                cost: Number(cost),
+                cost_Mutant: Number(cost_Mutant)
+              }
+            ]
+        })
       }
     })
-    if (keys_Changed.length === 0) count_None += 1
-    console.log(`${index + 1}/${survivors.length} ${keys_Changed.length === 0 ? "no effect     " : `${String(keys_Changed.length).padStart(4)} changed`} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 40))} to ${JSON.stringify(mutant.replacement.slice(0, 30))}${keys_Changed.length === 0 ? "" : `, as ${keys_Changed[0]}`}`)
+    if (changed.length === 0) count_None += 1
+    console.log(`${index + 1}/${survivors.length} ${changed.length === 0 ? "no effect     " : `${String(changed.length).padStart(4)} changed`} ${mutant.id} line ${mutant.line}: ${JSON.stringify(mutant.text.slice(0, 40))} to ${JSON.stringify(mutant.replacement.slice(0, 30))}${changed.length === 0 ? "" : `, ${costsOf__Changed(changed)}, as ${changed[0]!.key}`}`)
   }
-  console.log(`\n${count_None} of ${survivors.length} survivors change no reading of ${baseline.size} real changes; ${survivors.length - count_None} change some, blind spots`)
+  console.log(`\n${count_None} of ${survivors.length} survivors change no reading of ${baseline.size} real changes; ${survivors.length - count_None} change some, blind spots; the costs, the mutant's against the file's as it is, each a reading's characters taken out or put in, then with ${costUnit} a unit and ${costMove} a move`)
+}
+
+// a reading the mutant changes, by its real change's key, and its costs, as
+// the file is and with the mutant
+interface _Changed_Effect_ {
+  key: string
+  chars: number
+  chars_Mutant: number
+  cost: number
+  cost_Mutant: number
+}
+
+// what a mutant's readings cost against the file's as it is: how many it
+// makes cheaper and dearer, and by how much in all, by its cost and by its
+// characters alone, so a verdict that hangs on the weights is seen
+function costsOf__Changed(
+  changed: Array<_Changed_Effect_>
+): string {
+  const cheaper = changed.filter((each) => each.cost_Mutant < each.cost).length
+  const dearer = changed.filter((each) => each.cost_Mutant > each.cost).length
+  const delta = changed.reduce((sum, each) => sum + each.cost_Mutant - each.cost, 0)
+  const delta_Chars = changed.reduce((sum, each) => sum + each.chars_Mutant - each.chars, 0)
+  const cheaper_Chars = changed.filter((each) => each.chars_Mutant < each.chars).length
+  const dearer_Chars = changed.filter((each) => each.chars_Mutant > each.chars).length
+  return `cost ${cheaper} cheaper ${dearer} dearer ${delta >= 0 ? "+" : ""}${delta}; characters ${cheaper_Chars} cheaper ${dearer_Chars} dearer ${delta_Chars >= 0 ? "+" : ""}${delta_Chars}`
+}
+
+// a report's survivors named by their ids, each its kind, line and column in
+// the file as it was when the report was had; the file changed since, an id
+// names another mutant, or none, so a report's taken only on its own commit
+// or one where the file's the same
+async function checked__Report(
+  report: _Report_Survivors_
+): Promise<void> {
+  if (report.commit === commitHead) return
+  if ((await Bun.$`git -C ${dirRoot} diff --quiet ${report.commit} HEAD -- ${pathFile}`.nothrow()).exitCode === 0) return
+  console.log(`the report's from ${report.commit}, and ${pathFile} has changed since: its ids would name other mutants; run a sample on this commit first`)
+  exited(1)
 }
 
 interface _Api___progressOf_ {
