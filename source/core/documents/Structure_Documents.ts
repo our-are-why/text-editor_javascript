@@ -88,13 +88,78 @@ function readOf__Structure({
     tree_After,
     matching
   })
-  return unitsOf__Roles({
-    tree_Before,
-    tree_After,
-    matching,
-    roles
+  return joinedOf__Separators({
+    reading: unitsOf__Roles({
+      tree_Before,
+      tree_After,
+      matching,
+      roles
+    }),
+    text_Before,
+    text_After
   })
 }
+
+interface _Api___joinedOf__Separators_ {
+  reading: _Reading_Structure_
+  text_Before: string
+  text_After: string
+}
+
+// a separator read with what it separates: a unit edited only by marks put
+// in or taken out, nothing of a word in them, each beside a part of a unit
+// new or removed on its side, with only spacing between, those marks that
+// unit's, as a comma put in with the pair it's put in for is read with it,
+// where it had been a ring of its own round the comma
+function joinedOf__Separators({
+  reading,
+  text_Before,
+  text_After
+}: _Api___joinedOf__Separators_): _Reading_Structure_ {
+  const codePoints_Before = Array.from(text_Before)
+  const codePoints_After = Array.from(text_After)
+  const textOf = (
+    side: _Side_Part_,
+    from: number,
+    to: number
+  ) => (side === "BEFORE" ? codePoints_Before : codePoints_After).slice(from, to).join("")
+  const units = reading.units.map((unit) => ({
+    ...unit,
+    parts: unit.parts.map((part) => ({
+      ...part
+    }))
+  }))
+  for (const unit of units) {
+    const isSeparators = unit.kind === "EDITED" && !unit.isMoved && unit.parts.every((part) => (part.role === "TAKEN_OUT" || part.role === "PUT_IN") && REGEXP_SEPARATOR.test(textOf(part.side, part.from, part.to)))
+    if (!isSeparators) continue
+    unit.parts = unit.parts.filter((part) => {
+      const kind_Beside = part.role === "PUT_IN" ? "NEW" : "REMOVED"
+      const part_Beside = units
+        .filter((unit_Other) => unit_Other !== unit && unit_Other.kind === kind_Beside)
+        .flatMap((unit_Other) => unit_Other.parts)
+        .find((part_Other) => part_Other.side === part.side && (part_Other.from >= part.to
+          ? REGEXP_SPACING.test(textOf(part.side, part.to, part_Other.from))
+          : part_Other.to <= part.from && REGEXP_SPACING.test(textOf(part.side, part_Other.to, part.from))))
+      if (part_Beside === undefined) return true
+      part_Beside.from = Math.min(
+        part_Beside.from,
+        part.from
+      )
+      part_Beside.to = Math.max(
+        part_Beside.to,
+        part.to
+      )
+      return false
+    })
+  }
+  return {
+    units: units.filter((unit) => unit.parts.length > 0)
+  }
+}
+
+const REGEXP_SEPARATOR = /^[^\p{L}\p{N}_\s]+$/u
+
+const REGEXP_SPACING = /^\s*$/
 
 interface _Tree_Flat_ {
   nodes: Array<_Node_Flat_>

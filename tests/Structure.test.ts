@@ -416,6 +416,47 @@ test("a project's structure modules, given in, never fixed: named in its config,
   }
 })
 
+// TypeScript's, TSX's and JSON's structures, doctor:typescript, doctor:tsx
+// and doctor:json, each read as JavaScript's is
+
+const readIn = (
+  extension: string,
+  text_Before: string,
+  text_After: string
+): Array<string> => {
+  const module_Structure = structuresReady[extension]
+  if (module_Structure === undefined) throw new Error(`no module for .${extension}`)
+  expect([module_Structure.problemsOf(text_Before), module_Structure.problemsOf(text_After)]).toEqual([[], []])
+  return readOf__Structure({
+    module_Structure,
+    text_Before,
+    text_After
+  }).units.map((unit) => `${unit.kind} ${unit.type}: ${unit.parts.map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`).join(", ")}`)
+}
+
+test("TypeScript, TSX and JSON read by their structure, as JavaScript is: an interface's member put in, new on its own, a return type edited in its function, a call made a return; an enum's member edited, a type literal's member put in; a component's prop and an element put in, in their own constructs; a JSON value edited in its pair, a pair put in; a separator put in beside what's new read with it, where a comma had been a ring of its own round it, read as an edit of what holds it", () => {
+  expect(readIn("ts", "interface Options {\n  attempts: number\n  delay: number\n}\n\nfunction retry(options: Options): void {\n  run(options)\n}\n", "interface Options {\n  attempts: number\n  delay: number\n  jitter: boolean\n}\n\nfunction retry(options: Options): Promise<void> {\n  return run(options)\n}\n")).toEqual([
+    `EDITED function_declaration: TAKEN_OUT "void", PUT_IN "Promise<void>"`,
+    `NEW property_signature: PUT_IN "jitter: boolean"`,
+    `NEW return_statement: PUT_IN "return"`
+  ])
+  expect(readIn("ts", "enum Kind {\n  A = 1,\n  B = 2\n}\ntype X = { a: string }\n", "enum Kind {\n  A = 1,\n  B = 3\n}\ntype X = { a: string, b: number }\n")).toEqual([
+    `EDITED enum_assignment: TAKEN_OUT "2", PUT_IN "3"`,
+    `NEW property_signature: PUT_IN ", b: number"`
+  ])
+  expect(readIn("tsx", "function Card({ title }: Props) {\n  return <div class=\"card\">{title}</div>\n}\n", "function Card({ title, note }: Props) {\n  return <div class=\"card\">{title}<p>{note}</p></div>\n}\n")).toEqual([
+    `EDITED function_declaration: PUT_IN ", note"`,
+    `EDITED return_statement: PUT_IN "<p>{note}</p>"`
+  ])
+  expect(readIn("json", "{\n  \"name\": \"retry\",\n  \"version\": \"1.0.0\",\n  \"scripts\": {\n    \"test\": \"bun test\"\n  }\n}\n", "{\n  \"name\": \"retry\",\n  \"version\": \"1.1.0\",\n  \"scripts\": {\n    \"test\": \"bun test\",\n    \"check\": \"tsc\"\n  }\n}\n")).toEqual([
+    `EDITED pair: TAKEN_OUT "1.0.0", PUT_IN "1.1.0"`,
+    `NEW pair: PUT_IN ",\\n    \\"check\\": \\"tsc\\""`
+  ])
+  expect(readIn("json", "{\n  \"a\": 1,\n  \"b\": 2\n}\n", "{\n  \"a\": 1\n}\n")).toEqual([
+    `REMOVED pair: TAKEN_OUT ",\\n  \\"b\\": 2"`
+  ])
+})
+
 // Markdown's structure, doctor:markdown: its blocks, a paragraph's
 // sentences, a code block's lines, and their words, every mark a word of
 // its own, so every character but spacing is in one

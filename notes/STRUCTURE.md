@@ -421,7 +421,17 @@ read by its structure soundly.
    is paired however little it keeps, `pairsOf__Slots`, one unit
    rewritten, its rings lit together, where it had been one taken out and
    another put in; two put in where one was, nothing's guessed. The
-   `retry` sample names it for `.md`.
+   `retry` sample names it for `.md`. **TypeScript, TSX and JSON, tested
+   2026-12-04:** an interface's member put in, new on its own; a return
+   type edited in its function; an enum's member edited; a component's prop
+   and an element put in; a JSON value edited in its pair, a pair put in
+   and one taken out. Found on the way, for any kind of file: a separator
+   put in beside what's new, a comma before a pair put in, belonged to
+   what holds both, so read as an edit of it, a ring of its own round the
+   comma; now a unit edited only by marks, nothing of a word in them, each
+   beside a part of a unit new or removed on its side, with only spacing
+   between, gives them to that unit, `joinedOf__Separators`, a comma read
+   with the pair it's put in or taken out with.
 6. measured on this project's own history, every commit's change to a
    TypeScript or Markdown file read, where a unit spans two constructs
    and where a pair shares too little counted, and properties holding
