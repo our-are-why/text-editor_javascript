@@ -748,6 +748,20 @@ test("an item put in at a list's end, the file's, is one change, nothing taken o
   ])
 })
 
+test("Markdown's blocks aren't paired by their first word, as a declaration is by its name: a sentence split, its first word starting the new one, read as the same sentence kept where its words are, its reading no dearer than it is, 33; where its blocks had been named, paired with the new one by the word, its own words taken out and put back as another", () => {
+  const text_Before = "checks:** tree it pass,"
+  const text_After = "checks,** the\n  tree it pass;"
+  expect(costOf__Reading({
+    reading: readOf__Structure({
+      module_Structure: module_Markdown,
+      text_Before,
+      text_After
+    }),
+    text_Before,
+    text_After
+  }).cost).toBeLessThanOrEqual(33)
+})
+
 test("a sentence run on past its line's end, in Markdown, cut where its words change: its full stop made a comma and its words on its line, then the rest put in at its line's end, onto the next, each change on the lines its text is on", () => {
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const text_Before = "- **The layers**: models in\n  `a.ts`, JSON in `b.ts`.\n- **The world**, next.\n"

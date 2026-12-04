@@ -125,6 +125,8 @@ const secondsMost = 30
 const regexpColour = /\x1b\[[0-9;]*m/g
 const regexpFail = /^\(fail\) (.*?)(?: \[[\d.]+m?s\])?$/
 const regexpError = /^(?:error:|# Unhandled error)/
+// a file Bun's coverage reports on, its path
+const regexpSourceFile = /^SF:(.*)$/m
 // a line Bun's coverage says was run, its number
 const regexpLineHit = /^DA:(\d+),[1-9]\d*$/gm
 // a hunk of git's diff, the lines it holds now, from and how many
@@ -1042,6 +1044,13 @@ function textMutated(
   return `${textFile.slice(0, mutant.from)}${mutant.replacement}${textFile.slice(mutant.to)}`
 }
 
+// a test file's coverage kept: its lines of each file it runs, by the file's
+// path in the tree, and its time
+interface _Coverage_Kept_ {
+  lines: Record<string, Array<number>>
+  seconds: number
+}
+
 interface _Lines_Test_ {
   test: string
   lines: Set<number>
@@ -1050,12 +1059,32 @@ interface _Lines_Test_ {
 
 // each test file's lines of the file, run alone in the copy with Bun's
 // coverage, and its time; one that fails alone stops the campaign, as its
-// kills wouldn't be its mutants'
+// kills wouldn't be its mutants'. Each test file's run kept, its lines of
+// every file it runs, in .coverage/mutants/, for this commit and these
+// tests, so another file's campaign takes it as it is, never running it
+// again: which lines a test file runs doesn't hang on which file's mutated
 async function linesOf__Tests(
   dirTree: string
 ): Promise<Array<_Lines_Test_>> {
+  const pathKept = join(
+    dirReport,
+    `coverage-${commitHead}-${hashTests}.json`
+  )
+  const kept: Record<string, _Coverage_Kept_> = existsSync(pathKept) ? JSON.parse(readFileSync(
+    pathKept,
+    "utf8"
+  )) : {}
   const lines_Tests: Array<_Lines_Test_> = []
   for (const [index, test] of tests.entries()) {
+    const coverage_Kept = kept[test]
+    if (coverage_Kept !== undefined) {
+      lines_Tests.push({
+        test,
+        lines: new Set(coverage_Kept.lines[pathFile] ?? []),
+        seconds: coverage_Kept.seconds
+      })
+      continue
+    }
     const dirCoverage = join(
       dirTree,
       `.coverage-${index}`
@@ -1095,11 +1124,25 @@ async function linesOf__Tests(
         "utf8"
       )
       : ""
-    const record = lcov.split("end_of_record").find((each) => each.includes(`SF:${pathFile}\n`) || each.includes(`/${pathFile}\n`)) ?? ""
+    const seconds = (performance.now() - started) / 1000
+    const lines_Files: Record<string, Array<number>> = {}
+    for (const record of lcov.split("end_of_record")) {
+      const file = regexpSourceFile.exec(record)?.[1]
+      if (file === undefined) continue
+      lines_Files[file.startsWith(`${dirTree}/`) ? file.slice(dirTree.length + 1) : file] = [...record.matchAll(regexpLineHit)].map((match) => Number(match[1]))
+    }
+    kept[test] = {
+      lines: lines_Files,
+      seconds
+    }
+    writeFileSync(
+      pathKept,
+      JSON.stringify(kept)
+    )
     lines_Tests.push({
       test,
-      lines: new Set([...record.matchAll(regexpLineHit)].map((match) => Number(match[1]))),
-      seconds: (performance.now() - started) / 1000
+      lines: new Set(lines_Files[pathFile] ?? []),
+      seconds
     })
   }
   console.log(`each test file's lines of ${pathFile}: ${lines_Tests.map((each) => `${each.test.replace("tests/", "")} ${each.lines.size}`).join(", ")}`)

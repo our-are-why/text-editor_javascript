@@ -77,7 +77,10 @@ time; survived if every test passes.
   longer, so a file whose tests take fifteen seconds doesn't count a
   mutant only slower killed.
 - **Only the tests that run its line:** each test file's lines of the file
-  found first by Bun's coverage, run alone in the copy; a mutant's run only
+  found first by Bun's coverage, run alone in the copy, each test file's
+  run kept in `.coverage/mutants/`, its lines of every file, for its commit
+  and tests, so another file's campaign takes it as it is, never running
+  it again; a mutant's run only
   against those that run its line, its time ten times theirs; one no test
   file reaches survives unrun, said so. The suite's deterministic, so a
   test file that never runs the line runs the same with the mutant in and
@@ -344,3 +347,11 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   guard against a stale head and its queue, the projection's unit places,
   a move's run marked moved, and Markdown's naming and its sentences' and
   lines' ends, to be measured by their effect.
+- **2026-12-04, Markdown's survivors by their effect:** of its 12 on
+  a7f8713 against 396 real changes, 11 change none, the ends of a sentence
+  and a code block's line among them, as no reading uses a block's own
+  span, only its words', dead work to take out; and its blocks named, the
+  module's isNamed true, changes 9, 6 the dearer, +201, so pinned by cost
+  on a real change shrunk, a sentence split, `tests/Structure.test.ts`.
+  Proved alone: it, the protocol's six step labels, the reading panel's
+  order; its other order mutant equivalent, a stable sort.
