@@ -113,6 +113,8 @@ export {
   issuesOf__Move,
   type _Api___issuesOf__Move_,
   type _Unplaceable_Copy_,
+  type _Problem_Copy_,
+  issueOf__Problem,
   type _Grouping_Job_,
   type _Move_Grouped_,
   type _Frame_Grouped_,
@@ -362,12 +364,23 @@ interface _Api___landingOf__Grouping_ {
   job_Shell: _Job_Shell_
   files: Array<_File_Copy_>
   unplaceables: Array<_Unplaceable_Copy_>
+  problems: Array<_Problem_Copy_>
   grouping: _Grouping_Job_
 }
 
 interface _Unplaceable_Copy_ {
   path: string
   why: string
+}
+
+interface _Problem_Copy_ {
+  path: string
+  line: number
+  label: string
+}
+
+function issueOf__Problem(problem: _Problem_Copy_): string {
+  return `${problem.path} line ${problem.line}: ${problem.label}, in your copy: a file you change must parse, as its proposals are read by their syntax, so fix it first`
 }
 
 interface _Grouping_Job_ {
@@ -489,6 +502,7 @@ function landingOf__Grouping({
   job_Shell,
   files,
   unplaceables,
+  problems,
   grouping
 }: _Api___landingOf__Grouping_): _Checked_Landing_ {
   const changes_Copy = changesOf__Copy({
@@ -554,6 +568,7 @@ function landingOf__Grouping({
       ? []
       : ["the copy's changed since you asked what you changed, or you've given no stamp: ask what you changed again, and hand back with the stamp it gives"],
     ...unplaceables.map((unplaceable) => `${unplaceable.path} ${unplaceable.why}`),
+    ...problems.map((problem) => issueOf__Problem(problem)),
     ...moved.issues,
     ...moved.moves.flatMap((move) => issuesOf__Move({
       move,

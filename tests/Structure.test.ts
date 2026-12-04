@@ -6,12 +6,15 @@ import fc from "fast-check"
 import {
   readOf__Structure,
   type _Reading_Structure_,
-  type _Node_Structure_
+  type _Node_Structure_,
+  parseTexts_Line
 } from "../source/core/documents/index.ts"
 import {
   structureOf__Grammar,
   isUnit__JavaScript,
-  PATH_GRAMMAR__JAVASCRIPT
+  PATH_GRAMMAR__JAVASCRIPT,
+  structuresOf__Program,
+  problemsOf__Copy
 } from "../source/program/Structures_Program.ts"
 import { checkedFuzz } from "./fuzzing.ts"
 
@@ -98,6 +101,44 @@ test("a function moved whole, past another, reads as one move, not one taken out
   const second = `function second(b) {\n  const c = b * 2;\n  return c - 1;\n}\n`
   expect(readOf(`${first}\n${second}`, `${second}\n${first}`)).toEqual([
     `MOVED function_declaration: MOVED_OUT "function first(a) {\\n  return a + 1;\\n}", MOVED_IN "function first(a) {\\n  return a + 1;\\n}"`
+  ])
+})
+
+// a text's problems, as the grammar finds them: where it doesn't parse, and
+// what's missing, each where it is
+
+const problemsOf = (text: string): Array<string> => module_JavaScript.problemsOf(text)
+  .map((problem) => `${problem.label} at ${problem.from}–${problem.to}`)
+
+test("a text that parses has no problems; one with a call never closed has what's missing, where it's missing; one with a stray token has what doesn't parse, where it is", () => {
+  expect(problemsOf(SLEEP_BEFORE)).toEqual([])
+  expect(problemsOf(SLEEP_AFTER)).toEqual([])
+  expect(problemsOf("const a = f(1, 2;\nconst b = 3;\n")).toEqual([
+    `missing ")" at 16–16`
+  ])
+  expect(problemsOf("const a = 1;\nconst b = = 2;\n")).toEqual([
+    `doesn't parse: "=" at 21–22`
+  ])
+})
+
+test("an agent's copy's problems, each changed file's by the module for its kind, its extension's, each by its file and line: none for one that parses, none for a kind with no module, as Markdown here, none for a file removed", async () => {
+  const structures = await structuresOf__Program()
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const fileOf = (path: string, text_Copy: string, kind: "CHANGE" | "REMOVE") => ({
+    given: { path, version: "", text_Document: textOf(""), ending: "LF" as const, proposed: [], sources: [], text: textOf(""), isPresent: true, frames: [] },
+    effect: { kind },
+    text_Copy: textOf(text_Copy)
+  })
+  expect(problemsOf__Copy({
+    files: [
+      fileOf("retry.js", "const a = 1;\n\nconst b = f(2;\n", "CHANGE"),
+      fileOf("sleep.ts", "const ms: number = 1\n", "CHANGE"),
+      fileOf("README.md", "# retry\n\n(unclosed\n", "CHANGE"),
+      fileOf("old.js", "", "REMOVE")
+    ],
+    structures
+  })).toEqual([
+    { path: "retry.js", line: 3, label: "missing \")\"" }
   ])
 })
 

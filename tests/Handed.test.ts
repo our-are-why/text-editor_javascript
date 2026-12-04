@@ -491,7 +491,8 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
         copy: {
           path: "/copy",
           files,
-          unplaceables: []
+          unplaceables: [],
+          problems: []
         },
         clashesOf: () => [],
         command_Agent: "doctor"

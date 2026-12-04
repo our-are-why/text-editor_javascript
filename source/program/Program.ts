@@ -69,6 +69,10 @@ import {
   isThere,
   removedOf__Copy
 } from "./Copy_Program.ts"
+import {
+  problemsOf__Copy,
+  structuresOf__Program
+} from "./Structures_Program.ts"
 
 export {
   _Program_,
@@ -647,7 +651,8 @@ class _Program_ {
     return {
       path: join(this.dir_Copies, job_Shell.id_Task),
       files: [],
-      unplaceables: []
+      unplaceables: [],
+      problems: []
     }
   }
 
@@ -792,7 +797,11 @@ class _Program_ {
     return {
       path: dir_Copy,
       files,
-      unplaceables
+      unplaceables,
+      problems: problemsOf__Copy({
+        files,
+        structures: await PROMISE__STRUCTURES
+      })
     }
   }
 
@@ -1341,6 +1350,8 @@ async function writtenIf__File({
   )
   return true
 }
+
+const PROMISE__STRUCTURES = structuresOf__Program()
 
 const DIR_DOCTOR = ".doctor"
 

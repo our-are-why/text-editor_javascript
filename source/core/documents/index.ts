@@ -167,6 +167,7 @@ import {
 import {
   type _Module_Structure_,
   type _Node_Structure_,
+  type _Problem_Structure_,
   type _Reading_Structure_,
   type _Unit_Structure_,
   type _Kind_Unit_,
@@ -213,6 +214,7 @@ export {
   isSame__File,
   type _Module_Structure_,
   type _Node_Structure_,
+  type _Problem_Structure_,
   type _Reading_Structure_,
   type _Unit_Structure_,
   type _Kind_Unit_,

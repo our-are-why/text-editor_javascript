@@ -534,7 +534,8 @@ class _World_Simulated_ {
       copy: {
         path: "/copy",
         files,
-        unplaceables: []
+        unplaceables: [],
+        problems: []
       },
       clashesOf: () => [],
       at: this.at,

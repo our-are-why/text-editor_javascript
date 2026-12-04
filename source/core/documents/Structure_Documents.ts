@@ -1,6 +1,7 @@
 export {
   type _Module_Structure_,
   type _Node_Structure_,
+  type _Problem_Structure_,
   type _Api___readOf__Structure_,
   type _Reading_Structure_,
   type _Unit_Structure_,
@@ -14,6 +15,7 @@ export {
 interface _Module_Structure_ {
   treeOf: (text: string) => _Node_Structure_
   isUnit: (type: string) => boolean
+  problemsOf: (text: string) => Array<_Problem_Structure_>
 }
 
 interface _Node_Structure_ {
@@ -21,6 +23,12 @@ interface _Node_Structure_ {
   from: number
   to: number
   children: Array<_Node_Structure_>
+}
+
+interface _Problem_Structure_ {
+  from: number
+  to: number
+  label: string
 }
 
 interface _Api___readOf__Structure_ {

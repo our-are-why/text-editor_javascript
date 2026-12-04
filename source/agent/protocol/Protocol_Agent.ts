@@ -11,6 +11,8 @@ import {
   type _Command_Shell_,
   type _File_Copy_,
   type _Unplaceable_Copy_,
+  type _Problem_Copy_,
+  issueOf__Problem,
   type _Change_Copy_,
   type _Move_Copy_,
   type _Grouping_Job_,
@@ -183,6 +185,7 @@ interface _Copy_Agent_ {
   path: string
   files: Array<_File_Copy_>
   unplaceables: Array<_Unplaceable_Copy_>
+  problems: Array<_Problem_Copy_>
 }
 
 interface _Api___answerOf__Offer_ {
@@ -488,6 +491,7 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
           })
         }),
         issues: [
+          ...copy.problems.map((problem) => issueOf__Problem(problem)),
           ...said_Units.issues,
           ...read.issues,
           ...said_Moves.issues,
@@ -525,6 +529,7 @@ const VERIFYMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       job_Shell,
       files: copy.files,
       unplaceables: copy.unplaceables,
+      problems: copy.problems,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({
@@ -593,6 +598,7 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       job_Shell,
       files: copy.files,
       unplaceables: copy.unplaceables,
+      problems: copy.problems,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({
@@ -656,6 +662,7 @@ const PREVIEWMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       job_Shell,
       files: copy.files,
       unplaceables: copy.unplaceables,
+      problems: copy.problems,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({

@@ -104,12 +104,50 @@ Decided 2026-12-04, from the user's, and asked:
   hand-back is, so it can't change what's applied. Off by default, and
   only once the harness stands on its own.
 
+Decided 2026-12-04, after, from the user's, of broken syntax: i think
+syntax errors need to be resolved first at the task level first before
+proceeding on to proposals... that maybe too extreme... but i cant think of
+a smooth ergonomic seamless blending of proposals and syntax error items in
+the ui; and we probably need to tell the agent to fix the syntax issues
+first; and, of tagging a kind of file as one that can break: a user or
+host has the ability to provide their own interpretation or parser into
+the language module, to tighten, or maybe loosen, what broken is, as a
+user might have strong preferences on formatting that make it broken.
+Measured first: of 4,000 random edits to JavaScript, 3,196 left it broken;
+indented again, 3 of those parsed to another tree, tree-sitter recovering
+by what a recovery costs, spacing counted; widening spaces inside lines,
+none of 3,153; and the tokens never changed, either way. So code that
+parses reads as designed, whatever its spacing, and what's broken can't be
+read by its structure soundly.
+
+- **modal: problems first, then proposals.** A structure module says what's
+  wrong with a text, its problems, each where it is and what it is. Where
+  a task's files have problems, they come first, at the task's level: the
+  task is fixed before its proposals are reviewed, and a proposal's
+  structure is read only where both its sides have none; elsewhere, its
+  lines, as now. How the problems are shown beside the proposals is to
+  come; for now, first.
+- **the agent fixes them first.** A hand-back leaving any file it changed
+  with problems is refused, each problem named, file and line, as
+  `verify` refuses what else is wrong; a job on a task with problems is
+  told to fix them first.
+- **what's broken is the module's to say, and the host's.** No kind of
+  file is tagged as one that can break: each module checks a text, by
+  default its grammar's errors, a tree-sitter grammar's `ERROR` and
+  missing nodes, and Markdown's and plain text's nothing, every text of
+  theirs read; and a host may give its own check in its place, stricter,
+  its formatting rules, or looser.
+- so the canonical parse thought of first, a text parsed again from its
+  tokens with its spacing made plain, isn't needed: a text with no
+  problems parses to one tree whatever its spacing.
+
 ## the pieces
 
 1. **a structure module**, per kind of file, given in: a text's tree,
-   every node's type, its span and its children, punctuation included,
-   and which types are units, a statement's, a declaration's, a member's.
-   Plain data the core reads; the core never knows tree-sitter.
+   every node's type, its span and its children, punctuation included;
+   which types are units, a statement's, a declaration's, a member's; and
+   a text's problems, the host's to tighten or loosen. Plain data the core
+   reads; the core never knows tree-sitter.
 2. **matching**, the core's, as GumTree does it: identical subtrees first,
    the tallest, each where it's the only one of its kind either side;
    then each node by how much of what's under it's matched, by its type;
@@ -173,12 +211,27 @@ Decided 2026-12-04, from the user's, and asked:
    cost, spacing counted, so a broken text spaced otherwise can be another
    tree; what's matched answers to the trees, and for a text that parses
    spacing never changes it.
-2. `doctor changes` offering them, a file with a structure module read
-   by it, any other by lines as now;
-3. the editor drawing a unit's parts, lit together;
-4. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
+2. problems: each module's check, the grammar's errors by default; a
+   hand-back refused while a file it changed has any, the agent told to
+   fix them first. **Built 2026-12-04:** a module's `problemsOf`, a
+   grammar's by default, each `ERROR` node where it doesn't parse and each
+   missing token, where it would be; the program's modules by extension,
+   `structuresOf__Program`, JavaScript's, TypeScript's and TSX's, JSON's,
+   loaded once; an agent's copy's `problems`, each changed file's by its
+   module, `problemsOf__Copy`, by file and line, none for a kind with no
+   module, as Markdown's for now; `doctor changes` naming them first among
+   its issues, and `verify` and `done` refusing while any's left,
+   `issueOf__Problem`, so the agent fixes them before it hands back.
+   Still to come: a job on a task whose files have problems told so as
+   it's offered, and a host's own check in a module's place.
+3. `doctor changes` offering structural units, a file with a structure
+   module and no problems either side read by it, any other by lines as
+   now;
+4. the editor drawing a unit's parts, lit together; a task's problems
+   shown first;
+5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
-5. measured on this project's own history, every commit's change to a
+6. measured on this project's own history, every commit's change to a
    TypeScript or Markdown file read, where a unit spans two constructs
    and where a pair shares too little counted, and properties holding
    what must.
