@@ -984,17 +984,6 @@ user says, each with its repro:
   and put back, where without it only the wrapping put in. The weighing's
   for a function whose one statement was taken out into a new one: to be
   measured on the history, the readings with and without, before choosing.
-- **a comment edited read as removed and new,** the matcher's recovery,
-  `weightsOf__Leaves` in `shareOf__Leaves`: a comment's one leaf, its
-  whole text, shares no word with its edited self, so its share's none,
-  and it's read as taken out and another put in, where with no weights at
-  all, a leaf's share a half, it's paired in place, edited. Found
-  2026-12-04 triaging the mutation survivors, `call@1342:5`, the weights
-  left empty, read better in its smallest of 72 real changes, each a
-  comment, and otherwise elsewhere. Repro, as TypeScript: `// doctor's
-  palette in VS Code: its seven points read from its styles` with
-  `eight` for `seven`, the line after untouched. A comment's words, its
-  text split as Markdown's sentences are, would give it a share.
 - **a construct wrapped in place read as moved to an exact copy put in
   elsewhere,** the matcher's top-down pass: `hand({ changes: [{ … }] })`
   wrapped as `hand({ changes: onFile([{ … }]) })`, with `const typed = {

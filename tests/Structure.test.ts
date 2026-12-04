@@ -732,6 +732,37 @@ test("an argument taken out of a list is taken out with its comma, every other c
   ])
 })
 
+test("a comment edited is a comment edited, read by its words as prose is: a word changed in it, that word taken out and another put in, where its one leaf, its whole text, shared no word with itself edited, so it had been read as taken out and another put in; a word in a comment never a declaration's name", () => {
+  expect(readIn(
+    "ts",
+    "// doctor's palette in VS Code: its seven points read from its styles\nconst palette = read()\n",
+    "// doctor's palette in VS Code: its eight points read from its styles\nconst palette = read()\n"
+  )).toEqual([
+    `EDITED comment: TAKEN_OUT "seven", PUT_IN "eight"`
+  ])
+  expect(readIn(
+    "ts",
+    "const /* the */ attempts = 3\n",
+    "const /* the */ tries = 3\n"
+  )).toEqual([
+    `EDITED lexical_declaration: TAKEN_OUT "attempts", PUT_IN "tries"`
+  ])
+})
+
+test("a comment's place yields to the code's: where a comment and code cross, the comment moved, gone with what it tells of, a function's comment gone with its body into a new one, the function still itself where it was; where the comment's words had outweighed the function's name and parameters, the function read as rewritten round them, its body never moved", () => {
+  expect(readIn(
+    "ts",
+    "// what applying a task leaves in each file it has a head on, by its kind of file's own check\nfunction problemsOf({ task, textOf }) {\n  return task.heads.flatMap((head) => check(textOf(head)))\n}\n",
+    "function problemsOf({ task, textOf }) {\n  const problems = problemsIn({ task, textOf })\n  return { id: task.id, problems }\n}\n\n// what applying a task leaves in each file it has a head on, with these accepted, by its kind of file's own check\nfunction problemsIn({ task, textOf }) {\n  return task.heads.flatMap((head) => check(textOf(head)))\n}\n"
+  )).toEqual([
+    `EDITED comment: MOVED_OUT "// what applying a task leaves in each file it has a head on, by its kind of file's own check", MOVED_IN "// what applying a task leaves in each file it has a head on,", PUT_IN "with these accepted,", MOVED_IN "by its kind of file's own check"`,
+    `MOVED return_statement: MOVED_OUT "return task.heads.flatMap((head) => check(textOf(head)))", MOVED_IN "return task.heads.flatMap((head) => check(textOf(head)))"`,
+    `NEW lexical_declaration: PUT_IN "const problems = problemsIn({ task, textOf })"`,
+    `NEW return_statement: PUT_IN "return { id: task.id, problems }"`,
+    `NEW function_declaration: PUT_IN "function problemsIn({ task, textOf }) {", PUT_IN "}"`
+  ])
+})
+
 test("a mark's never a word, though a word has its text: an untouched pair stays untouched beside one put in, where a template's colon, a word found once either side, had made every pair's colon vote for the last pair after, so the untouched pair was read as taken out and put in again", () => {
   const before = "const at = `${line}:${offset}`\nconst one = make({\n  rounds: [],\n})\n"
   const after = "const at = `${line}:${offset}`\nconst one = make({\n  toasts: [],\n  rounds: [],\n})\nconst two = make({ rounds: [], notice: { kind: \"NONE\" } })\n"

@@ -4,7 +4,10 @@ export {
   isUnit__Json,
   isNamed__JavaScript,
   isNamed__TypeScript,
-  isNamed__Json
+  isNamed__Json,
+  isProse__JavaScript,
+  isProse__TypeScript,
+  isProse__Json
 }
 
 // which of a grammar's nodes are units, what a reviewer decides at: in
@@ -80,4 +83,17 @@ const TYPES_NAMED__TYPESCRIPT = new Set([
 
 function isNamed__Json(type: string): boolean {
   return type === "pair"
+}
+
+// which nodes are prose, read by their words as Markdown's are: comments
+function isProse__JavaScript(type: string): boolean {
+  return type === "comment"
+}
+
+function isProse__TypeScript(type: string): boolean {
+  return isProse__JavaScript(type)
+}
+
+function isProse__Json(type: string): boolean {
+  return type === "comment"
 }

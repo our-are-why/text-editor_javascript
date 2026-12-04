@@ -1,7 +1,8 @@
 import { structureOf__Grammar } from "./Grammar_Structures.ts"
 import {
   isUnit__TypeScript,
-  isNamed__TypeScript
+  isNamed__TypeScript,
+  isProse__TypeScript
 } from "./Units_Structures.ts"
 
 export {
@@ -12,5 +13,6 @@ export {
 const MODULE_STRUCTURE = await structureOf__Grammar({
   path_Grammar: new URL("../node_modules/tree-sitter-typescript/tree-sitter-tsx.wasm", import.meta.url).pathname,
   isUnit: isUnit__TypeScript,
-  isNamed: isNamed__TypeScript
+  isNamed: isNamed__TypeScript,
+  isProse: isProse__TypeScript
 })

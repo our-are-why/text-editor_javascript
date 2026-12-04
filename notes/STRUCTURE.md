@@ -525,6 +525,16 @@ read by its structure soundly.
    `cutOf__Region` passing over a group that reads the same, where a unit
    taking a separator out and putting the same back where it stood had been
    cut as a change of its own, a comma for a comma, in 15 files of the
-   history. Open: what's left of
+   history. **Comments, 2026-12-04,** the user's go: a comment's prose, read
+   by its words as Markdown's is, `isProse` in the grammar modules, its
+   words shared with Markdown's, `structures/Words_Structures.ts`; so a
+   comment edited is read edited, only its words changed marked, where its
+   one leaf, its whole text, had shared nothing with itself edited, read
+   as removed and another put in, about a thousand of the history's; a
+   word in a comment never a declaration's name; and a comment's place
+   yields to the code's, its words never weighing as kept in place in the
+   order kept, so where a comment gone with a function's body into a new
+   one crossed the function left where it was, the comment's the move,
+   where the function had read as moved in pieces. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

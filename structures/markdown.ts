@@ -7,6 +7,7 @@ import type {
   _Node_Structure_
 } from "../source/core/documents/index.ts"
 import { indicesOf__CodePoints } from "./CodePoints_Structures.ts"
+import { wordsOf__Span } from "./Words_Structures.ts"
 
 export {
   MODULE_STRUCTURE,
@@ -227,33 +228,6 @@ function linesOf__Span({
   }
   return lines
 }
-
-interface _Api___wordsOf__Span_ {
-  from: number
-  to: number
-  text: string
-  indices_CodePoint: Int32Array
-}
-
-// a span's words: each run of letters and digits, an apostrophe inside it
-// kept, a word; every other mark one on its own, its type itself
-function wordsOf__Span({
-  from,
-  to,
-  text,
-  indices_CodePoint
-}: _Api___wordsOf__Span_): Array<_Node_Structure_> {
-  return [...text.slice(from, to).matchAll(REGEXP_WORD)].map((match) => ({
-    type: REGEXP_WORD__WHOLE.test(match[0]) ? "word" : match[0],
-    from: indices_CodePoint[from + match.index] ?? 0,
-    to: indices_CodePoint[from + match.index + match[0].length] ?? 0,
-    children: []
-  }))
-}
-
-const REGEXP_WORD = /[\p{L}\p{N}\p{M}_]+(?:['’][\p{L}\p{N}\p{M}_]+)*|\S/gu
-
-const REGEXP_WORD__WHOLE = /^[\p{L}\p{N}\p{M}_]/u
 
 // what a reviewer decides at: a sentence, a heading, a list item, a table's
 // row, a code block's line; and a block put in or taken out whole, a

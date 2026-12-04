@@ -540,14 +540,14 @@ interface _Api___nameOf__Node_ {
 }
 
 // a node's name: the first of its first few words that's a name, its type
-// not its own text, as a keyword's and a mark's are
+// not its own text, as a keyword's and a mark's are, and not a comment's
 function nameOf__Node({
   tree,
   node
 }: _Api___nameOf__Node_): string {
   for (let index = node.first_Leaf; index < Math.min(node.end_Leaf, node.first_Leaf + COUNT_MOST__NAME); index += 1) {
     const leaf = tree.nodes[tree.leaves[index]!]!
-    if (leaf.type !== leaf.text && leaf.type !== "comment") return leaf.text
+    if (leaf.type !== leaf.text && tree.nodes[leaf.parent]?.type !== "comment") return leaf.text
   }
   return ""
 }
@@ -1460,7 +1460,12 @@ function movedAwayOf__Nodes({
 }
 
 // how much more a word kept where it was weighs than one moved away, so the
-// order kept keeps every one it can before it weighs their lengths
+// order kept keeps every one it can before it weighs their lengths; a
+// comment's words never weigh so, as a comment's place yields to the code's,
+// where code and a comment cross it's the comment that moved, gone with
+// what it tells of. Where a comment above a function, gone with its body
+// into a new one, had outweighed the function's name and parameters left
+// where they were, the function read as moved in pieces
 const WEIGHT_IN_PLACE = 1_000_000
 
 type _Role_Leaf_ = "KEPT" | "CHANGED" | "MOVED"
@@ -1499,7 +1504,7 @@ function rolesOf__Leaves({
       {
         index_Before: index,
         index_After: index_After[leaf_After]!,
-        weight: isMovedAway[leaf] === 1 ? count : count * WEIGHT_IN_PLACE
+        weight: isMovedAway[leaf] === 1 || tree_Before.nodes[tree_Before.nodes[leaf]!.parent]?.type === "comment" ? count : count * WEIGHT_IN_PLACE
       }
     ]
   })
