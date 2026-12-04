@@ -229,3 +229,20 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   run again alone; and two of the matcher's keeping-in-place guard, run
   again alone, failing named tests before they hung, so a named failure
   now says the kill before the time's up does. None a kill no test can see.
+- **2026-12-04, the matcher's survivors on aca4d23 triaged:** the 43 of
+  its seed-1 sample against the last sixty commits' 474 real changes, 19
+  changing some reading, 24 none. Where doctor's is right, a test in
+  `tests/Structure.test.ts`, each failing with its mutants in, eight
+  killed: a function whose body was taken out into a new one still
+  itself, by its name, four mutants that turned the name pairing off; the
+  tallest of what's the same matched first, from the whole file's height,
+  nothing taken out and put back unchanged; a term moved with its operator
+  one move; and an argument taken out with its comma, the list's copies
+  anchored by what's found once either side, two. Where the mutant's is
+  the better, findings in `notes/FUZZING.md`'s `## open`: a construct kept
+  in place by weight where it was only added to, three mutants, and a
+  comment edited read as removed and new, two; and, writing a test, a
+  construct wrapped in place read as moved to an exact copy. Where neither
+  reading's the better, tangled rewrites: a weight nudged, the words
+  pass's ties, the dice's bounds, five, none pinned. The least height
+  raised, the open finding's, left for it.

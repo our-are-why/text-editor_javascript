@@ -687,6 +687,51 @@ test("a declaration's paired by its name only where the name's found once either
   ])
 })
 
+test("a function whose body was taken out into a new one is still itself, paired by its name, its body moved into the new one, though its name's found twice after, in its export too, so no word says which is which; where the old function had been paired with the new one, as it held its body, read as renamed, and itself read as new", () => {
+  expect(readIn(
+    "js",
+    "export { problemsOf }\nfunction problemsOf({ task, textOf }) {\n  return task.heads.flatMap((head) => {\n    const text = textOf(head)\n    return check(text)\n  })\n}\n",
+    "export { problemsOf }\nfunction problemsOf({ task, textOf }) {\n  const problems = problemsIn({ task, textOf })\n  return { id: task.id, problems }\n}\nfunction problemsIn({ task, textOf }) {\n  return task.heads.flatMap((head) => {\n    const text = textOf(head)\n    return check(text)\n  })\n}\n"
+  )).toEqual([
+    `MOVED return_statement: MOVED_OUT "return task.heads.flatMap((head) => {\\n    const text = textOf(head)\\n    return check(text)\\n  })", MOVED_IN "return task.heads.flatMap((head) => {\\n    const text = textOf(head)\\n    return check(text)\\n  })"`,
+    `NEW lexical_declaration: PUT_IN "const problems = problemsIn({ task, textOf })"`,
+    `NEW return_statement: PUT_IN "return { id: task.id, problems }"`,
+    `NEW function_declaration: PUT_IN "function problemsIn({ task, textOf }) {", PUT_IN "}"`
+  ])
+})
+
+test("the tallest of what's the same either side is matched first, from the whole file's height down: an array wrapped in a call where it is, a copy of it put in after, and no unit taken out and put back unchanged, whatever's said of the copy; where the top-down pass had begun at the first statement's height, the array's pairs were each read as taken out and put in again", () => {
+  const item = "{ kind: \"REPLACE\", range: { from: { line: 1, offset: 17 }, to: { line: 1, offset: 20 } }, next: textOf(\"200\") }"
+  const read = readIn(
+    "ts",
+    `x\nhand({ changes: [${item}] })\n`,
+    `x\nhand({ changes: onFile([${item}]) })\nconst typed = { changes: [${item}] }\n`
+  )
+  const texts_Removed = read.flatMap((line) => line.startsWith("REMOVED ") ? [line.slice("REMOVED ".length).replace(": TAKEN_OUT ", ": ")] : [])
+  expect(read.filter((line) => line.startsWith("NEW ") && texts_Removed.includes(line.slice("NEW ".length).replace(": PUT_IN ", ": ")))).toEqual([])
+})
+
+test("a term moved with the operator that joins it is one move, its marks and parts within it: a condition's term taken into a new group, where each of the move's pieces had been a move of its own, the operator apart from what it joins", () => {
+  expect(readIn(
+    "js",
+    "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && (parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent)\n}\n",
+    "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && (((parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent) || (\"index\" in parent && \"over\" in parent)))\n}\n"
+  ).filter((line) => line.startsWith("MOVED "))).toEqual([
+    `MOVED binary_expression: MOVED_OUT "&& (parent.kind === \\"CHANGE\\" || parent.kind === \\"SOURCE\\")", MOVED_IN "(parent.kind === \\"CHANGE\\" || parent.kind === \\"SOURCE\\") &&"`
+  ])
+})
+
+test("an argument taken out of a list is taken out with its comma, every other comma kept where it is, the children found once either side anchoring the list's copies, its commas, though the same names are in another list: where only the siblings matched already had anchored them, a comma was taken out and put in again", () => {
+  expect(readIn(
+    "js",
+    "document.body.append(\n  status,\n  editor,\n  board\n)\nconst page = open({\n  editor,\n  board,\n  status,\n  host: \"ALONE\"\n})\n",
+    "document.body.append(\n  editor,\n  board\n)\nconst page = open({\n  editor,\n  board,\n  host: \"ALONE\"\n})\n"
+  )).toEqual([
+    `EDITED expression_statement: TAKEN_OUT "status,"`,
+    `EDITED lexical_declaration: TAKEN_OUT "status,"`
+  ])
+})
+
 test("a mark's never a word, though a word has its text: an untouched pair stays untouched beside one put in, where a template's colon, a word found once either side, had made every pair's colon vote for the last pair after, so the untouched pair was read as taken out and put in again", () => {
   const before = "const at = `${line}:${offset}`\nconst one = make({\n  rounds: [],\n})\n"
   const after = "const at = `${line}:${offset}`\nconst one = make({\n  toasts: [],\n  rounds: [],\n})\nconst two = make({ rounds: [], notice: { kind: \"NONE\" } })\n"

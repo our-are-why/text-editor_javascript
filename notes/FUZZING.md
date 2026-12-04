@@ -967,3 +967,40 @@ user says, each with its repro:
   changes otherwise. A design question, not a slip: the least height
   raised, or a small anchor's pair kept only under parents paired, to be
   measured on the history first.
+  Seen again on aca4d23, `operator@750:41`, 29 of 474.
+- **a construct kept in place by weight, where it was only added to,** the
+  matcher's `keptInPlace__Container`: a container matched where its
+  parent's counterpart doesn't hold it is moved back to that counterpart's
+  child of its type holding the most of what it held, by weight, and where
+  a construct was only added to that undoes a better pairing. Found
+  2026-12-04 triaging the mutation survivors, `if@629:8`, the weighing
+  never taking a container, read better in each of its three smallest of
+  40 real changes. Repro, as TypeScript: before `if (task === undefined ||
+  task.kind !== "OPEN") return`, after with `|| state.problems.some((p) =>
+  p.id === task.id)` added, read as the whole if rewritten, both terms
+  taken out and put in again, where without the weighing only the term put
+  in; and `const threads = sources.flatMap(…)` wrapped as `threadedOf({
+  proposed: sources.flatMap(…), thread })`, read as its words taken out
+  and put back, where without it only the wrapping put in. The weighing's
+  for a function whose one statement was taken out into a new one: to be
+  measured on the history, the readings with and without, before choosing.
+- **a comment edited read as removed and new,** the matcher's recovery,
+  `weightsOf__Leaves` in `shareOf__Leaves`: a comment's one leaf, its
+  whole text, shares no word with its edited self, so its share's none,
+  and it's read as taken out and another put in, where with no weights at
+  all, a leaf's share a half, it's paired in place, edited. Found
+  2026-12-04 triaging the mutation survivors, `call@1342:5`, the weights
+  left empty, read better in its smallest of 72 real changes, each a
+  comment, and otherwise elsewhere. Repro, as TypeScript: `// doctor's
+  palette in VS Code: its seven points read from its styles` with
+  `eight` for `seven`, the line after untouched. A comment's words, its
+  text split as Markdown's sentences are, would give it a share.
+- **a construct wrapped in place read as moved to an exact copy put in
+  elsewhere,** the matcher's top-down pass: `hand({ changes: [{ … }] })`
+  wrapped as `hand({ changes: onFile([{ … }]) })`, with `const typed = {
+  changes: [{ … }] }` put in after, reads the pair `changes: [{ … }]` as
+  moved into `typed` and the wrapped one as new, as the copy's the one
+  identical; where the wrapping in place and a copy new would be closer to
+  what was done. Found 2026-12-04 writing the test of the top-down pass's
+  height, `tests/Structure.test.ts`, which holds only that nothing's taken
+  out and put back unchanged. Minor: neither reading's wrong.
