@@ -1775,8 +1775,12 @@ interface _Api___piecesOf__Problems_ {
 // range is in what applying the task now would leave, the document with the
 // task's own sources, so it's walked through that text's pieces, each a
 // stretch of the document's or of a change's, into a range in each it
-// crosses; a problem with no width, a token missing, given the character
-// before it, or after it at the text's start, so it has somewhere to be
+// crosses, the whole of it, closed at either end, an edit put in at the
+// document's first position or past its last in it too; a problem with no
+// width, a token missing, given the character before it, or after it at
+// the text's start, so it has somewhere to be. Where the pieces had been
+// taken open at either end, an edit there left out of the text, the
+// line's problems were squiggled on the wrong characters, or on none
 function piecesOf__Problems({
   model_TextEditor,
   problems,
@@ -1797,8 +1801,8 @@ function piecesOf__Problems({
         offset: countOf__CodePoints(lines_Document.at(-1) ?? "")
       }
     },
-    isOpen_Start: true,
-    isOpen_End: true
+    isOpen_Start: false,
+    isOpen_End: false
   })
   const codePoints_Applied = Array.from(pieces_Applied.map((piece_Applied) => piece_Applied.text).join(""))
   const starts_Line: Array<number> = [0]

@@ -276,7 +276,7 @@ test("a line a reading reads as moved, inside a change that moves it past two ot
   expect(markersOf(MODULE_READING_TEXT)).toEqual([])
 })
 
-test("a task's problem squiggled where it's drawn, by the text it's in: one in the document's own words on its line, a token missing given the character before it; one in an edit of yours, as applying the task would leave it, where the edit's words are drawn, as proposed", () => {
+test("a task's problem squiggled where it's drawn, by the text it's in: one in the document's own words on its line, a token missing given the character before it; one in an edit of yours, as applying the task would leave it, where the edit's words are drawn, as proposed, an edit at the document's very start or end too, where one there had been left out of the text, the line's problems squiggled on the wrong characters or none", () => {
   const squigglesOf = (text: string, proposed: Array<_Changes_Host_>, range: { from: { line: number, offset: number }, to: { line: number, offset: number } }, proposals: Array<_Proposal_Host_>) => {
     const viewModel = viewModelOf__Model({
       isListening_Agent: false,
@@ -333,6 +333,14 @@ test("a task's problem squiggled where it's drawn, by the text it's in: one in t
   expect(squigglesOf(text_Proposed, proposed_Round, { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } }, [proposalOf("yours", "Your edits", ""), proposalOf("round", "Round", "")])).toEqual(['"1"'])
   // the same proposal accepted, its words are what applying the task leaves
   expect(squigglesOf(text_Proposed, proposed_Round, { from: { line: 0, offset: 13 }, to: { line: 0, offset: 13 } }, [proposalOf("yours", "Your edits", ""), { ...proposalOf("round", "Round", ""), state: "ACCEPTED" }])).toEqual(['"("'])
+  // the whole of what applying the task leaves, an edit of yours put in at
+  // the document's first position or past its last too, where one there had
+  // been left out of the text the problem's range is in, so the line's
+  // problems were squiggled on the wrong characters, or on none
+  expect(squigglesOf("f(1;\n", [{ source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, multilineText: "let a = ", marks: [] }] }], { from: { line: 0, offset: 9 }, to: { line: 0, offset: 11 } }, yours)).toEqual(['"(1"', '"(1"'])
+  expect(squigglesOf("f(1;\n", [{ source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, multilineText: "let a = ", marks: [] }] }], { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } }, yours)).toEqual(['"let"'])
+  expect(squigglesOf("f(1);\n", [{ source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, multilineText: "g(2;", marks: [] }] }], { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, yours)).toEqual(['"g(2"'])
+  expect(squigglesOf("f(1);\nh(3);", [{ source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 5 }, to: { line: 1, offset: 5 } }, multilineText: " g(2;", marks: [] }] }], { from: { line: 1, offset: 6 }, to: { line: 1, offset: 9 } }, yours)).toEqual(['"g(2"'])
   // one on a line after the first, found by where the lines start
   expect(squigglesOf("const a = 1;\n@@ x\n", [], { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } }, yours)).toEqual(['"@@ x"'])
   // a token missing at the text's very start given the character after it,
