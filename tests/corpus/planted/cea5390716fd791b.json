@@ -1,0 +1,23 @@
+{
+ "message": "a statement wrapped in an if: its function's head and end marked, its if not all put in, the function's body matched to the if's, the same but for its spacing",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "WRAP",
+    0,
+    0,
+    0
+   ]
+  ]
+ }
+}

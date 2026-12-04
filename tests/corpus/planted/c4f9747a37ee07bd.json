@@ -1,0 +1,23 @@
+{
+ "message": "a statement moved from one callback into another: the callbacks paired crosswise, each label read as edited into the other's",
+ "input": {
+  "blocks": [
+   {
+    "kind": "CALLBACK",
+    "count": 1
+   },
+   {
+    "kind": "CALLBACK",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "MOVE",
+    1236325663,
+    0,
+    0
+   ]
+  ]
+ }
+}

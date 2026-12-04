@@ -651,6 +651,34 @@ lines and branches, above:
   spacing's taken out. Its input kept, `tests/corpus/structured/`. Both
   properties 2,000 runs on seeds 11, 12 and 13, holding.
 
+  `tests/Planted.test.ts`, `planted`, 2026-12-04, from the user's: yes
+  build the planted ideas property. Readings held to the truth, not only
+  to what any reading must hold: ideas planted in a JavaScript file,
+  `tests/planted.ts`, named functions and unnamed `register("…", () => {})`
+  callbacks, each a list of statements, every statement's text its own;
+  then up to four ideas, a statement put in, taken out, moved into another
+  block, its number edited, a name renamed through the file, a statement
+  wrapped in an if, a run taken out into a new function, its call put in
+  their place, each known for what it touched. Holding that the reading
+  holds what any must, `tests/held.ts`; that nothing on a line no idea
+  touched is marked; that a statement moved into another block reads as
+  moved, never taken out and put in, nor kept while what it passed moves;
+  and that a statement wrapped is neither taken out nor put in, its if put
+  in. Within a block a statement was moved round in, either side of the
+  swap is fair, the rest allowed to read as moved. Its findings, every one
+  the matcher's, each kept in `tests/corpus/planted/`: a wrapped statement's
+  function's braces marked, its body taken for the if's; a function's one
+  statement extracted, the function read as new; callbacks paired
+  crosswise as a statement moved between them; bodies swapped; an extracted
+  statement edited paired with the call in its place; a moved statement's
+  edits outweighing its move; renamed parameters and a replaced statement
+  leaving the function's parts unmatched; a callback's function taken for
+  another's. Fixed as STRUCTURE.md says, then 2,000 runs on seeds 1 to 8,
+  holding; `structured` and `structured-markdown` on 18 to 23, holding.
+  Next, from the plan: a stand-in agent grouping by idea through the real
+  protocol, each idea's proposal applied alone giving the base and it; then
+  ideas that intersect, threaded.
+
   Fixed from what was open, 2026-12-03, the user's to decide: a proposal
   carried across an edit of its line, not its words, made stale and its
   line doubled, `carriedOf__Head` comparing the file's versions as drawing

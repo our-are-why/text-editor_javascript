@@ -1,0 +1,33 @@
+{
+ "message": "three functions' statements moved round: one left with no body matched, its braces taken out and put in",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "MOVE",
+    380197061,
+    0,
+    0
+   ],
+   [
+    "MOVE",
+    726321910,
+    0,
+    140332843
+   ]
+  ]
+ }
+}

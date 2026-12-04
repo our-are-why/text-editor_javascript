@@ -1,0 +1,23 @@
+{
+ "message": "a function's one statement taken out into a new one: its head and end marked, the statement not read as moved, its old body the new one's",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "EXTRACT",
+    0,
+    0,
+    0
+   ]
+  ]
+ }
+}

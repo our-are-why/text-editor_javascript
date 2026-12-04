@@ -1,0 +1,39 @@
+{
+ "message": "expect(received).toEqual(expected)\n\n- []\n+ [\n+   \"before, line 1 \"register(\\\"step0\\\", (value, options) => {\": no idea touched its block's head, but it's marked\",\n+   \"before, line 3 \"});\": no idea touched its block's end, but it's marked\",\n+   \"before, line 9 \"register(\\\"step2\\\", (value, options) => {\": no idea touched its block's head, but it's marked\",\n+   \"before, line 11 \"});\": no idea touched its block's end, but it's marked\",\n+   \"after, line 1 \"register(\\\"step0\\\", (value, options) => {\": no idea touched its block's head, but it's marked\",\n+   \"after, line 3 \"});\": no idea touched its block's end, but it's marked\",\n+   \"after, line 9 \"register(\\\"step2\\\", (value, options) => {\": no idea touched its block's head, but it's marked\",\n+   \"after, line 11 \"});\": no idea touched its block's end, but it's marked\",\n+ ]\n\n- Expected  - 1\n+ Received  + 10\n",
+ "input": {
+  "blocks": [
+   {
+    "kind": "CALLBACK",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "CALLBACK",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "MOVE",
+    0,
+    605706565,
+    167299755
+   ],
+   [
+    "REMOVE",
+    860211923,
+    21338925,
+    0
+   ],
+   [
+    "ADD",
+    0,
+    0,
+    0
+   ]
+  ]
+ }
+}

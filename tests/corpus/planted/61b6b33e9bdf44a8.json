@@ -1,0 +1,29 @@
+{
+ "message": "two functions' statements swapped: their bodies paired crosswise, each read as moved",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "MOVE",
+    378741699,
+    0,
+    0
+   ],
+   [
+    "MOVE",
+    0,
+    1067756841,
+    0
+   ]
+  ]
+ }
+}

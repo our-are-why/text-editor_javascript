@@ -1,0 +1,29 @@
+{
+ "message": "a statement taken into a new function and edited: paired with the call put in its place, not read as moved",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "EXTRACT",
+    246670697,
+    0,
+    0
+   ],
+   [
+    "NUMBER",
+    1548538661,
+    0,
+    0
+   ]
+  ]
+ }
+}

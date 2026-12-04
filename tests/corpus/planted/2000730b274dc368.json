@@ -1,0 +1,41 @@
+{
+ "message": "expect(received).toEqual(expected)\n\n- []\n+ [\n+   \"before, line 3 \"}\": no idea touched its block's end, but it's marked\",\n+   \"after, line 3 \"}\": no idea touched its block's end, but it's marked\",\n+ ]\n\n- Expected  - 1\n+ Received  + 4\n",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "RENAME",
+    0,
+    0,
+    0
+   ],
+   [
+    "ADD",
+    0,
+    0,
+    0
+   ],
+   [
+    "RENAME",
+    0,
+    705420667,
+    0
+   ],
+   [
+    "REMOVE",
+    0,
+    1960658277,
+    0
+   ]
+  ]
+ }
+}

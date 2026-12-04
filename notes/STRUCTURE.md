@@ -479,6 +479,26 @@ read by its structure soundly.
    second half read as moved into the new one. And recovery's slot pairing
    passes over a child matched elsewhere, where it had paired it again in
    its old place and left its match half undone. After: 1,050 of 39,223
-   units moves, under 3%, nothing found wanting. Open: what's left of
+   units moves, under 3%, nothing found wanting. **Planted, 2026-12-04,**
+   from the user's: yes build the planted ideas property; `planted`,
+   FUZZING.md, readings held to ideas planted in a file, known for what
+   they touched. What it found, the matcher's, fixed so: a container kept
+   in its place, not where most of what it held went, `keptInPlace__Containers`,
+   one matched where its parent's counterpart doesn't hold it moved back to
+   that counterpart's child of its type that holds some of what it held, or,
+   a holder of units, a body, or one through its body, an arrow function,
+   the one of its type either side, to its owner's, taken from one out of
+   place holding it, again till none moves, its parts let go with it,
+   `released__Pair`, its brackets, parameters and body, the units it held
+   left where they went, and the places freed recovered under their
+   parents' pairs; a unit paired by its own words, `matchedByWords__Units`,
+   those not inside a unit in it, each found once either side a vote, two
+   units each other's most voted for paired, a callback known by its label;
+   names and words paired before anything's recovered under them, so no
+   slot's filled before an anchor; a part of its parent, not a unit, the one
+   of its type either side, paired with its counterpart's, its place taken
+   from one out of place; recovery's share weighing words found once either
+   side ten times; and the move floor measuring all a move's region, edits
+   and all. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

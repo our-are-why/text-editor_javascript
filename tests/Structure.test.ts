@@ -28,6 +28,10 @@ import { MODULE_STRUCTURE as module_Markdown } from "../structures/markdown.ts"
 import { checkedFuzz } from "./fuzzing.ts"
 import { structuresReady } from "./structures.ts"
 import { issuesOf } from "./held.ts"
+import {
+  plantedOf,
+  type _Input_Planted_
+} from "./planted.ts"
 
 // a change read by its syntax, both sides' trees matched: each unit a
 // construct, new, removed, edited, rewritten or moved, its parts the runs
@@ -411,6 +415,66 @@ test("a call chain taken out of a function into a new one read as moved there, w
     `EDITED lexical_declaration: PUT_IN "rowsOf(context)"`,
     `MOVED call_expression: MOVED_OUT "context.lines.slice(1, 4).flatMap((line) => line.split(\\" \\"))", MOVED_IN "context.lines.slice(1, 4).flatMap((line) => line.split(\\" \\"))"`,
     `NEW function_declaration: PUT_IN "function rowsOf(context) {\\n  return", PUT_IN "}"`
+  ])
+})
+
+// ideas planted in a file, tests/planted.ts, read as what was planted: what
+// the planted property found, each a case of its own
+
+const readPlanted = (
+  input: _Input_Planted_
+): Array<string> => {
+  const planted = plantedOf({
+    input
+  })
+  return readOf(
+    planted.text_Before,
+    planted.text_After
+  )
+}
+
+test("a container kept in its place, not where what it held went: a statement wrapped in an if, the if put in round it, the function untouched; a function's one statement taken into a new one, moved there, the function's body its own; two functions' statements swapped, each moved, the bodies their own; three moved round, every body its own; where each body had been matched where what it held went, the same but for its spacing, its function's braces read as taken out and put in, the statements as kept", () => {
+  expect(readPlanted({ blocks: [{ kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["WRAP", 0, 0, 0]] })).toEqual([
+    `NEW if_statement: PUT_IN "if (ready0) {", PUT_IN "}"`
+  ])
+  expect(readPlanted({ blocks: [{ kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["EXTRACT", 0, 0, 0]] })).toEqual([
+    `MOVED lexical_declaration: MOVED_OUT "const total1 = compute1(options, 21);", MOVED_IN "const total1 = compute1(options, 21);"`,
+    `NEW expression_statement: PUT_IN "helper0(value, options);"`,
+    `NEW function_declaration: PUT_IN "function helper0(value, options) {", PUT_IN "}"`
+  ])
+  expect(readPlanted({ blocks: [{ kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["MOVE", 378741699, 0, 0], ["MOVE", 0, 1067756841, 0]] })).toEqual([
+    `MOVED expression_statement: MOVED_OUT "options.items2.push(value * 32);", MOVED_IN "options.items2.push(value * 32);"`,
+    `MOVED lexical_declaration: MOVED_OUT "const total1 = compute1(options, 21);", MOVED_IN "const total1 = compute1(options, 21);"`
+  ])
+  expect(readPlanted({ blocks: [{ kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["MOVE", 380197061, 0, 0], ["MOVE", 726321910, 0, 140332843]] })).toEqual([
+    `MOVED expression_statement: MOVED_OUT "options.items2.push(value * 32);", MOVED_IN "options.items2.push(value * 32);"`,
+    `MOVED expression_statement: MOVED_OUT "record3(value, 13);", MOVED_IN "record3(value, 13);"`
+  ])
+})
+
+test("a construct known by its own words and its parts, not what it holds: two callbacks, a statement moved from one into the other, only it moved, each callback its own by its label; a statement taken into a new function and edited, moved and edited there, not the call put in its place; a statement moved, its number and a name in it changed, still moved; a function's parameters renamed and its statement replaced, its parameters and body its own; a callback's statement moved into another's in place of one removed, each callback's function and parameters its own; where callbacks had been paired crosswise, statements read as taken out and put in, and parameters as moved", () => {
+  expect(readPlanted({ blocks: [{ kind: "CALLBACK", count: 1 }, { kind: "CALLBACK", count: 1 }], ideas: [["MOVE", 1236325663, 0, 0]] })).toEqual([
+    `MOVED expression_statement: MOVED_OUT "options.items2.push(value * 32);", MOVED_IN "options.items2.push(value * 32);"`
+  ])
+  expect(readPlanted({ blocks: [{ kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["EXTRACT", 246670697, 0, 0], ["NUMBER", 1548538661, 0, 0]] })).toEqual([
+    `EDITED and moved expression_statement: MOVED_OUT "options.items2.push(value *", TAKEN_OUT "32", MOVED_OUT ");", MOVED_IN "options.items2.push(value *", PUT_IN "132", MOVED_IN ");"`,
+    `NEW expression_statement: PUT_IN "helper0(value, options);"`,
+    `NEW function_declaration: PUT_IN "function helper0(value, options) {", PUT_IN "}"`
+  ])
+  expect(readPlanted({ blocks: [{ kind: "FUNCTION", count: 2 }, { kind: "FUNCTION", count: 5 }, { kind: "FUNCTION", count: 2 }, { kind: "FUNCTION", count: 1 }], ideas: [["NUMBER", 196658418, 1227978533, 0], ["MOVE", 926612642, 1467273533, 0], ["RENAME", 0, 0, 0]] }).filter((summary) => summary.includes("record9"))).toEqual([
+    `EDITED and moved expression_statement: MOVED_OUT "record9(", TAKEN_OUT "value", MOVED_OUT ",", TAKEN_OUT "19", MOVED_OUT ");", MOVED_IN "record9(", PUT_IN "input", MOVED_IN ",", PUT_IN "119", MOVED_IN ");"`
+  ])
+  expect(readPlanted({ blocks: [{ kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["RENAME", 0, 0, 0], ["ADD", 0, 0, 0], ["RENAME", 0, 705420667, 0], ["REMOVE", 0, 1960658277, 0]] })).toEqual([
+    `EDITED expression_statement: TAKEN_OUT "options", TAKEN_OUT "value", PUT_IN "settings", PUT_IN "input"`,
+    `EDITED function_declaration: TAKEN_OUT "value", TAKEN_OUT "options", PUT_IN "input", PUT_IN "settings"`,
+    `EDITED function_declaration: TAKEN_OUT "value", TAKEN_OUT "options", PUT_IN "input", PUT_IN "settings"`,
+    `NEW expression_statement: PUT_IN "added1(input, 201);"`,
+    `REMOVED lexical_declaration: TAKEN_OUT "const total1 = compute1(options, 21);"`
+  ])
+  expect(readPlanted({ blocks: [{ kind: "CALLBACK", count: 1 }, { kind: "FUNCTION", count: 1 }, { kind: "CALLBACK", count: 1 }], ideas: [["MOVE", 0, 605706565, 167299755], ["REMOVE", 860211923, 21338925, 0], ["ADD", 0, 0, 0]] })).toEqual([
+    `MOVED lexical_declaration: MOVED_OUT "const total1 = compute1(options, 21);", MOVED_IN "const total1 = compute1(options, 21);"`,
+    `NEW expression_statement: PUT_IN "added2(value, 202);"`,
+    `REMOVED expression_statement: TAKEN_OUT "record3(value, 13);"`
   ])
 })
 

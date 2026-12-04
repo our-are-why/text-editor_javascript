@@ -1,0 +1,29 @@
+{
+ "message": "a statement taken into a new function, then another moved into the emptied one: its head and end marked, the statement not read as moved",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   },
+   {
+    "kind": "CALLBACK",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "EXTRACT",
+    0,
+    0,
+    0
+   ],
+   [
+    "MOVE",
+    1348680326,
+    0,
+    0
+   ]
+  ]
+ }
+}

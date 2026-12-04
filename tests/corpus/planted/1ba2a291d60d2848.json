@@ -1,0 +1,29 @@
+{
+ "message": "expect(received).toEqual(expected)\n\n- []\n+ [\n+   \"before, line 4 \"record3(value, 13);\": no idea touched it, but it's marked\",\n+   \"after, line 3 \"record3(value, 13);\": no idea touched it, but it's marked\",\n+ ]\n\n- Expected  - 1\n+ Received  + 4\n",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 5
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "MOVE",
+    0,
+    831105686,
+    3
+   ],
+   [
+    "MOVE",
+    58016427,
+    1883960919,
+    3
+   ]
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "message": "a statement moved, its number and a name in it changed: read as taken out and put in, its move too short once its edits were left out",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 2
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 5
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 2
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "NUMBER",
+    196658418,
+    1227978533,
+    0
+   ],
+   [
+    "MOVE",
+    926612642,
+    1467273533,
+    0
+   ],
+   [
+    "RENAME",
+    0,
+    0,
+    0
+   ]
+  ]
+ }
+}

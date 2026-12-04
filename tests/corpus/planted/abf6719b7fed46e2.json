@@ -1,0 +1,35 @@
+{
+ "message": "expect(received).toEqual(expected)\n\n- []\n+ [\n+   \"before, line 3 \"options.items2.push(value * 32);\": no idea touched it, but it's marked\",\n+   \"after, line 3 \"options.items2.push(value * 32);\": no idea touched it, but it's marked\",\n+ ]\n\n- Expected  - 1\n+ Received  + 4\n",
+ "input": {
+  "blocks": [
+   {
+    "kind": "FUNCTION",
+    "count": 2
+   },
+   {
+    "kind": "FUNCTION",
+    "count": 1
+   }
+  ],
+  "ideas": [
+   [
+    "MOVE",
+    0,
+    0,
+    0
+   ],
+   [
+    "MOVE",
+    552580389,
+    0,
+    40297915
+   ],
+   [
+    "ADD",
+    0,
+    0,
+    0
+   ]
+  ]
+ }
+}
