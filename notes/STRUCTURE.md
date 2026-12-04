@@ -544,6 +544,16 @@ read by its structure soundly.
    back at the same point; now the cut passes over each shortest run of
    its groups that reads the same either side together, `sameOf__Spans`,
    one group alone among them, and the pass over a whole region that
-   reads the same, which it does the work of, is gone. Open: what's left of
+   reads the same, which it does the work of, is gone. **Weighed,
+   2026-12-04,** the user's go: a container's no longer taken back to
+   whichever of its parent's counterpart's children of its type held most
+   of what it had, by weight, as without it 36 of the 37 real changes it
+   touched read the cheaper, a condition put after an if's no longer the
+   if rewritten, an expression wrapped in a call no longer its words taken
+   out and put back; only a holder of units, a body, the one of its type
+   either side, is kept its owner's, which did the work the weighing was
+   for, a callback most of whose body went into a new function itself
+   where it is. The history after: 1,199 moves from 1,365, 3,813 rewritten
+   from 4,046, none found wanting. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

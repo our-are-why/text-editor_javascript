@@ -968,22 +968,6 @@ user says, each with its repro:
   raised, or a small anchor's pair kept only under parents paired, to be
   measured on the history first.
   Seen again on aca4d23, `operator@750:41`, 29 of 474.
-- **a construct kept in place by weight, where it was only added to,** the
-  matcher's `keptInPlace__Container`: a container matched where its
-  parent's counterpart doesn't hold it is moved back to that counterpart's
-  child of its type holding the most of what it held, by weight, and where
-  a construct was only added to that undoes a better pairing. Found
-  2026-12-04 triaging the mutation survivors, `if@629:8`, the weighing
-  never taking a container, read better in each of its three smallest of
-  40 real changes. Repro, as TypeScript: before `if (task === undefined ||
-  task.kind !== "OPEN") return`, after with `|| state.problems.some((p) =>
-  p.id === task.id)` added, read as the whole if rewritten, both terms
-  taken out and put in again, where without the weighing only the term put
-  in; and `const threads = sources.flatMap(…)` wrapped as `threadedOf({
-  proposed: sources.flatMap(…), thread })`, read as its words taken out
-  and put back, where without it only the wrapping put in. The weighing's
-  for a function whose one statement was taken out into a new one: to be
-  measured on the history, the readings with and without, before choosing.
 - **a construct wrapped in place read as moved to an exact copy put in
   elsewhere,** the matcher's top-down pass: `hand({ changes: [{ … }] })`
   wrapped as `hand({ changes: onFile([{ … }]) })`, with `const typed = {

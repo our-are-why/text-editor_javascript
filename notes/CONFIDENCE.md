@@ -278,3 +278,9 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   container in place by weight, four, cheaper in 36 of 37, −6,767, the
   open finding borne out. Noise: a weight's start, the words pass's ties,
   a dice bound, a handful of readings each, a few characters either way.
+- **2026-12-04, keeping in place by weight taken out,** the user's go,
+  the cost having borne the finding out: first a test of what it was for,
+  a callback most of whose body went into a new function itself where it
+  is, which holds without it, the holder's rule doing that work; then a
+  test of what it did wrong, failing with it in. Its four survivors gone
+  with it.

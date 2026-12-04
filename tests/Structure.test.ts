@@ -521,6 +521,47 @@ test("a container kept in its place, not where what it held went: a statement wr
   ])
 })
 
+test("a callback most of whose body went into a new function is still itself where it is, what went moved, the call put in its place, its own braces round what stayed; so too its whole body gone", () => {
+  expect(readIn(
+    "js",
+    "items.forEach((item) => {\n  const total = compute(item, 21)\n  record(item, total)\n  log(item)\n})\n",
+    "items.forEach((item) => {\n  handle(item)\n  log(item)\n})\n\nfunction handle(item) {\n  const total = compute(item, 21)\n  record(item, total)\n}\n"
+  )).toEqual([
+    `MOVED lexical_declaration: MOVED_OUT "const total = compute(item, 21)", MOVED_IN "const total = compute(item, 21)"`,
+    `MOVED expression_statement: MOVED_OUT "record(item, total)", MOVED_IN "record(item, total)"`,
+    `NEW expression_statement: PUT_IN "handle(item)"`,
+    `NEW function_declaration: PUT_IN "function handle(item) {", PUT_IN "}"`
+  ])
+  expect(readIn(
+    "js",
+    "items.forEach((item) => {\n  const total = compute(item, 21)\n  record(item, total)\n})\n",
+    "items.forEach((item) => {\n  handle(item)\n})\n\nfunction handle(item) {\n  const total = compute(item, 21)\n  record(item, total)\n}\n"
+  )).toEqual([
+    `MOVED lexical_declaration: MOVED_OUT "const total = compute(item, 21)", MOVED_IN "const total = compute(item, 21)"`,
+    `MOVED expression_statement: MOVED_OUT "record(item, total)", MOVED_IN "record(item, total)"`,
+    `NEW expression_statement: PUT_IN "handle(item)"`,
+    `NEW function_declaration: PUT_IN "function handle(item) {", PUT_IN "}"`
+  ])
+})
+
+test("a construct only added to is an edit of it, what's added put in, never what it held taken out and put back: a condition put after an if's, only it put in; an expression wrapped in a call, only the call put in round it; where a container matched elsewhere had been taken back to whichever of its parent's counterpart's children of its type held most of what it had, by weight, the if read as rewritten, its terms taken out and put in again, and the expression's words taken out and put back", () => {
+  expect(readIn(
+    "ts",
+    "function automatic(task, state) {\n  if (task === undefined || task.kind !== \"OPEN\") return\n  start(task)\n}\n",
+    "function automatic(task, state) {\n  if (task === undefined || task.kind !== \"OPEN\" || state.problems.some((problems) => problems.id === task.id)) return\n  start(task)\n}\n"
+  )).toEqual([
+    `EDITED if_statement: PUT_IN "|| state.problems.some((problems) => problems.id === task.id)"`
+  ])
+  expect(readIn(
+    "ts",
+    "const threads = sources.flatMap(([source, changes]) => {\n  return changes.map((change) => ({ source, change }))\n})\n",
+    "const threads = threadedOf({\n  proposed: sources.flatMap(([source, changes]) => {\n    return changes.map((change) => ({ source, change }))\n  }),\n  thread\n})\n"
+  )).toEqual([
+    `EDITED lexical_declaration: PUT_IN "threadedOf({", PUT_IN ",\\n  thread\\n})"`,
+    `NEW pair: PUT_IN "proposed:"`
+  ])
+})
+
 test("a construct known by its own words and its parts, not what it holds: two callbacks, a statement moved from one into the other, only it moved, each callback its own by its label; a statement taken into a new function and edited, moved and edited there, not the call put in its place; a statement moved, its number and a name in it changed, still moved; a function's parameters renamed and its statement replaced, its parameters and body its own; a callback's statement moved into another's in place of one removed, each callback's function and parameters its own; where callbacks had been paired crosswise, statements read as taken out and put in, and parameters as moved", () => {
   expect(readPlanted({ blocks: [{ kind: "CALLBACK", count: 1 }, { kind: "CALLBACK", count: 1 }], ideas: [["MOVE", 1236325663, 0, 0]] })).toEqual([
     `MOVED expression_statement: MOVED_OUT "options.items2.push(value * 32);", MOVED_IN "options.items2.push(value * 32);"`

@@ -560,11 +560,10 @@ interface _Api___keptInPlace__Containers_ {
   matching: _Matching_Trees_
 }
 
-// a container kept where it is, not where most of what it held went: one
-// matched somewhere its parent's counterpart doesn't hold, where that
-// counterpart has an unmatched child of its type holding some of what it
-// held, or, a holder of units, a body, the one of its type either side,
-// its owner's however much went, matched to that child instead, its own brackets, matched into
+// a holder of units kept where it is, not where most of what it held
+// went: a body, the one of its type either side, matched somewhere its
+// parent's counterpart doesn't hold, its owner's however much went,
+// matched to that counterpart's instead, its own brackets, matched into
 // where it had been taken, let go to be matched again in its own place;
 // what it was taken for then new, holding what moved into it. Parents
 // first, so a function's body follows the function. Where a statement
@@ -573,7 +572,12 @@ interface _Api___keptInPlace__Containers_ {
 // a callback most of whose body went into a new function had been read as
 // moved there whole, its own new braces round what stayed; and a function
 // whose one statement was taken out into a new one, its old body the new
-// one's, the same but for its spacing, its own read as new
+// one's, the same but for its spacing, its own read as new. Only a holder:
+// any container had been taken back to whichever of its parent's
+// counterpart's children of its type held most of what it had, by weight,
+// which read 36 of 37 real changes it touched the dearer, a condition put
+// after an if's read as the if rewritten, an expression wrapped in a call
+// as its words taken out and put back
 function keptInPlace__Containers({
   tree_Before,
   tree_After,
@@ -615,22 +619,6 @@ function keptInPlace__Container({
   if (id_After === -1 || node_Before.children.length === 0) return false
   const parent_After = matching.before[node_Before.parent]!
   if (parent_After === -1 || tree_After.nodes[id_After]!.parent === parent_After) return false
-  let id_Place = -1
-  let weight_Place = 0
-  for (const child of tree_After.nodes[parent_After]!.children) {
-    const node_Child = tree_After.nodes[child]!
-    if (matching.after[child] !== -1 || node_Child.type !== node_Before.type || node_Child.children.length === 0) continue
-    let weight = 0
-    for (let index = node_Before.first_Leaf; index < node_Before.end_Leaf; index += 1) {
-      const leaf = tree_Before.leaves[index]!
-      const leaf_After = matching.before[leaf]!
-      if (leaf_After >= child && leaf_After < child + node_Child.size) weight += [...tree_Before.nodes[leaf]!.text].length
-    }
-    if (weight > weight_Place) {
-      id_Place = child
-      weight_Place = weight
-    }
-  }
   // a holder of units, a function's body, that isn't one itself, the one
   // of its type either side, is its owner's, wherever what it held went;
   // its place taken by one out of place itself, as two functions' bodies
@@ -640,25 +628,20 @@ function keptInPlace__Container({
   const isHolder = !node_Before.isUnit && node_Before.children.some((child) => tree_Before.nodes[child]!.isUnit || tree_Before.nodes[child]!.children.some((grandchild) => tree_Before.nodes[grandchild]!.isUnit))
   const places = tree_After.nodes[parent_After]!.children.filter((child) => tree_After.nodes[child]!.type === node_Before.type && tree_After.nodes[child]!.children.length > 0)
   const isOnly = tree_Before.nodes[node_Before.parent]!.children.filter((child) => tree_Before.nodes[child]!.type === node_Before.type).length === 1 && places.length === 1
-  const place = places[0]
+  const id_Place = places[0]
+  if (!isHolder || !isOnly || id_Place === undefined) return false
+  const holder = matching.after[id_Place]!
+  if (holder !== -1 && matching.before[tree_Before.nodes[holder]!.parent] === parent_After) return false
   let holder_Released = -1
-  if (id_Place === -1 && isHolder && isOnly && place !== undefined) {
-    const holder = matching.after[place]!
-    const isHeldOutOfPlace = holder !== -1 && matching.before[tree_Before.nodes[holder]!.parent] !== parent_After
-    if (holder === -1 || isHeldOutOfPlace) {
-      if (holder !== -1) {
-        released__Pair({
-          tree_Before,
-          tree_After,
-          matching,
-          id_Before: holder
-        })
-        holder_Released = holder
-      }
-      id_Place = place
-    }
+  if (holder !== -1) {
+    released__Pair({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before: holder
+    })
+    holder_Released = holder
   }
-  if (id_Place === -1) return false
   released__Pair({
     tree_Before,
     tree_After,
