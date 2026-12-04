@@ -1,0 +1,137 @@
+# Confidence in the tests
+
+How far the tests can be trusted, measured now and then, not on every
+commit. Decided 2026-12-04, from the user's: not only does it catch bugs
+but also does it not report false bugs; i wouldnt want the non terminal
+fuzzer layers to stay but i would want to be able to reproduce them to some
+degree and document our strategy, to run every once in a while to measure
+confidence in tests and solidify.
+
+## The layers
+
+- **Level 0, doctor.** `source/`, `structures/`.
+- **Level 1, the tests.** `bun test`: hand tests, properties, the world.
+  They stay, and run on every commit, `.claude/rules/testing.md`.
+- **Level 2, the tests of the tests.** Campaigns, scripts run by hand, never
+  in `bun test`: they measure level 1 and find where it's blind or cries
+  wolf. What they find becomes level 1, a test or a check made stronger, a
+  figure written here; they themselves stay scripts, reproducible by seed
+  and by name.
+- **Level 3, the campaigns' own checks.** Built into each campaign, so a
+  campaign that can't see is never believed: a baseline that must pass, a
+  canary that must be caught, a check weakened on purpose that must be seen.
+  Past this nothing's automated: a mutant that survives may change nothing,
+  which only reading it can tell, so a person reads the survivors, and
+  that's where it stops.
+
+Each campaign measures both ways:
+
+- **Blind:** something's wrong and no test says so.
+- **Crying wolf:** nothing's wrong and a test says it is.
+
+## The campaigns
+
+### Mutants: are the tests blind to a change in doctor?
+
+`bun scripts/mutants.ts <file> [count] [seed] [test files…]`
+
+The file changed a little at a time, each change a mutant, found by its
+syntax so never in a string, a comment or a type: a comparison or equality
+flipped, `&&` and `||` swapped, `+` and `-` swapped, a number nudged, a
+boolean flipped, a `!` dropped, an `if`'s condition made false, a call
+standing as a statement taken out. Each is run against the tests given, the
+matcher's by default, in a copy of the committed tree outside the
+repository, so nothing running from the repository, doctor's own program,
+an agent's wait, ever loads one. Killed if a test fails or it runs past its
+time; survived if every test passes.
+
+- **Its own checks:** the tree as it is must pass, and a canary, the file's
+  first function made to throw, must be killed; otherwise it stops.
+- **Reproducible:** a mutant's id is its kind, line and column, the same
+  each run of the same commit; a sample's drawn by seed. Run one again, its
+  tests' output shown: `bun scripts/mutants.ts <file> only <id>`.
+- **Reading survivors:** the report's in `.coverage/mutants/`. Each
+  survivor is one of: a blind spot, so a test that would kill it is written,
+  in the part's test file, proved to fail with the mutant in; dead or
+  redundant code, so it's taken out, or a note says why it stays; or a
+  change that changes nothing, an equivalent mutant, noted and passed over.
+- **Cost:** about two seconds a mutant for the matcher's tests, but a
+  mutant that sends the matcher into a loop runs to its cap, thirty
+  seconds, as a run of the tests takes seconds, so one past half a minute
+  has hung or slowed ten times over, killed as surely as one that fails;
+  the matcher has about 870 sites. A run stopped midway leaves its copy of
+  the tree in the system's temporary folder, `doctor-mutants-*`, its
+  `node_modules` only a link: remove it.
+
+### Oracles: are the planted checks blind, or crying wolf?
+
+`bun scripts/oracles.ts [count] [seed]`
+
+For planted files drawn by seed, `tests/planted.ts`:
+
+- **Crying wolf:** the reading the truth itself makes, statement by
+  statement, must pass every check, `issuesOf__Reading_Planted`, and what
+  any reading must hold, `tests/held.ts`.
+- **Blind:** that reading corrupted, an untouched statement marked, a move
+  read as taken out and put in, a statement only wrapped read as replaced,
+  a part dropped, must each be said.
+- **Harmless rewrites:** doctor's own reading of the file with its words
+  renamed throughout, and with its indents doubled, mustn't change any
+  check's verdict.
+- **Its own check:** a check weakened on purpose must show as blind; done
+  by hand when the campaign's changed, below.
+- **Cost:** 300 files in under a minute.
+
+### To come
+
+- **The hand tests' neighbourhoods.** A hand test's one input varied around
+  itself, `sleep`'s names renamed, an unrelated function put in, its
+  answer changing only as it should: whether it asserts what's incidental,
+  or doctor only works for that input.
+- **The measure,** `bun run coverage`, already level 2 in kind: what the
+  properties reach, and Chao's and Good–Turing's estimates of what they
+  haven't. Run for the planted properties after they're widened.
+
+## When
+
+- After changing how a reading's matched or cut: mutants on the file
+  changed, oracles if the planted checks changed.
+- After adding or changing a property's checks: oracles, or a campaign of
+  its own for that property's checks.
+- Every so often regardless, between pieces of work, as fuzz campaigns are.
+
+## Confidence
+
+What's said here, and what to aim for:
+
+- **The mutation score,** killed over drawn, by file: aim to raise it, and
+  to account for every survivor, a test, a cut, or a note.
+- **The oracles' false alarms and blind corruptions:** none.
+- **The coverage estimates:** new paths per next input falling toward none.
+
+Confident enough when the score stops rising as tests are added, every
+survivor's accounted for, and the oracles find nothing on a fresh seed.
+
+## Runs
+
+- **2026-12-04, oracles, 200 files, seed 1:** the truth's reading taken by
+  every check, 199 of 199; corruptions all said, an untouched statement
+  marked 192 of 192, a move read as replaced 114 of 114, a part dropped
+  192 of 192, a wrapped statement replaced 44 of 44; renamed words and
+  doubled indents, no verdict changed, 199 and 199. Its own check: the
+  untouched-line check switched off, all 96 such corruptions shown blind.
+- **2026-12-04, mutants, the baseline, seed 1, the suite's budgets:** the
+  matcher, `Structure_Documents.ts`, 150 of 873 sites drawn, 88 killed,
+  58.7%, 554s; the cut, `Reading_Documents.ts`, 80 of 424, 59 killed, 73.8%,
+  212s, its own tests added, `tests/Reading_Documents.test.ts`. The matcher's
+  survivors by where they are: the bottom-up pass's similarity,
+  `diceOf__Nodes`, 10; the alignment of copies, `pairsOf__Keys`, 8, its
+  whole unique-key anchoring taken out among them; units' owners,
+  `unitsOf__Roles`, 7; keeping containers in place, 6, its weighing and its
+  going again till none moves among them; two or three each in recovery,
+  its share and weights, the move floor, roles, the top-down pass, the
+  separators, names and words. Some change nothing, `-1` to `-0` where it's
+  never read; most are thresholds and edges no test sits at, or a
+  mechanism another does the work of. To come: the survivors again at
+  depth, a thousand runs a property, then each accounted for.
+

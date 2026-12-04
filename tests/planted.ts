@@ -34,6 +34,10 @@ export {
   type _Input_Planted_,
   issuesOf__Planted,
   type _Api___issuesOf__Planted_,
+  issuesOf__Reading_Planted,
+  type _Api___issuesOf__Reading_Planted_,
+  type _Line_Rendered_,
+  type _Statement_Placed_,
   plantedOf,
   type _Api___plantedOf_,
   type _Planted_,
@@ -818,11 +822,28 @@ function issuesOf__Planted({
     input,
     isApart: false
   })
-  const reading = readOf__Structure({
-    module_Structure: module_JavaScript,
-    text_Before: planted.text_Before,
-    text_After: planted.text_After
+  return issuesOf__Reading_Planted({
+    planted,
+    reading: readOf__Structure({
+      module_Structure: module_JavaScript,
+      text_Before: planted.text_Before,
+      text_After: planted.text_After
+    })
   })
+}
+
+interface _Api___issuesOf__Reading_Planted_ {
+  planted: _Planted_
+  reading: _Reading_Structure_
+}
+
+// what a reading of a planted file gets wrong, whoever made the reading:
+// doctor's, or, checking the checks, one made from the truth itself or
+// one corrupted on purpose
+function issuesOf__Reading_Planted({
+  planted,
+  reading
+}: _Api___issuesOf__Reading_Planted_): Array<string> {
   const issues_Held = issuesOf(
     planted.text_Before,
     planted.text_After,

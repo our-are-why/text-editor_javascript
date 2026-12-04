@@ -51,6 +51,14 @@ layer, starting a fuzz run or picking the next area to reach.
   its structure and held to `tests/held.ts`, as the properties' readings
   are, then counted; its findings listed by commit and file. Not part of
   `bun test`: run it after changing how a reading's matched.
+- **Confidence in the tests**, `notes/CONFIDENCE.md`: campaigns that test
+  the tests both ways, blind to what's wrong or crying wolf, never in `bun
+  test`, reproducible by seed and by name: `bun scripts/mutants.ts <file>`,
+  doctor's code changed a little at a time against its tests, in a copy of
+  the committed tree; `bun scripts/oracles.ts`, the planted checks against
+  the truth's own reading and that reading corrupted. Run after changing
+  how a reading's matched or cut, or a property's checks, and now and then;
+  each survivor accounted for, the figures written there.
 - **The measure**, `bun run coverage`: what the properties and the browser
   reach. It isn't a check.
 
