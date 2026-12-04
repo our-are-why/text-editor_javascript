@@ -341,6 +341,9 @@ test("a task's problem squiggled where it's drawn, by the text it's in: one in t
   expect(squigglesOf("f(1;\n", [{ source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, multilineText: "let a = ", marks: [] }] }], { from: { line: 0, offset: 0 }, to: { line: 0, offset: 3 } }, yours)).toEqual(['"let"'])
   expect(squigglesOf("f(1);\n", [{ source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, multilineText: "g(2;", marks: [] }] }], { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, yours)).toEqual(['"g(2"'])
   expect(squigglesOf("f(1);\nh(3);", [{ source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 5 }, to: { line: 1, offset: 5 } }, multilineText: " g(2;", marks: [] }] }], { from: { line: 1, offset: 6 }, to: { line: 1, offset: 9 } }, yours)).toEqual(['"g(2"'])
+  // one ending where the next stretch starts, an edit of yours, squiggled
+  // in what it's in, and nothing in the stretch after it
+  expect(squigglesOf("const a = f(1);\nconst b = 2;\n", [{ source: "yours", changes: [linesOf("const a = f(1);\nconst b = 2;\n", 1, 1, "const b = g(2;")] }], { from: { line: 0, offset: 10 }, to: { line: 1, offset: 0 } }, yours)).toEqual(['"f(1);"'])
   // one on a line after the first, found by where the lines start
   expect(squigglesOf("const a = 1;\n@@ x\n", [], { from: { line: 1, offset: 0 }, to: { line: 1, offset: 4 } }, yours)).toEqual(['"@@ x"'])
   // a token missing at the text's very start given the character after it,

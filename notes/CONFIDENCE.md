@@ -343,10 +343,15 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   a task's problems squiggled in a text missing an edit at the document's
   very start or end, fixed. What survives: fallbacks that can't be reached,
   `?? 0` where the index is always there, the parser's null, a tree's
-  memory freed, a shortcut, a cache, a log; and to come, the program's
-  guard against a stale head and its queue, the projection's unit places,
-  a move's run marked moved, and Markdown's naming and its sentences' and
-  lines' ends, to be measured by their effect.
+  memory freed, a shortcut, a cache, a log; the program's guard against a
+  head behind its document, which never fires, as the core brings a head
+  to its document's version as the file's read, so a guard to take out;
+  its queue's flag and its open tasks only, work saved, not what's said.
+  The projection's move run marked moved, as its run's kind says so
+  already, and a problem ending where the next stretch starts, as a
+  squiggle of no width is dropped before it's drawn, the same either way.
+  To come: the program reading at its start what a restart left unread,
+  and the projection's places, a unit's boxes sharing one.
 - **2026-12-04, Markdown's survivors by their effect:** of its 12 on
   a7f8713 against 396 real changes, 11 change none, the ends of a sentence
   and a code block's line among them, as no reading uses a block's own
