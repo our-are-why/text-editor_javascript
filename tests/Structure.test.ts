@@ -158,6 +158,34 @@ test("two statements side by side taken out are a change each, cut where one end
   ])
 })
 
+test("no run of changes side by side is the same either side together: a declaration taken out round a pair that stays, a new object put in round it, the object's end taken out with the one and put back with the other at the same point, so the stretch reading the same either side isn't offered as changes, one undoing the other, though neither alone is the same either side", () => {
+  const text_Before = "const order = evaluate((rings) => {\n  const list =  {\n    ring_Away: rings[0],\n  }\n})\n"
+  const text_After = "const order = evaluate((rings) => {\n  {\n    isInline: rows.length > 1,\n    ring_Away: rings[0],\n  }\n})\n"
+  expect(issuesOf(
+    text_Before,
+    text_After,
+    readOf__Structure({
+      module_Structure: structuresReady["ts"]!,
+      text_Before,
+      text_After
+    })
+  )).toEqual([])
+})
+
+test("no run of changes side by side is the same either side together, in Markdown: a quote's last line made a quote of its own, its sentence too short to be a move, read as taken out of the one and put in the other, isn't offered as a line taken out and the same put back at the same point", () => {
+  const text_Before = "Retry attempts.\n\n> attempts.\n> It"
+  const text_After = "> attempts.\n\nRetry attempts.\n\n\n> It"
+  expect(issuesOf(
+    text_Before,
+    text_After,
+    readOf__Structure({
+      module_Structure: module_Markdown,
+      text_Before,
+      text_After
+    })
+  )).toEqual([])
+})
+
 test("no change is the same either side, though a unit takes text out and puts the same back where it stood: a call rewritten round its untouched first argument, the comma after that argument taken out with the call and put back with it, isn't a change, where it had been one, a comma for a comma", () => {
   const text_Before = "const documents = new Documents({\n  model: {\n    a: []\n  },\n  observers: []\n})\ndocuments.handle({\n  kind: \"OPEN\",\n  text\n})\n"
   const text_After = "const opened = after({\n  model: {\n    a: []\n  },\n  command: {\n    kind: \"OPEN\",\n    text\n  }\n})\n"
@@ -576,6 +604,24 @@ test("a change within a line is on that line either side, though one side has no
   ])
   expect(linesOf("const a = 1;\n", "const a = 1;\nconst b = 2;\n")).toEqual([
     [{ first: 1, last: 0 }, line]
+  ])
+})
+
+test("an item put in at a list's end, the file's, is one change, nothing taken out, its lines put in after the last: what's the same either side at the region's end, its last line's break, trimmed by its last character, where the character past the end had been looked at, and the last line's break was taken out, a change of its own", () => {
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const linesOf = (text_Before: string, text_After: string) => {
+    const changes = changesOf__Reading({
+      text_Before: textOf(text_Before),
+      text_After: textOf(text_After),
+      reading: readOf__Structure({ module_Structure: module_Markdown, text_Before, text_After })
+    })
+    return changes.kind === "READ" ? changes.changes.map((change) => [change.unit.before, change.unit.after]) : changes.kind
+  }
+  expect(linesOf("- one, a\n  thing.\n- two, its\n  end.\n", "- one, a\n  thing.\n- two, its\n  end.\n- three, a\n  new one.\n")).toEqual([
+    [{ first: 4, last: 3 }, { first: 4, last: 5 }]
+  ])
+  expect(linesOf("- **one:** the first\n  of them.\n", "- **one:** the first\n  of them.\n- **two:** the second,\n  put in.\n")).toEqual([
+    [{ first: 2, last: 1 }, { first: 2, last: 3 }]
   ])
 })
 

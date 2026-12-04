@@ -614,7 +614,6 @@ function changesOf__Reading({
       to_Before -= 1
       to_After -= 1
     }
-    if (to_Before - from_Before === to_After - from_After && side_Before.chars.slice(from_Before, to_Before).join("") === side_After.chars.slice(from_After, to_After).join("")) continue
     changes.push(...cutOf__Region({
       side_Before,
       side_After,
@@ -793,28 +792,36 @@ function cutOf__Region({
       }
     ]
   }, [])
-  return merged.flatMap((group) => {
-    const span = (
-      segments: Array<_Segment_Region_>,
-      first: number,
-      end: number,
-      from_Region: number
-    ) => first === end
-      ? {
-        from: first === 0 ? from_Region : segments[first - 1]!.to,
-        to: first === 0 ? from_Region : segments[first - 1]!.to
-      }
-      : {
-        from: segments[first]!.from,
-        to: segments[end - 1]!.to
-      }
-    const span_Before = span(segments_Before, group.first_Before, group.end_Before, from_Before)
-    const span_After = span(segments_After, group.first_After, group.end_After, from_After)
-    // a group the same either side changes nothing, as where a unit takes a
-    // separator out and puts the same back where it stood, a call rewritten
-    // round its untouched first argument and the comma after it; where it
-    // had been a change, a comma for a comma, for an agent to propose
-    if (side_Before.chars.slice(span_Before.from, span_Before.to).join("") === side_After.chars.slice(span_After.from, span_After.to).join("")) return []
+  const span = (
+    segments: Array<_Segment_Region_>,
+    first: number,
+    end: number,
+    from_Region: number
+  ) => first === end
+    ? {
+      from: first === 0 ? from_Region : segments[first - 1]!.to,
+      to: first === 0 ? from_Region : segments[first - 1]!.to
+    }
+    : {
+      from: segments[first]!.from,
+      to: segments[end - 1]!.to
+    }
+  const spans = merged.map((group) => ({
+    group,
+    span_Before: span(segments_Before, group.first_Before, group.end_Before, from_Before),
+    span_After: span(segments_After, group.first_After, group.end_After, from_After)
+  }))
+  const isSame = sameOf__Spans({
+    spans,
+    side_Before,
+    side_After
+  })
+  return spans.flatMap(({
+    group,
+    span_Before,
+    span_After
+  }, index) => {
+    if (isSame[index] === true) return []
     // a side with nothing, at a line's start, across from whole lines taken
     // out or put in, is before that line, no line of its own, as a change
     // read by lines says it; where it had been given that line, the next,
@@ -877,6 +884,56 @@ function cutOf__Region({
       })
     }]
   })
+}
+
+interface _Api___sameOf__Spans_ {
+  spans: Array<_Spans_Group_>
+  side_Before: _Side_Reading_
+  side_After: _Side_Reading_
+}
+
+interface _Spans_Group_ {
+  span_Before: _Span_Side_
+  span_After: _Span_Side_
+}
+
+interface _Span_Side_ {
+  from: number
+  to: number
+}
+
+// which of a region's groups, side by side, one's end the next one's
+// start, change nothing: each in the shortest run from it that reads the
+// same either side together, one group alone among them, as where a unit
+// takes a separator out and puts the same back where it stood, a call
+// rewritten round its untouched first argument and the comma after it; or
+// two, one unit taking a stretch out and another putting it back at the
+// same point, a quote's last line made a quote of its own, too short to be
+// a move. Where they had been changes, a comma for a comma, or a line
+// taken out and the same put back, for an agent to propose
+function sameOf__Spans({
+  spans,
+  side_Before,
+  side_After
+}: _Api___sameOf__Spans_): Array<boolean> {
+  const isSame = spans.map(() => false)
+  for (let first = 0; first < spans.length; first += 1) {
+    for (let last = first; last < spans.length; last += 1) {
+      const from_Before = spans[first]!.span_Before.from
+      const to_Before = spans[last]!.span_Before.to
+      const from_After = spans[first]!.span_After.from
+      const to_After = spans[last]!.span_After.to
+      if (to_Before - from_Before !== to_After - from_After || side_Before.chars.slice(from_Before, to_Before).join("") !== side_After.chars.slice(from_After, to_After).join("")) continue
+      isSame.fill(
+        true,
+        first,
+        last + 1
+      )
+      first = last
+      break
+    }
+  }
+  return isSame
 }
 
 interface _Api___segmentsOf__Region_ {

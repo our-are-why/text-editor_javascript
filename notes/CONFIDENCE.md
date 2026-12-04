@@ -246,3 +246,16 @@ survivor's accounted for, and the oracles find nothing on a fresh seed.
   reading's the better, tangled rewrites: a weight nudged, the words
   pass's ties, the dice's bounds, five, none pinned. The least height
   raised, the open finding's, left for it.
+- **2026-12-04, the cut's survivors on aca4d23 triaged:** the 17 of its
+  seed-1 sample against 455 real changes, 14 changing none, 3 some. The
+  region's end trimmed by the character past it, `number@613:206`, an item
+  put in at a list's end cut as two, the last line's break taken out: a
+  test, `tests/Structure.test.ts`. The pass over a whole region the same
+  either side, `if@617:8` and `operator@617:19`, one real change each,
+  a declaration taken out round a pair that stays and a new object put in
+  round it, its end taken out by one unit and put back by another: so
+  `tests/held.ts` holds that no run of changes side by side is the same
+  either side together, which found at once a case the region's pass
+  missed, in `structured-markdown`; the cut now passes over every such
+  run, and the region's pass, its work done so, is taken out, its two
+  survivors with it. The history after: none found wanting.

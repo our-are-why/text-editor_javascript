@@ -1,0 +1,28 @@
+{
+ "message": "expect(received).toEqual(expected)\n\n- []\n+ [\n+   \"its changes 4 to 5, side by side, are the same either side together, changing nothing\",\n+ ]\n\n- Expected  - 1\n+ Received  + 3\n",
+ "input": [
+  1,
+  [
+   [
+    "COPY",
+    0,
+    1557676454
+   ],
+   [
+    "COPY",
+    0,
+    296498014
+   ],
+   [
+    "COPY",
+    2034894915,
+    1774204653
+   ],
+   [
+    "MOVE",
+    1686798093,
+    0
+   ]
+  ]
+ ]
+}

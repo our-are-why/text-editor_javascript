@@ -535,6 +535,15 @@ read by its structure soundly.
    yields to the code's, its words never weighing as kept in place in the
    order kept, so where a comment gone with a function's body into a new
    one crossed the function left where it was, the comment's the move,
-   where the function had read as moved in pieces. Open: what's left of
+   where the function had read as moved in pieces. **Runs, 2026-12-04,**
+   triaging the cut's survivors: no run of changes side by side is the
+   same either side together, held to it by `tests/held.ts`, which found
+   at once, `structured-markdown`, a quote's last line made a quote of its
+   own, its sentence too short to be a move, read as taken out of the one
+   and put in the other, so cut as that line taken out and the same put
+   back at the same point; now the cut passes over each shortest run of
+   its groups that reads the same either side together, `sameOf__Spans`,
+   one group alone among them, and the pass over a whole region that
+   reads the same, which it does the work of, is gone. Open: what's left of
    short moves inside a block moved but not whole, its brackets read as
    edits of what held them, round the block's move.

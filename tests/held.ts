@@ -12,8 +12,10 @@ export {
 // wanting said: what's outside every part the same either side, spacing
 // aside, so the parts hold every change; and its changes, cut by its
 // reading, in order, none two at one point, none the same either side,
-// changing nothing, rebuilding what's proposed from what was. The properties hold every reading to it, and the measure
-// of this repository's history, scripts/measureStructure.ts, each it reads
+// changing nothing, nor any run of them side by side, one undoing another,
+// rebuilding what's proposed from what was. The properties hold every
+// reading to it, and the measure of this repository's history,
+// scripts/measureStructure.ts, each it reads
 const issuesOf = (
   text_Before: string,
   text_After: string,
@@ -86,7 +88,8 @@ const issuesOf = (
     }),
     ...spans.flatMap((span, index) => span.text_Taken === span.text
       ? [`its change ${index + 1} is the same either side, changing nothing`]
-      : [])
+      : []),
+    ...runsOf__Spans(spans).map((run) => `its changes ${run.first + 1} to ${run.last + 1}, side by side, are the same either side together, changing nothing`)
   ]
   const rebuilt = [...text_Before]
   for (const span of spans.toReversed()) {
@@ -103,6 +106,41 @@ const issuesOf = (
       "its changes don't rebuild what's proposed"
     ]
 }
+
+interface _Span_Change_ {
+  from: number
+  to: number
+  text_Taken: string
+  text: string
+}
+
+interface _Run_Spans_ {
+  first: number
+  last: number
+}
+
+// each run of changes side by side, one's end the next one's start, that's
+// the same either side together, changing nothing, as where one unit takes
+// a stretch out and another puts it back at the same point; one alone,
+// the same either side, is said on its own
+const runsOf__Spans = (
+  spans: Array<_Span_Change_>
+): Array<_Run_Spans_> => spans.flatMap((_span, first) => {
+  const runs: Array<_Run_Spans_> = []
+  let text_Taken = spans[first]!.text_Taken
+  let text = spans[first]!.text
+  for (let last = first + 1; last < spans.length && spans[last - 1]!.to === spans[last]!.from; last += 1) {
+    text_Taken += spans[last]!.text_Taken
+    text += spans[last]!.text
+    if (text_Taken === text) {
+      runs.push({
+        first,
+        last
+      })
+    }
+  }
+  return runs
+})
 
 const outsideOf = (
   text: string,
