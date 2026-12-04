@@ -89,15 +89,47 @@ function boxesOf__Change({
 }: _Api___boxesOf__Change_): Array<_Box_Reading_> {
   const length_Before = [...change.before].length
   const length_After = [...change.after].length
+  const partners = partnersOf__Parts({
+    parts: change.parts,
+    length_Before,
+    length_After
+  })
+  const partners_Put = new Set(partners.values())
   return change.parts
     .toSorted((
       part,
       part_Other
     ) => part.side === part_Other.side ? part.from - part_Other.from : part.side === "BEFORE" ? -1 : 1)
-    .map((part) => {
+    .flatMap((part): Array<_Box_Reading_> => {
+      if (partners_Put.has(part)) return []
+      const partner = partners.get(part)
+      if (partner !== undefined) {
+        return [
+          {
+            range_Before: rangeOf__Offsets({
+              text: text_Before,
+              from: part.from,
+              to: part.to
+            }),
+            range_After: rangeOf__Offsets({
+              text: text_After,
+              from: partner.from,
+              to: partner.to
+            }),
+            word: wordOf__Part({
+              part,
+              word_Move
+            }),
+            group: {
+              kind: "UNIT" as const,
+              key: `${part.unit}`
+            }
+          }
+        ]
+      }
       const isBefore = part.side === "BEFORE"
       const point_Other = part.from === 0 ? 0 : isBefore ? length_After : length_Before
-      return {
+      const box: _Box_Reading_ = {
         range_Before: isBefore
           ? rangeOf__Offsets({
             text: text_Before,
@@ -129,7 +161,71 @@ function boxesOf__Change({
           key: `${part.unit}`
         }
       }
+      return [box]
     })
+}
+
+interface _Api___partnersOf__Parts_ {
+  parts: Array<_Part_Reading_>
+  length_Before: number
+  length_After: number
+}
+
+// a unit's part taken out and its part put in at one place, as much of the
+// change kept before each, one replacement, what it was and what it became,
+// boxed together: resolve, a call's argument, and the arrow function put
+// in its place, where each had been a box of its own, the other side a
+// point, so what replaced resolve was drawn as put in, its lines inserted
+function partnersOf__Parts({
+  parts,
+  length_Before,
+  length_After
+}: _Api___partnersOf__Parts_): Map<_Part_Reading_, _Part_Reading_> {
+  const kept_Before = keptOf__Side({
+    parts,
+    side: "BEFORE",
+    length: length_Before
+  })
+  const kept_After = keptOf__Side({
+    parts,
+    side: "AFTER",
+    length: length_After
+  })
+  const partners = new Map<_Part_Reading_, _Part_Reading_>()
+  const partners_Put = new Set<_Part_Reading_>()
+  for (const part of parts) {
+    if (part.role !== "TAKEN_OUT") continue
+    const partner = parts.find((part_Other) => part_Other.role === "PUT_IN" && part_Other.unit === part.unit && !partners_Put.has(part_Other) && kept_After[part_Other.from] === kept_Before[part.from])
+    if (partner === undefined) continue
+    partners.set(
+      part,
+      partner
+    )
+    partners_Put.add(partner)
+  }
+  return partners
+}
+
+interface _Api___keptOf__Side_ {
+  parts: Array<_Part_Reading_>
+  side: _Part_Reading_["side"]
+  length: number
+}
+
+// how much of a side of a change no part holds, before each place on it
+function keptOf__Side({
+  parts,
+  side,
+  length
+}: _Api___keptOf__Side_): Array<number> {
+  const isInPart = new Array<boolean>(length).fill(false)
+  for (const part of parts) {
+    if (part.side !== side) continue
+    for (let index = part.from; index < part.to; index += 1) isInPart[index] = true
+  }
+  const kept = [0]
+  for (let index = 0; index < length; index += 1) kept.push((kept[index] ?? 0) + (isInPart[index] === true ? 0 : 1))
+  return kept
 }
 
 interface _Api___wordOf__Part_ {

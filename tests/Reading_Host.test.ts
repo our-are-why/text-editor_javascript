@@ -56,7 +56,7 @@ const taskOf = (before: string, after: string): _Task_Tasks_ => ({
   seen: { kind: "NONE" }
 })
 
-test("a change read by its syntax boxed by its parts, each its own box, resolve replaced, the new arrow function's two ends replaced, the statement inside it inserted, each on its side, the other side a point; a change its reading doesn't know read by the text reading, as before", () => {
+test("a change read by its syntax boxed by its parts: resolve and what's put in at its place one replacement, the arrow function's start; the statement inside it inserted; its end, put in on its own, replaced, the other side a point; a change its reading doesn't know read by the text reading, as before", () => {
   const before = "resolve"
   const after = "() => {\n      resolve();\n    }"
   const module_Reading = moduleOf__Reading_Host({
@@ -65,13 +65,25 @@ test("a change read by its syntax boxed by its parts, each its own box, resolve 
   })
   const boxes = module_Reading.boxesOf__Replacement({ text_Before: textOf(before), text_After: textOf(after), runs: [] })
   expect(boxes.map((box) => [box.word, JSON.stringify(box.range_Before), JSON.stringify(box.range_After)])).toEqual([
-    ["replaced", JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }), JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } })],
-    ["replaced", JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }), JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } })],
+    ["replaced", JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }), JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } })],
     ["inserted", JSON.stringify({ from: { line: 0, offset: 7 }, to: { line: 0, offset: 7 } }), JSON.stringify({ from: { line: 1, offset: 6 }, to: { line: 1, offset: 16 } })],
     ["replaced", JSON.stringify({ from: { line: 0, offset: 7 }, to: { line: 0, offset: 7 } }), JSON.stringify({ from: { line: 2, offset: 4 }, to: { line: 2, offset: 5 } })]
   ])
   const runs = [{ kind: "CHANGED" as const, range_Before: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, range_After: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } } }]
   expect(module_Reading.boxesOf__Replacement({ text_Before: textOf("a"), text_After: textOf("b"), runs })).toEqual(MODULE_READING_TEXT.boxesOf__Replacement({ text_Before: textOf("a"), text_After: textOf("b"), runs }))
+})
+
+test("a unit's part taken out and its part put in at one place boxed as one replacement, what it was and what it became: resolve, a call's argument, replaced by the arrow function put in its place, one box with both sides, so it's drawn as what replaced resolve, its lines changed, not inserted; where each had been a box of its own, the other side a point, the arrow function's lines marked as put in, as the retry demo's redo showed", () => {
+  const before = "resolve"
+  const after = "() => {\n      listening.abort();\n      resolve();\n    }"
+  const task = taskOf(before, after)
+  const module_Reading = moduleOf__Reading_Host({
+    tasksOf: () => [{ ...task, proposals: [{ ...task.proposals[0]!, reading: { kind: "READ", changes: [{ before, after, parts: [{ unit: 0, kind: "EDITED", isMoved: false, side: "BEFORE", role: "TAKEN_OUT", from: 0, to: 7 }, { unit: 0, kind: "EDITED", isMoved: false, side: "AFTER", role: "PUT_IN", from: 0, to: [...after].length }] }] } }] }],
+    module_Reading: MODULE_READING_TEXT
+  })
+  expect(module_Reading.boxesOf__Replacement({ text_Before: textOf(before), text_After: textOf(after), runs: [] }).map((box) => [box.word, JSON.stringify(box.range_Before), JSON.stringify(box.range_After)])).toEqual([
+    ["replaced", JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }), JSON.stringify({ from: { line: 0, offset: 0 }, to: { line: 3, offset: 5 } })]
+  ])
 })
 
 test("the change boxed is the first a proposal read by its syntax holds, with parts, of these texts: a proposal not read passed over, a change of no parts passed over, a change of one part taken", () => {
