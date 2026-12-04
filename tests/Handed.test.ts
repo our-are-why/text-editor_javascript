@@ -495,7 +495,7 @@ test("what an agent changes in its copy, grouped any way and handed back, lands 
           files,
           unplaceables: [],
           problems: [],
-          readings: []
+          structures: {}
         },
         clashesOf: () => [],
         command_Agent: "doctor"

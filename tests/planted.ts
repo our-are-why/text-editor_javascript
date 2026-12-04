@@ -20,7 +20,7 @@ import {
   _Agent_,
   type _Copy_Agent_
 } from "../source/agent/protocol/index.ts"
-import { readingsOf__Copy } from "../source/program/Structures_Program.ts"
+import { readingsOf__Copy } from "../source/core/shell/index.ts"
 import { structuresReady } from "./structures.ts"
 
 export {
@@ -193,7 +193,10 @@ function issuesOf__Grouped({
     planted,
     changes: changesOf__Copy({
       files,
-      readings: copy.readings
+      readings: readingsOf__Copy({
+        files,
+        structures: copy.structures
+      })
     }),
     given: document.text
   })
@@ -322,7 +325,10 @@ function issuesOf__Threaded({
   const regions = regionsOf__Changes({
     changes: changesOf__Copy({
       files,
-      readings: copy.readings
+      readings: readingsOf__Copy({
+        files,
+        structures: copy.structures
+      })
     })
   })
   const linesOf__Model = (model: _Model_Planted_) => renderedOf__Model({
@@ -688,7 +694,7 @@ function wiredOf__Planted({
       files: [],
       unplaceables: [],
       problems: [],
-      readings: []
+      structures: {}
     }
   )
   const document = shell.documentOf(PATH_PLANTED)
@@ -716,10 +722,7 @@ function wiredOf__Planted({
     files,
     unplaceables: [],
     problems: [],
-    readings: readingsOf__Copy({
-      files,
-      structures: structuresReady
-    })
+    structures: structuresReady
   }
   return {
     shell,

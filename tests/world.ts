@@ -537,7 +537,7 @@ class _World_Simulated_ {
         files,
         unplaceables: [],
         problems: [],
-        readings: []
+        structures: {}
       },
       clashesOf: () => [],
       at: this.at,

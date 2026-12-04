@@ -185,6 +185,15 @@ read by its structure soundly.
    Over the history it read 342 of 2,653 readings cheaper, none dearer,
    each a construct put in or taken out whole that had been its braces
    and its members apart.
+   A revision's next version is cut the same way, against the file without
+   the proposal it revises, as a first hand-back is: a copy carries the
+   project's structure modules, not readings made beforehand, so the core
+   reads the texts it restates. Decided 2026-12-04 from the user's, the
+   redone sleep shown as one change of five whole lines: "that is too
+   broad of a replacement... i though we resolved all of this with
+   semantic ast correlation". Still by its words, to come: a revision
+   inside its proposal's words keeps that proposal's changes, and a
+   proposal holding a move isn't read at all.
 5. **reading and drawing.** A unit's parts are its boxes, lit together
    with their counterparts; inside, the boxes its matching gives, not a
    word comparison. To come once the core reads it right.

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { parseTexts_Line } from "../source/core/documents/index.ts"
 import { _Shell_, stampOf__Changes } from "../source/core/shell/index.ts"
 import { _Agent_, MS_LAPSE__OFFER, type _Answer_Agent_, type _From_Wait_, type _Copy_Agent_ } from "../source/agent/protocol/index.ts"
-import { readingsOf__Copy } from "../source/program/Structures_Program.ts"
+import { readingsOf__Copy } from "../source/core/shell/index.ts"
 import { structuresReady } from "./structures.ts"
 
 // the agent's adapter over a real core: a wait offered the job it may take,
@@ -11,7 +11,7 @@ import { structuresReady } from "./structures.ts"
 // it; the core holding the jobs, the adapter only its offers
 
 const COMMAND = "doctor"
-const COPY_EMPTY: _Copy_Agent_ = { path: "/copy", files: [], unplaceables: [], problems: [], readings: [] }
+const COPY_EMPTY: _Copy_Agent_ = { path: "/copy", files: [], unplaceables: [], problems: [], structures: {} }
 // a hand back of a job that changed nothing: why, for each request, as an
 // agent writes it, the stamp of no changes
 const nothingFor = (id_Request: string, why: string) => ({ stamp: stampOf__Changes({ changes: [] }), nothing: [{ request: id_Request, why }] })
@@ -179,7 +179,7 @@ test("asked what it changed with its moves said, each change says its part in a 
   const called = (kind_Call: "CHECK" | "CHANGES", said: object, copy: _Copy_Agent_) => agent.called({ kind_Call, id_Job: "j-1", note: "", said, copy, clashesOf: () => [], at: 10, command_Agent: COMMAND })
   called("CHECK", {}, COPY_EMPTY)
   const document = shell.documentOf("retry.js")
-  const copy: _Copy_Agent_ = { path: "/copy", files: [{ given: { path: "retry.js", version: document.version, text_Document: document.text, ending: document.ending, proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }, effect: { kind: "CHANGE" as const }, text_Copy: textOf("function sleep(ms) { // moved\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n\nfunction attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n") }], unplaceables: [], problems: [], readings: [] }
+  const copy: _Copy_Agent_ = { path: "/copy", files: [{ given: { path: "retry.js", version: document.version, text_Document: document.text, ending: document.ending, proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }, effect: { kind: "CHANGE" as const }, text_Copy: textOf("function sleep(ms) { // moved\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n\nfunction attempts() {\n  return 5\n}\n\nexport async function retry(fn) {\n  for (let attempt = 0; attempt < attempts(); attempt += 1) {\n    try {\n      return await fn()\n    } catch {\n      await sleep(100)\n    }\n  }\n}\n") }], unplaceables: [], problems: [], structures: {} }
   const plain = called("CHANGES", {}, copy)
   const moved = called("CHANGES", { moves: [{ from: 2, to: 1 }] }, copy)
   const wrong = called("CHANGES", { moves: [{ from: 1, to: 1 }, { to: 2 }] }, copy)
@@ -202,7 +202,7 @@ test("asked what it changed in a file read by its syntax, each change says what 
     agent.called({ kind_Call: "CHECK", id_Job: "j-1", note: "", said: {}, copy: COPY_EMPTY, clashesOf: () => [], at: 10, command_Agent: COMMAND })
     const document = shell.documentOf(path)
     const files: _Copy_Agent_["files"] = [{ given: { path, version: document.version, text_Document: document.text, ending: document.ending, proposed: [], sources: [], text: document.text, isPresent: true, frames: [] }, effect: { kind: "CHANGE" }, text_Copy: textOf(text_After) }]
-    const answer = agent.called({ kind_Call: "CHANGES", id_Job: "j-1", note: "", said: {}, copy: { path: "/copy", files, unplaceables: [], problems: [], readings: readingsOf__Copy({ files, structures: structuresReady }) }, clashesOf: () => [], at: 10, command_Agent: COMMAND })
+    const answer = agent.called({ kind_Call: "CHANGES", id_Job: "j-1", note: "", said: {}, copy: { path: "/copy", files, unplaceables: [], problems: [], structures: structuresReady }, clashesOf: () => [], at: 10, command_Agent: COMMAND })
     return answer.kind === "CHANGES" ? { holds: answer.changes.map((change) => [change.number, change.holds]), moves: answer.moves, next: answer.next } : { holds: [], moves: [], next: answer.kind }
   }
   const SLEEP_BEFORE = "function sleep(ms, signal) {\n  return new Promise((resolve, reject) => {\n    const timer = setTimeout(resolve, ms);\n    signal?.addEventListener(\"abort\", () => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }, { once: true });\n  });\n}\n"

@@ -73,7 +73,6 @@ import {
 } from "./Copy_Program.ts"
 import {
   problemsOf__Copy,
-  readingsOf__Copy,
   structuresOf__Project,
   type _Structures_Program_
 } from "./Structures_Program.ts"
@@ -669,7 +668,7 @@ class _Program_ {
       files: [],
       unplaceables: [],
       problems: [],
-      readings: []
+      structures: {}
     }
   }
 
@@ -819,10 +818,7 @@ class _Program_ {
         files,
         structures: await this.promise_Structures
       }),
-      readings: readingsOf__Copy({
-        files,
-        structures: await this.promise_Structures
-      })
+      structures: await this.promise_Structures
     }
   }
 

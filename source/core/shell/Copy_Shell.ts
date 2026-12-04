@@ -30,6 +30,8 @@ import {
   changesOf__Reading,
   type _Change_Unit_,
   type _Reading_Structure_,
+  type _Module_Structure_,
+  readOf__Structure,
   type _Kind_Unit_,
   type _Role_Part_,
   type _Part_Unit_,
@@ -128,6 +130,9 @@ export {
   type _Problem_Copy_,
   issueOf__Problem,
   type _Reading_Copy_,
+  type _Structures_Copy_,
+  type _Api___readingsOf__Copy_,
+  readingsOf__Copy,
   type _Grouping_Job_,
   type _Move_Grouped_,
   type _Frame_Grouped_,
@@ -567,7 +572,7 @@ interface _Api___landingOf__Grouping_ {
   files: Array<_File_Copy_>
   unplaceables: Array<_Unplaceable_Copy_>
   problems: Array<_Problem_Copy_>
-  readings: Array<_Reading_Copy_>
+  structures: _Structures_Copy_
   grouping: _Grouping_Job_
 }
 
@@ -585,6 +590,72 @@ interface _Problem_Copy_ {
 interface _Reading_Copy_ {
   path: string
   reading: _Reading_Structure_
+}
+
+// the project's structure modules, each kind of file's by its extension, as
+// the program loads them: a copy carries them, not its readings, so what's
+// read is read from them, the copy as given and, for a revision, the file
+// without the proposal it revises
+interface _Structures_Copy_ {
+  [extension: string]: _Module_Structure_
+}
+
+interface _Api___readingsOf__Copy_ {
+  files: Array<_File_Copy_>
+  structures: _Structures_Copy_
+}
+
+// each file changed or renamed read by its syntax, as given against the
+// copy, where its kind of file has a module and both sides parse
+function readingsOf__Copy({
+  files,
+  structures
+}: _Api___readingsOf__Copy_): Array<_Reading_Copy_> {
+  return files.flatMap((file) => {
+    if (file.effect.kind !== "CHANGE" && file.effect.kind !== "RENAME") return []
+    const path = file.effect.kind === "RENAME" ? file.effect.path_To : file.given.path
+    const reading = readingOf__Texts({
+      structures,
+      path,
+      text_Before: file.given.text,
+      text_After: file.text_Copy
+    })
+    return reading === undefined
+      ? []
+      : [
+        {
+          path: file.given.path,
+          reading
+        }
+      ]
+  })
+}
+
+interface _Api___readingOf__Texts_ {
+  structures: _Structures_Copy_
+  path: string
+  text_Before: _Text_Model_
+  text_After: _Text_Model_
+}
+
+// two texts of a file read by its syntax, or nothing where its kind of file
+// has no module or either side doesn't parse
+function readingOf__Texts({
+  structures,
+  path,
+  text_Before,
+  text_After
+}: _Api___readingOf__Texts_): _Reading_Structure_ | undefined {
+  const module_Structure = structures[path.slice(path.lastIndexOf(".") + 1)]
+  if (module_Structure === undefined) return undefined
+  const flat_Before = flatOf__Text(text_Before)
+  const flat_After = flatOf__Text(text_After)
+  if (module_Structure.problemsOf(flat_Before).length > 0 || module_Structure.problemsOf(flat_After).length > 0) return undefined
+  return readOf__Structure({
+    module_Structure,
+    text_Before: flat_Before,
+    text_After: flat_After
+  })
 }
 
 function issueOf__Problem(problem: _Problem_Copy_): string {
@@ -711,12 +782,15 @@ function landingOf__Grouping({
   files,
   unplaceables,
   problems,
-  readings,
+  structures,
   grouping
 }: _Api___landingOf__Grouping_): _Checked_Landing_ {
   const changes_Copy = changesOf__Copy({
     files,
-    readings
+    readings: readingsOf__Copy({
+      files,
+      structures
+    })
   })
   const read = readOf__Grouping({
     files,
@@ -761,6 +835,7 @@ function landingOf__Grouping({
     task,
     job_Shell,
     files,
+    structures,
     changes,
     moves: moved.moves,
     proposal,
@@ -2295,6 +2370,7 @@ interface _Api___handedOf__Proposal_ {
   task: _Task_Tasks_
   job_Shell: _Job_Shell_
   files: Array<_File_Copy_>
+  structures: _Structures_Copy_
   changes: Array<_Change_Copy_>
   moves: Array<_Move_Copy_>
   proposal: _Proposal_Grouped_
@@ -2311,6 +2387,7 @@ function handedOf__Proposal({
   task,
   job_Shell,
   files,
+  structures,
   changes,
   moves,
   proposal,
@@ -2422,6 +2499,7 @@ function handedOf__Proposal({
         ? revisedOf__Changes({
           task,
           job_Shell,
+          structures,
           given: given_Text.given,
           source: id_Revised,
           changes: group.changes.map((change) => shiftedOf__Change_Copy({
@@ -2528,6 +2606,7 @@ const WORDSMAP__EFFECT: _WordsMap__Effect_ = {
 interface _Api___revisedOf__Changes_ {
   task: _Task_Tasks_
   job_Shell: _Job_Shell_
+  structures: _Structures_Copy_
   given: _Given_Job_
   source: string
   changes: Array<_Change_Copy_>
@@ -2537,6 +2616,7 @@ interface _Api___revisedOf__Changes_ {
 function revisedOf__Changes({
   task,
   job_Shell,
+  structures,
   given,
   source,
   changes,
@@ -2570,29 +2650,24 @@ function revisedOf__Changes({
     text_Model: given.text,
     changes
   })
-  const lines_Without = given_Without.text.lines.map((line) => `${line}`)
-  const lines_Given = given.text.lines.map((line) => `${line}`)
-  const lines_Revised = text_Revised.lines.map((line) => `${line}`)
+  const changes_Revised = revisedBy__Reading({
+    structures,
+    path: given.path,
+    text_Without: given_Without.text,
+    text_Revised
+  }) ?? revisedBy__Lines({
+    given,
+    text_Without: given_Without.text,
+    text_Revised,
+    changes
+  })
   return placedOf__Changes({
     task,
     job_Shell,
     given: given_Without,
     moves: [],
     idOf,
-    changes: changesOf__Units({
-      text_Before: given_Without.text,
-      text_After: text_Revised,
-      units: composedOf__Units({
-        units_First: unitsOf__Lines({
-          lines_Before: lines_Without,
-          lines_After: lines_Given
-        }),
-        units_Second: aloneOf__Units(changes.map((change) => change.unit)),
-        lines_Before: lines_Without,
-        lines_Middle: lines_Given,
-        lines_After: lines_Revised
-      })
-    }).map((change_Unit, index) => ({
+    changes: changes_Revised.map((change_Unit, index) => ({
       number: index + 1,
       name: `change ${index + 1}`,
       path: given.path,
@@ -2611,6 +2686,73 @@ function revisedOf__Changes({
       unit: change_Unit.unit,
       steps: []
     }))
+  })
+}
+
+interface _Api___revisedBy__Reading_ {
+  structures: _Structures_Copy_
+  path: string
+  text_Without: _Text_Model_
+  text_Revised: _Text_Model_
+}
+
+// a revision's next version, against the file without the proposal it
+// revises, cut by the file's syntax, as a first hand-back is: what it puts
+// in or takes out by construct, where it had been compared by lines, the
+// retry demo's redone sleep one change of five whole lines; nothing where
+// the file's kind has no module or either side doesn't parse
+function revisedBy__Reading({
+  structures,
+  path,
+  text_Without,
+  text_Revised
+}: _Api___revisedBy__Reading_): Array<_Change_Unit_> | undefined {
+  const reading = readingOf__Texts({
+    structures,
+    path,
+    text_Before: text_Without,
+    text_After: text_Revised
+  })
+  if (reading === undefined) return undefined
+  const read = changesOf__Reading({
+    text_Before: text_Without,
+    text_After: text_Revised,
+    reading
+  })
+  return read.kind === "READ" ? read.changes : undefined
+}
+
+interface _Api___revisedBy__Lines_ {
+  given: _Given_Job_
+  text_Without: _Text_Model_
+  text_Revised: _Text_Model_
+  changes: Array<_Change_Copy_>
+}
+
+// a revision's next version by lines, the file without its proposal to the
+// copy as given, then the agent's own units of what it changed there
+function revisedBy__Lines({
+  given,
+  text_Without,
+  text_Revised,
+  changes
+}: _Api___revisedBy__Lines_): Array<_Change_Unit_> {
+  const lines_Without = text_Without.lines.map((line) => `${line}`)
+  const lines_Given = given.text.lines.map((line) => `${line}`)
+  const lines_Revised = text_Revised.lines.map((line) => `${line}`)
+  return changesOf__Units({
+    text_Before: text_Without,
+    text_After: text_Revised,
+    units: composedOf__Units({
+      units_First: unitsOf__Lines({
+        lines_Before: lines_Without,
+        lines_After: lines_Given
+      }),
+      units_Second: aloneOf__Units(changes.map((change) => change.unit)),
+      lines_Before: lines_Without,
+      lines_Middle: lines_Given,
+      lines_After: lines_Revised
+    })
   })
 }
 

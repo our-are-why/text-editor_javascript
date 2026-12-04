@@ -209,7 +209,7 @@ test("one proposal's idea threaded through another's, handed back in steps throu
           files,
           unplaceables: [],
           problems: [],
-          readings: []
+          structures: {}
         },
         clashesOf: () => [],
         command_Agent: "doctor"

@@ -16,7 +16,8 @@ import {
   type _Unplaceable_Copy_,
   type _Problem_Copy_,
   issueOf__Problem,
-  type _Reading_Copy_,
+  type _Structures_Copy_,
+  readingsOf__Copy,
   type _Change_Copy_,
   type _Move_Copy_,
   type _Grouping_Job_,
@@ -192,7 +193,7 @@ interface _Copy_Agent_ {
   files: Array<_File_Copy_>
   unplaceables: Array<_Unplaceable_Copy_>
   problems: Array<_Problem_Copy_>
-  readings: Array<_Reading_Copy_>
+  structures: _Structures_Copy_
 }
 
 interface _Api___answerOf__Offer_ {
@@ -467,7 +468,10 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
   }) => {
     const changes = changesOf__Copy({
       files: copy.files,
-      readings: copy.readings
+      readings: readingsOf__Copy({
+        files: copy.files,
+        structures: copy.structures
+      })
     })
     const said_Units = unitsOf__Said({
       said
@@ -489,7 +493,10 @@ const CHANGESMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
     const holds = holdsOf__Changes({
       files: copy.files,
       changes: read.changes,
-      readings: copy.readings
+      readings: readingsOf__Copy({
+        files: copy.files,
+        structures: copy.structures
+      })
     })
     return {
       commands_Shell: [],
@@ -563,7 +570,7 @@ const VERIFYMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       files: copy.files,
       unplaceables: copy.unplaceables,
       problems: copy.problems,
-      readings: copy.readings,
+      structures: copy.structures,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({
@@ -611,7 +618,10 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
     if (!said_Grouping.isGrouped) {
       const count_Changed = changesOf__Copy({
         files: copy.files,
-        readings: copy.readings
+        readings: readingsOf__Copy({
+          files: copy.files,
+          structures: copy.structures
+        })
       }).length + copy.unplaceables.length
       return {
         commands_Shell: [],
@@ -634,7 +644,7 @@ const DONEMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       files: copy.files,
       unplaceables: copy.unplaceables,
       problems: copy.problems,
-      readings: copy.readings,
+      structures: copy.structures,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({
@@ -699,7 +709,7 @@ const PREVIEWMAP__STANDING_JOB: _AnswerMap__Standing_Job_ = {
       files: copy.files,
       unplaceables: copy.unplaceables,
       problems: copy.problems,
-      readings: copy.readings,
+      structures: copy.structures,
       grouping: said_Grouping.grouping
     })
     const issues = issuesOf__Checked({

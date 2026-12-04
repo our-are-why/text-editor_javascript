@@ -69,7 +69,7 @@ test("the program reads each proposal not read yet by its file's syntax and tell
     if (job_Shell === undefined || task === undefined || given === undefined) throw new Error("no job taken")
     const files = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf("const ATTEMPTS = 6;\n") }]
     const changes = changesOf__Copy({ readings: [], files })
-    const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], readings: [], grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 1, last: 1, why: "" }], units: [], proposals: [{ aim: { kind: "NEW" }, title: "Try more", why: "Five isn't enough.", changes: changes.map((change) => ({ number: change.number, reading: "AS_READ" as const })), ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "More tries." }] } })
+    const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], structures: {}, grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 1, last: 1, why: "" }], units: [], proposals: [{ aim: { kind: "NEW" }, title: "Try more", why: "Five isn't enough.", changes: changes.map((change) => ({ number: change.number, reading: "AS_READ" as const })), ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "More tries." }] } })
     expect(checked.issues).toEqual([])
     shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
     const readingOf = () => {
