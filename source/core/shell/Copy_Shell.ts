@@ -2622,18 +2622,6 @@ function revisedOf__Changes({
   changes,
   idOf
 }: _Api___revisedOf__Changes_): _Placed_Changes_ {
-  const revised_Words = revisedIn__Words({
-    given,
-    source,
-    changes
-  })
-  if (revised_Words !== null) {
-    return {
-      issues: [],
-      changes: revised_Words.changes,
-      edits: revised_Words.edits
-    }
-  }
   const sources_Without = given.sources.filter((source_Each) => source_Each !== source)
   const given_Without: _Given_Job_ = {
     ...given,
@@ -2650,12 +2638,36 @@ function revisedOf__Changes({
     text_Model: given.text,
     changes
   })
-  const changes_Revised = revisedBy__Reading({
-    structures,
-    path: given.path,
-    text_Without: given_Without.text,
-    text_Revised
-  }) ?? revisedBy__Lines({
+  // read by its syntax first, its edits inside its proposal's words too,
+  // so one stored by lines is cut by construct, where it had kept those
+  // lines; by its words where another's stated on them, to carry it, or
+  // where reading it finds nothing changed, which its words say
+  const changes_Read = isStatedOn__Source({
+    given,
+    source
+  })
+    ? undefined
+    : revisedBy__Reading({
+      structures,
+      path: given.path,
+      text_Without: given_Without.text,
+      text_Revised
+    })
+  if (changes_Read === undefined || changes_Read.length === 0) {
+    const revised_Words = revisedIn__Words({
+      given,
+      source,
+      changes
+    })
+    if (revised_Words !== null) {
+      return {
+        issues: [],
+        changes: revised_Words.changes,
+        edits: revised_Words.edits
+      }
+    }
+  }
+  const changes_Revised = changes_Read ?? revisedBy__Lines({
     given,
     text_Without: given_Without.text,
     text_Revised,
@@ -2687,6 +2699,20 @@ function revisedOf__Changes({
       steps: []
     }))
   })
+}
+
+interface _Api___isStatedOn__Source_ {
+  given: _Given_Job_
+  source: string
+}
+
+// another proposal stated on the words a proposal put in, which a revision
+// of it carries onto its next version
+function isStatedOn__Source({
+  given,
+  source
+}: _Api___isStatedOn__Source_): boolean {
+  return (given.proposed.find((changes_Source) => changes_Source.source === source)?.changes ?? []).some((change) => change.kind === "REPLACE" && change.within.length > 0)
 }
 
 interface _Api___revisedBy__Reading_ {

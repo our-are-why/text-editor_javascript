@@ -191,9 +191,15 @@ read by its structure soundly.
    reads the texts it restates. Decided 2026-12-04 from the user's, the
    redone sleep shown as one change of five whole lines: "that is too
    broad of a replacement... i though we resolved all of this with
-   semantic ast correlation". Still by its words, to come: a revision
-   inside its proposal's words keeps that proposal's changes, and a
-   proposal holding a move isn't read at all.
+   semantic ast correlation". A revision inside its proposal's own words
+   is read so too, unless another proposal's stated on them, which only
+   its words carry; so one stored by lines is cut by construct when it's
+   next revised. A proposal holding a move is read: each replacement
+   placed where it lands in the text applying it leaves, by that text's
+   pieces, past a move as much as before one; the move drawn as one, as
+   it was, where any move had left the whole proposal unread, drawn by its
+   words, as the demo's first sleep was. Still unread: a proposal with
+   another's changes stated within its own.
 5. **reading and drawing.** A unit's parts are its boxes, lit together
    with their counterparts; inside, the boxes its matching gives, not a
    word comparison. To come once the core reads it right.

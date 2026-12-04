@@ -1,5 +1,8 @@
 import {
   textWith__Sources,
+  piecesWith__Sources,
+  indexOf__Position,
+  type _Changes_Source_,
   readOf__Structure,
   type _Head_Document_,
   type _Text_Model_,
@@ -43,7 +46,7 @@ function readingOf__Proposal({
   module_Structure
 }: _Api___readingOf__Proposal_): _Reading_Proposal_ {
   const changes_Source = head.proposed.find((changes) => changes.source === id_Proposal)
-  if (changes_Source === undefined || changes_Source.changes.some((change) => change.kind !== "REPLACE" || change.within.length > 0)) return READING_UNREADABLE
+  if (changes_Source === undefined || changes_Source.changes.some((change) => change.kind === "REPLACE" && change.within.length > 0)) return READING_UNREADABLE
   const text_After = textWith__Sources({
     model_TextEditor: {
       document: text_Document,
@@ -61,15 +64,25 @@ function readingOf__Proposal({
   })
   const codePoints_Before = [...flat_Before]
   const starts_Before = startsOf__Lines(text_Document)
-  let delta = 0
-  const changes = changes_Source.changes.map((change): _Change_Reading_ => {
+  const starts_After = startsOf__Changes({
+    text_Document,
+    changes_Source,
+    starts_Before
+  })
+  const changes = changes_Source.changes.map((change, index): _Change_Reading_ => {
     const from_Before = (starts_Before[change.range.from.line] ?? 0) + change.range.from.offset
     const to_Before = (starts_Before[change.range.to.line] ?? 0) + change.range.to.offset
-    const after = change.kind === "REPLACE" ? flatOf__Text(change.next) : ""
-    const from_After = from_Before + delta
-    const to_After = from_After + [...after].length
-    delta += [...after].length - (to_Before - from_Before)
     const before = codePoints_Before.slice(from_Before, to_Before).join("")
+    if (change.kind === "MOVE") {
+      return {
+        before,
+        after: "",
+        parts: []
+      }
+    }
+    const after = flatOf__Text(change.next)
+    const from_After = starts_After[index] ?? 0
+    const to_After = from_After + [...after].length
     const parts = reading.units.flatMap((unit, index) => unit.parts.flatMap((part) => {
       const from_Change = part.side === "BEFORE" ? from_Before : from_After
       const to_Change = part.side === "BEFORE" ? to_Before : to_After
@@ -141,6 +154,78 @@ const READING_UNREADABLE: _Reading_Proposal_ = {
 
 function flatOf__Text(text: _Text_Model_): string {
   return text.lines.map((line) => `${line}`).join("\n")
+}
+
+interface _Api___startsOf__Changes_ {
+  text_Document: _Text_Model_
+  changes_Source: _Changes_Source_
+  starts_Before: Array<number>
+}
+
+interface _Stretch_Applied_ {
+  from: number
+  to: number
+  at: number
+}
+
+// where each of a proposal's changes starts in the text applying it leaves,
+// by the pieces that text's made of: a replacement where its words are, one
+// taking words out only where the document's text round it is, a move's
+// text where it lands, so what's past a move is placed past it, where
+// counting each change's length in order had placed nothing right once a
+// move was among them, and a proposal holding one went unread
+function startsOf__Changes({
+  text_Document,
+  changes_Source,
+  starts_Before
+}: _Api___startsOf__Changes_): Array<number> {
+  const line_Last = `${text_Document.lines.at(-1) ?? ""}`
+  const pieces = piecesWith__Sources({
+    model_TextEditor: {
+      document: text_Document,
+      proposed: [changes_Source]
+    },
+    sources: [changes_Source.source],
+    range: {
+      from: {
+        line: 0,
+        offset: 0
+      },
+      to: {
+        line: text_Document.lines.length - 1,
+        offset: [...line_Last].length
+      }
+    },
+    isOpen_Start: false,
+    isOpen_End: false
+  })
+  const starts_Change = new Map<number, number>()
+  const stretches: Array<_Stretch_Applied_> = []
+  let at = 0
+  for (const piece of pieces) {
+    if (piece.kind === "CHANGE" && piece.source === changes_Source.source && !starts_Change.has(piece.index)) starts_Change.set(piece.index, at)
+    if (piece.kind === "DOCUMENT" && piece.move === null) {
+      stretches.push({
+        from: indexOf__Position({
+          text_Model: text_Document,
+          position: piece.range.from
+        }),
+        to: indexOf__Position({
+          text_Model: text_Document,
+          position: piece.range.to
+        }),
+        at
+      })
+    }
+    at += [...piece.text].length
+  }
+  return changes_Source.changes.map((change, index) => {
+    const start = starts_Change.get(index)
+    if (start !== undefined) return start
+    const from = (starts_Before[change.range.from.line] ?? 0) + change.range.from.offset
+    const stretch = stretches.find((stretch_Each) => stretch_Each.from <= from && from <= stretch_Each.to)
+    return stretch === undefined ? 0 : stretch.at + from - stretch.from
+  })
 }
 
 function startsOf__Lines(text: _Text_Model_): Array<number> {
