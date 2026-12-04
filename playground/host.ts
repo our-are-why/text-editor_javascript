@@ -210,7 +210,8 @@ function hostedOf__Editor<State>({
       model_Documents,
       jobs: seed.jobs,
       renames: [],
-      bases_Edit: new Map()
+      bases_Edit: new Map(),
+      problems_Task: new Map()
     },
     clock: () => Date.now(),
     observers: [

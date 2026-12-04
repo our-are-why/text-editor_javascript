@@ -105,7 +105,8 @@ function modelOf__Saved_Shell({
     model_Documents: checked.value.model_Documents,
     jobs: checked.value.jobs,
     renames: checked.value.renames,
-    bases_Edit: new Map()
+    bases_Edit: new Map(),
+    problems_Task: new Map()
   })
 }
 

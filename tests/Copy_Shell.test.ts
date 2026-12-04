@@ -3,7 +3,7 @@ import { parseTexts_Line, flatOf__Text, textWith__Sources, refusalsAcross__Sourc
 import { _Host_ } from "../source/ui/host/index.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
-import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
+import { _Shell_, changesOf__Copy, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, problemsOf__Task, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
 import { onFile } from "./threads.ts"
 import { structuresOf__Program, readingsOf__Copy } from "../source/program/Structures_Program.ts"
 import { grownOf, type _Step_Grown_ } from "./grown.ts"
@@ -21,7 +21,7 @@ const textOf = (text: string): _Text_Model_ => ({ lines: parseTexts_Line(text), 
 const madeOf = (id: string, notes: string) => ({ id, notes, aim: { kind: "DOCUMENT" as const, path: "retry.js", words: { kind: "ALL" as const } } })
 const shellMade = () => {
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: () => {}, effected: () => {} }]
   })
@@ -176,6 +176,38 @@ test("a proposal whose changes were cut by lines, as every one was before files 
   expect(reading.kind).toBe("READ")
   expect(reading.kind === "READ" ? reading.changes.map((change) => change.parts.length) : []).toEqual(reading.kind === "READ" ? reading.changes.map(() => 0) : [])
   expect(reading.kind === "READ" ? reading.changes.length : 0).toBeGreaterThan(0)
+})
+
+test("a task's problems, what applying it now would leave in its files, your edits and what's accepted, by each file's own check: none while it parses; your edit leaving a call unclosed, its problem by its line; told the core, a proposal of it can't be accepted, nor every one at once, nor the task applied, a rejection still taken; told again the same, nothing's told; cleared, nothing's refused for them", async () => {
+  const structures = await structuresOf__Program()
+  let count_Changed = 0
+  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => 0, observers: [{ changed: () => { count_Changed += 1 }, effected: () => {} }] })
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf(TEXT), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: false, path: "retry.js" })
+  const problemsNow = () => {
+    const task = shell.taskOf("T-1")
+    if (task === undefined) throw new Error("no task")
+    return problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)] })
+  }
+  expect(problemsNow()).toEqual([])
+  const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
+  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
+  const problems = problemsNow()
+  expect(problems.map((problem) => [problem.path, problem.line, problem.label])).toEqual([["retry.js", 1, "missing \")\""]])
+  shell.handle({ kind: "PROBLEMS", id_Task: "T-1", problems })
+  expect(shell.state().problems).toEqual([{ id_Task: "T-1", problems }])
+  const reasonsOf = (result: ReturnType<typeof shell.handle>) => result.kind === "DECLINED" ? result.reasons : []
+  const isFirst = (reasons: Array<string>) => reasons.some((reason) => reason.startsWith("its problems come first"))
+  expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED" })))).toBe(true)
+  expect(isFirst(reasonsOf(shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js"] })))).toBe(true)
+  expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(true)
+  expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "REJECTED" })))).toBe(false)
+  const count_Before = count_Changed
+  shell.handle({ kind: "PROBLEMS", id_Task: "T-1", problems })
+  expect(count_Changed).toBe(count_Before)
+  shell.handle({ kind: "PROBLEMS", id_Task: "T-1", problems: [] })
+  expect(shell.state().problems).toEqual([])
+  expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(false)
 })
 
 test("handed back with a file it changed that doesn't parse, refused, each problem named by its file and line, as a proposal's read by its syntax and a task's problems come first; where a copy with broken syntax had been taken as any other", () => {
@@ -1053,7 +1085,7 @@ test("a revision taking in an accepted insertion stated on its words, at its edg
 })
 
 test("a revision of a proposal with a change on the file and one on another's words, revised on the file only, its change on the other's words kept, with what's stated on it once, carried by the landing, the kept change re-listed with nothing within it", () => {
-  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() }, clock: () => Date.now(), observers: [{ changed: () => {}, effected: () => {} }] })
+  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => Date.now(), observers: [{ changed: () => {}, effected: () => {} }] })
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "ab.txt", text: textOf("a b\n"), isPresent: true })
   const landed = (id_Job: string, id_Proposal: string, changes: Array<{ on: _Id_Text_, change: _Change_ }>) => {
     shell.handle({ kind: "TAKE", id_Job, note: "" })
@@ -1085,7 +1117,7 @@ test("a revision of a proposal with a change on the file and one on another's wo
 // a shell on a file of one call, an agent's proposals landed through the copy
 // and the core, each job taken, its copy the agent's
 const callShellOf = () => {
-  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() }, clock: () => Date.now(), observers: [{ changed: () => {}, effected: () => {} }] })
+  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => Date.now(), observers: [{ changed: () => {}, effected: () => {} }] })
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "load.js", text: textOf("retry(load, 3, 100);\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "load.js", words: { kind: "ALL" } } }, isStarting: true, path: "load.js" })
   let count = 1

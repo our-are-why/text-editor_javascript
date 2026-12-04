@@ -133,7 +133,7 @@ test("over any sequence of moves: a task never has more than one job being worke
 const shellMade = () => {
   const told = { started: [] as Array<string>, stopped: [] as Array<_Stop_Shell_>, landed: [] as Array<_Landing_Job_> }
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: () => {}, effected: (effect_Shell) => { if (effect_Shell.kind === "STARTED") told.started.push(effect_Shell.job_Shell.id); if (effect_Shell.kind === "STOPPED") told.stopped.push(effect_Shell.stop_Shell); if (effect_Shell.kind === "LANDED") told.landed.push(effect_Shell.landing_Job) } }]
   })
@@ -177,7 +177,7 @@ test("the shell's state one value, each command done whole or not at all: one de
   const madeAt = () => {
     const told: Array<string> = []
     const shell = new _Shell_({
-      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
       clock: () => at,
       observers: [{ changed: () => told.push("changed"), effected: (effect_Shell) => told.push(effect_Shell.kind === "STARTED" ? `started ${effect_Shell.job_Shell.id}` : effect_Shell.kind === "STOPPED" ? `stopped ${effect_Shell.stop_Shell.ids_Job.join(", ")}` : effect_Shell.kind === "ENDED" ? `ended ${effect_Shell.id_Task}` : "landed") }]
     })

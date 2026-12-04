@@ -16,7 +16,7 @@ const nothingFor = (id_Request: string, why: string) => ({ stamp: stampOf__Chang
 const wired = () => {
   let agent: _Agent_ | undefined
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: () => {}, effected: () => {} }]
   })
@@ -192,7 +192,7 @@ test("asked what it changed with its moves said, each change says its part in a 
 
 test("the agent's side reads the core's state as it acts, never a copy told it, so a job started after it was made is offered with no word to it; and it answers from what came of what it sent: an offer or a check-in the core declines is refused, with why, never said taken", () => {
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: () => {}, effected: () => {} }]
   })

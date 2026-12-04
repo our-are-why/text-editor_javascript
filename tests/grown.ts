@@ -85,7 +85,8 @@ function grownOf({
       },
       jobs: [],
       renames: [],
-      bases_Edit: new Map()
+      bases_Edit: new Map(),
+      problems_Task: new Map()
     },
     clock: () => 1_000_000,
     observers: []

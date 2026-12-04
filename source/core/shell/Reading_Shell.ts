@@ -4,17 +4,23 @@ import {
   type _Head_Document_,
   type _Text_Model_,
   type _Module_Structure_,
-  type _Side_Part_
+  type _Side_Part_,
+  sourcesOf__Proposed
 } from "../documents/index.ts"
-import type {
-  _Reading_Proposal_,
-  _Change_Reading_,
-  _Part_Reading_
+import {
+  isOwn__Source,
+  type _Reading_Proposal_,
+  type _Change_Reading_,
+  type _Part_Reading_,
+  type _Task_Tasks_
 } from "../tasks/index.ts"
+import type { _Problem_Task_ } from "./Shell.ts"
 
 export {
   type _Api___readingOf__Proposal_,
-  readingOf__Proposal
+  readingOf__Proposal,
+  type _Api___problemsOf__Task_,
+  problemsOf__Task
 }
 
 interface _Api___readingOf__Proposal_ {
@@ -139,4 +145,57 @@ function startsOf__Lines(text: _Text_Model_): Array<number> {
     start += [...`${line}`].length + 1
   }
   return starts
+}
+
+interface _Api___problemsOf__Task_ {
+  task: _Task_Tasks_
+  textOf: (path: string) => _Text_Model_ | undefined
+  structureOf: (path: string) => _Module_Structure_ | undefined
+}
+
+// what applying a task now would leave in each file it has a head on, the
+// file with every source of the task's own, your edits and what's
+// accepted, by its kind of file's own check; each problem where it is in
+// that text, its line, the range it's over, what it is
+function problemsOf__Task({
+  task,
+  textOf,
+  structureOf
+}: _Api___problemsOf__Task_): Array<_Problem_Task_> {
+  return task.heads.flatMap((head) => {
+    const module_Structure = structureOf(head.path)
+    const text_Document = textOf(head.path)
+    if (module_Structure === undefined || text_Document === undefined) return []
+    const text = textWith__Sources({
+      model_TextEditor: {
+        document: text_Document,
+        proposed: head.proposed
+      },
+      sources: sourcesOf__Proposed(head.proposed).filter((source) => isOwn__Source({
+        task,
+        source
+      }))
+    })
+    const starts = startsOf__Lines(text)
+    const positionOf = (offset: number) => {
+      let line = 0
+      while (line + 1 < starts.length && (starts[line + 1] ?? 0) <= offset) line += 1
+      return {
+        line,
+        offset: offset - (starts[line] ?? 0)
+      }
+    }
+    return module_Structure.problemsOf(flatOf__Text(text)).map((problem) => {
+      const from = positionOf(problem.from)
+      return {
+        path: head.path,
+        line: from.line + 1,
+        range: {
+          from,
+          to: positionOf(problem.to)
+        },
+        label: problem.label
+      }
+    })
+  })
 }

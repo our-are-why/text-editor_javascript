@@ -51,6 +51,7 @@ import {
   type _Lines_Frame_,
   type _Changes_Source_,
   type _Text_Model_,
+  type _Range_Text_,
   type _Ending_File_,
   type _Transaction_Model_,
   type _Way_Settle_,
@@ -75,6 +76,9 @@ export {
   _Shell_,
   type _Api__Shell_,
   type _Model_Shell_,
+  type _Problem_Task_,
+  type _Problems_Task_,
+  type _PROBLEMS_Command_Shell_,
   type _Effect_Shell_,
   type __BASE_Effect_Shell_,
   type _STARTED_Effect_Shell_,
@@ -206,7 +210,7 @@ class _Shell_ {
         tasks: this.model_Shell.model_Tasks.tasks
       })
     ]
-    const isChanged = this.model_Shell.model_Tasks !== model_Before.model_Tasks || this.model_Shell.model_Documents !== model_Before.model_Documents || this.model_Shell.jobs !== model_Before.jobs
+    const isChanged = this.model_Shell.model_Tasks !== model_Before.model_Tasks || this.model_Shell.model_Documents !== model_Before.model_Documents || this.model_Shell.jobs !== model_Before.jobs || this.model_Shell.problems_Task !== model_Before.problems_Task
     if (isChanged) this.changed()
     const effects = this.effects
     this.effects = []
@@ -227,7 +231,33 @@ class _Shell_ {
         isPresent: document.isPresent
       })),
       jobs: this.model_Shell.jobs,
-      renames: this.model_Shell.renames
+      renames: this.model_Shell.renames,
+      problems: [...this.model_Shell.problems_Task]
+        .filter(([id_Task]) => this.taskOf(id_Task)?.kind === "OPEN")
+        .map(([
+          id_Task,
+          problems
+        ]) => ({
+          id_Task,
+          problems
+        }))
+    }
+  }
+
+  problemsHandled({
+    id_Task,
+    problems
+  }: _Problems_Task_): void {
+    if (JSON.stringify(this.model_Shell.problems_Task.get(id_Task) ?? []) === JSON.stringify(problems)) return
+    const problems_Task = new Map(this.model_Shell.problems_Task)
+    if (problems.length === 0) problems_Task.delete(id_Task)
+    else problems_Task.set(
+      id_Task,
+      problems
+    )
+    this.model_Shell = {
+      ...this.model_Shell,
+      problems_Task
     }
   }
 
@@ -1024,6 +1054,19 @@ interface _Model_Shell_ {
   jobs: Array<_Job_Shell_>
   renames: Array<_Rename_Shell_>
   bases_Edit: Map<string, _Base_Edit_>
+  problems_Task: Map<string, Array<_Problem_Task_>>
+}
+
+interface _Problem_Task_ {
+  path: string
+  line: number
+  range: _Range_Text_
+  label: string
+}
+
+interface _Problems_Task_ {
+  id_Task: string
+  problems: Array<_Problem_Task_>
 }
 
 type _Effect_Shell_ = _STARTED_Effect_Shell_ | _STOPPED_Effect_Shell_ | _LANDED_Effect_Shell_ | _ENDED_Effect_Shell_
@@ -1077,6 +1120,7 @@ interface _State_Shell_ {
   documents: Array<_Document_Shell_>
   jobs: Array<_Job_Shell_>
   renames: Array<_Rename_Shell_>
+  problems: Array<_Problems_Task_>
 }
 
 interface _Document_Shell_ {
@@ -1215,7 +1259,7 @@ function handle__Command_Shell<Kind extends _Command_Shell_["kind"]>({
   })
 }
 
-type _Command_Shell_ = _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _OFFER_Command_Shell_ | _HEAR_Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
+type _Command_Shell_ = _PROBLEMS_Command_Shell_ | _OPEN_DOCUMENT__Command_Shell_ | _EDIT_Command_Shell_ | _REQUEST_Command_Shell_ | _DRAFT_Command_Shell_ | _START_Command_Shell_ | _STOP_Command_Shell_ | _TASKS_Command_Shell_ | _DECIDE_Command_Shell_ | _DISMISS_PROPOSAL__Command_Shell_ | _ACCEPT_Command_Shell_ | _SETTLE_Command_Shell_ | _END_Command_Shell_ | _RERUN_Command_Shell_ | _TAKE_Command_Shell_ | _CHECK_IN__Command_Shell_ | _OFFER_Command_Shell_ | _HEAR_Command_Shell_ | _HAND_BACK__Command_Shell_ | _ASK_Command_Shell_ | _ANSWER_Command_Shell_ | _FRAME_Command_Shell_ | _MOVE_FILE__Command_Shell_ | _READ_FILE__Command_Shell_ | _DELETE_FILE__Command_Shell_
 
 interface __BASE_Command_Shell_<Kind extends string> {
   kind: Kind
@@ -1282,6 +1326,11 @@ interface _STOP_Command_Shell_ extends __BASE_Command_Shell_<"STOP"> {
 
 interface _TASKS_Command_Shell_ extends __BASE_Command_Shell_<"TASKS"> {
   command_Tasks: _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _COLLECT_Command_Tasks_ | _READ_PROPOSAL__Command_Tasks_
+}
+
+interface _PROBLEMS_Command_Shell_ extends __BASE_Command_Shell_<"PROBLEMS"> {
+  id_Task: string
+  problems: Array<_Problem_Task_>
 }
 
 interface _DECIDE_Command_Shell_ extends __BASE_Command_Shell_<"DECIDE"> {
@@ -1644,10 +1693,25 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
       })
       : RESULT_DONE
   },
+  PROBLEMS: ({
+    shell,
+    command_Shell
+  }) => {
+    shell.problemsHandled({
+      id_Task: command_Shell.id_Task,
+      problems: command_Shell.problems
+    })
+    return RESULT_DONE
+  },
   DECIDE: ({
     shell,
     command_Shell
   }) => {
+    if (command_Shell.decision === "ACCEPTED" && (shell.model_Shell.problems_Task.get(command_Shell.id_Task) ?? []).length > 0) {
+      return resultOf__Reasons({
+        reasons: [REASON_PROBLEMS]
+      })
+    }
     if (shell.taskOf(command_Shell.id_Task)?.proposals.some((proposal) => proposal.id === command_Shell.id_Proposal) === false) {
       return resultOf__Reasons({
         reasons: [`there's no proposal ${command_Shell.id_Proposal}`]
@@ -1726,6 +1790,11 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
     shell,
     command_Shell
   }) => {
+    if ((shell.model_Shell.problems_Task.get(command_Shell.id_Task) ?? []).length > 0) {
+      return resultOf__Reasons({
+        reasons: [REASON_PROBLEMS]
+      })
+    }
     const task = shell.taskOf(command_Shell.id_Task)
     if (task?.kind !== "OPEN") {
       return resultOf__Reasons({
@@ -1799,15 +1868,19 @@ const HANDLERMAP__SHELL: _HandlerMap__Shell_ = {
   END: ({
     shell,
     command_Shell
-  }) => resultOf__Changing({
-    shell,
-    id_Task: command_Shell.id_Task,
-    change: () => shell.ended({
+  }) => command_Shell.kind_End === "APPLY" && (shell.model_Shell.problems_Task.get(command_Shell.id_Task) ?? []).length > 0
+    ? resultOf__Reasons({
+      reasons: [REASON_PROBLEMS]
+    })
+    : resultOf__Changing({
+      shell,
       id_Task: command_Shell.id_Task,
-      kind_End: command_Shell.kind_End
+      change: () => shell.ended({
+        id_Task: command_Shell.id_Task,
+        kind_End: command_Shell.kind_End
+      }),
+      reasons: [REASONMAP__KIND_END[command_Shell.kind_End]]
     }),
-    reasons: [REASONMAP__KIND_END[command_Shell.kind_End]]
-  }),
   RERUN: ({
     shell,
     command_Shell
@@ -2616,6 +2689,8 @@ const REASONSMAP__COMMAND_REQUEST: _ReasonsMap__Command_Request_ = {
 type _ReasonMap__Kind_End_ = {
   [Kind in _Kind_End_]: string
 }
+
+const REASON_PROBLEMS = "its problems come first: every file it changes must parse before a proposal of it's accepted or it's applied, so fix them, then accept"
 
 const REASONMAP__KIND_END: _ReasonMap__Kind_End_ = {
   APPLY: "it can't be applied while anything in it's with the agent or in conflict",

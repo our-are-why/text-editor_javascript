@@ -128,7 +128,8 @@ class _World_Simulated_ {
         },
         jobs: [],
         renames: [],
-        bases_Edit: new Map()
+        bases_Edit: new Map(),
+        problems_Task: new Map()
       }
     })
     this.pages_Program = this.pagesOf()

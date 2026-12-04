@@ -43,7 +43,8 @@ import {
   savedOf__Model_Shell,
   checkedOf__Saved_Shell,
   modelOf__Saved_Shell,
-  readingOf__Proposal
+  readingOf__Proposal,
+  problemsOf__Task
 } from "../core/shell/index.ts"
 import {
   _Agent_,
@@ -867,11 +868,29 @@ class _Program_ {
       .then((structures) => {
         this.isQueued_Reading = false
         this.readProposals(structures)
+        this.checkProblems(structures)
       })
       .catch((error: unknown) => {
         this.isQueued_Reading = false
         console.error("doctor couldn't read its proposals:", error)
       })
+  }
+
+  checkProblems(
+    structures: _Structures_Program_
+  ): void {
+    for (const task of this.shell.model_Shell.model_Tasks.tasks) {
+      if (task.kind !== "OPEN") continue
+      this.shell.handle({
+        kind: "PROBLEMS",
+        id_Task: task.id,
+        problems: problemsOf__Task({
+          task,
+          textOf: (path) => this.shell.isKept(path) ? this.shell.documentOf(path).text : undefined,
+          structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)]
+        })
+      })
+    }
   }
 
   readProposals(
@@ -1538,7 +1557,8 @@ async function modelOf__Project({
     },
     jobs: [],
     renames: [],
-    bases_Edit: new Map()
+    bases_Edit: new Map(),
+    problems_Task: new Map()
   }
   const path_State = join(dir_Project, DIR_DOCTOR, NAME_STATE)
   const file_State = Bun.file(path_State)

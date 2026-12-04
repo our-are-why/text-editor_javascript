@@ -33,7 +33,7 @@ test("a request with the agent is waiting while its job's queued, no agent on it
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -97,7 +97,7 @@ test("a request whose job's being worked on, its latest turn the agent's questio
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -142,7 +142,7 @@ test("a command the core declines comes back declined, with why, changing nothin
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -204,7 +204,7 @@ test("a command the core declines comes back declined, with why, changing nothin
 test("the rest of a page's commands declined too, each with why, changing nothing, what a declined command did before it found it couldn't undone whole, as dismissing a proposal dismissed already: a request's words edited, removed or dismissed in a state that can't take it, a request or proposal not there, nothing resolved to delete, nothing waiting to accept, no conflict to settle, a frame on a task or file not there, an edit to a file gone; words edited to what they are already done, not declined", () => {
   const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: []
   })
@@ -271,7 +271,7 @@ const racedIn = (id_Task: string) => {
   let count_Delivered = 0
   const outbox: Array<_Command_Shell_> = []
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: count_Delivered, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -367,7 +367,7 @@ test("an agent waiting on its job keeps it from going quiet however long it wait
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -402,7 +402,7 @@ test("a question waiting counted as needing you: its task your turn while nothin
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -452,7 +452,7 @@ test("a question stays open while its agent's gone quiet, answerable and counted
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -495,7 +495,7 @@ test("a level's questions, the task's and the file's, each a question of its own
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -541,7 +541,7 @@ test("a job being worked on that nothing's heard of for five minutes is quiet, i
   let host: _Host_ | undefined
   const files = ["README.md"]
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ state_Shell, files, at: Date.now(), count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -591,7 +591,8 @@ test("a job being worked on shown quiet the moment five minutes pass since it wa
       },
       jobs: [],
       renames: [],
-      bases_Edit: new Map()
+      bases_Edit: new Map(),
+      problems_Task: new Map()
     },
     clock: () => Date.now(),
     observers: [
@@ -676,7 +677,8 @@ test("the moments a job's standing next changes: five minutes after it was heard
       },
       jobs: [],
       renames: [],
-      bases_Edit: new Map()
+      bases_Edit: new Map(),
+      problems_Task: new Map()
     },
     clock: () => Date.now(),
     observers: []
@@ -734,7 +736,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
   let host: _Host_ | undefined
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -786,7 +788,7 @@ test("keystrokes typed before doctor has the ones before them, a line read in fr
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const outbox: Array<_Command_Shell_> = []
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: count_Delivered, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -821,7 +823,7 @@ test("an editor showing a file an applied task renamed follows it to its new pat
   let host: _Host_ | undefined
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["README.md", "retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -853,7 +855,7 @@ test("an editor showing a file an applied task renamed follows it to its new pat
 test("the editor's frames asked of the host, in a task, set as the task's frames on its file, in its lines from 0, ones sharing a line merged into one, the one you shaped yours, still yours merged with one that isn't, the rest proposed, and given the editor again; in no task, nothing's set", () => {
   let host: _Host_ | undefined
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
   })
@@ -891,7 +893,7 @@ const pagesOn = (text_File: string, count_Pages: number) => {
   const counts_Delivered = Array.from({ length: count_Pages }, () => 0)
   const outboxes: Array<Array<_Command_Shell_>> = Array.from({ length: count_Pages }, () => [])
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: [{ changed: (state_Shell) => hosts.forEach((host, index) => host.heard({ at: Date.now(), state_Shell, files: ["retry.js"], count_Edit: counts_Delivered[index] ?? 0, mailbox: { waits: 0, called: 0, waits_Job: [] } })), effected: () => {} }]
   })
@@ -1018,7 +1020,7 @@ test("an agent's round that lands while a page's edit is on its way is shown to 
 test("a frame of no lines, or past the file's end, declined with why, the task's frames as they were, where a cut at a frame's first line had set a frame of lines 0 to -1, which what doctor saved then failed reading back, so it stopped saving its state", () => {
   const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: []
   })
@@ -1069,7 +1071,7 @@ test("a page's two edits in a task on their way, the file read in changed on dis
 test("a proposal rerun by a page that hasn't heard its file's been renamed: the work started on the file where it went, so it's taken, where it had been started on the file gone, its version the empty text's, and taking it threw", () => {
   const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: []
   })
@@ -1087,7 +1089,7 @@ test("a proposal rerun by a page that hasn't heard its file's been renamed: the 
 test("a file renamed back onto its old path, where a task still has changes stated against the file that was there: those changes carried to the file as it is now, so the task applies, where they'd been left against the gone file's version and applying the task threw", () => {
   const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: []
   })
@@ -1105,7 +1107,7 @@ test("a file renamed back onto its old path, where a task still has changes stat
 test("a task started from a page on another of its files, with a proposal's rerun waiting: the rerun's work started on the proposal's own file, at its version, its round too, where it had been started on the page's file, the round stated against that file's version, and the core threw letting go of edits", () => {
   const textOf = (text_Each: string) => ({ lines: parseTexts_Line(text_Each), marks: [] })
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => Date.now(),
     observers: []
   })
@@ -1129,7 +1131,7 @@ test("a request sent to a new task, from no task or from the switcher, as the fo
     let host: _Host_ | undefined
     const files = ["README.md"]
     const shell = new _Shell_({
-      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
       clock: () => Date.now(),
       observers: [{ changed: (state_Shell) => host?.heard({ at: Date.now(), state_Shell, files, count_Edit: 0, mailbox: { waits: 0, called: 0, waits_Job: [] } }), effected: () => {} }]
     })
@@ -1173,7 +1175,7 @@ test("a task whose last undecided proposal this window accepts or rejects is app
     const files = ["README.md", "NOTES.md"]
     const mailbox = { waits: 0, called: 0, waits_Job: [] }
     const shell = new _Shell_({
-      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+      model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
       clock: () => Date.now(),
       observers: [{ changed: (state_Shell) => host?.heard({ at, state_Shell, files, count_Edit: 0, mailbox }), effected: () => {} }]
     })

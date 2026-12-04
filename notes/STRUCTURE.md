@@ -293,7 +293,23 @@ read by its structure soundly.
    lines as they are and one taken out nothing as proposed; its ranges, as
    the gutter reads them, moved, so a line all of a moved part is marked
    moved either side, `sleep`'s arrow function's body, where it had been
-   marked taken out and put in. Still: a task's problems first.
+   marked taken out and put in. **A task's problems first, decided
+   2026-12-04, from the user's:** block accepting until fixed, and yes to
+   squiggles, though im not sure if the squiggles should use red or maybe
+   orange since we arent using orange yet; asked, orange, as red is only
+   ever taken out, a meaning of its own, problem. **Its core, built
+   2026-12-04:** a task's problems, `problemsOf__Task`, what applying it
+   now would leave in each file it has a head on, the file with every
+   source of the task's own, your edits and what's accepted, by the
+   file's module's check, each by its line and range in that text; the
+   program says them, `PROBLEMS`, as the shell changes and as it starts,
+   the shell keeping them unsaved, as they're worked out again from the
+   texts, the same said again changing nothing, so the program's told
+   nothing; sent to pages in the core's state; and while a task has any,
+   a proposal of it isn't accepted, nor every one at once, nor the task
+   applied, `REASON_PROBLEMS`, a rejection taken as ever. To come: the
+   card's Problems first, Accept and Apply offered no longer, squiggles,
+   problem's colour, and a job told first.
 5. TypeScript, JSON; Markdown, its parser chosen; a tree of brackets and
    indents for the rest;
 6. measured on this project's own history, every commit's change to a

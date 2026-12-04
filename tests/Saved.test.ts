@@ -123,9 +123,9 @@ test("what doctor kept that it can't read set aside, never half of it believed, 
 })
 
 test("what's saved is read back only whole and in this format: the core's state round trip the same but where pages' edits stand, which are a connection's; another format, or a part missing or of the wrong kind, nothing, each issue at its place", () => {
-  const model_Shell: _Model_Shell_ = { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [{ path: "a.md", path_To: "b.md" }], bases_Edit: new Map([["page:1", { version: "v", steps_Unseen: [] }]]) }
+  const model_Shell: _Model_Shell_ = { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [{ path: "a.md", path_To: "b.md" }], bases_Edit: new Map([["page:1", { version: "v", steps_Unseen: [] }]]), problems_Task: new Map() }
   const saved_Round = JSON.parse(JSON.stringify(savedOf__Model_Shell({ model_Shell })))
-  expect(modelOf__Saved_Shell({ saved: saved_Round })).toEqual({ kind: "VALID", value: { ...model_Shell, bases_Edit: new Map() } })
+  expect(modelOf__Saved_Shell({ saved: saved_Round })).toEqual({ kind: "VALID", value: { ...model_Shell, bases_Edit: new Map(), problems_Task: new Map() } })
   expect([
     modelOf__Saved_Shell({ saved: { ...saved_Round, format: FORMAT_SAVED__SHELL - 1 } }),
     modelOf__Saved_Shell({ saved: { ...saved_Round, jobs: "none" } }),
@@ -150,7 +150,7 @@ test("what's saved is read back only whole and in this format: the core's state 
 const richOf = () => {
   const textOf_Rich = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const at = Date.parse("2026-11-30T10:00:00.000Z")
-  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() }, clock: () => at, observers: [{ changed: () => {}, effected: () => {} }] })
+  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => at, observers: [{ changed: () => {}, effected: () => {} }] })
   const versionOf = (path: string) => shell.documentOf(path).version
   const yoursOf = (changes: [_Change_, ...Array<_Change_>]) => [{ source: "yours", changes }]
   const commands: Array<() => _Command_Shell_> = [
@@ -209,7 +209,7 @@ test("a state as a session leaves one, made by the core's own commands, every ki
     "steps:TEXT", "scope:REQUESTS", "scope:PROPOSALS", "state:QUEUED", "state:BEING_WORKED_ON", "state:DONE", "state:CANCELLED", "offer:NONE", "offer:OFFERED", "change:REPLACE", "kept:COMPARED", "kept:RECORDED"
   ]))
   expect(new Set(rich.shell.model_Shell.model_Documents.documents.map((document) => document.ending))).toEqual(new Set(["LF", "CRLF", "CR"]))
-  expect(modelOf__Saved_Shell({ saved: JSON.parse(text_Rich) })).toEqual({ kind: "VALID", value: { ...rich.shell.model_Shell, bases_Edit: new Map() } })
+  expect(modelOf__Saved_Shell({ saved: JSON.parse(text_Rich) })).toEqual({ kind: "VALID", value: { ...rich.shell.model_Shell, bases_Edit: new Map(), problems_Task: new Map() } })
 })
 
 // every place in what's saved, by its path, and how to reach it
@@ -363,7 +363,7 @@ test("whatever a session does, in any order, the state doctor would save after e
     fc.property(
       fc.array(fc.tuple(fc.nat({ max: 17 }), fc.integer({ min: 1, max: 2 }), fc.integer({ min: 1, max: 4 }), fc.boolean()), { minLength: 1, maxLength: 60 }),
       (steps) => {
-        const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() }, clock: () => Date.parse("2026-11-30T10:00:00.000Z"), observers: [{ changed: () => {}, effected: () => {} }] })
+        const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => Date.parse("2026-11-30T10:00:00.000Z"), observers: [{ changed: () => {}, effected: () => {} }] })
         shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf_Run("const n = 1;\nconst m = 2;\n"), isPresent: true })
         shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf_Run("# retry\n"), isPresent: true })
         const commands = commandsOf(shell, { request: 0 })

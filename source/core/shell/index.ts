@@ -2,6 +2,9 @@ import {
   _Shell_,
   type _Api__Shell_,
   type _Model_Shell_,
+  type _Problem_Task_,
+  type _Problems_Task_,
+  type _PROBLEMS_Command_Shell_,
   type _Effect_Shell_,
   type __BASE_Effect_Shell_,
   type _STARTED_Effect_Shell_,
@@ -110,7 +113,9 @@ import {
 } from "./Copy_Shell.ts"
 import {
   type _Api___readingOf__Proposal_,
-  readingOf__Proposal
+  readingOf__Proposal,
+  type _Api___problemsOf__Task_,
+  problemsOf__Task
 } from "./Reading_Shell.ts"
 import {
   previewOf__Landing,
@@ -133,8 +138,13 @@ export {
   _Shell_,
   type _Api___readingOf__Proposal_,
   readingOf__Proposal,
+  type _Api___problemsOf__Task_,
+  problemsOf__Task,
   type _Api__Shell_,
   type _Model_Shell_,
+  type _Problem_Task_,
+  type _Problems_Task_,
+  type _PROBLEMS_Command_Shell_,
   type _Effect_Shell_,
   type __BASE_Effect_Shell_,
   type _STARTED_Effect_Shell_,

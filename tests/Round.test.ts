@@ -28,7 +28,7 @@ const AT = Date.parse("2026-12-01T10:00:00.000Z")
 const shellMade = () => {
   let at = AT
   const shell = new _Shell_({
-    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map() },
+    model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() },
     clock: () => {
       at += 1_000
       return at
