@@ -8,6 +8,7 @@ import type {
   _Node_Structure_,
   _Problem_Structure_
 } from "../source/core/documents/index.ts"
+import { indicesOf__CodePoints } from "./CodePoints_Structures.ts"
 
 export {
   type _Api___structureOf__Grammar_,
@@ -115,16 +116,4 @@ function problemsOf__Tree({
       node: child,
       indices_CodePoint
     }))
-}
-
-function indicesOf__CodePoints(text: string): Int32Array {
-  const indices = new Int32Array(text.length + 1)
-  let codePoint = 0
-  for (let index = 0; index < text.length; index += 1) {
-    indices[index] = codePoint
-    const code = text.charCodeAt(index)
-    if (code < 0xd800 || code > 0xdbff || index + 1 >= text.length) codePoint += 1
-  }
-  indices[text.length] = codePoint
-  return indices
 }

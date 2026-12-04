@@ -631,6 +631,19 @@ lines and branches, above:
   answers to; for a text that parses, spacing never changes its tree.
   2,000 runs on seed 20261204, holding.
 
+  `tests/Structure.test.ts`, `structured-markdown`, 2026-12-04, the same
+  for Markdown, `doctor:markdown`: a Markdown text, one of two, headings,
+  sentences, lists nested, task lists, a table, a fence, quotes, a
+  definition, edited at random by its lines, lines taken out, copied,
+  moved, swapped, lines put in, a fence's half among them, words changed.
+  Holding that every character but spacing is in exactly one of its tree's
+  words, in order, either side, so a change to any mark is seen; and what
+  any reading must hold, `expectHeld`, shared with `structured` now: the
+  parts holding every change, and its changes, cut by its reading, in
+  order, none two at one point, rebuilding what's proposed. Not indented
+  again, as indenting changes what Markdown means. 2,000 runs on seeds 7
+  and 8, holding, `structured` too after the matcher's recovery changed.
+
   Fixed from what was open, 2026-12-03, the user's to decide: a proposal
   carried across an edit of its line, not its words, made stale and its
   line doubled, `carriedOf__Head` comparing the file's versions as drawing

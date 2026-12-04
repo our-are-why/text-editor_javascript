@@ -24,6 +24,7 @@ import {
   structuresOf__Project
 } from "../source/program/Structures_Program.ts"
 import { MODULE_STRUCTURE as module_JavaScript } from "../structures/javascript.ts"
+import { MODULE_STRUCTURE as module_Markdown } from "../structures/markdown.ts"
 import { checkedFuzz } from "./fuzzing.ts"
 import { structuresReady } from "./structures.ts"
 
@@ -258,7 +259,9 @@ const editStructured: fc.Arbitrary<_Edit_Structured_> = fc.oneof(
 
 const editedOf = (
   text: string,
-  edits: Array<_Edit_Structured_>
+  edits: Array<_Edit_Structured_>,
+  lines_New: Array<string>,
+  names: Array<string>
 ): string => {
   let lines = text.split("\n")
   for (const edit of edits) {
@@ -276,8 +279,8 @@ const editedOf = (
       lines[index] = lines[index_Other] ?? ""
       lines[index_Other] = line
     }
-    else if (edit[0] === "PUT") lines.splice(at(edit[1]), 0, `  ${STATEMENTS_NEW[edit[2]]}`)
-    else lines = lines.map((line) => line.replaceAll(NAMES[edit[1]]!, NAMES[edit[2]]!))
+    else if (edit[0] === "PUT") lines.splice(at(edit[1]), 0, lines_New[edit[2] % lines_New.length] ?? "")
+    else lines = lines.map((line) => line.replaceAll(names[edit[1] % names.length]!, names[edit[2] % names.length]!))
   }
   return lines.join("\n")
 }
@@ -313,35 +316,13 @@ test("structured: a JavaScript text edited at random by its lines, what's outsid
       indents
     ]) => {
       const text_Before = TEXTS_BASE[index_Base]!
-      const text_After = editedOf(text_Before, edits)
+      const text_After = editedOf(text_Before, edits, STATEMENTS_NEW.map((statement) => `  ${statement}`), NAMES)
       const reading = readOf__Structure({
         module_Structure: module_JavaScript,
         text_Before,
         text_After
       })
-      expect(outsideOf(text_After, reading, "AFTER")).toBe(outsideOf(text_Before, reading, "BEFORE"))
-      const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
-      const changes = changesOf__Reading({
-        text_Before: textOf(text_Before),
-        text_After: textOf(text_After),
-        reading
-      })
-      expect(changes.kind).toBe("READ")
-      if (changes.kind === "READ") {
-        const offsetOf = (text: string, line: number, offset: number) => text.split("\n").slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
-        const spans = changes.changes.map((change) => ({
-          from: offsetOf(text_Before, change.range_Before.from.line, change.range_Before.from.offset),
-          to: offsetOf(text_Before, change.range_Before.to.line, change.range_Before.to.offset),
-          text: [...text_After].slice(offsetOf(text_After, change.range_After.from.line, change.range_After.from.offset), offsetOf(text_After, change.range_After.to.line, change.range_After.to.offset)).join("")
-        }))
-        spans.slice(1).forEach((span, index) => {
-          const span_Before = spans[index]!
-          expect(span_Before.to <= span.from && !(span_Before.from === span.from && span_Before.to === span.to)).toBe(true)
-        })
-        const rebuilt = [...text_Before]
-        for (const span of spans.toReversed()) rebuilt.splice(span.from, span.to - span.from, span.text)
-        expect(rebuilt.join("")).toBe(text_After)
-      }
+      expectHeld(text_Before, text_After, reading)
       const text_Indented = text_After
         .split("\n")
         .map((line, index) => indents[index] === true ? `  ${line}` : line)
@@ -353,6 +334,40 @@ test("structured: a JavaScript text edited at random by its lines, what's outsid
     numRuns: 300
   })
 })
+
+// what any reading must hold, whatever the kind of file: what's outside
+// every part the same either side, spacing aside, so the parts hold every
+// change; its changes, cut by its reading, in order, none two at one
+// point, rebuilding what's proposed from what was
+const expectHeld = (
+  text_Before: string,
+  text_After: string,
+  reading: _Reading_Structure_
+) => {
+  expect(outsideOf(text_After, reading, "AFTER")).toBe(outsideOf(text_Before, reading, "BEFORE"))
+  const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
+  const changes = changesOf__Reading({
+    text_Before: textOf(text_Before),
+    text_After: textOf(text_After),
+    reading
+  })
+  expect(changes.kind).toBe("READ")
+  if (changes.kind === "READ") {
+    const offsetOf = (text: string, line: number, offset: number) => text.split("\n").slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
+    const spans = changes.changes.map((change) => ({
+      from: offsetOf(text_Before, change.range_Before.from.line, change.range_Before.from.offset),
+      to: offsetOf(text_Before, change.range_Before.to.line, change.range_Before.to.offset),
+      text: [...text_After].slice(offsetOf(text_After, change.range_After.from.line, change.range_After.from.offset), offsetOf(text_After, change.range_After.to.line, change.range_After.to.offset)).join("")
+    }))
+    spans.slice(1).forEach((span, index) => {
+      const span_Before = spans[index]!
+      expect(span_Before.to <= span.from && !(span_Before.from === span.from && span_Before.to === span.to)).toBe(true)
+    })
+    const rebuilt = [...text_Before]
+    for (const span of spans.toReversed()) rebuilt.splice(span.from, span.to - span.from, span.text)
+    expect(rebuilt.join("")).toBe(text_After)
+  }
+}
 
 test("a project's structure modules, given in, never fixed: named in its config, doctor's own by doctor: and its name, the project's own by a path from its folder, each kind of file by its extension, a module's file loaded once for every kind it's named for; with no config, none, every file read by its lines and words; what can't be used said and passed over, the rest used, and a config that isn't one, or isn't JSON, said, none used; where the program had fixed JavaScript's, TypeScript's and JSON's itself", async () => {
   const dir = mkdtempSync(join(tmpdir(), "doctor-structures-"))
@@ -399,4 +414,186 @@ test("a project's structure modules, given in, never fixed: named in its config,
     spy.mockRestore()
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+// Markdown's structure, doctor:markdown: its blocks, a paragraph's
+// sentences, a code block's lines, and their words, every mark a word of
+// its own, so every character but spacing is in one
+
+const MARKDOWN = "# Retry\n\nIt waits between attempts. It gives up after five.\n\n- one\n- two\n  - nested\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nconst a = 1\n```\n\n> Quoted, *with* [a link](https://example.com).\n"
+
+const leavesOf = (node: _Node_Structure_): Array<_Node_Structure_> => node.children.length === 0 ? [node] : node.children.flatMap(leavesOf)
+
+const typesOf = (node: _Node_Structure_, depth: number): Array<string> => [
+  `${"  ".repeat(depth)}${node.type}`,
+  ...node.children.filter((child) => child.children.length > 0).flatMap((child) => typesOf(child, depth + 1))
+]
+
+test("Markdown's structure, doctor:markdown: its blocks as micromark finds them, a list's items, a table's rows, a quote's paragraphs; a paragraph's sentences; a code block's lines; and the words of each, every other mark one of its own, a list item's marker, a table's pipes, a fence's backticks too; so every character but spacing is in exactly one, in order; and no problems, as Markdown always parses", () => {
+  const tree = module_Markdown.treeOf(MARKDOWN)
+  expect(typesOf(tree, 0)).toEqual([
+    "root",
+    "  heading",
+    "  paragraph",
+    "    sentence",
+    "    sentence",
+    "  list",
+    "    listItem",
+    "      paragraph",
+    "        sentence",
+    "    listItem",
+    "      paragraph",
+    "        sentence",
+    "      list",
+    "        listItem",
+    "          paragraph",
+    "            sentence",
+    "  table",
+    "    tableRow",
+    "      tableCell",
+    "      tableCell",
+    "    tableRow",
+    "      tableCell",
+    "      tableCell",
+    "  code",
+    "    line",
+    "    line",
+    "    line",
+    "  blockquote",
+    "    paragraph",
+    "      sentence"
+  ])
+  const leaves = leavesOf(tree)
+  const codePoints = [...MARKDOWN]
+  expect(leaves.map((leaf) => codePoints.slice(leaf.from, leaf.to).join("")).join("")).toBe(MARKDOWN.replace(/\s+/g, ""))
+  leaves.slice(1).forEach((leaf, index) => expect(leaves[index]!.to <= leaf.from).toBe(true))
+  expect(leaves.filter((leaf) => leaf.type === "word").map((leaf) => codePoints.slice(leaf.from, leaf.to).join("")).slice(0, 6)).toEqual(["Retry", "It", "waits", "between", "attempts", "It"])
+  expect(module_Markdown.problemsOf("# not closed *\n\n```\nno fence's end\n")).toEqual([])
+})
+
+const readOf__Markdown = (
+  text_Before: string,
+  text_After: string
+) => readOf__Structure({
+  module_Structure: module_Markdown,
+  text_Before,
+  text_After
+}).units.map((unit) => `${unit.kind} ${unit.type}${unit.isMoved ? " moved" : ""}: ${unit.parts.map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`).join(", ")}`)
+
+test("Markdown read by its structure: a few words put in a sentence, that sentence edited; a sentence rewritten, in a paragraph that keeps another, that sentence rewritten, one unit; a list item put in, new on its own; a code block's line changed, that line; a table's cell, its row; a sentence moved to another paragraph, moved; a paragraph put in whole, one unit; the same text, nothing; where a paragraph with one of its two sentences rewritten had read as the paragraph taken out and another put in, the words of the sentence it kept not counted as what the two share", () => {
+  const base = "# Retry\n\nIt waits between attempts. It gives up after five.\n\n- one\n- two\n\nThe delay doubles each time, from a tenth of a second.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nconst a = 1\n```\n"
+  expect(readOf__Markdown(base, base)).toEqual([])
+  expect(readOf__Markdown(base, base.replace("It waits between", "It waits a while between"))).toEqual([
+    `EDITED sentence: PUT_IN "a while"`
+  ])
+  expect(readOf__Markdown(base, base.replace("It waits between attempts.", "Between tries, a pause is taken."))).toEqual([
+    `REWRITTEN sentence: TAKEN_OUT "It waits between attempts", PUT_IN "Between tries, a pause is taken"`
+  ])
+  expect(readOf__Markdown(base, base.replace("- one\n", "- one\n- three\n"))).toEqual([
+    `NEW listItem: PUT_IN "- three"`
+  ])
+  expect(readOf__Markdown(base, base.replace("const a = 1", "const a = 2"))).toEqual([
+    `EDITED line: TAKEN_OUT "1", PUT_IN "2"`
+  ])
+  expect(readOf__Markdown(base, base.replace("| 1 | 2 |", "| 1 | 3 |"))).toEqual([
+    `EDITED tableRow: TAKEN_OUT "2", PUT_IN "3"`
+  ])
+  expect(readOf__Markdown(base, base.replace(" It gives up after five.", "").replace("from a tenth of a second.", "from a tenth of a second. It gives up after five."))).toEqual([
+    `MOVED sentence moved: MOVED_OUT "It gives up after five.", MOVED_IN "It gives up after five."`
+  ])
+  expect(readOf__Markdown(base, base.replace("- one", "A paragraph put in. With two sentences.\n\n- one"))).toEqual([
+    `NEW paragraph: PUT_IN "A paragraph put in. With two sentences."`
+  ])
+})
+
+test("a statement replaced in its place by another of its type, the only one between the same two statements either side, read as rewritten, one unit, however little they share; two put in where one was, nothing guessed, one taken out and each put in new; where a lone one had been one taken out and another put in", () => {
+  expect(readOf("const a = 1;\nfoo();\nconst b = 2;\n", "const a = 1;\nx = y + z * w;\nconst b = 2;\n").map((summary) => summary.split(":")[0])).toEqual([
+    "REWRITTEN expression_statement"
+  ])
+  expect(readOf("const a = 1;\nfoo();\nconst b = 2;\n", "const a = 1;\nif (ready) return;\nx = y + z * w;\nconst b = 2;\n").map((summary) => summary.split(":")[0])).toEqual([
+    "NEW expression_statement",
+    "NEW if_statement",
+    "REMOVED expression_statement"
+  ])
+})
+
+// a property: a Markdown text edited at random, by lines, as an agent's
+// change is, lines taken out, copied, moved, swapped, lines put in, words
+// changed; every character but spacing in exactly one of its tree's words,
+// either side, and every reading held as any is
+
+const TEXTS_BASE__MARKDOWN = [
+  MARKDOWN,
+  `# Notes
+
+Retry waits before each attempt. The delay doubles each time! Does it stop? It gives up after five attempts.
+
+1. Read the config.
+2. Retry the call:
+   - with backoff
+   - with jitter
+
+- [ ] write the tests
+- [x] name the delay
+
+> The delay is the time between attempts.
+> It isn't the timeout.
+
+| attempt | delay |
+| ------: | ----- |
+| 1 | 100 |
+| 2 | 200 |
+
+Some \`inline code\` and **strong** words, and a [link][ref].
+
+[ref]: https://example.com
+`
+]
+
+const LINES_NEW__MARKDOWN = [
+  "A sentence put in. And another one.",
+  "- an item put in",
+  "## A heading put in",
+  "| 7 | 8 |",
+  "> a quote put in",
+  "```",
+  "1. a numbered one",
+  ""
+]
+
+const WORDS__MARKDOWN = [
+  "delay",
+  "attempts",
+  "Retry",
+  "the",
+  "It"
+]
+
+test("structured-markdown: a Markdown text edited at random by its lines, every character but spacing in exactly one of its tree's words, in order, either side; what's outside every part the same either side, spacing aside; its changes, cut by its reading, in order, none two at one point, rebuilding what's proposed", () => {
+  checkedFuzz({
+    name: "structured-markdown",
+    arbitrary: fc.tuple(
+      fc.nat({ max: TEXTS_BASE__MARKDOWN.length - 1 }),
+      fc.array(editStructured, { minLength: 1, maxLength: 6 })
+    ),
+    predicate: ([
+      index_Base,
+      edits
+    ]) => {
+      const text_Before = TEXTS_BASE__MARKDOWN[index_Base]!
+      const text_After = editedOf(text_Before, edits, LINES_NEW__MARKDOWN, WORDS__MARKDOWN)
+      for (const text of [text_Before, text_After]) {
+        const leaves = leavesOf(module_Markdown.treeOf(text))
+        const codePoints = [...text]
+        expect(leaves.map((leaf) => codePoints.slice(leaf.from, leaf.to).join("")).join("")).toBe(text.replace(/\s+/g, ""))
+        leaves.slice(1).forEach((leaf, index) => expect(leaves[index]!.to <= leaf.from).toBe(true))
+      }
+      expectHeld(text_Before, text_After, readOf__Structure({
+        module_Structure: module_Markdown,
+        text_Before,
+        text_After
+      }))
+    },
+    numRuns: 300
+  })
 })

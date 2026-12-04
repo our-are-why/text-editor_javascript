@@ -1,6 +1,7 @@
 {
   "structures": {
     "js": "doctor:javascript",
-    "json": "doctor:json"
+    "json": "doctor:json",
+    "md": "doctor:markdown"
   }
 }

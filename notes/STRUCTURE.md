@@ -378,7 +378,33 @@ read by its structure soundly.
    demo made from it reads them by syntax. Read again only as the program
    starts: a config changed while it runs isn't heard.
 5. TypeScript, JSON; Markdown, a module of its own, its parser chosen; a
-   tree of brackets and indents for the rest;
+   tree of brackets and indents for the rest. **Markdown, built
+   2026-12-04,** from the user's: micromark, asked, after: i just want to
+   be clear that doctor should have no parsing baked in what so ever.
+   `structures/markdown.ts`, `doctor:markdown`, a module like any other:
+   its blocks as micromark finds them, `mdast-util-from-markdown` with
+   GitHub's tables and task lists, `micromark-extension-gfm` and
+   `mdast-util-gfm`; a paragraph's sentences, by JavaScript's sentence
+   segmenter in English, fixed, so every machine reads the same; a code
+   block's lines, or HTML's; and the words of each, a run of letters and
+   digits a word, an apostrophe inside it kept, every other mark one of its
+   own, a block's own marks too, a list item's marker, a table's pipes, a
+   fence's backticks, so every character but spacing is in exactly one
+   and a change to any is seen. Its units, a sentence, a heading, a list
+   item, a table's row, a code block's line, and a block put in or taken
+   out whole, a paragraph, a list, a quote, a table, a code block, as one.
+   No problems: Markdown always parses. Found on the way, the matcher's
+   recovery, for any kind of file: weighing two unmatched children of
+   matched parents, it counted only their unmatched words, so a paragraph
+   keeping one sentence of two, rewritten in the other, scored as nothing
+   shared and was read as taken out and another put in; it counts the
+   words matched inside the pair too now, words matched elsewhere still
+   left out. And a child rewritten in its place, the only unmatched one
+   of its type between the same matched siblings, or an end, either side,
+   is paired however little it keeps, `pairsOf__Slots`, one unit
+   rewritten, its rings lit together, where it had been one taken out and
+   another put in; two put in where one was, nothing's guessed. The
+   `retry` sample names it for `.md`.
 6. measured on this project's own history, every commit's change to a
    TypeScript or Markdown file read, where a unit spans two constructs
    and where a pair shares too little counted, and properties holding

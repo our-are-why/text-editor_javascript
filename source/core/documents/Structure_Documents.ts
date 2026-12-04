@@ -509,6 +509,102 @@ function recovered__Children({
       id_After: pair.child_After
     })
   }
+  for (const pair of pairsOf__Slots({
+    tree_Before,
+    tree_After,
+    matching,
+    id_Before,
+    id_After
+  })) {
+    matching.before[pair.child_Before] = pair.child_After
+    matching.after[pair.child_After] = pair.child_Before
+    recovered__Children({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before: pair.child_Before,
+      id_After: pair.child_After
+    })
+  }
+}
+
+interface _Api___pairsOf__Slots_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+  id_After: number
+}
+
+interface _Pair_Children_ {
+  child_Before: number
+  child_After: number
+}
+
+// a child rewritten in its place: between the same two matched siblings,
+// or an end, each side holds exactly one unmatched child, of one type, so
+// it's what took the other's place, however little of it's kept, read as
+// rewritten, one unit, where it had been one taken out and another put in
+function pairsOf__Slots({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before,
+  id_After
+}: _Api___pairsOf__Slots_): Array<_Pair_Children_> {
+  const children_Before = tree_Before.nodes[id_Before]!.children
+  const children_After = tree_After.nodes[id_After]!.children
+  const slotsOf = (
+    children: Array<number>,
+    anchorOf: (id: number) => number
+  ): Map<string, Array<number>> => {
+    const slots = new Map<string, Array<number>>()
+    let anchor_Previous = -1
+    let unmatcheds: Array<number> = []
+    for (const id of [
+      ...children,
+      -1
+    ]) {
+      const anchor = id === -1 ? -2 : anchorOf(id)
+      if (id !== -1 && anchor === -1) {
+        unmatcheds.push(id)
+        continue
+      }
+      if (unmatcheds.length > 0) {
+        slots.set(
+          `${anchor_Previous}:${anchor}`,
+          unmatcheds
+        )
+      }
+      unmatcheds = []
+      anchor_Previous = anchor
+    }
+    return slots
+  }
+  const slots_Before = slotsOf(
+    children_Before,
+    (id) => matching.before[id] !== -1 && tree_After.nodes[matching.before[id]!]!.parent === id_After ? id : -1
+  )
+  const slots_After = slotsOf(
+    children_After,
+    (id) => matching.after[id] !== -1 && tree_Before.nodes[matching.after[id]!]!.parent === id_Before ? matching.after[id]! : -1
+  )
+  return [...slots_Before].flatMap(([
+    key,
+    ids_Before
+  ]): Array<_Pair_Children_> => {
+    const ids_After = slots_After.get(key)
+    const child_Before = ids_Before[0]
+    const child_After = ids_After?.[0]
+    return ids_Before.length === 1 && ids_After?.length === 1 && child_Before !== undefined && child_After !== undefined && tree_Before.nodes[child_Before]!.type === tree_After.nodes[child_After]!.type && tree_Before.nodes[child_Before]!.children.length > 0
+      ? [
+        {
+          child_Before,
+          child_After
+        }
+      ]
+      : []
+  })
 }
 
 interface _Api___shareOf__Leaves_ {
@@ -526,6 +622,14 @@ function shareOf__Leaves({
   id_Before,
   id_After
 }: _Api___shareOf__Leaves_): number {
+  const node_After = tree_After.nodes[id_After]!
+  const node_Before = tree_Before.nodes[id_Before]!
+  let weight_Within = 0
+  for (let index = node_Before.first_Leaf; index < node_Before.end_Leaf; index += 1) {
+    const leaf = tree_Before.leaves[index]!
+    const leaf_After = matching.before[leaf]!
+    if (leaf_After >= id_After && leaf_After < id_After + node_After.size) weight_Within += [...tree_Before.nodes[leaf]!.text].length + [...tree_After.nodes[leaf_After]!.text].length
+  }
   const weights_Before = weightsOf__Leaves({
     tree: tree_Before,
     matched: matching.before,
@@ -543,8 +647,8 @@ function shareOf__Leaves({
     weight_Total += weight
   }
   for (const weight of weights_After.values()) weight_Total += weight
-  if (weight_Total === 0) return tree_Before.nodes[id_Before]!.children.length === 0 ? 0.5 : 0
-  return 2 * weight_Common / weight_Total
+  if (weight_Total + weight_Within === 0) return node_Before.children.length === 0 ? 0.5 : 0
+  return (2 * weight_Common + weight_Within) / (weight_Total + weight_Within)
 }
 
 interface _Api___weightsOf__Leaves_ {
