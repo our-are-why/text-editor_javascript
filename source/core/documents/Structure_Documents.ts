@@ -15,6 +15,7 @@ export {
 interface _Module_Structure_ {
   treeOf: (text: string) => _Node_Structure_
   isUnit: (type: string) => boolean
+  isNamed: (type: string) => boolean
   problemsOf: (text: string) => Array<_Problem_Structure_>
 }
 
@@ -191,6 +192,7 @@ interface _Node_Flat_ {
   end_Leaf: number
   text: string
   isUnit: boolean
+  isNamed: boolean
 }
 
 interface _Api___flatOf__Tree_ {
@@ -227,7 +229,8 @@ function flatOf__Tree({
       first_Leaf: leaves.length,
       end_Leaf: leaves.length,
       text: isLeaf ? codePoints.slice(node.from, node.to).join("") : "",
-      isUnit: module_Structure.isUnit(node.type)
+      isUnit: module_Structure.isUnit(node.type),
+      isNamed: module_Structure.isNamed(node.type)
     })
     if (isLeaf) {
       if (node.to > node.from) leaves.push(id)
@@ -299,6 +302,11 @@ function matchingOf__Trees({
     tree_After,
     matching
   })
+  matchedByName__Trees({
+    tree_Before,
+    tree_After,
+    matching
+  })
   matchedBottomUp__Trees({
     tree_Before,
     tree_After,
@@ -311,6 +319,91 @@ function matchingOf__Trees({
   })
   return matching
 }
+
+interface _Api___matchedByName__Trees_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+}
+
+// a declaration paired with the one of its name: of a type the module says
+// is named, a function's, a class's, a pair's, its name its first word
+// that's a name, not a keyword or a mark; one of a type and name either
+// side, unmatched, paired alone, what's inside it left to recovery. Where
+// a function most of whose body was taken out into a new one had been
+// paired with the new one, as it held most of the same, and itself read as
+// new
+function matchedByName__Trees({
+  tree_Before,
+  tree_After,
+  matching
+}: _Api___matchedByName__Trees_): void {
+  const idsOf = (
+    tree: _Tree_Flat_,
+    matched: Int32Array
+  ): Map<string, Array<number>> => {
+    const ids = new Map<string, Array<number>>()
+    tree.nodes.forEach((node, id) => {
+      if (!node.isNamed || matched[id] !== -1) return
+      const name = nameOf__Node({
+        tree,
+        node
+      })
+      if (name === "") return
+      const key = `${node.type}\u0000${name}`
+      const ids_Key = ids.get(key) ?? []
+      ids_Key.push(id)
+      ids.set(
+        key,
+        ids_Key
+      )
+    })
+    return ids
+  }
+  const ids_After = idsOf(
+    tree_After,
+    matching.after
+  )
+  for (const [key, ids_Before] of idsOf(
+    tree_Before,
+    matching.before
+  )) {
+    const ids_After_Key = ids_After.get(key)
+    if (ids_Before.length !== 1 || ids_After_Key?.length !== 1) continue
+    matching.before[ids_Before[0]!] = ids_After_Key[0]!
+    matching.after[ids_After_Key[0]!] = ids_Before[0]!
+    // what's inside it recovered under it now, before the bottom-up pass
+    // looks for its body anywhere, so a function's body is its own, where
+    // the new function's had been taken for it, holding what it gave up
+    recovered__Children({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before: ids_Before[0]!,
+      id_After: ids_After_Key[0]!
+    })
+  }
+}
+
+interface _Api___nameOf__Node_ {
+  tree: _Tree_Flat_
+  node: _Node_Flat_
+}
+
+// a node's name: the first of its first few words that's a name, its type
+// not its own text, as a keyword's and a mark's are
+function nameOf__Node({
+  tree,
+  node
+}: _Api___nameOf__Node_): string {
+  for (let index = node.first_Leaf; index < Math.min(node.end_Leaf, node.first_Leaf + COUNT_MOST__NAME); index += 1) {
+    const leaf = tree.nodes[tree.leaves[index]!]!
+    if (leaf.type !== leaf.text && leaf.type !== "comment") return leaf.text
+  }
+  return ""
+}
+
+const COUNT_MOST__NAME = 6
 
 interface _Api___matchedTopDown__Trees_ {
   tree_Before: _Tree_Flat_
@@ -724,6 +817,8 @@ function pairsOf__Keys({
 
 const KEY_MATCHED = -1
 
+const ANCHOR_ELSEWHERE = -3
+
 interface _Api___pairsOf__Slots_ {
   tree_Before: _Tree_Flat_
   tree_After: _Tree_Flat_
@@ -762,6 +857,7 @@ function pairsOf__Slots({
       -1
     ]) {
       const anchor = id === -1 ? -2 : anchorOf(id)
+      if (anchor === ANCHOR_ELSEWHERE) continue
       if (id !== -1 && anchor === -1) {
         unmatcheds.push(id)
         continue
@@ -777,13 +873,22 @@ function pairsOf__Slots({
     }
     return slots
   }
+  // a child matched to one of the other's an anchor; one matched elsewhere,
+  // moved away, neither an anchor nor a candidate, passed over, where it had
+  // been taken for unmatched, paired again in its old place, the moved
+  // chain of a function taken out with the call put in its place, its
+  // match left half undone
   const slots_Before = slotsOf(
     children_Before,
-    (id) => matching.before[id] !== -1 && tree_After.nodes[matching.before[id]!]!.parent === id_After ? id : -1
+    (id) => matching.before[id] === -1
+      ? -1
+      : tree_After.nodes[matching.before[id]!]!.parent === id_After ? id : ANCHOR_ELSEWHERE
   )
   const slots_After = slotsOf(
     children_After,
-    (id) => matching.after[id] !== -1 && tree_Before.nodes[matching.after[id]!]!.parent === id_Before ? matching.after[id]! : -1
+    (id) => matching.after[id] === -1
+      ? -1
+      : tree_Before.nodes[matching.after[id]!]!.parent === id_Before ? matching.after[id]! : ANCHOR_ELSEWHERE
   )
   return [...slots_Before].flatMap(([
     key,
@@ -952,6 +1057,39 @@ function unmatchedOf__Moves_Short({
   return isUnmatched
 }
 
+interface _Api___movedAwayOf__Nodes_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+}
+
+// each node of what was there that's moved to another parent, or is inside
+// one that has: matched, but its parent isn't matched to its counterpart's
+// parent. What stays where it was is kept before it, whatever their
+// lengths, so statements moved out of one callback into another read as
+// moved, where the longer had been kept and what they passed, the other
+// callback's own statement and its call round them, read as moved and
+// rewritten
+function movedAwayOf__Nodes({
+  tree_Before,
+  tree_After,
+  matching
+}: _Api___movedAwayOf__Nodes_): Uint8Array {
+  const isMovedAway = new Uint8Array(tree_Before.nodes.length)
+  for (let id = 1; id < tree_Before.nodes.length; id += 1) {
+    const parent = tree_Before.nodes[id]!.parent
+    const id_After = matching.before[id]!
+    isMovedAway[id] = isMovedAway[parent] === 1 || (id_After !== -1 && (matching.before[parent] === -1 || tree_After.nodes[id_After]!.parent !== matching.before[parent]))
+      ? 1
+      : 0
+  }
+  return isMovedAway
+}
+
+// how much more a word kept where it was weighs than one moved away, so the
+// order kept keeps every one it can before it weighs their lengths
+const WEIGHT_IN_PLACE = 1_000_000
+
 type _Role_Leaf_ = "KEPT" | "CHANGED" | "MOVED"
 
 interface _Roles_Leaves_ {
@@ -974,15 +1112,21 @@ function rolesOf__Leaves({
   tree_After.leaves.forEach((leaf, index) => {
     index_After[leaf] = index
   })
+  const isMovedAway = movedAwayOf__Nodes({
+    tree_Before,
+    tree_After,
+    matching
+  })
   const pairs = tree_Before.leaves.flatMap((leaf, index) => {
     const leaf_After = matching.before[leaf]!
     if (leaf_After === -1 || index_After[leaf_After] === -1) return []
     if (tree_After.nodes[leaf_After]!.text !== tree_Before.nodes[leaf]!.text) return []
+    const count = [...tree_Before.nodes[leaf]!.text].length
     return [
       {
         index_Before: index,
         index_After: index_After[leaf_After]!,
-        weight: [...tree_Before.nodes[leaf]!.text].length
+        weight: isMovedAway[leaf] === 1 ? count : count * WEIGHT_IN_PLACE
       }
     ]
   })
@@ -1113,8 +1257,25 @@ function unitsOf__Roles({
     id_After: number
   ): boolean => count(counts_Kept_Before, tree_Before.nodes[id_Before]!) === 0
     && count(counts_Kept_After, tree_After.nodes[id_After]!) === 0
+  const isMovedAway = movedAwayOf__Nodes({
+    tree_Before,
+    tree_After,
+    matching
+  })
+  // a move's root: where it left its parent, the highest matched node of
+  // what moved away, so all of it moved is one move, its edits inside it,
+  // where a call chain moved into a new function, a parameter renamed in
+  // it, had been four moves, each of a piece moved whole; or, moved among
+  // its siblings, up while its parent's moved whole
   const rootOf__Move = (id_Before: number): number => {
     let id = id_Before
+    if (isMovedAway[id] === 1) {
+      let root = id
+      for (let parent = tree_Before.nodes[id]!.parent; parent >= 0 && isMovedAway[parent] === 1; parent = tree_Before.nodes[parent]!.parent) {
+        if (matching.before[parent] !== -1) root = parent
+      }
+      return root
+    }
     for (;;) {
       const parent = tree_Before.nodes[id]!.parent
       if (parent < 0) return id

@@ -94,7 +94,7 @@ Decided 2026-12-04, from the user's, and asked:
   file's module, by its extension, in its `.doctor/config.json`, kept
   with the project as `.doctor/.gitignore` leaves it: one of doctor's own,
   `doctor:<name>`, from `structures/` beside its source, or its own, a path
-  from its folder, a file giving `MODULE_STRUCTURE`, so a project tightens
+  from its folder, a file giving `MODULE_STRUCTURE`, its `treeOf`, `isUnit`, `isNamed` and `problemsOf`, so a project tightens
   or loosens what's a unit, or what's broken, as it likes. A kind of file
   with none, every one without a config, is read by its lines and words.
   A Markdown module, whatever finds its blocks and splits its sentences
@@ -458,6 +458,27 @@ read by its structure soundly.
    is, read as taken out and put in, in what holds it,
    `unmatchedOf__Moves_Short`; a function moved and edited still a move.
    After: 1,147 of 38,993 units moves, 3%, a block moved, a function, a
-   test's tail, a sentence. Open: what's left of short moves inside a
-   block moved but not whole, its brackets read as edits of what held
-   them, round the block's move.
+   test's tail, a sentence. **Then, from the user's:** are you saying the
+   edge left open is the case where something was moved plus some
+   edits/changes embedded within it doesnt work; asked, no, moved and
+   edited works, but statements moved out of one callback into another
+   read wrong, the longer kept and what they passed, the other
+   callback's statement and its call, read as moved and rewritten; then:
+   continue. What stays in its parent is kept before what's moved to
+   another, whatever their lengths, `movedAwayOf__Nodes`, `WEIGHT_IN_PLACE`;
+   a move's root is where it left its parent, so all of it moved is one
+   move, its edits inside it, where a chain moved into a new function, a
+   parameter renamed in it, had been four. A declaration's paired with the
+   one of its name, of a type the module says is named, `isNamed` beside
+   `isUnit` in every module, a function's, a class's, a pair's, its name
+   its first word that's a name, one of a type and name either side,
+   `matchedByName__Trees`, and what's inside it recovered under it at
+   once, so a function most of whose body went into a new one is still
+   itself, where it had been paired with the new one and read as new, its
+   own return as moved; seen in this history, a function split in two, its
+   second half read as moved into the new one. And recovery's slot pairing
+   passes over a child matched elsewhere, where it had paired it again in
+   its old place and left its match half undone. After: 1,050 of 39,223
+   units moves, under 3%, nothing found wanting. Open: what's left of
+   short moves inside a block moved but not whole, its brackets read as
+   edits of what held them, round the block's move.

@@ -22,11 +22,13 @@ export {
 interface _Api___structureOf__Grammar_ {
   path_Grammar: string
   isUnit: (type: string) => boolean
+  isNamed: (type: string) => boolean
 }
 
 async function structureOf__Grammar({
   path_Grammar,
-  isUnit
+  isUnit,
+  isNamed
 }: _Api___structureOf__Grammar_): Promise<_Module_Structure_> {
   await PROMISE__PARSER
   const parser = new Parser()
@@ -43,6 +45,7 @@ async function structureOf__Grammar({
       return node
     },
     isUnit,
+    isNamed,
     problemsOf: (text) => {
       const tree = parser.parse(text)
       if (tree === null) throw new Error("the grammar gave no tree")

@@ -343,7 +343,7 @@ test("a project's structure modules, given in, never fixed: named in its config,
     expect(said).toEqual([])
     mkdirSync(join(dir, ".doctor"))
     mkdirSync(join(dir, "tools"))
-    await Bun.write(join(dir, "tools", "words.ts"), "export { MODULE_STRUCTURE }\nconst MODULE_STRUCTURE = { treeOf: (text: string) => ({ type: \"document\", from: 0, to: [...text].length, children: [] }), isUnit: () => false, problemsOf: () => [] }\n")
+    await Bun.write(join(dir, "tools", "words.ts"), "export { MODULE_STRUCTURE }\nconst MODULE_STRUCTURE = { treeOf: (text: string) => ({ type: \"document\", from: 0, to: [...text].length, children: [] }), isUnit: () => false, isNamed: () => false, problemsOf: () => [] }\n")
     await Bun.write(join(dir, "tools", "nothing.ts"), "export { OTHER }\nconst OTHER = 1\n")
     await Bun.write(path_Config, JSON.stringify({ structures: { js: "doctor:javascript", mjs: "doctor:javascript", md: "./tools/words.ts", py: "doctor:python", txt: "./tools/nothing.ts", ".ts": "doctor:typescript", rb: "ruby" } }))
     const structures = await structuresOf__Project({ path_Config, dir_Project: dir })
@@ -356,7 +356,7 @@ test("a project's structure modules, given in, never fixed: named in its config,
       "config.structures.py: doctor:python is ",
       "which isn't there",
       "config.structures.txt: ./tools/nothing.ts, ",
-      "gives no MODULE_STRUCTURE with treeOf, isUnit and problemsOf",
+      "gives no MODULE_STRUCTURE with treeOf, isUnit, isNamed and problemsOf",
       "config.structures..ts: its extension's written without its dot",
       "config.structures.rb: ruby isn't one of doctor's own"
     ]) expect(said[0]).toContain(part)
@@ -396,6 +396,21 @@ test("a move too short to be one read as an edit of what holds it: words swapped
   ])
   expect(readOf("function a() {\n  return compute(1, 2, 3);\n}\n\nfunction b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n", "function b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n\nfunction a() {\n  return compute(1, 2, 4);\n}\n").map((summary) => summary.split(":")[0])).toEqual([
     "EDITED and moved function_declaration"
+  ])
+})
+
+test("statements moved out of one callback into another read as moved, whatever they outweigh: what stays in its parent kept before what's moved to another, the other callback's own statement and its call round them untouched; where the longer had been kept, and the call and its statement read as rewritten and moved round them", () => {
+  expect(readOf("run(() => {\n  setup(config);\n  check(config, values);\n  report(values);\n});\n\nfinish(() => {\n  close(handle);\n});\n", "run(() => {\n  setup(config);\n});\n\nfinish(() => {\n  close(handle);\n  check(config, values);\n  report(values);\n});\n")).toEqual([
+    `MOVED expression_statement: MOVED_OUT "check(config, values);", MOVED_IN "check(config, values);"`,
+    `MOVED expression_statement: MOVED_OUT "report(values);", MOVED_IN "report(values);"`
+  ])
+})
+
+test("a call chain taken out of a function into a new one read as moved there, whole: the function paired with the one of its name, its body its own, its declaration edited where the new call's put in, the new function new; where the function had been paired with the new one, as it held most of the same, and itself read as new, its own return read as moved, the chain in pieces", () => {
+  expect(readOf("function measure(context) {\n  const origin = context.origin.measuredFrom(context.container)\n  const rows = context.lines.slice(1, 4).flatMap((line) => line.split(\" \"))\n  return {\n    layer: \"MARKS\",\n    rows\n  }\n}\n", "function measure(context) {\n  const origin = context.origin.measuredFrom(context.container)\n  const rows = rowsOf(context)\n  return {\n    layer: \"MARKS\",\n    rows\n  }\n}\n\nfunction rowsOf(context) {\n  return context.lines.slice(1, 4).flatMap((line) => line.split(\" \"))\n}\n")).toEqual([
+    `EDITED lexical_declaration: PUT_IN "rowsOf(context)"`,
+    `MOVED call_expression: MOVED_OUT "context.lines.slice(1, 4).flatMap((line) => line.split(\\" \\"))", MOVED_IN "context.lines.slice(1, 4).flatMap((line) => line.split(\\" \\"))"`,
+    `NEW function_declaration: PUT_IN "function rowsOf(context) {\\n  return", PUT_IN "}"`
   ])
 })
 

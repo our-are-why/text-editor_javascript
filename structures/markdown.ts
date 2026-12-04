@@ -34,6 +34,7 @@ const MODULE_STRUCTURE: _Module_Structure_ = {
     indices_CodePoint: indicesOf__CodePoints(text)
   }),
   isUnit: isUnit__Markdown,
+  isNamed: () => false,
   problemsOf: () => []
 }
 
