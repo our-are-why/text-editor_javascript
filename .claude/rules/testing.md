@@ -24,6 +24,14 @@ layer, starting a fuzz run or picking the next area to reach.
   unread, and each change read has boxes within its texts holding every word
   of it, so the editor draws it from them alone; held after every hand-back
   of `planted`, `planted-grouped` and `planted-threaded`.
+- **What the user judged**, `tests/Judged.test.ts`: every change the user
+  marked yay, kinda or nay on doctor's own drawings, rounds 1 to 5 on
+  2026-12-05, drawn as the verdicts settled it, `tests/judged.ts`, in the
+  markup `tests/drawn.ts` reads and writes, ⟪K: … ⟫ round each box, the
+  core's own reading cut and boxed and held to it, nothing unread. A case
+  the user judges again is changed here first, as the drawing they chose.
+  Tuning how changes are drawn goes by rounds the user judges before
+  anything's built, mixing languages: `.claude/rules/judging.md`.
 - **The world**, `tests/world.ts`: the real core, the program's real side of
   its pages' sockets (`_Pages_Program_`), pages each a real host and the
   editor without a DOM, an agent through the real endpoint (`_Agent_`), the

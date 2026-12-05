@@ -4,6 +4,9 @@ export {
   type _Problem_Structure_,
   type _Api___readOf__Structure_,
   type _Reading_Structure_,
+  type _Units_Structure_,
+  type _Slot_Structure_,
+  type _Kind_Slot_,
   type _Unit_Structure_,
   type _Kind_Unit_,
   type _Part_Unit_,
@@ -12,10 +15,16 @@ export {
   readOf__Structure
 }
 
+// a kind of file's structure, given by its module: its tree; what a unit
+// is, what a reviewer decides at; what's named, paired by its name; what's
+// transparent, a node that only shapes the syntax, meaning nothing of its
+// own, a block given to an if's body, parentheses, so what's put in one
+// round what's kept is no wrap; and what doesn't parse
 interface _Module_Structure_ {
   treeOf: (text: string) => _Node_Structure_
   isUnit: (type: string) => boolean
   isNamed: (type: string) => boolean
+  isTransparent: (type: string) => boolean
   problemsOf: (text: string) => Array<_Problem_Structure_>
 }
 
@@ -38,9 +47,27 @@ interface _Api___readOf__Structure_ {
   text_After: string
 }
 
-interface _Reading_Structure_ {
+interface _Units_Structure_ {
   units: Array<_Unit_Structure_>
 }
+
+// a change read: its units, what a reviewer decides at, each with its
+// parts, as the agent's told them; and its slots, what's drawn, each run of
+// what changed by the gap it fills between two children of its deepest
+// stable ancestor, replaced, inserted or removed
+interface _Reading_Structure_ extends _Units_Structure_ {
+  slots: Array<_Slot_Structure_>
+}
+
+interface _Slot_Structure_ {
+  side: _Side_Part_
+  from: number
+  to: number
+  key: string
+  kind: _Kind_Slot_
+}
+
+type _Kind_Slot_ = "REPLACED" | "INSERTED" | "REMOVED"
 
 interface _Unit_Structure_ {
   kind: _Kind_Unit_
@@ -101,7 +128,7 @@ function readOf__Structure({
       matching
     })
     : roles_First
-  return joinedOf__Separators({
+  const units = joinedOf__Separators({
     reading: unitsOf__Roles({
       tree_Before,
       tree_After,
@@ -111,10 +138,24 @@ function readOf__Structure({
     text_Before,
     text_After
   })
+  return {
+    ...units,
+    slots: slotsOf__Moves({
+      slots: slotsOf__Roles({
+        tree_Before,
+        tree_After,
+        text_Before,
+        text_After,
+        matching,
+        roles
+      }),
+      units: units.units
+    })
+  }
 }
 
 interface _Api___joinedOf__Separators_ {
-  reading: _Reading_Structure_
+  reading: _Units_Structure_
   text_Before: string
   text_After: string
 }
@@ -128,7 +169,7 @@ function joinedOf__Separators({
   reading,
   text_Before,
   text_After
-}: _Api___joinedOf__Separators_): _Reading_Structure_ {
+}: _Api___joinedOf__Separators_): _Units_Structure_ {
   const codePoints_Before = Array.from(text_Before)
   const codePoints_After = Array.from(text_After)
   const textOf = (
@@ -193,6 +234,7 @@ interface _Node_Flat_ {
   text: string
   isUnit: boolean
   isNamed: boolean
+  isTransparent: boolean
 }
 
 interface _Api___flatOf__Tree_ {
@@ -230,7 +272,8 @@ function flatOf__Tree({
       end_Leaf: leaves.length,
       text: isLeaf ? codePoints.slice(node.from, node.to).join("") : "",
       isUnit: module_Structure.isUnit(node.type),
-      isNamed: module_Structure.isNamed(node.type)
+      isNamed: module_Structure.isNamed(node.type),
+      isTransparent: module_Structure.isTransparent(node.type)
     })
     if (isLeaf) {
       if (node.to > node.from) leaves.push(id)
@@ -1032,6 +1075,193 @@ function recovered__Children({
       id_After: child_After
     })
   }
+  wrappedOf__Children({
+    tree_Before,
+    tree_After,
+    matching,
+    id_Before,
+    id_After
+  })
+}
+
+interface _Api___wrappedOf__Children_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+  id_After: number
+}
+
+// a child left unpaired under a pair, holding a word, paired with the one
+// subtree of its shape inside a new child of the other side's, unpaired:
+// what's wrapped where it stood, ready made !ready, return user; taken
+// into a try, and the mirror, what's unwrapped; or, its shape not there,
+// its leaves paired with the one run of the same texts, in order, unpaired
+// or paired with it already, its brackets, inside one such child, the call Date() made new Date(), the parameter
+// signal made signal?: AbortSignal, another kind of node holding its words.
+// Only where it stood, the new child between the same siblings paired to
+// each other as it was, so a call moved past a log and wrapped isn't read
+// as wrapped where it was; and a value only as a value, never through a
+// statement inside the new child, so resolve passed isn't carried into the
+// callback put in its place that calls it, as a value reappearing called
+// in a function's body is no value carried. Where its pair, inside a new
+// node, had gone unmatched, too small for the top-down pass, and what was
+// kept read as taken out and put in again
+function wrappedOf__Children({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before,
+  id_After
+}: _Api___wrappedOf__Children_): void {
+  const isWordy = (
+    tree: _Tree_Flat_,
+    id: number
+  ) => {
+    const node = tree.nodes[id]!
+    return tree.leaves.slice(
+      node.first_Leaf,
+      node.end_Leaf
+    ).some((leaf) => isWord__Node(tree.nodes[leaf]!))
+  }
+  const isThroughUnit = (
+    tree: _Tree_Flat_,
+    id_Found: number,
+    wrapper: number
+  ) => {
+    for (let id = tree.nodes[id_Found]!.parent; id > wrapper; id = tree.nodes[id]!.parent) {
+      if (tree.nodes[id]!.isUnit) return true
+    }
+    return false
+  }
+  const insideOf = (
+    tree: _Tree_Flat_,
+    matched: Int32Array,
+    wrappers: Array<number>,
+    key: number,
+    isUnit_Child: boolean
+  ) => wrappers.flatMap((wrapper) => {
+    const found: Array<number> = []
+    for (let id = wrapper + 1; id < wrapper + tree.nodes[wrapper]!.size; id += 1) {
+      if (matched[id] === -1 && tree.nodes[id]!.key === key && (isUnit_Child || !isThroughUnit(
+        tree,
+        id,
+        wrapper
+      ))) found.push(id)
+    }
+    return found
+  })
+  // the other side's children between the ones paired to the siblings
+  // either side of a child, where it stood
+  const placeOf = (
+    children: Array<number>,
+    children_Other: Array<number>,
+    matched: Int32Array,
+    child: number
+  ) => {
+    const index = children.indexOf(child)
+    const indexOf_Other = (sibling: number) => children_Other.indexOf(matched[sibling] ?? -1)
+    const before = children.slice(
+      0,
+      index
+    ).map(indexOf_Other).filter((each) => each !== -1)
+    const after = children.slice(index + 1).map(indexOf_Other).filter((each) => each !== -1)
+    const from = before.length === 0 ? 0 : Math.max(...before) + 1
+    const to = after.length === 0 ? children_Other.length : Math.min(...after)
+    return children_Other.slice(
+      from,
+      Math.max(
+        from,
+        to
+      )
+    )
+  }
+  const sides = [
+    {
+      tree: tree_Before,
+      tree_Other: tree_After,
+      matched: matching.before,
+      matched_Other: matching.after,
+      children: tree_Before.nodes[id_Before]!.children,
+      children_Other: tree_After.nodes[id_After]!.children,
+      isBefore: true
+    },
+    {
+      tree: tree_After,
+      tree_Other: tree_Before,
+      matched: matching.after,
+      matched_Other: matching.before,
+      children: tree_After.nodes[id_After]!.children,
+      children_Other: tree_Before.nodes[id_Before]!.children,
+      isBefore: false
+    }
+  ]
+  for (const side of sides) {
+    for (const child of side.children) {
+      if (side.matched[child] !== -1 || !isWordy(side.tree, child)) continue
+      const isUnit_Child = side.tree.nodes[child]!.isUnit
+      const wrappers = placeOf(
+        side.children,
+        side.children_Other,
+        side.matched,
+        child
+      ).filter((id) => side.matched_Other[id] === -1 && side.tree_Other.nodes[id]!.children.length > 0)
+      const found = insideOf(
+        side.tree_Other,
+        side.matched_Other,
+        wrappers,
+        side.tree.nodes[child]!.key,
+        isUnit_Child
+      )
+      const other = found[0]
+      if (found.length === 1 && other !== undefined) {
+        matchedSubtree__Trees({
+          tree_Before,
+          tree_After,
+          matching,
+          id_Before: side.isBefore ? child : other,
+          id_After: side.isBefore ? other : child
+        })
+        continue
+      }
+      if (found.length > 1) continue
+      const node_Child = side.tree.nodes[child]!
+      const leaves = side.tree.leaves.slice(
+        node_Child.first_Leaf,
+        node_Child.end_Leaf
+      )
+      if (!leaves.some((leaf) => side.matched[leaf] === -1 && isWord__Node(side.tree.nodes[leaf]!))) continue
+      const texts = leaves.map((leaf) => side.tree.nodes[leaf]!.text)
+      const runs = wrappers.flatMap((wrapper) => {
+        const node_Wrapper = side.tree_Other.nodes[wrapper]!
+        const leaves_Wrapper = side.tree_Other.leaves.slice(
+          node_Wrapper.first_Leaf,
+          node_Wrapper.end_Leaf
+        )
+        return leaves_Wrapper.flatMap((_, start) => texts.every((text, offset) => {
+          const leaf_Other = leaves_Wrapper[start + offset]
+          const leaf = leaves[offset]!
+          return leaf_Other !== undefined && side.tree_Other.nodes[leaf_Other]!.text === text && (side.matched[leaf] === -1 ? side.matched_Other[leaf_Other] === -1 : side.matched[leaf] === leaf_Other) && (isUnit_Child || !isThroughUnit(
+            side.tree_Other,
+            leaf_Other,
+            wrapper
+          ))
+        })
+          ? [leaves_Wrapper.slice(
+            start,
+            start + texts.length
+          )]
+          : [])
+      })
+      const run = runs[0]
+      if (runs.length !== 1 || run === undefined) continue
+      leaves.forEach((leaf, offset) => {
+        if (side.matched[leaf] !== -1) return
+        side.matched[leaf] = run[offset]!
+        side.matched_Other[run[offset]!] = leaf
+      })
+    }
+  }
 }
 
 interface _Api___pairsOf__Keys_ {
@@ -1428,9 +1658,12 @@ function unmatchedOf__Strays({
   for (let id_Before = 1; id_Before < tree_Before.nodes.length; id_Before += 1) {
     const id_After = matching.before[id_Before]!
     if (id_After === -1) continue
-    const parent_Before = tree_Before.nodes[id_Before]!.parent
-    const parent_After = tree_After.nodes[id_After]!.parent
-    if (parent_Before >= 0 && matching.before[parent_Before] === parent_After) continue
+    if (isInPlace__Pair({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before
+    })) continue
     const node = tree_Before.nodes[id_Before]!
     let count = 0
     for (let index = node.first_Leaf; index < node.end_Leaf; index += 1) count += [...tree_Before.nodes[tree_Before.leaves[index]!]!.text].length
@@ -1488,6 +1721,15 @@ function unmatchedOf__Moves_Short({
     let count = 0
     for (let index_Leaf = node.first_Leaf; index_Leaf < node.end_Leaf; index_Leaf += 1) count += [...tree_Before.nodes[tree_Before.leaves[index_Leaf]!]!.text].length
     if (count >= COUNT_LEAST__MOVE) return
+    // an item moved whole in its list, a construct untouched, every word of
+    // it moved, is moved however short, a property moved to the front: "just
+    // c: 3 as move", judged by the user on doctor's drawings, 2026-12-05;
+    // a mark, or a word alone, paired with a twin out of order still isn't
+    let isWhole = node.children.length > 0 && (matching.before[node.parent] ?? -1) !== -1
+    for (let index_Leaf = node.first_Leaf; index_Leaf < node.end_Leaf; index_Leaf += 1) {
+      if (roles.before[index_Leaf] !== "MOVED") isWhole = false
+    }
+    if (isWhole && [...Array(node.end_Leaf - node.first_Leaf).keys()].some((offset) => isWord__Node(tree_Before.nodes[tree_Before.leaves[node.first_Leaf + offset]!]!))) return
     for (let offset = 0; offset < node.size; offset += 1) {
       const id_Matched = matching.before[root + offset]!
       if (id_Matched !== -1) matching.after[id_Matched] = -1
@@ -1520,11 +1762,45 @@ function movedAwayOf__Nodes({
   for (let id = 1; id < tree_Before.nodes.length; id += 1) {
     const parent = tree_Before.nodes[id]!.parent
     const id_After = matching.before[id]!
-    isMovedAway[id] = isMovedAway[parent] === 1 || (id_After !== -1 && (matching.before[parent] === -1 || tree_After.nodes[id_After]!.parent !== matching.before[parent]))
+    isMovedAway[id] = isMovedAway[parent] === 1 || (id_After !== -1 && !isInPlace__Pair({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before: id
+    }))
       ? 1
       : 0
   }
   return isMovedAway
+}
+
+interface _Api___isInPlace__Pair_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+}
+
+// a pair where it was: the nearest matched ancestor either side, up through
+// what's new on that side only, paired with the other's; so what's wrapped
+// where it stood, or unwrapped, its parent new or gone, is in place, ready
+// made !ready, return user; taken into a try, judged by the user on
+// doctor's drawings, 2026-12-05, "const user and return user havent
+// changed just their surroundings"; where its parent alone had been asked,
+// and it read as moved
+function isInPlace__Pair({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before
+}: _Api___isInPlace__Pair_): boolean {
+  let ancestor_Before = tree_Before.nodes[id_Before]!.parent
+  while (ancestor_Before >= 0 && matching.before[ancestor_Before] === -1) ancestor_Before = tree_Before.nodes[ancestor_Before]!.parent
+  let ancestor_After = tree_After.nodes[matching.before[id_Before]!]!.parent
+  while (ancestor_After >= 0 && matching.after[ancestor_After] === -1) ancestor_After = tree_After.nodes[ancestor_After]!.parent
+  return ancestor_Before < 0
+    ? ancestor_After < 0
+    : matching.before[ancestor_Before] === ancestor_After
 }
 
 // how much more a word kept where it was weighs than one moved away, so the
@@ -1668,7 +1944,7 @@ function unitsOf__Roles({
   tree_After,
   matching,
   roles
-}: _Api___unitsOf__Roles_): _Reading_Structure_ {
+}: _Api___unitsOf__Roles_): _Units_Structure_ {
   const counts_Kept_Before = countsOf__Role({
     roles: roles.before,
     role: "KEPT"
@@ -1924,6 +2200,1026 @@ function wholeOf__Unmatched({
     if (isWhole[id] === 0) isWhole[tree.nodes[id]!.parent] = 0
   }
   return isWhole
+}
+
+interface _Api___slotsOf__Moves_ {
+  slots: Array<_Slot_Structure_>
+  units: Array<_Unit_Structure_>
+}
+
+// a unit moved and edited where the edit takes in what moved, a slot over
+// its moved words, strictly inside it, a call moved past two statements and
+// wrapped in queueMicrotask: the unit taken out whole where it was and put
+// in whole where it is, its slots inside it gone, for now; later, a move
+// and a replacement, each its own proposal, once a box can be drawn inside
+// another in one change. Where its old place had been unread and its new a
+// replacement with nothing across from it. A unit moved with an edit beside
+// what moved, a number changed in a function moved, keeps its move, the
+// edit drawn inside it; a slot that's what moved, a handler moved out to a
+// name, keeps its replacement. Judged by the user on doctor's drawings,
+// 2026-12-05: "B honestly is fine as well and may actually be preferable to
+// start for now"
+function slotsOf__Moves({
+  slots,
+  units
+}: _Api___slotsOf__Moves_): Array<_Slot_Structure_> {
+  const extentOf = (
+    unit: _Unit_Structure_,
+    side: _Side_Part_
+  ) => {
+    const parts = unit.parts.filter((part) => part.side === side)
+    return parts.length === 0
+      ? null
+      : {
+        from: Math.min(...parts.map((part) => part.from)),
+        to: Math.max(...parts.map((part) => part.to))
+      }
+  }
+  const edited = units.flatMap((unit, index) => {
+    const before = extentOf(
+      unit,
+      "BEFORE"
+    )
+    const after = extentOf(
+      unit,
+      "AFTER"
+    )
+    if (before === null || after === null || !unit.parts.some((part) => part.role === "MOVED_OUT") || !unit.parts.some((part) => part.role === "MOVED_IN")) return []
+    const isEdited = slots.some((slot) => {
+      const extent = slot.side === "BEFORE" ? before : after
+      const isInside = extent.from <= slot.from && slot.to <= extent.to && (extent.from < slot.from || slot.to < extent.to)
+      return isInside && unit.parts.some((part) => part.side === slot.side && (part.role === "MOVED_OUT" || part.role === "MOVED_IN") && part.from < slot.to && slot.from < part.to)
+    })
+    return isEdited
+      ? [
+        {
+          index,
+          before,
+          after
+        }
+      ]
+      : []
+  })
+  if (edited.length === 0) return slots
+  const isWithin = (slot: _Slot_Structure_) => edited.some((unit) => {
+    const extent = slot.side === "BEFORE" ? unit.before : unit.after
+    return extent.from < slot.to && slot.from < extent.to
+  })
+  return [
+    ...slots.filter((slot) => !isWithin(slot)),
+    ...edited.flatMap((unit): Array<_Slot_Structure_> => [
+      {
+        side: "BEFORE",
+        ...unit.before,
+        key: `moved${unit.index}`,
+        kind: "REMOVED"
+      },
+      {
+        side: "AFTER",
+        ...unit.after,
+        key: `moved${unit.index}`,
+        kind: "INSERTED"
+      }
+    ])
+  ]
+}
+
+interface _Api___slotsOf__Roles_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  text_Before: string
+  text_After: string
+  matching: _Matching_Trees_
+  roles: _Roles_Leaves_
+}
+
+// what's drawn, read by the trees: each word changed is in the gap between
+// two children of its deepest stable ancestor, paired, of the same type and
+// in place, children that stayed paired, in order and unchanged; each gap a
+// word's changed in is drawn by rules the user set, 2026-12-05, judging
+// doctor's own drawings of sixteen changes:
+// - a gap holding something either side is one replacement, all it held
+//   and all it holds, what's carried over inside it, Math.min( and its cap
+//   round the sum the whole call, the sum the whole old side: "should
+//   probably be the whole expression... all replacements have a
+//   corresponding thing that was replaced";
+// - but a statement is never swallowed: where a replaced gap keeps a
+//   statement it held, each statement new or gone in it is its own, and
+//   the rest of it, braces given to an if, its own again: "the log
+//   statement/expression should be new as one... separate from the log
+//   new";
+// - a gap that only gains or loses is a statement apiece, everything else
+//   in a run fused, marks with what follows: "all three of those actually
+//   as one unified change box", "runs of inserts can be unified";
+// - what's moved inside such a gap is drawn as the gap is, the move only
+//   where it stands alone: "the whole onAbort statement green change
+//   box... onAbort argument yellow replacement".
+function slotsOf__Roles({
+  tree_Before,
+  tree_After,
+  text_Before,
+  text_After,
+  matching,
+  roles
+}: _Api___slotsOf__Roles_): Array<_Slot_Structure_> {
+  const isMovedAway = movedAwayOf__Nodes({
+    tree_Before,
+    tree_After,
+    matching
+  })
+  const isStable = (id_Before: number): boolean => {
+    const id_After = matching.before[id_Before] ?? -1
+    return id_After !== -1 && isMovedAway[id_Before] === 0 && tree_Before.nodes[id_Before]!.type === tree_After.nodes[id_After]!.type
+  }
+  const gaps = new Map<number, _Gaps_Pair_>()
+  const gapsOf = (id_Before: number): _Gaps_Pair_ => {
+    const kept = gaps.get(id_Before)
+    if (kept !== undefined) return kept
+    const made = gapsOf__Pair({
+      tree_Before,
+      tree_After,
+      matching,
+      id_Before,
+      id_After: Math.max(
+        0,
+        matching.before[id_Before] ?? 0
+      )
+    })
+    gaps.set(
+      id_Before,
+      made
+    )
+    return made
+  }
+  const touched = new Map<string, _Touched_Gap_>()
+  const sides = [
+    {
+      tree: tree_Before,
+      roles_Side: roles.before,
+      isBefore: true,
+      idBefore: (id: number) => id
+    },
+    {
+      tree: tree_After,
+      roles_Side: roles.after,
+      isBefore: false,
+      idBefore: (id: number) => matching.after[id] ?? -1
+    }
+  ]
+  for (const side of sides) {
+    side.tree.leaves.forEach((
+      leaf,
+      index
+    ) => {
+      if (side.roles_Side[index] !== "CHANGED") return
+      let child = leaf
+      let ancestor = side.tree.nodes[leaf]!.parent
+      while (ancestor > 0) {
+        const id_Before = side.idBefore(ancestor)
+        if (id_Before !== -1 && isStable(id_Before)) break
+        child = ancestor
+        ancestor = side.tree.nodes[ancestor]!.parent
+      }
+      const id_Stable = Math.max(
+        0,
+        side.idBefore(Math.max(
+          0,
+          ancestor
+        ))
+      )
+      const gaps_Pair = gapsOf(id_Stable)
+      const gap = (side.isBefore ? gaps_Pair.gaps_Before : gaps_Pair.gaps_After).get(child)
+      if (gap === undefined) return
+      const key = `${id_Stable}:${gap}`
+      const touched_Gap = touched.get(key) ?? {
+        id_Stable,
+        gap,
+        leaves_Before: new Set<number>(),
+        leaves_After: new Set<number>()
+      }
+      ;(side.isBefore ? touched_Gap.leaves_Before : touched_Gap.leaves_After).add(index)
+      touched.set(
+        key,
+        touched_Gap
+      )
+    })
+  }
+  const slots = [...touched.values()].flatMap((touched_Gap) => slotsOf__Gap({
+    tree_Before,
+    tree_After,
+    text_Before,
+    text_After,
+    matching,
+    gaps_Pair: gapsOf(touched_Gap.id_Stable),
+    key: `${touched_Gap.id_Stable}:${touched_Gap.gap}`,
+    gap: touched_Gap.gap,
+    leaves_Before: touched_Gap.leaves_Before,
+    leaves_After: touched_Gap.leaves_After
+  }))
+  // a slot inside another's replacement, whole, on its side, a gap of a
+  // node kept inside what another gap replaces, drawn by that replacement,
+  // never a box inside a box in one change: terms of a condition grouped
+  // round a new clause, one replacement, where what's kept inside had been
+  // taken out and put in within it
+  return slots.filter((slot) => !slots.some((other) => other !== slot && other.side === slot.side && other.kind === "REPLACED" && other.from <= slot.from && slot.to <= other.to && other.to - other.from > slot.to - slot.from))
+}
+
+interface _Touched_Gap_ {
+  id_Stable: number
+  gap: number
+  leaves_Before: Set<number>
+  leaves_After: Set<number>
+}
+
+interface _Api___gapsOf__Pair_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  id_Before: number
+  id_After: number
+}
+
+interface _Gaps_Pair_ {
+  gaps_Before: Map<number, number>
+  gaps_After: Map<number, number>
+  children_Before: Array<Array<number>>
+  children_After: Array<Array<number>>
+  kinds: Array<_Kind_Slot_>
+}
+
+// a stable pair's children either side cut into gaps by the ones that
+// stayed paired to each other, in order, of the same type, a word the same
+// word: each other child the gap it's in, each gap's children either side,
+// and its kind, what it holds either side
+function gapsOf__Pair({
+  tree_Before,
+  tree_After,
+  matching,
+  id_Before,
+  id_After
+}: _Api___gapsOf__Pair_): _Gaps_Pair_ {
+  const children_Before = tree_Before.nodes[id_Before]!.children
+  const children_After = tree_After.nodes[id_After]!.children
+  const bounds: Array<[number, number]> = []
+  let index_Last = -1
+  children_Before.forEach((
+    child,
+    index
+  ) => {
+    const pair = matching.before[child] ?? -1
+    const index_Pair = pair === -1 ? -1 : children_After.indexOf(pair)
+    if (index_Pair <= index_Last) return
+    const node = tree_Before.nodes[child]!
+    const node_Pair = tree_After.nodes[pair]!
+    const isSame = node.type === node_Pair.type && (node.children.length > 0 || node.text === node_Pair.text)
+    if (!isSame) return
+    bounds.push([
+      index,
+      index_Pair
+    ])
+    index_Last = index_Pair
+  })
+  const cut = (
+    children: Array<number>,
+    side: 0 | 1
+  ) => {
+    const gaps_Side = new Map<number, number>()
+    const members = Array.from({
+      length: bounds.length + 1
+    }, (): Array<number> => [])
+    let gap = 0
+    children.forEach((
+      child,
+      index
+    ) => {
+      if (gap < bounds.length && bounds[gap]![side] === index) {
+        gap += 1
+        return
+      }
+      gaps_Side.set(
+        child,
+        gap
+      )
+      members[gap]!.push(child)
+    })
+    return {
+      gaps_Side,
+      members
+    }
+  }
+  const before = cut(
+    children_Before,
+    0
+  )
+  const after = cut(
+    children_After,
+    1
+  )
+  return {
+    gaps_Before: before.gaps_Side,
+    gaps_After: after.gaps_Side,
+    children_Before: before.members,
+    children_After: after.members,
+    kinds: before.members.map((members_Before, gap): _Kind_Slot_ => members_Before.length > 0 && (after.members[gap]?.length ?? 0) > 0
+      ? "REPLACED"
+      : members_Before.length > 0
+        ? "REMOVED"
+        : "INSERTED")
+  }
+}
+
+interface _Api___slotsOf__Gap_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  text_Before: string
+  text_After: string
+  matching: _Matching_Trees_
+  gaps_Pair: _Gaps_Pair_
+  key: string
+  gap: number
+  leaves_Before: Set<number>
+  leaves_After: Set<number>
+}
+
+// one gap's slots, by the rules above
+function slotsOf__Gap({
+  tree_Before,
+  tree_After,
+  text_Before,
+  text_After,
+  matching,
+  gaps_Pair,
+  key,
+  gap,
+  leaves_Before,
+  leaves_After
+}: _Api___slotsOf__Gap_): Array<_Slot_Structure_> {
+  const members_Before = gaps_Pair.children_Before[gap] ?? []
+  const members_After = gaps_Pair.children_After[gap] ?? []
+  const kind = gaps_Pair.kinds[gap] ?? "REPLACED"
+  if (kind !== "REPLACED") {
+    const isBefore = kind === "REMOVED"
+    return runsOf__Members({
+      tree: isBefore ? tree_Before : tree_After,
+      text: isBefore ? text_Before : text_After,
+      matched: isBefore ? matching.before : matching.after,
+      members: isBefore ? members_Before : members_After,
+      side: isBefore ? "BEFORE" : "AFTER",
+      kind,
+      key
+    })
+  }
+  const isCarried = isCarried__Unit({
+    tree_Before,
+    tree_After,
+    matching,
+    members_Before,
+    members_After
+  })
+  if (!isCarried) {
+    const statemented = statementedOf__Carried({
+      tree_Before,
+      tree_After,
+      matching,
+      members_Before,
+      members_After,
+      leaves_Before,
+      leaves_After,
+      key
+    })
+    if (statemented !== null) return statemented
+    const added = addedOf__Carried({
+      tree_Before,
+      tree_After,
+      matching,
+      members_Before,
+      members_After,
+      key
+    })
+    if (added !== null) return added
+    return [
+      spanOf__Members({
+        tree: tree_Before,
+        members: members_Before,
+        side: "BEFORE",
+        kind,
+        key
+      }),
+      spanOf__Members({
+        tree: tree_After,
+        members: members_After,
+        side: "AFTER",
+        kind,
+        key
+      })
+    ]
+  }
+  if (isLowered__Carried({
+    tree_Before,
+    tree_After,
+    matching,
+    members_Before,
+    members_After
+  })) {
+    return [
+      spanOf__Members({
+        tree: tree_Before,
+        members: members_Before,
+        side: "BEFORE",
+        kind,
+        key
+      }),
+      spanOf__Members({
+        tree: tree_After,
+        members: members_After,
+        side: "AFTER",
+        kind,
+        key
+      })
+    ]
+  }
+  return [
+    ...unitsOf__Kept({
+      tree: tree_Before,
+      matched: matching.before,
+      leaves: leaves_Before,
+      members: members_Before,
+      side: "BEFORE",
+      kind: "REMOVED",
+      key,
+      keyOf: (unit) => unit
+    }),
+    ...unitsOf__Kept({
+      tree: tree_After,
+      matched: matching.after,
+      leaves: leaves_After,
+      members: members_After,
+      side: "AFTER",
+      kind: "INSERTED",
+      key,
+      keyOf: (unit) => matching.after[unit] ?? -1
+    })
+  ]
+}
+
+interface _Api___isLowered__Carried_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  members_Before: Array<number>
+  members_After: Array<number>
+}
+
+// a statement carried through a replaced gap lowered into, or lifted out of,
+// a construct that means something, a try round it, an if, met climbing from
+// it to the gap's edge on either side, new, not transparent: a wrap, so the
+// gap's a replacement whole, what it held and all it holds, till wraps are a
+// kind of their own; where the try's head and its catch had been put in as
+// edges round the statements kept. Only blocks met, braces given to an if's
+// body, it's syntax, and what's put in round what's kept is put in. Judged
+// by the user on doctor's drawings, 2026-12-05: "the try catch example
+// earlier should be replacement around the whole compund try catch block...
+// rather than two new edges"
+function isLowered__Carried({
+  tree_Before,
+  tree_After,
+  matching,
+  members_Before,
+  members_After
+}: _Api___isLowered__Carried_): boolean {
+  const isIn = (
+    tree: _Tree_Flat_,
+    members: Array<number>,
+    id: number
+  ) => members.some((member) => member <= id && id < member + tree.nodes[member]!.size)
+  const isMeant = (
+    tree: _Tree_Flat_,
+    matched: Int32Array,
+    members: Array<number>,
+    id_Carried: number
+  ) => {
+    for (let id = tree.nodes[id_Carried]!.parent; id >= 0 && isIn(
+      tree,
+      members,
+      id
+    ); id = tree.nodes[id]!.parent) {
+      if (matched[id] === -1 && !tree.nodes[id]!.isTransparent) return true
+    }
+    return false
+  }
+  return members_Before.some((member) => {
+    for (let id = member; id < member + tree_Before.nodes[member]!.size; id += 1) {
+      const pair = matching.before[id] ?? -1
+      if (!tree_Before.nodes[id]!.isUnit || pair === -1 || !isIn(
+        tree_After,
+        members_After,
+        pair
+      )) continue
+      if (isMeant(
+        tree_Before,
+        matching.before,
+        members_Before,
+        id
+      ) || isMeant(
+        tree_After,
+        matching.after,
+        members_After,
+        pair
+      )) return true
+    }
+    return false
+  })
+}
+
+interface _Api___statementedOf__Carried_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  members_Before: Array<number>
+  members_After: Array<number>
+  leaves_Before: Set<number>
+  leaves_After: Set<number>
+  key: string
+}
+
+// a replaced gap one side of which holds statements, the other none, the
+// other's words carried, in order, unchanged, into one new statement of the
+// first, only blocks round it: that statement replaces what it carries,
+// what was there or what's there now, and the rest round it, the braces,
+// the statements beside it, is put in, or taken out; an arrow's value x * 2
+// made a block that logs it and returns it, return x * 2; the replacement,
+// log(x); and the braces put in, and the mirror. Judged by the user on
+// doctor's drawings, 2026-12-05: "new brackets.. new log.. and replaced
+// return statement"; where the value had been replaced by the whole block
+function statementedOf__Carried({
+  tree_Before,
+  tree_After,
+  matching,
+  members_Before,
+  members_After,
+  leaves_Before,
+  leaves_After,
+  key
+}: _Api___statementedOf__Carried_): Array<_Slot_Structure_> | null {
+  const sides = [
+    {
+      tree: tree_After,
+      members: members_After,
+      leaves: leaves_After,
+      matched: matching.after,
+      side: "AFTER" as const,
+      kind: "INSERTED" as const,
+      keyOf: (unit: number) => matching.after[unit] ?? -1,
+      tree_Other: tree_Before,
+      members_Other: members_Before,
+      side_Other: "BEFORE" as const
+    },
+    {
+      tree: tree_Before,
+      members: members_Before,
+      leaves: leaves_Before,
+      matched: matching.before,
+      side: "BEFORE" as const,
+      kind: "REMOVED" as const,
+      keyOf: (unit: number) => unit,
+      tree_Other: tree_After,
+      members_Other: members_After,
+      side_Other: "AFTER" as const
+    }
+  ]
+  const hasUnit = (
+    tree: _Tree_Flat_,
+    members: Array<number>
+  ) => members.some((member) => {
+    for (let id = member; id < member + tree.nodes[member]!.size; id += 1) {
+      if (tree.nodes[id]!.isUnit) return true
+    }
+    return false
+  })
+  for (const side of sides) {
+    if (!hasUnit(
+      side.tree,
+      side.members
+    ) || hasUnit(
+      side.tree_Other,
+      side.members_Other
+    )) continue
+    const texts = side.members_Other.flatMap((member) => {
+      const node = side.tree_Other.nodes[member]!
+      return side.tree_Other.leaves.slice(
+        node.first_Leaf,
+        node.end_Leaf
+      ).map((leaf) => side.tree_Other.nodes[leaf]!.text)
+    })
+    if (texts.length === 0) return null
+    const units = side.members.flatMap((member) => {
+      const found: Array<number> = []
+      for (let id = member; id < member + side.tree.nodes[member]!.size; id += 1) {
+        const node = side.tree.nodes[id]!
+        if (!node.isUnit || side.matched[id] !== -1) continue
+        const texts_Unit = side.tree.leaves.slice(
+          node.first_Leaf,
+          node.end_Leaf
+        ).map((leaf) => side.tree.nodes[leaf]!.text)
+        if (texts_Unit.some((_, start) => texts.every((text, offset) => texts_Unit[start + offset] === text))) found.push(id)
+      }
+      return found
+    })
+    const unit = units.at(-1)
+    if (unit === undefined || units.some((other) => other !== unit && !(other < unit && unit < other + side.tree.nodes[other]!.size))) return null
+    for (let id = side.tree.nodes[unit]!.parent; id >= 0 && side.members.some((member) => member <= id && id < member + side.tree.nodes[member]!.size); id = side.tree.nodes[id]!.parent) {
+      if (!side.tree.nodes[id]!.isTransparent) return null
+    }
+    const node_Unit = side.tree.nodes[unit]!
+    const first_Other = side.tree_Other.nodes[side.members_Other[0]!]!
+    const last_Other = side.tree_Other.nodes[side.members_Other.at(-1)!]!
+    return [
+      {
+        side: side.side_Other,
+        from: first_Other.from,
+        to: last_Other.to,
+        key: `${key}.carried`,
+        kind: "REPLACED"
+      },
+      {
+        side: side.side,
+        from: node_Unit.from,
+        to: node_Unit.to,
+        key: `${key}.carried`,
+        kind: "REPLACED"
+      },
+      ...unitsOf__Kept({
+        tree: side.tree,
+        matched: side.matched,
+        leaves: new Set([...side.leaves].filter((index) => index < node_Unit.first_Leaf || index >= node_Unit.end_Leaf)),
+        members: side.members,
+        side: side.side,
+        kind: side.kind,
+        key,
+        keyOf: side.keyOf
+      })
+    ]
+  }
+  return null
+}
+
+interface _Api___addedOf__Carried_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  members_Before: Array<number>
+  members_After: Array<number>
+  key: string
+}
+
+// a replaced gap whose old side is carried whole into its new, its words
+// and marks in order, unchanged, read by their texts as the slot's one
+// place makes them its own, and something added on one side of it only: what's
+// added put in, the rest kept, .map(format) chained on a call, await before
+// it, ?: AbortSignal after a parameter; or the mirror, taken out. Added
+// round both sides, a wrap, it's no such slot, and stays a replacement,
+// Math.min( and , maxDelayMs) round a sum. Judged by the user on doctor's
+// drawings, 2026-12-05: ".map(format) should be new only", "await should be
+// new here only", "?: is type information so A"
+function addedOf__Carried({
+  tree_Before,
+  tree_After,
+  matching,
+  members_Before,
+  members_After,
+  key
+}: _Api___addedOf__Carried_): Array<_Slot_Structure_> | null {
+  const leavesOf = (
+    tree: _Tree_Flat_,
+    members: Array<number>
+  ) => members.flatMap((member) => {
+    const node = tree.nodes[member]!
+    return tree.leaves.slice(
+      node.first_Leaf,
+      node.end_Leaf
+    )
+  })
+  const leaves_Before = leavesOf(
+    tree_Before,
+    members_Before
+  )
+  const leaves_After = leavesOf(
+    tree_After,
+    members_After
+  )
+  const sideOf = (
+    leaves_Kept: Array<number>,
+    leaves_Whole: Array<number>,
+    tree_Kept: _Tree_Flat_,
+    tree_Whole: _Tree_Flat_
+  ): { from: number, to: number } | null | undefined => {
+    if (leaves_Kept.length === 0 || leaves_Kept.length >= leaves_Whole.length) return undefined
+    const texts_Kept = leaves_Kept.map((leaf) => tree_Kept.nodes[leaf]!.text)
+    const texts_Whole = leaves_Whole.map((leaf) => tree_Whole.nodes[leaf]!.text)
+    const first = texts_Whole.findIndex((_, start) => texts_Kept.every((text, offset) => texts_Whole[start + offset] === text))
+    if (first === -1) return undefined
+    const last = first + texts_Kept.length - 1
+    const isLeft = first > 0
+    const isRight = last < leaves_Whole.length - 1
+    if (isLeft && isRight) return null
+    const added = isLeft
+      ? leaves_Whole.slice(
+        0,
+        first
+      )
+      : leaves_Whole.slice(last + 1)
+    return {
+      from: tree_Whole.nodes[added[0]!]!.from,
+      to: tree_Whole.nodes[added.at(-1)!]!.to
+    }
+  }
+  const put = sideOf(
+    leaves_Before,
+    leaves_After,
+    tree_Before,
+    tree_After
+  )
+  if (put !== undefined) {
+    return put === null
+      ? null
+      : [
+        {
+          side: "AFTER",
+          ...put,
+          key,
+          kind: "INSERTED"
+        }
+      ]
+  }
+  const taken = sideOf(
+    leaves_After,
+    leaves_Before,
+    tree_After,
+    tree_Before
+  )
+  return taken === undefined || taken === null
+    ? null
+    : [
+      {
+        side: "BEFORE",
+        ...taken,
+        key,
+        kind: "REMOVED"
+      }
+    ]
+}
+
+interface _Api___spanOf__Members_ {
+  tree: _Tree_Flat_
+  members: Array<number>
+  side: _Side_Part_
+  kind: _Kind_Slot_
+  key: string
+}
+
+// what a side of a gap holds, whole, from its first child to its last
+function spanOf__Members({
+  tree,
+  members,
+  side,
+  kind,
+  key
+}: _Api___spanOf__Members_): _Slot_Structure_ {
+  return {
+    side,
+    from: tree.nodes[members[0]!]!.from,
+    to: tree.nodes[members.at(-1)!]!.to,
+    key,
+    kind
+  }
+}
+
+interface _Api___runsOf__Members_ {
+  tree: _Tree_Flat_
+  text: string
+  matched: Int32Array
+  members: Array<number>
+  side: _Side_Part_
+  kind: _Kind_Slot_
+  key: string
+}
+
+// what a gap that only gains or loses holds: each statement a slot of its
+// own, everything else between them one run, a mark that only separates
+// with what follows it, or what's before where nothing follows. A member
+// paired elsewhere is moved, no part of a run, drawn as the move it is, and
+// a mark that went with it a slot of its own: a property moved to the front
+// is the property moved, its comma its own box, where it had been taken out
+// and put in with its comma, the move inside the run. And a mark that leads a run from the line
+// before it, or trails it onto the line after, is a slot of its own: the
+// comma after a kept value, a key put in on the next line, its own box,
+// where it had been drawn on the line above as part of the new key. Both
+// judged by the user on doctor's drawings, 2026-12-05: "just c: 3 as move",
+// and "b is probably the best", the comma its own box
+function runsOf__Members({
+  tree,
+  text,
+  matched,
+  members,
+  side,
+  kind,
+  key
+}: _Api___runsOf__Members_): Array<_Slot_Structure_> {
+  const isMark = (member: number) => {
+    const node = tree.nodes[member]!
+    return node.children.length === 0 && REGEXP_SEPARATOR.test(node.text)
+  }
+  const isUnit = (member: number) => tree.nodes[member]!.isUnit
+  const isMoved = (member: number) => (matched[member] ?? -1) !== -1
+  const groups: Array<Array<number>> = []
+  let marks: Array<number> = []
+  let isAfterMoved = false
+  for (const member of members) {
+    if (isMark(member)) {
+      marks.push(member)
+      continue
+    }
+    if (isMoved(member)) {
+      if (marks.length > 0) groups.push(marks)
+      marks = []
+      isAfterMoved = true
+      continue
+    }
+    const last = groups.at(-1)
+    const isFused = !isUnit(member) && last !== undefined && !isAfterMoved && !isUnit(last.at(-1)!)
+    if (isFused) last.push(
+      ...marks,
+      member
+    )
+    else groups.push([
+      ...marks,
+      member
+    ])
+    marks = []
+    isAfterMoved = false
+  }
+  if (marks.length > 0) {
+    const last = groups.at(-1)
+    if (last === undefined || isAfterMoved) groups.push(marks)
+    else last.push(...marks)
+  }
+  const codePoints = Array.from(text)
+  const isApart = (
+    one: number,
+    other: number
+  ) => codePoints.slice(
+    tree.nodes[one]!.to,
+    tree.nodes[other]!.from
+  ).includes("\n")
+  const split = groups.flatMap((group): Array<Array<number>> => {
+    const first = group.findIndex((member) => !isMark(member))
+    const last = group.findLastIndex((member) => !isMark(member))
+    if (first === -1) return [group]
+    const leading = first > 0 && isApart(
+      group[first - 1]!,
+      group[first]!
+    )
+      ? [group.slice(
+        0,
+        first
+      )]
+      : []
+    const trailing = last < group.length - 1 && isApart(
+      group[last]!,
+      group[last + 1]!
+    )
+      ? [group.slice(last + 1)]
+      : []
+    return [
+      ...leading,
+      group.slice(
+        leading.length > 0 ? first : 0,
+        trailing.length > 0 ? last + 1 : group.length
+      ),
+      ...trailing
+    ]
+  })
+  return split.map((group, index) => ({
+    side,
+    from: tree.nodes[group[0]!]!.from,
+    to: tree.nodes[group.at(-1)!]!.to,
+    key: `${key}.${index}`,
+    kind
+  }))
+}
+
+interface _Api___isCarried__Unit_ {
+  tree_Before: _Tree_Flat_
+  tree_After: _Tree_Flat_
+  matching: _Matching_Trees_
+  members_Before: Array<number>
+  members_After: Array<number>
+}
+
+// a statement a replaced gap held that it still holds, paired inside it
+function isCarried__Unit({
+  tree_Before,
+  tree_After,
+  matching,
+  members_Before,
+  members_After
+}: _Api___isCarried__Unit_): boolean {
+  const isIn__After = (id_After: number) => {
+    for (let id = id_After; id >= 0; id = tree_After.nodes[id]!.parent) {
+      if (members_After.includes(id)) return true
+    }
+    return false
+  }
+  return members_Before.some((member) => {
+    const node = tree_Before.nodes[member]!
+    for (let id = member; id < member + node.size; id += 1) {
+      if (!tree_Before.nodes[id]!.isUnit) continue
+      const pair = matching.before[id] ?? -1
+      if (pair !== -1 && isIn__After(pair)) return true
+    }
+    return false
+  })
+}
+
+interface _Api___unitsOf__Kept_ {
+  tree: _Tree_Flat_
+  matched: Int32Array
+  leaves: Set<number>
+  members: Array<number>
+  side: _Side_Part_
+  kind: _Kind_Slot_
+  key: string
+  keyOf: (unit: number) => number
+}
+
+// a side of a replaced gap that keeps a statement: each statement new or
+// gone in it a slot of its own, whole; what's changed of the rest, not in
+// any statement, braces round what's kept, runs of their own together; what
+// changed inside a statement kept, a replacement of its own, keyed by the
+// statement's id before, so what it was and what it became are one; only
+// the leaves whose nearest stable ancestor is this gap's, a leaf with one
+// nearer read there
+function unitsOf__Kept({
+  tree,
+  matched,
+  leaves,
+  members,
+  side,
+  kind,
+  key,
+  keyOf
+}: _Api___unitsOf__Kept_): Array<_Slot_Structure_> {
+  const slots: Array<_Slot_Structure_> = []
+  const unitOf = (leaf: number, member: number): number => {
+    let found = -1
+    for (let id = tree.nodes[leaf]!.parent; id >= 0; id = tree.nodes[id]!.parent) {
+      if (tree.nodes[id]!.isUnit) found = id
+      if (id === member) break
+    }
+    return found
+  }
+  const seen = new Set<number>()
+  let run: _Slot_Structure_ | null = null
+  for (const member of members) {
+    const node_Member = tree.nodes[member]!
+    for (let index = node_Member.first_Leaf; index < node_Member.end_Leaf; index += 1) {
+      const leaf = tree.leaves[index]!
+      if (!leaves.has(index)) {
+        run = null
+        continue
+      }
+      const unit = tree.nodes[leaf]!.isUnit ? leaf : unitOf(leaf, member)
+      const node_Leaf = tree.nodes[leaf]!
+      if (unit !== -1 && (matched[unit] ?? -1) === -1) {
+        run = null
+        if (seen.has(unit)) continue
+        seen.add(unit)
+        slots.push({
+          side,
+          from: tree.nodes[unit]!.from,
+          to: tree.nodes[unit]!.to,
+          key: `${key}.u${unit}`,
+          kind
+        })
+        continue
+      }
+      const key_Run = unit === -1 ? `${key}.wrap` : `${key}.in${keyOf(unit)}`
+      const kind_Run: _Kind_Slot_ = unit === -1 ? kind : "REPLACED"
+      if (run !== null && run.key === key_Run) {
+        run.to = node_Leaf.to
+        continue
+      }
+      run = {
+        side,
+        from: node_Leaf.from,
+        to: node_Leaf.to,
+        key: key_Run,
+        kind: kind_Run
+      }
+      slots.push(run)
+    }
+  }
+  return slots
 }
 
 interface _Api___countsOf__Role_ {

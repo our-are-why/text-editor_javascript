@@ -14,6 +14,7 @@ import { narrowedOf__Run } from "./Model_Documents.ts"
 import { countOf__CodePoints } from "./Frames_TextEditor.ts"
 import {
   type _Reading_Structure_,
+  type _Slot_Structure_,
   type _Side_Part_,
   type _Role_Part_
 } from "./Structure_Documents.ts"
@@ -611,7 +612,7 @@ function changesOf__Reading({
       kind: "UNREAD"
     }
   }
-  const changes: Array<_Change_Unit_> = []
+  const cuts: Array<_Cut_Region_> = []
   for (let gap = 0; gap <= side_Before.outside.length; gap += 1) {
     let from_Before = gap === 0 ? 0 : side_Before.outside[gap - 1]! + 1
     let to_Before = gap === side_Before.outside.length ? side_Before.chars.length : side_Before.outside[gap]!
@@ -625,7 +626,7 @@ function changesOf__Reading({
       to_Before -= 1
       to_After -= 1
     }
-    changes.push(...cutOf__Region({
+    cuts.push(...cutOf__Region({
       side_Before,
       side_After,
       from_Before,
@@ -637,7 +638,16 @@ function changesOf__Reading({
   }
   return {
     kind: "READ",
-    changes
+    changes: joinedOf__Slots({
+      cuts,
+      slots: reading.slots,
+      chars_Before: side_Before.chars,
+      chars_After: side_After.chars
+    }).map((cut) => changeOf__Cut({
+      cut,
+      side_Before,
+      side_After
+    }))
   }
 }
 
@@ -694,6 +704,12 @@ interface _Api___cutOf__Region_ {
   reading: _Reading_Structure_
 }
 
+interface _Cut_Region_ {
+  span_Before: _Span_Side_
+  span_After: _Span_Side_
+  reading: _Reading_Change_
+}
+
 interface _Segment_Region_ {
   unit: number
   from: number
@@ -708,7 +724,7 @@ function cutOf__Region({
   from_After,
   to_After,
   reading
-}: _Api___cutOf__Region_): Array<_Change_Unit_> {
+}: _Api___cutOf__Region_): Array<_Cut_Region_> {
   const segments_Before = segmentsOf__Region({
     units: side_Before.units,
     from: from_Before,
@@ -833,66 +849,14 @@ function cutOf__Region({
     span_After
   }, index) => {
     if (isSame[index] === true) return []
-    // a side with nothing, at a line's start, across from whole lines taken
-    // out or put in, is before that line, no line of its own, as a change
-    // read by lines says it; where it had been given that line, the next,
-    // unchanged, said to be the change's in the copy, a whole line taken
-    // out said to be on the line after it
-    const linesOf = (
-      side: _Side_Reading_,
-      span_Side: {
-        from: number
-        to: number
-      },
-      side_Other: _Side_Reading_,
-      span_Other: {
-        from: number
-        to: number
-      }
-    ) => {
-      const lines = linesOf__Span({
-        starts: side.starts,
-        from: span_Side.from,
-        to: span_Side.to
-      })
-      const isLineStart = span_Side.from === 0 || side.chars[span_Side.from - 1] === "\n"
-      return span_Side.from === span_Side.to && isLineStart && span_Other.to > span_Other.from && side_Other.chars[span_Other.to - 1] === "\n"
-        ? {
-          first: lines.first,
-          last: lines.first - 1
-        }
-        : lines
-    }
     const units = new Set([
       ...segments_Before.slice(group.first_Before, group.end_Before),
       ...segments_After.slice(group.first_After, group.end_After)
     ].map((segment) => segment.unit))
     return [{
-      unit: {
-        before: linesOf(
-          side_Before,
-          span_Before,
-          side_After,
-          span_After
-        ),
-        after: linesOf(
-          side_After,
-          span_After,
-          side_Before,
-          span_Before
-        ),
-        reading: [...units].some((unit) => reading.units[unit]?.kind === "REWRITTEN") ? "REWRITTEN" : "EDITED"
-      },
-      range_Before: rangeOf__Span({
-        starts: side_Before.starts,
-        from: span_Before.from,
-        to: span_Before.to
-      }),
-      range_After: rangeOf__Span({
-        starts: side_After.starts,
-        from: span_After.from,
-        to: span_After.to
-      })
+      span_Before,
+      span_After,
+      reading: [...units].some((unit) => reading.units[unit]?.kind === "REWRITTEN") ? "REWRITTEN" : "EDITED"
     }]
   })
 }
@@ -970,6 +934,250 @@ function segmentsOf__Region({
     })
   }
   return segments
+}
+
+interface _Api___joinedOf__Slots_ {
+  cuts: Array<_Cut_Region_>
+  slots: Array<_Slot_Structure_>
+  chars_Before: Array<string>
+  chars_After: Array<string>
+}
+
+// a slot replaced whole, what it held and what it holds, one change: every
+// change touching it, either side, joined, and grown into the text kept
+// round them as far as the slot reaches either side, as far both sides,
+// what's kept between two changes the same text either side, so the
+// changes still rebuild what's proposed; then any slot the joined change
+// touches joined the same way. Only where what's kept between the changes
+// it joins is in the slot either side, its spacing aside, the line break
+// after a statement an if's put round: a slot whose sides are apart, a
+// statement moved past another, its call wrapped, joined nothing, where it
+// had taken in the statement it moved past, kept, in one change no box
+// held. So Math.min( and , maxDelayMs), put round
+// the sum they keep, are one change with the sum, what it replaced; where
+// the cut, by the text kept either side, had made them two changes, each a
+// piece of a replacement with nothing across from it
+function joinedOf__Slots({
+  cuts,
+  slots,
+  chars_Before,
+  chars_After
+}: _Api___joinedOf__Slots_): Array<_Cut_Region_> {
+  const counts = new Map<string, number>()
+  for (const slot of slots) counts.set(
+    `${slot.side}${slot.key}`,
+    (counts.get(`${slot.side}${slot.key}`) ?? 0) + 1
+  )
+  const wholes = slots.flatMap((slot): Array<_Spans_Group_> => {
+    if (slot.side !== "BEFORE" || slot.kind !== "REPLACED" || counts.get(`BEFORE${slot.key}`) !== 1 || counts.get(`AFTER${slot.key}`) !== 1) return []
+    const slot_After = slots.find((other) => other.side === "AFTER" && other.key === slot.key)
+    return slot_After === undefined || slot_After.kind !== "REPLACED"
+      ? []
+      : [
+        {
+          span_Before: {
+            from: slot.from,
+            to: slot.to
+          },
+          span_After: {
+            from: slot_After.from,
+            to: slot_After.to
+          }
+        }
+      ]
+  })
+  // a change touches a slot where what it holds, a side not empty, shares
+  // some of it; a side with nothing, a point, touches nothing, so a
+  // statement taken out after a call isn't joined to the call's replacement
+  // for its point falling inside the call put in, as the second of two
+  // statements made one call had been, its closing brackets paired with the
+  // call's: "documents.handle and command: are two different beast"
+  const isOverlapping = (
+    span: _Span_Side_,
+    span_Other: _Span_Side_
+  ) => span.from < span.to && span.from < span_Other.to && span_Other.from < span.to
+  let joined = cuts
+  let isJoining = true
+  while (isJoining) {
+    isJoining = false
+    for (const whole of wholes) {
+      const touching = joined.flatMap((cut, index) => isOverlapping(
+        cut.span_Before,
+        whole.span_Before
+      ) || isOverlapping(
+        cut.span_After,
+        whole.span_After
+      ) ? [index] : [])
+      const first = touching[0]
+      const last = touching.at(-1)
+      if (first === undefined || last === undefined) continue
+      const isIn = (
+        from_Kept: number,
+        to_Kept: number,
+        span: _Span_Side_,
+        chars: Array<string>
+      ) => {
+        let from = from_Kept
+        let to = to_Kept
+        while (from < to && REGEXP_SPACE.test(chars[from] ?? "")) from += 1
+        while (to > from && REGEXP_SPACE.test(chars[to - 1] ?? "")) to -= 1
+        return to <= from || (span.from <= from && to <= span.to)
+      }
+      const isKeptIn = joined.slice(
+        first,
+        last
+      ).every((cut, offset) => {
+        const cut_Following = joined[first + offset + 1]!
+        return isIn(
+          cut.span_Before.to,
+          cut_Following.span_Before.from,
+          whole.span_Before,
+          chars_Before
+        ) && isIn(
+          cut.span_After.to,
+          cut_Following.span_After.from,
+          whole.span_After,
+          chars_After
+        )
+      })
+      if (!isKeptIn) continue
+      const cut_First = joined[first]!
+      const cut_Last = joined[last]!
+      const cut_Previous = joined[first - 1]
+      const cut_Next = joined[last + 1]
+      const kept_Leading = cut_First.span_Before.from - (cut_Previous?.span_Before.to ?? 0)
+      const kept_Trailing = cut_Next === undefined ? Infinity : cut_Next.span_Before.from - cut_Last.span_Before.to
+      const grown_Leading = Math.min(
+        kept_Leading,
+        Math.max(
+          0,
+          cut_First.span_Before.from - whole.span_Before.from,
+          cut_First.span_After.from - whole.span_After.from
+        )
+      )
+      const grown_Trailing = Math.min(
+        kept_Trailing,
+        Math.max(
+          0,
+          whole.span_Before.to - cut_Last.span_Before.to,
+          whole.span_After.to - cut_Last.span_After.to
+        )
+      )
+      if (first === last && grown_Leading === 0 && grown_Trailing === 0) continue
+      const cut_Joined = joinedOf__Cuts(joined.slice(
+        first,
+        last + 1
+      ))
+      joined = [
+        ...joined.slice(
+          0,
+          first
+        ),
+        {
+          span_Before: {
+            from: cut_Joined.span_Before.from - grown_Leading,
+            to: cut_Joined.span_Before.to + grown_Trailing
+          },
+          span_After: {
+            from: cut_Joined.span_After.from - grown_Leading,
+            to: cut_Joined.span_After.to + grown_Trailing
+          },
+          reading: cut_Joined.reading
+        },
+        ...joined.slice(last + 1)
+      ]
+      isJoining = true
+    }
+  }
+  return joined
+}
+
+// cuts side by side as one, from the first's start to the last's end
+// either side, rewritten where any of them is
+function joinedOf__Cuts(
+  cuts: Array<_Cut_Region_>
+): _Cut_Region_ {
+  return {
+    span_Before: {
+      from: Math.min(...cuts.map((cut) => cut.span_Before.from)),
+      to: Math.max(...cuts.map((cut) => cut.span_Before.to))
+    },
+    span_After: {
+      from: Math.min(...cuts.map((cut) => cut.span_After.from)),
+      to: Math.max(...cuts.map((cut) => cut.span_After.to))
+    },
+    reading: cuts.some((cut) => cut.reading === "REWRITTEN") ? "REWRITTEN" : "EDITED"
+  }
+}
+
+interface _Api___changeOf__Cut_ {
+  cut: _Cut_Region_
+  side_Before: _Side_Reading_
+  side_After: _Side_Reading_
+}
+
+function changeOf__Cut({
+  cut,
+  side_Before,
+  side_After
+}: _Api___changeOf__Cut_): _Change_Unit_ {
+  // a side with nothing, at a line's start, across from whole lines taken
+  // out or put in, is before that line, no line of its own, as a change
+  // read by lines says it; where it had been given that line, the next,
+  // unchanged, said to be the change's in the copy, a whole line taken
+  // out said to be on the line after it
+  const linesOf = (
+    side: _Side_Reading_,
+    span_Side: {
+      from: number
+      to: number
+    },
+    side_Other: _Side_Reading_,
+    span_Other: {
+      from: number
+      to: number
+    }
+  ) => {
+    const lines = linesOf__Span({
+      starts: side.starts,
+      from: span_Side.from,
+      to: span_Side.to
+    })
+    const isLineStart = span_Side.from === 0 || side.chars[span_Side.from - 1] === "\n"
+    return span_Side.from === span_Side.to && isLineStart && span_Other.to > span_Other.from && side_Other.chars[span_Other.to - 1] === "\n"
+      ? {
+        first: lines.first,
+        last: lines.first - 1
+      }
+      : lines
+  }
+  return {
+    unit: {
+      before: linesOf(
+        side_Before,
+        cut.span_Before,
+        side_After,
+        cut.span_After
+      ),
+      after: linesOf(
+        side_After,
+        cut.span_After,
+        side_Before,
+        cut.span_Before
+      ),
+      reading: cut.reading
+    },
+    range_Before: rangeOf__Span({
+      starts: side_Before.starts,
+      from: cut.span_Before.from,
+      to: cut.span_Before.to
+    }),
+    range_After: rangeOf__Span({
+      starts: side_After.starts,
+      from: cut.span_After.from,
+      to: cut.span_After.to
+    })
+  }
 }
 
 interface _Api___linesOf__Span_ {
@@ -1067,23 +1275,27 @@ interface _Api___boxedOf__Span_ {
 }
 
 interface _Piece_Span_ {
-  unit: number
+  group: string
+  kind: _Kind_Box_
   side: _Side_Part_
-  role: _Role_Part_
   from: number
   to: number
 }
 
 // a change's boxes, the core's to say, from the reading of the texts it's
-// in: by code points into the text it replaces, before, and its next text,
-// after, each part of the reading in it, clipped to it; a unit's part taken
-// out and its part put in at one place, as much of the change kept before
-// each, one box, what it was and what it became, resolve and the arrow
-// function put in its place, where the host had boxed each on its own and
-// the arrow function had read as put in; a change read as rewritten one
-// box, whole, as it's drawn. Unread where the reading's parts don't hold
-// every word of it, as a change cut by lines can hold words the reading
-// keeps, so it's read as it stands instead
+// in, by code points into the text it replaces, before, and its next text,
+// after, none the same either side, as a comma re-paired either side had
+// been boxed replacing a comma: each run the reading's slots say changed, clipped to it, its kind
+// the slot's, replaced, inserted or removed, and each part the reading
+// moves, moved; a slot's pieces one group, lit together, a replaced slot
+// with one piece either side one box, what it was and what it became,
+// resolve and the arrow function put in its place. Its kinds the slots',
+// read by the trees, where they'd been guessed from runs of text, which
+// piece taken out went with which put in by the text kept before each,
+// and what was put in round what's kept, Math.min( and , maxDelayMs),
+// called inserted. A change read as rewritten is one box, whole. Unread
+// where the reading's pieces don't hold every word of it, as a change cut
+// by lines can hold words the reading keeps, so it's read as it stands
 function boxedOf__Span({
   reading,
   from_Before,
@@ -1113,159 +1325,222 @@ function boxedOf__Span({
       version: VERSION_BOXES
     }
   }
-  const pieces = reading.units.flatMap((
-    unit,
-    index
-  ) => unit.parts.flatMap((part): Array<_Piece_Span_> => {
-    const from_Span = part.side === "BEFORE" ? from_Before : from_After
-    const to_Span = part.side === "BEFORE" ? to_Before : to_After
-    const from = Math.max(part.from, from_Span)
-    const to = Math.min(part.to, to_Span)
-    return to <= from
-      ? []
-      : [
-        {
-          unit: index,
-          side: part.side,
-          role: part.role,
-          from: from - from_Span,
-          to: to - from_Span
-        }
-      ]
-  }))
-  const kept_Before = keptOf__Pieces({
-    pieces,
-    side: "BEFORE",
-    length: length_Before
-  })
-  const kept_After = keptOf__Pieces({
-    pieces,
-    side: "AFTER",
-    length: length_After
-  })
-  if (!isHeld__Side({
-    text: before,
-    kept: kept_Before
-  }) || !isHeld__Side({
-    text: after,
-    kept: kept_After
-  })) return BOXED_UNREAD
-  const partners = new Map<_Piece_Span_, _Piece_Span_>()
-  const partners_Put = new Set<_Piece_Span_>()
-  for (const piece of pieces) {
-    if (piece.role !== "TAKEN_OUT") continue
-    const partner = pieces.find((piece_Other) => piece_Other.role === "PUT_IN" && piece_Other.unit === piece.unit && !partners_Put.has(piece_Other) && kept_After.counts[piece_Other.from] === kept_Before.counts[piece.from])
-    if (partner === undefined) continue
-    partners.set(
-      piece,
-      partner
+  const clip = (
+    side: _Side_Part_,
+    from_Run: number,
+    to_Run: number
+  ): _Span_Clipped_ | null => {
+    const from_Span = side === "BEFORE" ? from_Before : from_After
+    const to_Span = side === "BEFORE" ? to_Before : to_After
+    const from = Math.max(
+      from_Run,
+      from_Span
     )
-    partners_Put.add(partner)
+    const to = Math.min(
+      to_Run,
+      to_Span
+    )
+    return to <= from
+      ? null
+      : {
+        from: from - from_Span,
+        to: to - from_Span
+      }
   }
-  return {
-    kind: "READ",
-    boxes: pieces
-      .toSorted((
-        piece,
-        piece_Other
-      ) => piece.side === piece_Other.side ? piece.from - piece_Other.from : piece.side === "BEFORE" ? -1 : 1)
-      .flatMap((piece): Array<_Box_Change_> => {
-        if (partners_Put.has(piece)) return []
-        const partner = partners.get(piece)
-        const unit = `${key}${piece.unit}`
-        if (partner !== undefined) {
-          return [
-            {
-              kind: "REPLACED",
-              from_Before: piece.from,
-              to_Before: piece.to,
-              from_After: partner.from,
-              to_After: partner.to,
-              unit
-            }
-          ]
-        }
-        const isBefore = piece.side === "BEFORE"
-        const point_Other = piece.from === 0 ? 0 : isBefore ? length_After : length_Before
-        return [
+  const pieces_Slot = reading.slots.flatMap((slot): Array<_Piece_Span_> => {
+      const clipped = clip(
+        slot.side,
+        slot.from,
+        slot.to
+      )
+      return clipped === null
+        ? []
+        : [
           {
-            kind: kindOf__Piece(piece),
-            from_Before: isBefore ? piece.from : point_Other,
-            to_Before: isBefore ? piece.to : point_Other,
-            from_After: isBefore ? point_Other : piece.from,
-            to_After: isBefore ? point_Other : piece.to,
-            unit
+            group: `s${slot.key}`,
+            kind: slot.kind,
+            side: slot.side,
+            ...clipped
           }
         ]
-      }),
+  })
+  // a move drawn as one only where it stands alone; inside what a slot
+  // draws, a new statement holding what moved, a replacement that lost it,
+  // it's drawn as that slot is
+  const isCovered = (piece: _Piece_Span_) => pieces_Slot.some((piece_Slot) => piece_Slot.side === piece.side && piece_Slot.from < piece.to && piece.from < piece_Slot.to)
+  const pieces: Array<_Piece_Span_> = [
+    ...pieces_Slot,
+    ...reading.units.flatMap((
+      unit,
+      index
+    ) => unit.parts.flatMap((part): Array<_Piece_Span_> => {
+      if (part.role !== "MOVED_OUT" && part.role !== "MOVED_IN") return []
+      const clipped = clip(
+        part.side,
+        part.from,
+        part.to
+      )
+      return clipped === null
+        ? []
+        : [
+          {
+            group: `m${index}`,
+            kind: "MOVED",
+            side: part.side,
+            ...clipped
+          }
+        ]
+    })).filter((piece) => !isCovered(piece))
+  ]
+  if (!isHeld__Side({
+    text: before,
+    pieces,
+    side: "BEFORE"
+  }) || !isHeld__Side({
+    text: after,
+    pieces,
+    side: "AFTER"
+  })) return BOXED_UNREAD
+  const groups = new Map<string, Array<_Piece_Span_>>()
+  for (const piece of pieces) groups.set(
+    piece.group,
+    [
+      ...groups.get(piece.group) ?? [],
+      piece
+    ]
+  )
+  const codePoints_Before = Array.from(before)
+  const codePoints_After = Array.from(after)
+  const textOf = (
+    codePoints: Array<string>,
+    from: number,
+    to: number
+  ) => codePoints.slice(
+    from,
+    to
+  ).join("")
+  return {
+    kind: "READ",
+    boxes: [...groups.values()]
+      .flatMap((group) => boxesOf__Group({
+        group,
+        length_Before,
+        length_After,
+        key
+      }))
+      .filter((box) => box.to_Before === box.from_Before || box.to_After === box.from_After || textOf(
+        codePoints_Before,
+        box.from_Before,
+        box.to_Before
+      ) !== textOf(
+        codePoints_After,
+        box.from_After,
+        box.to_After
+      ))
+      .toSorted((
+        box,
+        box_Other
+      ) => orderOf__Boxes({
+        box,
+        box_Other
+      })),
     version: VERSION_BOXES
   }
 }
 
-interface _Api___keptOf__Pieces_ {
-  pieces: Array<_Piece_Span_>
-  side: _Side_Part_
-  length: number
+interface _Span_Clipped_ {
+  from: number
+  to: number
 }
 
-interface _Kept_Pieces_ {
-  isInPiece: Array<boolean>
-  counts: Array<number>
+interface _Api___boxesOf__Group_ {
+  group: Array<_Piece_Span_>
+  length_Before: number
+  length_After: number
+  key: string
 }
 
-// how much of a side of a change no piece holds, before each place on it
-function keptOf__Pieces({
-  pieces,
-  side,
-  length
-}: _Api___keptOf__Pieces_): _Kept_Pieces_ {
-  const isInPiece = new Array<boolean>(length).fill(false)
-  for (const piece of pieces) {
-    if (piece.side !== side) continue
-    for (let index = piece.from; index < piece.to; index += 1) isInPiece[index] = true
+// a group's boxes: a replaced slot of one piece either side one box, both
+// sides; every other piece a box of its own, the other side a point at the
+// change's start or end
+function boxesOf__Group({
+  group,
+  length_Before,
+  length_After,
+  key
+}: _Api___boxesOf__Group_): Array<_Box_Change_> {
+  const pieces_Before = group.filter((piece) => piece.side === "BEFORE")
+  const pieces_After = group.filter((piece) => piece.side === "AFTER")
+  const [
+    piece_Before
+  ] = pieces_Before
+  const [
+    piece_After
+  ] = pieces_After
+  if (piece_Before !== undefined && piece_After !== undefined && pieces_Before.length === 1 && pieces_After.length === 1 && piece_Before.kind === "REPLACED") {
+    return [
+      {
+        kind: "REPLACED",
+        from_Before: piece_Before.from,
+        to_Before: piece_Before.to,
+        from_After: piece_After.from,
+        to_After: piece_After.to,
+        unit: `${key}${piece_Before.group}`
+      }
+    ]
   }
-  const counts = [0]
-  for (let index = 0; index < length; index += 1) counts.push((counts[index] ?? 0) + (isInPiece[index] === true ? 0 : 1))
-  return {
-    isInPiece,
-    counts
-  }
+  return group.map((piece) => {
+    const isBefore = piece.side === "BEFORE"
+    const point_Other = piece.from === 0 ? 0 : isBefore ? length_After : length_Before
+    return {
+      kind: piece.kind,
+      from_Before: isBefore ? piece.from : point_Other,
+      to_Before: isBefore ? piece.to : point_Other,
+      from_After: isBefore ? point_Other : piece.from,
+      to_After: isBefore ? point_Other : piece.to,
+      unit: `${key}${piece.group}`
+    }
+  })
+}
+
+interface _Api___orderOf__Boxes_ {
+  box: _Box_Change_
+  box_Other: _Box_Change_
+}
+
+// boxes in the order they're drawn: what was there by where it starts,
+// then what's there now by where it starts
+function orderOf__Boxes({
+  box,
+  box_Other
+}: _Api___orderOf__Boxes_): number {
+  const isBefore = box.to_Before > box.from_Before
+  const isBefore_Other = box_Other.to_Before > box_Other.from_Before
+  if (isBefore !== isBefore_Other) return isBefore ? -1 : 1
+  return isBefore ? box.from_Before - box_Other.from_Before : box.from_After - box_Other.from_After
 }
 
 interface _Api___isHeld__Side_ {
   text: string
-  kept: _Kept_Pieces_
+  pieces: Array<_Piece_Span_>
+  side: _Side_Part_
 }
 
 // every character of a side of a change that isn't spacing in a piece
 function isHeld__Side({
   text,
-  kept
+  pieces,
+  side
 }: _Api___isHeld__Side_): boolean {
+  const isInPiece = new Array<boolean>(Array.from(text).length).fill(false)
+  for (const piece of pieces) {
+    if (piece.side !== side) continue
+    for (let index = piece.from; index < piece.to; index += 1) isInPiece[index] = true
+  }
   return Array.from(text).every((
     codePoint,
     index
-  ) => kept.isInPiece[index] === true || /^\s$/u.test(codePoint))
+  ) => isInPiece[index] === true || /^\s$/u.test(codePoint))
 }
 
-// what a piece's box is, alone, with no part at its place on the other
-// side: put in, inserted; taken out, removed; moved, moved. Replaced only
-// where a part taken out and one put in share a place, so Math.min( put in
-// round what's kept is inserted, where it had been called replaced as its
-// statement was edited
-function kindOf__Piece(
-  piece: _Piece_Span_
-): _Kind_Box_ {
-  return KINDMAP__ROLE_PART[piece.role]
-}
 
-type _KindMap__Role_Part_ = {
-  [Role in _Role_Part_]: _Kind_Box_
-}
-
-const KINDMAP__ROLE_PART: _KindMap__Role_Part_ = {
-  TAKEN_OUT: "REMOVED",
-  PUT_IN: "INSERTED",
-  MOVED_OUT: "MOVED",
-  MOVED_IN: "MOVED"
-}

@@ -17,8 +17,9 @@ export {
 // Markdown's structure, named doctor:markdown: its blocks as micromark
 // finds them, GitHub's tables and task lists among them; a paragraph's
 // sentences, as JavaScript's sentence segmenter finds them, in English,
-// fixed, so every machine reads the same; a code block's lines; and the
-// words of each, a run of letters and digits a word, every other mark on
+// fixed, so every machine reads the same; a code block's lines; what wraps
+// words inside a sentence or a heading, emphasis, a code span, a link, a
+// node holding its marks and words; and the words of each, a run of letters and digits a word, every other mark on
 // its own, a block's own marks too, a list item's, a quote's, a table's
 // pipes, a fence's, so a change to one is seen. Markdown always parses,
 // so it has no problems
@@ -36,6 +37,7 @@ const MODULE_STRUCTURE: _Module_Structure_ = {
   }),
   isUnit: isUnit__Markdown,
   isNamed: () => false,
+  isTransparent: () => false,
   problemsOf: () => []
 }
 
@@ -47,7 +49,7 @@ interface _Api___nodeOf__Markdown_ {
 
 // a node of Markdown's tree: a block that holds blocks, its children and
 // the marks between them; a paragraph, its sentences; a code block, or
-// HTML, its lines; any other, its words
+// HTML, its lines; any other, its words, what wraps them a node of its own
 function nodeOf__Markdown({
   node,
   text,
@@ -67,6 +69,7 @@ function nodeOf__Markdown({
       ? sentencesOf__Span({
         from,
         to,
+        inlines: node.children,
         text,
         indices_CodePoint
       })
@@ -77,9 +80,10 @@ function nodeOf__Markdown({
           text,
           indices_CodePoint
         })
-        : wordsOf__Span({
+        : inlinesOf__Span({
           from,
           to,
+          inlines: "children" in node ? node.children : [],
           text,
           indices_CodePoint
         })
@@ -153,6 +157,7 @@ function childrenWith__Marks({
 interface _Api___sentencesOf__Span_ {
   from: number
   to: number
+  inlines: Array<Nodes>
   text: string
   indices_CodePoint: Int32Array
 }
@@ -160,13 +165,15 @@ interface _Api___sentencesOf__Span_ {
 function sentencesOf__Span({
   from,
   to,
+  inlines,
   text,
   indices_CodePoint
 }: _Api___sentencesOf__Span_): Array<_Node_Structure_> {
   return [...SEGMENTER_SENTENCE.segment(text.slice(from, to))].flatMap((segment) => {
-    const words = wordsOf__Span({
+    const words = inlinesOf__Span({
       from: from + segment.index,
       to: from + segment.index + segment.segment.length,
+      inlines,
       text,
       indices_CodePoint
     })
@@ -184,6 +191,76 @@ function sentencesOf__Span({
       ]
   })
 }
+
+interface _Api___inlinesOf__Span_ {
+  from: number
+  to: number
+  inlines: Array<Nodes>
+  text: string
+  indices_CodePoint: Int32Array
+}
+
+// a span's words, and what wraps some of them wholly inside it, emphasis,
+// strong, struck through, a code span, a link, a node of its own holding
+// its marks and its words, and what wraps inside it, so **quick** made of
+// quick is a wrap, a replacement whole, quick carried inside, where its
+// marks had been words beside it, put in as edges round what's kept.
+// Judged by the user on doctor's drawings, 2026-12-05: "the change box
+// should be like the replacements change box for that case... not the edges
+// only". What wraps across a sentence's end is its words, as it was
+function inlinesOf__Span({
+  from,
+  to,
+  inlines,
+  text,
+  indices_CodePoint
+}: _Api___inlinesOf__Span_): Array<_Node_Structure_> {
+  const nodes: Array<_Node_Structure_> = []
+  let at = from
+  const wrapping = inlines
+    .filter((inline) => TYPES_INLINE__MARKDOWN.has(inline.type) && (inline.position?.start.offset ?? -1) >= from && (inline.position?.end.offset ?? Infinity) <= to)
+    .toSorted((inline, inline_Other) => (inline.position?.start.offset ?? 0) - (inline_Other.position?.start.offset ?? 0))
+  for (const inline of wrapping) {
+    const start = inline.position?.start.offset ?? at
+    const end = inline.position?.end.offset ?? at
+    if (start < at) continue
+    nodes.push(...wordsOf__Span({
+      from: at,
+      to: start,
+      text,
+      indices_CodePoint
+    }))
+    nodes.push({
+      type: inline.type,
+      from: indices_CodePoint[start] ?? 0,
+      to: indices_CodePoint[end] ?? 0,
+      children: inlinesOf__Span({
+        from: start,
+        to: end,
+        inlines: "children" in inline ? inline.children : [],
+        text,
+        indices_CodePoint
+      })
+    })
+    at = end
+  }
+  nodes.push(...wordsOf__Span({
+    from: at,
+    to,
+    text,
+    indices_CodePoint
+  }))
+  return nodes
+}
+
+// what wraps words inside a sentence or a heading
+const TYPES_INLINE__MARKDOWN = new Set([
+  "emphasis",
+  "strong",
+  "delete",
+  "inlineCode",
+  "link"
+])
 
 const SEGMENTER_SENTENCE = new Intl.Segmenter(
   "en",

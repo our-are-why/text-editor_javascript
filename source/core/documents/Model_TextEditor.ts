@@ -3010,7 +3010,7 @@ function splicesCarried__Change_Flat({
   })
 }
 
-const VERSION_BOXES = 2
+const VERSION_BOXES = 4
 
 const BOXED_COMPARED: _Boxed_Change_ = {
   kind: "COMPARED"

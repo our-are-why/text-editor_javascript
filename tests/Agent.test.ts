@@ -192,7 +192,7 @@ test("asked what it changed with its moves said, each change says its part in a 
   expect(plain.kind === "CHANGES" && plain.next.includes("{\"change\": 3, \"as\": \"rewritten\"}") && plain.next.includes("read them yourself, under \"units\"") && plain.next.includes("read its lines removed and new as units") && plain.next.includes("read it in steps, \"steps\" in place of its \"as\"") && plain.next.includes("put first what stands alone")).toBe(true)
 })
 
-test("asked what it changed in a file read by its syntax, each change says what it holds, each construct with a part in it, in order, its kind and type, what it takes out, puts in or moves there, and the change a moved part comes from or goes to; the moves found listed as the agent would say them, where they're whole changes a move can be reviewed as, sleep's arrow function moved into the new declaration among them; where it had been told only each change's lines and texts, and every move left for it to find", () => {
+test("asked what it changed in a file read by its syntax, each change says what it holds, each construct with a part in it, in order, its kind and type, what it takes out, puts in or moves there, and the change a moved part comes from or goes to; the moves found listed as the agent would say them, where they're whole changes a move can be reviewed as, a function moved to the file's end and edited; sleep's arrow function, moved into the new declaration, said in the change onAbort replaces it in, which is no whole move, as the user ruled, judging doctor's drawings, that a move inside a change is drawn as that change, where that change had been the arrow function alone, a move listed; and before that, where it had been told only each change's lines and texts, and every move left for it to find", () => {
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const answerOf = (path: string, text_Before: string, text_After: string) => {
     const { shell, agent } = wired()
@@ -219,13 +219,11 @@ test("asked what it changed in a file read by its syntax, each change says what 
       "edited lexical declaration: \"resolve\" taken out, \"() => {\\n      signal?.removeEventListener(\\\"abort\\\", onAbort);\\n      resolve();\\n    }\" put in"
     ]],
     [3, [
-      `moved arrow function: ${ARROW} moved out, to change 1`
-    ]],
-    [4, [
+      `moved arrow function: ${ARROW} moved out, to change 1`,
       "edited expression statement: \"onAbort\" put in"
     ]]
   ])
-  expect(sleep.moves).toEqual([{ from: 3, to: 1 }])
+  expect(sleep.moves).toEqual([])
   expect(sleep.next).toContain("each change says what it holds, under \"holds\"")
   const moved = answerOf("order.js", "function a() {\n  return compute(1, 2, 3);\n}\n\nfunction b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n", "function b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n\nfunction a() {\n  return compute(1, 2, 4);\n}\n")
   expect(moved.holds).toEqual([

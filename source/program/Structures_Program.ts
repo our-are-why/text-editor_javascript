@@ -142,7 +142,7 @@ async function moduleOf__Path({
   try {
     const exports_Module: unknown = await import(path_Module)
     const module_Structure = typeof exports_Module === "object" && exports_Module !== null && "MODULE_STRUCTURE" in exports_Module ? exports_Module.MODULE_STRUCTURE : undefined
-    return isModule__Structure(module_Structure) ? module_Structure : `${name}, ${path_Module}, gives no MODULE_STRUCTURE with treeOf, isUnit, isNamed and problemsOf`
+    return isModule__Structure(module_Structure) ? module_Structure : `${name}, ${path_Module}, gives no MODULE_STRUCTURE with treeOf, isUnit, isNamed, isTransparent and problemsOf`
   }
   catch (error) {
     return `${name}, ${path_Module}, couldn't be loaded: ${error instanceof Error ? error.message : String(error)}`
@@ -150,7 +150,7 @@ async function moduleOf__Path({
 }
 
 function isModule__Structure(value: unknown): value is _Module_Structure_ {
-  return typeof value === "object" && value !== null && "treeOf" in value && typeof value.treeOf === "function" && "isUnit" in value && typeof value.isUnit === "function" && "isNamed" in value && typeof value.isNamed === "function" && "problemsOf" in value && typeof value.problemsOf === "function"
+  return typeof value === "object" && value !== null && "treeOf" in value && typeof value.treeOf === "function" && "isUnit" in value && typeof value.isUnit === "function" && "isNamed" in value && typeof value.isNamed === "function" && "isTransparent" in value && typeof value.isTransparent === "function" && "problemsOf" in value && typeof value.problemsOf === "function"
 }
 
 interface _Api___problemsOf__Copy_ {

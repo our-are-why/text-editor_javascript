@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { parseModel_TextEditor, parseTexts_Line, type _Changes_Host_, type _Change_Host_, type _Model_TextEditor_, type _Boxed_Change_, VERSION_BOXES } from "../source/core/documents/Model_TextEditor.ts"
+import { parseModel_TextEditor, parseTexts_Line, type _Changes_Host_, type _Change_Host_, type _Model_TextEditor_, type _Boxed_Change_, VERSION_BOXES, type _Box_Change_ } from "../source/core/documents/Model_TextEditor.ts"
 import { type _Over_Change_ } from "../source/core/documents/Model_Documents.ts"
 import { viewModelOf__Model, type _Proposal_Host_, type _Task_Host_, type _Mode_Host_, type _Standing_Task_, type _Counts_Proposals_, type _Counts_Requests_ } from "../source/ui/editor/Projection_TextEditor.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
@@ -258,6 +258,47 @@ test("a change the core has read drawn from its boxes as it states them, never c
   }
   expect(markersOf({ kind: "READ", boxes: [{ kind: "REPLACED", from_Before: 0, to_Before: 7, from_After: 0, to_After: [...next].length, unit: "0" }], version: VERSION_BOXES })).toEqual(["changed"])
   expect(markersOf({ kind: "COMPARED" })).toContain("inserted")
+})
+
+test("a line put in whole at its indent marked put in, the indent no part of what it is: log() put in on a line of its own in a block, its box from its first character, its line put in; a line with what's kept on it beside what's put in, changed; where the indent outside the box had made a statement put in alone on its line changed, as the frames of an if given a block drew it", () => {
+  const text = "if (ready) {\n  start();\n}"
+  const next = "  log(\"started\");\n"
+  const markersOf = (boxes: Array<_Box_Change_>, range: { from: { line: number, offset: number }, to: { line: number, offset: number } }, multilineText: string) => {
+    const viewModel = viewModelOf__Model({
+      isListening_Agent: false,
+      isShown_Board: false,
+      state_Program: "RUNNING",
+      toasts: [],
+      model_TextEditor: modelOf(text, [{ source: "one", changes: [{ boxed: { kind: "READ", boxes, version: VERSION_BOXES }, kind: "REPLACE", reading: "EDITED", within: [], range, multilineText, marks: [] }] }]),
+      name_Document: "start.js",
+      proposals: [proposalOf("one", "One", "")],
+      source_Yours: "yours",
+      rounds_Landed: [],
+      mode: { kind: "MANUAL" },
+      tasks: [],
+      files: [],
+      ranges_Frame: [],
+      reshapes_Frame: [],
+      module_Language: MODULE_PLAINTEXT,
+      module_Reading: MODULE_READING_TEXT,
+      notice: { kind: "NONE" }
+    })
+    const markers: Array<string> = []
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) value.forEach(walk)
+      else if (typeof value === "object" && value !== null) {
+        const record = value as Record<string, unknown>
+        if (typeof record["marker"] === "string" && "label" in record && record["marker"] !== "none") markers.push(String(record["marker"]))
+        Object.values(record).forEach(walk)
+      }
+    }
+    walk(viewModel)
+    return [...new Set(markers)].toSorted()
+  }
+  const at = { line: 2, offset: 0 }
+  expect(markersOf([{ kind: "INSERTED", from_Before: 0, to_Before: 0, from_After: 2, to_After: 17, unit: "0" }], { from: at, to: at }, next)).toEqual(["inserted"])
+  const after = { line: 1, offset: 10 }
+  expect(markersOf([{ kind: "INSERTED", from_Before: 0, to_Before: 0, from_After: 1, to_After: 16, unit: "0" }], { from: after, to: after }, " log(\"started\");")).toEqual(["changed"])
 })
 
 test("a line a reading reads as moved, inside a change that moves it past two others, marked moved in the gutter either side, where it had been taken out and put in; the text reading marking no line moved", () => {

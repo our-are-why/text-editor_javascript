@@ -33,6 +33,7 @@ import {
   plantedOf,
   type _Input_Planted_
 } from "./planted.ts"
+import { drawingOf__Change } from "./drawn.ts"
 
 // a change read by its syntax, both sides' trees matched: each unit a
 // construct, new, removed, edited, rewritten or moved, its parts the runs
@@ -145,6 +146,53 @@ test("a construct new around what's kept isn't new whole: a statement put in a b
   ])
 })
 
+// a change's slots, what's drawn: each run of what changed by the gap it
+// fills between two children of its deepest stable ancestor, its kind, its
+// side, its text, and which are one change, numbered in order of first met
+const slotsOf = (
+  text_Before: string,
+  text_After: string
+): Array<string> => {
+  const reading = readOf__Structure({
+    module_Structure: module_JavaScript,
+    text_Before,
+    text_After
+  })
+  const keys = [...new Set(reading.slots.map((slot) => slot.key))]
+  return reading.slots.map((slot) => `${slot.kind} ${slot.side} ${JSON.stringify([...(slot.side === "BEFORE" ? text_Before : text_After)].slice(slot.from, slot.to).join(""))} #${keys.indexOf(slot.key)}`)
+}
+
+interface _Mirrored_Kind_ {
+  [kind: string]: string
+}
+
+const mirrored: _Mirrored_Kind_ = {
+  REPLACED: "REPLACED",
+  INSERTED: "REMOVED",
+  REMOVED: "INSERTED"
+}
+
+test("a change read by the slot it fills, not by runs of text, by the rules the user set judging doctor's drawings: a slot that held something and holds something replaced whole either side, the timer's argument, resolve, by the callback; the return's value, the sum, by Math.min round it, the sum carried inside, and its mirror; an option put in, with its comma; an argument taken out, with its comma; a rename; an array made a name; an if's body given a block, the statement it held kept inside, log() put in, a statement of its own, the braces their own, together; an edit inside the statement kept, what it was and what it became one replacement; two statements put in, two things; the handler moved out, the new declaration put in whole, the handler's slot replaced by onAbort, the move inside it drawn as the slot is; every kind read backwards its mirror; where Math.min( and , maxDelayMs) had been pieces of a replacement with nothing across from them, the braces one with log(), and the new declaration's pieces round what moved", () => {
+  const cases: Array<[string, string, Array<string>]> = [
+    ["setTimeout(resolve, ms);\n", "setTimeout(() => {\n  done.abort();\n  resolve();\n}, ms);\n", [`REPLACED BEFORE "resolve" #0`, `REPLACED AFTER "() => {\\n  done.abort();\\n  resolve();\\n}" #0`]],
+    ["function b() {\n  return delay + Math.random() * (delay / 2);\n}\n", "function b() {\n  return Math.min(delay + Math.random() * (delay / 2), maxDelayMs);\n}\n", [`REPLACED BEFORE "delay + Math.random() * (delay / 2)" #0`, `REPLACED AFTER "Math.min(delay + Math.random() * (delay / 2), maxDelayMs)" #0`]],
+    ["function b() {\n  return Math.min(delay + Math.random() * (delay / 2), maxDelayMs);\n}\n", "function b() {\n  return delay + Math.random() * (delay / 2);\n}\n", [`REPLACED BEFORE "Math.min(delay + Math.random() * (delay / 2), maxDelayMs)" #0`, `REPLACED AFTER "delay + Math.random() * (delay / 2)" #0`]],
+    ["f({ once: true });\n", "f({ once: true, signal: done.signal });\n", [`INSERTED AFTER ", signal: done.signal" #0`]],
+    ["f(a, b);\n", "f(a);\n", [`REMOVED BEFORE ", b" #0`]],
+    ["done.abort();\n", "listening.abort();\n", [`REPLACED BEFORE "done" #0`, `REPLACED AFTER "listening" #0`]],
+    ["throw new AggregateError([lastError], m);\n", "throw new AggregateError(errors, m);\n", [`REPLACED BEFORE "[lastError]" #0`, `REPLACED AFTER "errors" #0`]],
+    ["if (ready) startEngine(config, options);\n", "if (ready) {\n  startEngine(config, options);\n  log();\n}\n", [`INSERTED AFTER "{" #0`, `INSERTED AFTER "log();" #1`, `INSERTED AFTER "}" #0`]],
+    ["if (ready) startEngine(config, options);\n", "if (ready) {\n  startEngine(config, opts);\n  log();\n}\n", [`REPLACED BEFORE "options" #0`, `REPLACED AFTER "opts" #0`, `INSERTED AFTER "{" #1`, `INSERTED AFTER "log();" #2`, `INSERTED AFTER "}" #1`]],
+    ["function s() {\n  go();\n}\n", "function s() {\n  if (x) return;\n  const y = 1;\n  go();\n}\n", [`INSERTED AFTER "if (x) return;" #0`, `INSERTED AFTER "const y = 1;" #1`]],
+    ["s.on(\"abort\", () => {\n  clearTimeout(timer);\n  reject(signal.reason);\n}, { once: true });\n", "const onAbort = () => {\n  clearTimeout(timer);\n  reject(signal.reason);\n};\ns.on(\"abort\", onAbort, { once: true });\n", [`INSERTED AFTER "const onAbort = () => {\\n  clearTimeout(timer);\\n  reject(signal.reason);\\n};" #0`, `REPLACED BEFORE "() => {\\n  clearTimeout(timer);\\n  reject(signal.reason);\\n}" #1`, `REPLACED AFTER "onAbort" #1`]]
+  ]
+  for (const [before, after, slots] of cases) {
+    expect(slotsOf(before, after)).toEqual(slots)
+    const kinds = (lines: Array<string>) => lines.map((line) => line.split(" ")[0] ?? "").toSorted()
+    expect(kinds(slotsOf(after, before))).toEqual(kinds(slots).map((kind) => mirrored[kind] ?? kind).toSorted())
+  }
+})
+
 // a file's changes, as an agent's given them to group into proposals, cut by
 // its reading: between tokens kept, each run that differs, cut again where
 // no unit crosses the cut, a run put in at one point one change
@@ -182,12 +230,107 @@ const changesOf = (
   ])
 }
 
-test("sleep's changes, as its agent's given them, cut by its reading: the guard and the new declaration put in before the timer, one change, as both go in at one point; resolve made the new callback; the arrow function taken out of the call, a change of its own, so it can be moved; onAbort put in where it was; where the line comparison had given two rewritten runs of lines", () => {
+test("sleep's changes, as its agent's given them, cut by its reading: the guard and the new declaration put in before the timer, one change, as both go in at one point; resolve made the new callback; the arrow function replaced by onAbort where it was, one change, the slot replaced whole, the user's rule, judging doctor's drawings, that a move inside a change is drawn as that change; where the arrow function taken out had been a change of its own and onAbort put in another, each drawn a replacement with nothing across from it; and before that, where the line comparison had given two rewritten runs of lines", () => {
   expect(changesOf(SLEEP_BEFORE, SLEEP_AFTER)).toEqual([
     ["", "if (signal?.aborted) return reject(signal.reason);\n    const onAbort = () => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    };\n    "],
     ["resolve", "() => {\n      signal?.removeEventListener(\"abort\", onAbort);\n      resolve();\n    }"],
-    ["() => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }", ""],
-    ["", "onAbort"]
+    ["() => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }", "onAbort"]
+  ])
+})
+
+test("a call wrapped where it stands, a log moved up past it: the log put in at the call's point and the wrap's head one change, as what goes in at one point is, joined with the call round which the wrap's put, the slot's replacement whole; the log's old place its own change; config made started; where the reading had moved the call, and its slot's sides apart had left it three changes", () => {
+  expect(changesOf("function start(config) {\n  startEngine(config);\n  log(\"starting\");\n  return config;\n}\n", "function start(config) {\n  log(\"starting\");\n  queueMicrotask(() => startEngine(config));\n  return started;\n}\n")).toEqual([
+    [
+      "startEngine(config)",
+      "log(\"starting\");\n  queueMicrotask(() => startEngine(config))"
+    ],
+    [
+      "log(\"starting\");\n  ",
+      ""
+    ],
+    [
+      "config",
+      "started"
+    ]
+  ])
+})
+
+test("a slot replaced whole joins the changes it touches only where what's kept between them is in the slot either side: a reading whose slot's sides are apart, one word before and three after, its two changes kept apart, the word kept between them in no slot before; where joining had taken in what's kept outside the slot, in one change no box held", () => {
+  const text_Before = "go(a, b, c)\n"
+  const text_After = "go(x, b, y)\n"
+  const reading: _Reading_Structure_ = {
+    units: [
+      {
+        kind: "EDITED",
+        type: "call_expression",
+        isMoved: false,
+        parts: [
+          {
+            side: "BEFORE",
+            role: "TAKEN_OUT",
+            from: 3,
+            to: 4
+          },
+          {
+            side: "AFTER",
+            role: "PUT_IN",
+            from: 3,
+            to: 4
+          }
+        ]
+      },
+      {
+        kind: "EDITED",
+        type: "call_expression",
+        isMoved: false,
+        parts: [
+          {
+            side: "BEFORE",
+            role: "TAKEN_OUT",
+            from: 9,
+            to: 10
+          },
+          {
+            side: "AFTER",
+            role: "PUT_IN",
+            from: 9,
+            to: 10
+          }
+        ]
+      }
+    ],
+    slots: [
+      {
+        side: "BEFORE",
+        from: 3,
+        to: 4,
+        key: "apart",
+        kind: "REPLACED"
+      },
+      {
+        side: "AFTER",
+        from: 3,
+        to: 10,
+        key: "apart",
+        kind: "REPLACED"
+      }
+    ]
+  }
+  const textOf = (text: string) => ({
+    lines: parseTexts_Line(text),
+    marks: []
+  })
+  const changes = changesOf__Reading({
+    text_Before: textOf(text_Before),
+    text_After: textOf(text_After),
+    reading
+  })
+  expect(changes.kind === "READ" ? changes.changes.map((change) => [
+    text_Before.slice(change.range_Before.from.offset, change.range_Before.to.offset),
+    text_After.slice(change.range_After.from.offset, change.range_After.to.offset)
+  ]) : changes.kind).toEqual([
+    ["a", "x"],
+    ["c", "y"]
   ])
 })
 
@@ -243,20 +386,18 @@ test("no run of changes side by side is the same either side together, in Markdo
   )).toEqual([])
 })
 
-test("no change is the same either side, though a unit takes text out and puts the same back where it stood: a call rewritten round its untouched first argument, the comma after that argument taken out with the call and put back with it, isn't a change, where it had been one, a comma for a comma", () => {
+test("no change is the same either side, though a unit takes text out and puts the same back where it stood: a call rewritten round its untouched first argument, the statement after it taken into it, the comma after that argument taken out with the call and put back with it, in no change that reads the same either side, where it had been one, a comma for a comma; held as that, since the cut follows the slots, where the changes it gave had been pinned", () => {
   const text_Before = "const documents = new Documents({\n  model: {\n    a: []\n  },\n  observers: []\n})\ndocuments.handle({\n  kind: \"OPEN\",\n  text\n})\n"
   const text_After = "const opened = after({\n  model: {\n    a: []\n  },\n  command: {\n    kind: \"OPEN\",\n    text\n  }\n})\n"
-  expect(changesOf(
+  const changes = changesOf(
     text_Before,
     text_After
-  )).toEqual([
-    ["documents", "opened"],
-    ["new Documents({", "after({"],
-    ["\n  observers", "\n  command"],
-    ["[]", "{\n    kind: \"OPEN\",\n    text\n  }"],
-    ["\n})", ""],
-    ["\ndocuments.handle({\n  kind: \"OPEN\",\n  text", ""]
-  ])
+  )
+  expect(changes.length).toBeGreaterThan(0)
+  expect(changes.filter(([
+    before,
+    after
+  ]) => before === after)).toEqual([])
 })
 
 test("a text the same either side reads as no units", () => {
@@ -494,7 +635,7 @@ test("a project's structure modules, given in, never fixed: named in its config,
     expect(said).toEqual([])
     mkdirSync(join(dir, ".doctor"))
     mkdirSync(join(dir, "tools"))
-    await Bun.write(join(dir, "tools", "words.ts"), "export { MODULE_STRUCTURE }\nconst MODULE_STRUCTURE = { treeOf: (text: string) => ({ type: \"document\", from: 0, to: [...text].length, children: [] }), isUnit: () => false, isNamed: () => false, problemsOf: () => [] }\n")
+    await Bun.write(join(dir, "tools", "words.ts"), "export { MODULE_STRUCTURE }\nconst MODULE_STRUCTURE = { treeOf: (text: string) => ({ type: \"document\", from: 0, to: [...text].length, children: [] }), isUnit: () => false, isNamed: () => false, isTransparent: () => false, problemsOf: () => [] }\n")
     await Bun.write(join(dir, "tools", "nothing.ts"), "export { OTHER }\nconst OTHER = 1\n")
     await Bun.write(path_Config, JSON.stringify({ structures: { js: "doctor:javascript", mjs: "doctor:javascript", md: "./tools/words.ts", py: "doctor:python", txt: "./tools/nothing.ts", ".ts": "doctor:typescript", rb: "ruby" } }))
     const structures = await structuresOf__Project({ path_Config, dir_Project: dir })
@@ -507,7 +648,7 @@ test("a project's structure modules, given in, never fixed: named in its config,
       "config.structures.py: doctor:python is ",
       "which isn't there",
       "config.structures.txt: ./tools/nothing.ts, ",
-      "gives no MODULE_STRUCTURE with treeOf, isUnit, isNamed and problemsOf",
+      "gives no MODULE_STRUCTURE with treeOf, isUnit, isNamed, isTransparent and problemsOf",
       "config.structures..ts: its extension's written without its dot",
       "config.structures.rb: ruby isn't one of doctor's own"
     ]) expect(said[0]).toContain(part)
@@ -739,7 +880,7 @@ test("a construct known by its own words and its parts, not what it holds: two c
   ])
 })
 
-test("statements moved together, side by side either side, one change taken out, so one move's said of them: two statements taken out of a callback into a new function, one change taking both out, the call put in and the new function each their own; where each had been a change of its own, into the one change the function's put in by, two moves offered that couldn't both be said, found by planted-grouped", () => {
+test("statements moved together out of a callback into a new function, the call put in their place: the statements and the call one change, the slot they filled replaced whole, by the user's rule, judging doctor's drawings, that a move inside a change is drawn as that change, as the handler moved out to a name is; the new function its own; where the statements taken out had been one change, so one move was said of them, and the call another, and before that, each statement a change of its own, into the one change the function's put in by, two moves offered that couldn't both be said, found by planted-grouped", () => {
   const planted = plantedOf({
     input: { blocks: [{ kind: "CALLBACK", count: 2 }, { kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }, { kind: "FUNCTION", count: 1 }], ideas: [["EXTRACT", 0, 0, 166357341]] },
     isApart: true
@@ -753,13 +894,12 @@ test("statements moved together, side by side either side, one change taken out,
   const offsetOf = (text: string, line: number, offset: number) => text.split("\n").slice(0, line).reduce((sum, each) => sum + [...each].length + 1, 0) + offset
   const textIn = (text: string, range: _Range_Text_) => [...text].slice(offsetOf(text, range.from.line, range.from.offset), offsetOf(text, range.to.line, range.to.offset)).join("")
   expect(changes.kind === "READ" ? changes.changes.map((change) => [textIn(planted.text_Before, change.range_Before), textIn(planted.text_After, change.range_After)]) : changes.kind).toEqual([
-    ["const total1 = compute1(options, 21);\n  options.items2.push(value * 32);", ""],
-    ["", "helper0(value, options);"],
+    ["const total1 = compute1(options, 21);\n  options.items2.push(value * 32);", "helper0(value, options);"],
     ["", "function helper0(value, options) {\n  const total1 = compute1(options, 21);\n  options.items2.push(value * 32);\n}\n\n"]
   ])
 })
 
-test("a whole line taken out is before the line after it in what's proposed, no line of its own there, and a whole line put in before the line after it in what was, as a change read by lines says them; where the side with nothing had been given the next line, unchanged, said to be the change's, found by planted-threaded", () => {
+test("a whole line taken out is before the line after it in what's proposed, no line of its own there, and a whole line put in before the line after it in what was, as a change read by lines says them; a statement replaced by another in its slot one change, on its line either side; where the side with nothing had been given the next line, unchanged, said to be the change's, found by planted-threaded", () => {
   const textOf = (text: string) => ({ lines: parseTexts_Line(text), marks: [] })
   const linesOf = (text_Before: string, text_After: string) => {
     const changes = changesOf__Reading({
@@ -791,7 +931,6 @@ test("a change within a line is on that line either side, though one side has no
   expect(linesOf("const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n", "const a = 1;\nconst b = compute(a, 2, true);\nconst c = 3;\n")).toEqual([[line, line]])
   expect(linesOf("const a = 1;\nconst b = compute(a, 2, true);\nconst c = 3;\n", "const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n")).toEqual([[line, line]])
   expect(linesOf("const a = 1;\nconst b = compute(a, 2);\nconst c = 3;\n", "const a = 1;\nlog(a);\nconst c = 3;\n")).toEqual([
-    [line, line],
     [line, line]
   ])
   expect(linesOf("const a = 1;\n", "const a = 1;\nconst b = 2;\n")).toEqual([
@@ -874,10 +1013,10 @@ const readIn = (
   return reading.units.map((unit) => `${unit.kind} ${unit.type}: ${unit.parts.map((part) => `${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? text_Before : text_After)].slice(part.from, part.to).join(""))}`).join(", ")}`)
 }
 
-test("TypeScript, TSX and JSON read by their structure, as JavaScript is: an interface's member put in, new on its own, a return type edited in its function, a call made a return; an enum's member edited, a type literal's member put in; a component's prop and an element put in, in their own constructs; a JSON value edited in its pair, a pair put in; a separator put in beside what's new read with it, where a comma had been a ring of its own round it, read as an edit of what holds it", () => {
+test("TypeScript, TSX and JSON read by their structure, as JavaScript is: an interface's member put in, new on its own, a return type wrapped in its function, Promise< and > put in round void, kept, a call made a return; an enum's member edited, a type literal's member put in; a component's prop and an element put in, in their own constructs; a JSON value edited in its pair, a pair put in; a separator put in beside what's new read with it, where a comma had been a ring of its own round it, read as an edit of what holds it", () => {
   expect(readIn("ts", "interface Options {\n  attempts: number\n  delay: number\n}\n\nfunction retry(options: Options): void {\n  run(options)\n}\n", "interface Options {\n  attempts: number\n  delay: number\n  jitter: boolean\n}\n\nfunction retry(options: Options): Promise<void> {\n  return run(options)\n}\n")).toEqual([
-    `EDITED function_declaration: TAKEN_OUT "void", PUT_IN "Promise<void>"`,
     `NEW property_signature: PUT_IN "jitter: boolean"`,
+    `EDITED function_declaration: PUT_IN "Promise<", PUT_IN ">"`,
     `NEW return_statement: PUT_IN "return"`
   ])
   expect(readIn("ts", "enum Kind {\n  A = 1,\n  B = 2\n}\ntype X = { a: string }\n", "enum Kind {\n  A = 1,\n  B = 3\n}\ntype X = { a: string, b: number }\n")).toEqual([
@@ -936,14 +1075,14 @@ test("a word says where its unit went only when it's found once either side: a p
   ])
 })
 
-test("a declaration's paired by its name only where the name's found once either side: of two objects' pairs of one key, one taken out and the other rewritten, each read as itself, where the first had been paired with the one left after, read as moved into the other object, the other's own taken out", () => {
+test("a declaration's paired by its name only where the name's found once either side, a string's text read by its words, more put in: of two objects' pairs of one key, one taken out and the other rewritten, each read as itself, where the first had been paired with the one left after, read as moved into the other object, the other's own taken out", () => {
   expect(readIn(
     "js",
     "const fast = {\n  mode: \"quick\",\n  size: 1\n}\nconst slow = {\n  mode: \"careful\",\n  size: 2\n}\n",
     "const fast = {\n  size: 1\n}\nconst slow = {\n  mode: \"more careful\",\n  size: 2\n}\n"
   )).toEqual([
     `REMOVED pair: TAKEN_OUT "mode: \\"quick\\","`,
-    `REWRITTEN pair: TAKEN_OUT "careful", PUT_IN "more careful"`
+    `EDITED pair: PUT_IN "more"`
   ])
 })
 
@@ -992,14 +1131,18 @@ test("the tallest of what's the same either side is matched first, from the whol
   expect(read.filter((line) => line.startsWith("NEW ") && texts_Removed.includes(line.slice("NEW ".length).replace(": PUT_IN ", ": ")))).toEqual([])
 })
 
-test("a term moved with the operator that joins it is one move, its marks and parts within it: a condition's term taken into a new group, where each of the move's pieces had been a move of its own, the operator apart from what it joins", () => {
-  expect(readIn(
-    "js",
-    "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && (parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent)\n}\n",
-    "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && (((parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent) || (\"index\" in parent && \"over\" in parent)))\n}\n"
-  ).filter((line) => line.startsWith("MOVED "))).toEqual([
-    `MOVED binary_expression: MOVED_OUT "&& (parent.kind === \\"CHANGE\\" || parent.kind === \\"SOURCE\\")", MOVED_IN "(parent.kind === \\"CHANGE\\" || parent.kind === \\"SOURCE\\") &&"`
-  ])
+test("a condition's terms grouped round a new clause, the term before them kept, a chain of one operator its terms' siblings, the group a wrap round its terms, replaced whole, no box inside another, no move: where the kept term had read as part of what was regrouped, the chain nested as it's parsed, and before that a slot of a node kept inside the replacement had been a box of its own inside it, and before that the terms read as a move with the operator joining them, and before that each of the move's pieces a move of its own, found by planted-grouped", () => {
+  const text_Before = "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && (parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent)\n}\n"
+  const text_After = "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && (((parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent) || (\"index\" in parent && \"over\" in parent)))\n}\n"
+  expect(drawingOf__Change({
+    module_Structure: module_JavaScript,
+    text_Before,
+    text_After
+  })).toEqual({
+    before: "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && ⟪R:(parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent⟫)\n}\n",
+    after: "const isUnsaved = (key, parent) => {\n  return key === \"reading\" || (key === \"on\" && ⟪R:(((parent.kind === \"CHANGE\" || parent.kind === \"SOURCE\") && \"source\" in parent) || (\"index\" in parent && \"over\" in parent))⟫)\n}\n",
+    unread: []
+  })
 })
 
 test("an argument taken out of a list is taken out with its comma, every other comma kept where it is, the children found once either side anchoring the list's copies, its commas, though the same names are in another list: where only the siblings matched already had anchored them, a comma was taken out and put in again", () => {
@@ -1076,7 +1219,7 @@ const typesOf = (node: _Node_Structure_, depth: number): Array<string> => [
   ...node.children.filter((child) => child.children.length > 0).flatMap((child) => typesOf(child, depth + 1))
 ]
 
-test("Markdown's structure, doctor:markdown: its blocks as micromark finds them, a list's items, a table's rows, a quote's paragraphs; a paragraph's sentences; a code block's lines; and the words of each, every other mark one of its own, a list item's marker, a table's pipes, a fence's backticks too; so every character but spacing is in exactly one, in order; and no problems, as Markdown always parses", () => {
+test("Markdown's structure, doctor:markdown, what wraps words in a sentence, emphasis and a link, a node of its own: its blocks as micromark finds them, a list's items, a table's rows, a quote's paragraphs; a paragraph's sentences; a code block's lines; and the words of each, every other mark one of its own, a list item's marker, a table's pipes, a fence's backticks too; so every character but spacing is in exactly one, in order; and no problems, as Markdown always parses", () => {
   const tree = module_Markdown.treeOf(MARKDOWN)
   expect(typesOf(tree, 0)).toEqual([
     "root",
@@ -1108,7 +1251,9 @@ test("Markdown's structure, doctor:markdown: its blocks as micromark finds them,
     "    line",
     "  blockquote",
     "    paragraph",
-    "      sentence"
+    "      sentence",
+    "        emphasis",
+    "        link"
   ])
   const leaves = leavesOf(tree)
   const codePoints = [...MARKDOWN]

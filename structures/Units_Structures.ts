@@ -5,6 +5,11 @@ export {
   isNamed__JavaScript,
   isNamed__TypeScript,
   isNamed__Json,
+  isTransparent__JavaScript,
+  isTransparent__TypeScript,
+  isTransparent__Json,
+  isChain__JavaScript,
+  isChain__Json,
   isProse__JavaScript,
   isProse__TypeScript,
   isProse__Json
@@ -85,9 +90,47 @@ function isNamed__Json(type: string): boolean {
   return type === "pair"
 }
 
-// which nodes are prose, read by their words as Markdown's are: comments
+// which nodes only shape the syntax, meaning nothing of their own: a block,
+// given to an if's body, an arrow's, braces round what was one statement;
+// parentheses; so what's put in one round what's kept is put in, where a
+// construct that means something, a try round statements, an if round one,
+// a call round a value, is a wrap. Judged by the user on doctor's drawings,
+// 2026-12-05: "a semantic lift or lowering makes it a wrap or unwrap...
+// though that still requires some per language / kind coordination"
+function isTransparent__JavaScript(type: string): boolean {
+  return TYPES_TRANSPARENT__JAVASCRIPT.has(type)
+}
+
+const TYPES_TRANSPARENT__JAVASCRIPT = new Set([
+  "statement_block",
+  "parenthesized_expression"
+])
+
+function isTransparent__TypeScript(type: string): boolean {
+  return isTransparent__JavaScript(type) || type === "parenthesized_type"
+}
+
+// JSON's every node a value or a pair, none only syntax
+function isTransparent__Json(): boolean {
+  return false
+}
+
+// which nodes chain one operator, a && b && c, its terms siblings
+function isChain__JavaScript(type: string): boolean {
+  return type === "binary_expression"
+}
+
+// JSON's no operators
+function isChain__Json(): boolean {
+  return false
+}
+
+// which nodes are prose, read by their words as Markdown's are: comments,
+// and a string's text, so a word put in a message is put in, where the
+// whole text had been replaced: judged by the user on doctor's drawings,
+// "was should be new only", 2026-12-05
 function isProse__JavaScript(type: string): boolean {
-  return type === "comment"
+  return type === "comment" || type === "string_fragment"
 }
 
 function isProse__TypeScript(type: string): boolean {
@@ -95,5 +138,5 @@ function isProse__TypeScript(type: string): boolean {
 }
 
 function isProse__Json(type: string): boolean {
-  return type === "comment"
+  return type === "comment" || type === "string_content"
 }

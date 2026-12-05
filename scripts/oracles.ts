@@ -2,6 +2,7 @@ import fc from "fast-check"
 import {
   readOf__Structure,
   type _Reading_Structure_,
+  type _Slot_Structure_,
   type _Unit_Structure_,
   type _Part_Unit_,
   type _Role_Part_
@@ -38,6 +39,10 @@ interface _Counts_Oracles_ {
   tried: number
   wrong: number
 }
+
+// a reading made by hand, the truth's and its corruptions, has no slots: the
+// planted checks read its units, what the agent's told, not what's drawn
+const slotsNone: Array<_Slot_Structure_> = []
 
 const count = Number(process.argv[2] ?? "300")
 const seed = Number(process.argv[3] ?? "1")
@@ -577,7 +582,8 @@ function truthOf({
   }
   return {
     reading: {
-      units: [...units.values()].filter((unit) => unit.parts.length > 0)
+      units: [...units.values()].filter((unit) => unit.parts.length > 0),
+      slots: slotsNone
     },
     units_Statement
   }
@@ -742,7 +748,8 @@ function corruptionsOf({
         units: [
           ...units,
           replacedOf(id_Untouched)
-        ]
+        ],
+        slots: slotsNone
       }
     })
   }
@@ -765,7 +772,8 @@ function corruptionsOf({
               ...part,
               role: part.role === "MOVED_OUT" ? "TAKEN_OUT" : part.role === "MOVED_IN" ? "PUT_IN" : part.role
             }))
-          })
+          }),
+        slots: slotsNone
       }
     })
   }
@@ -780,7 +788,8 @@ function corruptionsOf({
         units: [
           ...units,
           replacedOf(id_Wrapped)
-        ]
+        ],
+        slots: slotsNone
       }
     })
   }
@@ -795,7 +804,8 @@ function corruptionsOf({
           : {
             ...unit,
             parts: unit.parts.filter((part) => part !== part_Dropped)
-          })
+          }),
+        slots: slotsNone
       }
     })
   }

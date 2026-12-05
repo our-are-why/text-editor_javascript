@@ -240,6 +240,243 @@ moved. Read boxes carry the version of the rule that made them,
 `VERSION_BOXES`, and boxes of another load unread, made again by this one,
 so a change in the rule reaches what's saved.
 
+## the slot model, to replace runs of tokens (proposed 2026-12-05)
+
+From the user's, after the box kinds were fixed case by case: "im worried
+you are just case by case hacking/lasering in handling... we need
+systemic/holistic rules for this... im not sure where to draw the line
+wehere parent ast node is stable and direct child ast node changes...
+maybe thats it". It is. The matching pairs the trees' nodes soundly; what
+turns its pairs into what's shown works on runs of tokens inside a
+statement and guesses which run taken out goes with which put in by the
+text kept before each, a text-level layer on a tree-level diff, which is
+why each fix was a case. Proposed in its place, before any code:
+
+**The rule.** A change is a slot: a child's place under the deepest
+ancestor that's stable, paired, of the same type and in place. What's in
+that slot either side is the change, the slot drawn as one, its kind how
+the old content and the new relate:
+
+- unrelated: **replaced**;
+- the new holds the old whole as a value it works on, an argument or an
+  operand: **wrapped**, a replacement carrying the old over, drawn as one
+  change on the slot with what's carried marked kept inside it;
+- the old holds the new so: **unwrapped**;
+- only new, only old: **inserted**, **removed**;
+- paired elsewhere: **moved**;
+- the same node, its text another: **replaced**, at that token, a rename.
+
+Carryover only counts where the old stays a value the new operates on,
+never where it reappears called, or inside a function's body; content
+paired inside a replaced slot otherwise is marked kept where it is, the
+rest of the slot replaced. Units stay what a reviewer decides at,
+statements and declarations; a unit's changes are its slots. Read the
+other way, every kind is its mirror: inserted and removed, wrapped and
+unwrapped, the rest themselves.
+
+**Worked, from doctor's own JavaScript module's trees:**
+
+| example | stable parent | slot, before → after | kind |
+|---|---|---|---|
+| `setTimeout(resolve, ms)` given a callback | `arguments` | `identifier` → `arrow_function` | replaced |
+| `return delay + …` made `return Math.min(delay + …, maxDelayMs)` | `return_statement` | `binary_expression` → `call_expression` holding it | wrapped |
+| `{ once: true }` given `signal: done.signal` | `object` | none → `pair` | inserted |
+| `f(a, b)` made `f(a)` | `arguments` | `identifier` → none | removed |
+| `done.abort()` made `listening.abort()` | `member_expression` | `identifier`, its text | replaced, a rename |
+| `AggregateError([lastError], m)` made `AggregateError(errors, m)` | `arguments` | `array` → `identifier` | replaced |
+| `if (ready) startEngine(…);` given a block and `log();` | `if_statement` | `expression_statement` → `statement_block` holding it | wrapped, `log();` inserted in it |
+| the abort handler moved out for `onAbort` | `arguments` | `arrow_function`, paired elsewhere → `identifier` | replaced, its old content moved |
+
+**For the user to settle:** a wrap drawn as one change with what's
+carried kept inside it; carryover only as a value operated on; a slot
+whose old content moved drawn as replaced, its old side the move's; and
+whether a statement most of whose slots changed is one replacement of
+the statement, as rewritten is now.
+
+**Settled with the user, 2026-12-05, and built.** Wrapped and unwrapped
+are left out of this branch, semantic notions of their own for the wrapped
+and unwrapped reading after it: "im not convinced ists sematnically wrapped
+here... though maybe we leave those out for this branch and then revisit
+it". `Math.min` round the delay is a replacement, the return's value a call
+where it was a sum, the delay carried over inside it: "all replacements
+have a new components thats what makes them replacements... but they
+arent completely new". What carries over stays plain inside the
+replacement, styled as carried over once the editor can draw a box within
+a box: "we dont have great supporint for embedding / stacking
+change-boxes". Taken from tools like difftastic only as far as their macro
+shape: "they are rather basic... and dont dont semantic stuff like we
+are". As built, `slotsOf__Roles` and `gapsOf__Pair`: a slot is the gap
+between two children of the stable ancestor that stayed paired, in order,
+of the same type, a word the same word; a gap holding something either
+side is one replacement; a gap that only gains or loses is a slot per
+child, a mark that only separates going with the child beside it, so two
+statements put in together are two things put in and a pair put in with
+its comma one. The reading keeps its units for the agent and gains its
+`slots` for what's drawn; boxes take their kind and group from the slots,
+moves from the units, `VERSION_BOXES` 3. A subtree too small for the
+matcher to pair, `delay * 2`, isn't carried, so a slot holding one reads as
+replaced whole.
+
+**Judged by the user on doctor's own drawings, round 1, 2026-12-05, and
+built.** Sixteen changes, each landed through the core as an agent's
+hand-back and drawn by doctor's page, cut to what was there and what's
+there now, the user marking each yay, kinda or nay
+(`.claude-session/artifacts/boxes-round1`; drawn by the scratch
+`frames/render.ts`). Ten yay: the callback in place of resolve, an option
+put in, an argument taken out, a rename, an array made a name, two
+statements put in, a condition turned round, a loop made a reduce ("assuming
+let maps to const and 0 maps to that assiment expression"), several edits
+in one call, a template's part. The rest gave four rules, which replace the
+slot per child above:
+
+- **A replacement is whole**, what the slot held and what it holds, one
+  box either side, what's carried over plain inside it, styled later:
+  `Math.min` round the sum "should probably be the whole expression...
+  all replacements have a corresponding thing that was replaced which would
+  make the orignal binary expression have a change box", and its mirror.
+- **A statement is never swallowed**: where a replaced slot keeps a
+  statement it held, each statement new in it is its own box, and the rest,
+  braces given to an `if`, its own again, the kept statement plain: "the
+  log statement/expression should be new as one... and then i guess the
+  braces as like a wrapping in the future... and probably new as now... but
+  separate from the log new". An edit inside the kept statement is a
+  replacement of its own, its two sides one box.
+- **Runs fuse**: a slot that only gains or loses is one box for all that
+  isn't a statement, separators with it, a box per statement: "all three of
+  those actually as one unified change box in that case is probably
+  better", "runs of inserts can be unified".
+- **A move inside a change is drawn as that change**, a move only where it
+  stands alone: the handler moved out to `onAbort` is the new declaration
+  put in whole and the argument's slot, the handler, replaced by `onAbort`:
+  "that is probably the easiest least wrong way that is correc... though
+  that interpretation loses the move/carry-over of the arrow function from
+  raw inline argument to assignment expression... hmmm". An extraction draws
+  the same way: the statements moved out replaced by the call. A move that
+  stands alone, its old place only losing it, is still a move, the agent
+  told of it whole, what's put in round it landing as its own pieces.
+
+As built: `slotsOf__Gap`, a gap's slots either side by the rules,
+`spanOf__Members` the whole of a side, `runsOf__Members` the runs,
+`unitsOf__Kept` a side that keeps a statement, given only the leaves
+whose nearest stable ancestor is the gap's, its inner edits keyed by the
+statement's id before; `boxedOf__Span` drops a move a slot covers. The
+cut follows the slots, `joinedOf__Slots`: a slot replaced whole either
+side is one change, every change it touches joined, grown into the kept
+text round them as far as the slot reaches, as far both sides, so the
+changes still rebuild what's proposed, and only where what's kept between
+them is in the slot, a statement moved past a log and wrapped in
+`queueMicrotask` left three changes where joining had taken the log in.
+The editor marks a line put in by its ink, its indent no part of it, so a
+statement put in alone on its line is `+`, where it had been `~`.
+`VERSION_BOXES` 4. The agent's told an extraction's or a handler's move
+inside the change that replaces it, in its holds, but not as a whole move.
+
+**Rounds 2 to 5, judged before building, 2026-12-05, and built.** From
+round 2 on, at the user's word, each round showed my reading of the rules
+before any code: "we shouldnt have done round 2 before you actually
+implemented the new rules... continue giving me different cases to
+judge"; rounds 3 to 5 were sketched by hand in the editor's style, with
+JSON, TypeScript and Markdown beside JavaScript "to help pull apart what
+is content specific vs universal" (`.claude-session/artifacts/boxes-round2`
+to `-round5`). What they settled, beside round 1's four:
+
+- **An edit taking in what moved, taken out and put in whole, for now**: a
+  call moved past two statements and wrapped in `queueMicrotask`, the old
+  statement taken out and the new put in, `slotsOf__Moves`; "B honestly is
+  fine as well and may actually be preferable to start for now". A move
+  and a replacement, each its own proposal, is the aim. An edit beside
+  what moved, a number in a function moved, keeps the move, the edit inside
+  it, as a move's parts are cut round it.
+- **What's wholly new one box; a wrap a replacement, whole, for this
+  branch.** A wrap is a lowering, something kept now inside a new construct
+  where it stood, that means something; an unwrap its lifting: "a semantic
+  lift or lowering makes it a wrap or unwrap... though that still requires
+  some per language / kind coordination". So a try round statements, an if
+  round a statement, `Math.min` round a sum, `String(value)`, a value made
+  a list, Markdown's emphasis, code span and link round words: each a
+  replacement whole, `isLowered__Carried` and `addedOf__Carried`; "those
+  are whole replacements for now.. as long as we note and address and add
+  the new semantic change kinds after the branch". New neighbours in a list
+  are no wrap, sentences round a kept sentence; nor is syntax that means
+  nothing, braces given to an if's body, which each module names,
+  `isTransparent`, the core's hook beside `isUnit` and `isNamed`:
+  JavaScript's and TypeScript's blocks and parentheses, TypeScript's
+  parenthesised types, none of JSON's or Markdown's.
+- **What's carried into a new statement makes that statement its
+  replacement**: an arrow's value made a block that logs and returns it,
+  `return x * 2;` replacing `x * 2`, the braces and `log(x);` put in, and
+  the mirror, `statementedOf__Carried`.
+- **A reordered item is a move of just the item**, however short, if it's a
+  construct untouched, a property moved to the front, `unmatchedOf__Moves_Short`
+  letting it be; a word alone paired with a twin out of order still isn't.
+  Its commas, changed round it, are boxes of their own, as the user chose
+  for a separator in 28, where sketched unboxed, since a change of a comma
+  alone must be drawn.
+- **A separator on another line from what it joins is its own box**: the
+  comma after a kept value, the key put in on the next line its own;
+  `runsOf__Members`.
+- **Text by its words**: a string's text, as a comment's, so `was` put in a
+  message is put in, `isProse`; but text with no space and a mark inside,
+  a version, a path, is one token, `isToken__Prose`, where `1.0.0` made
+  `1.1.0` had read by its dots.
+- **What's added on one side of what's kept is put in**: `.map(format)`,
+  `await`, `!`, `new`, `...`, `as Config`, `<void>`, `?: AbortSignal`,
+  `= 1000`; round both sides it's a wrap, above. Read by the words carried,
+  in order, `addedOf__Carried`.
+
+Built with them, in the matcher: **what's wrapped where it stood is in
+place**, `isInPlace__Pair`, the nearest matched ancestors through what's new
+paired, so a pair whose parent's new isn't moved nor a stray; and **found
+inside the new node**, `wrappedOf__Children`, by its shape or its words in
+order, only where it stood among its siblings and, a value, never through
+a statement, so `resolve` passed isn't carried into the callback that calls
+it. In the cut: a joined change's guard judges what's kept between by its
+content, the line break after a statement an if's put round aside; and a
+slot inside another's whole replacement is dropped, no box inside a box in
+one change: "just dont shoehorn that part when you reffactor". Markdown's
+module gives emphasis, strong, struck, code spans and links nodes, so its
+wraps are seen. Every judged case is a hand test, `tests/Judged.test.ts`,
+its drawing in `tests/judged.ts`, read and written by `tests/drawn.ts`.
+
+**Round 6, doctor's own drawings of the rules built, 2026-12-05.** Twenty
+yay. Kinda, valid for now: the call moved and wrapped, "its impossible to
+tell what moved... like they swapped really"; the reordered property and
+keys, their commas boxed, "maybe another interpretation would be the commas
+a separate move". Nay, and built: terms grouped round a new clause, "just a
+replacement/wrap for (((parent.kind ... parent))", the term before them
+kept, so JavaScript's and TypeScript's modules give a chain of one
+operator its terms as siblings, `isChain`, `a && b && c` parsed as `(a && b)
+&& c` no more; two statements merged into one call, "const documents
+statement is replace with const opened statement and documents.handle is
+removed", a change touching a slot only by what it holds, its point alone
+never, `joinedOf__Slots`. Nay, and already so once the move's said: a
+function moved and edited, "the move change box around the whole function
+block.. .with the replacement nested embedded within it", the landing
+making the edit inside the move a proposal of its own, drawn inside it;
+the round's frame had said no move, so the frames now say moves as an
+agent would. Rounds are now a rule of their own, `.claude/rules/judging.md`,
+yay, kinda, nay and maybe.
+
+**To come after the branch, soon:** wrapped and unwrapped as change kinds of
+their own, a colour of their own that overloads none of the eight, burgundy
+the user's thought, the box whole as a replacement's, "not the edges
+only", the added pieces maybe marked inside once a box inside a box in one
+change is designed: "the thing that should maybe styled differently are
+the wrapped boxes since the need a matching pair". And the move and
+replacement for an edit taking in what moved, each its own proposal: "it
+could be a move for one proposal.. .and a wrap/lower for another
+proposal". And **swapped**, two places trading what they hold, a special
+case of a move as a wrap is of a replacement: "maybe we need to add a swap
+semantic change concept... which is a special case of move... kind like
+how wrap/unwrap is special case of replacment"; and a reordered item's
+commas maybe a move of their own.
+
+**How it's judged, beyond the tests:** the planted properties, which know
+the truth; the history measure's cost on its 2,653 real changes and its
+symmetry, wrapped and unwrapped mirroring, the 487 asymmetric readings to
+fall; and a page of a sample of real changes read the old way and the new,
+for the user to look through.
+
 ## the pieces
 
 1. **a structure module**, per kind of file, given in: a text's tree,

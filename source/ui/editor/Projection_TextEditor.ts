@@ -3102,9 +3102,12 @@ interface _Api___markerOf__Line_ {
   ranges_Spacing: Array<_Range_Text_>
 }
 
-// a line's mark: what's whole on it, put in, taken out or moved; or
-// changed, where any change is on it, or spacing changes beside what else
-// a change does, drawn round nothing, over a character of it
+// a line's mark: what's whole on it, put in, taken out or moved, its ink
+// from the first character that isn't space to the last, the indent it's
+// put in at no part of what it is, so a statement put in alone on its line
+// is put in, where it had been called changed, its indent outside its box;
+// or changed, where any change is on it, or spacing changes beside what
+// else a change does, drawn round nothing, over a character of it
 function markerOf__Line({
   side,
   texts,
@@ -3115,6 +3118,10 @@ function markerOf__Line({
   ranges_Spacing
 }: _Api___markerOf__Line_): _Marker_Gutter_ {
   const count = countOf__CodePoints(texts[line] ?? "")
+  const codePoints = Array.from(texts[line] ?? "")
+  const first_Ink = codePoints.findIndex((codePoint) => !REGEXP_SPACING.test(codePoint))
+  const from_Ink = first_Ink === -1 ? 0 : first_Ink
+  const to_Ink = first_Ink === -1 ? count : codePoints.findLastIndex((codePoint) => !REGEXP_SPACING.test(codePoint)) + 1
   const kinds_Whole: Array<_Kind_Change_> = [
     "MOVED",
     SIDEMAP__SIDE_RUN[side].kind_Whole
@@ -3143,8 +3150,8 @@ function markerOf__Line({
               span_Line.to
             )
             : covered,
-          0
-        ) >= count
+          from_Ink
+        ) >= to_Ink
     if (isWhole) return MARKERMAP__KIND_CHANGE[kind_Whole]
   }
   const isSpaced = ranges_Spacing.some((range_Spacing) => orderOf__Positions({
