@@ -948,6 +948,7 @@ function changeOf__Agent({
     from + Math.floor(change_Agent.length * (count_Line - from + 1))
   )
   return {
+    boxed: { kind: "COMPARED" as const },
     kind: "REPLACE",
     reading: "EDITED",
     within: [],

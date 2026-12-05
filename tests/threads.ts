@@ -111,6 +111,7 @@ function proposedOf({
       from,
       to,
       change: {
+        boxed: { kind: "COMPARED" as const },
         kind: "REPLACE",
         range: {
           from: positionOf__Index({

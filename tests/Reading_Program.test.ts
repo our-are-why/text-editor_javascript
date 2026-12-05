@@ -37,7 +37,7 @@ test("the program tells the core each open task's problems as the core changes: 
     shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("const ATTEMPTS = 5;\n"), isPresent: true })
     shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
     const edited = (line: string) => {
-      const changes: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: textOf(line) }]
+      const changes: [_Change_] = [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: textOf(line) }]
       shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: `test:${line}`, transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" }, source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes }] } })
     }
     const settled = async (isDone: () => boolean) => {
@@ -52,7 +52,7 @@ test("the program tells the core each open task's problems as the core changes: 
   }
 })
 
-test("the program reads each proposal not read yet by its file's syntax and tells the core: a proposal handed back, unread as it lands, read, its change's parts by unit", async () => {
+test("the program reads each change not read yet by its file's syntax, the core's own reading, and tells the core: an edit of yours, unread as you type it, read, 5 made 6 one replacement; where it had read each proposal whole after it landed, a second diff", async () => {
   const dir_Project = await mkdtemp(join(tmpdir(), "doctor-reading-"))
   await Bun.write(join(dir_Project, "retry.js"), "const ATTEMPTS = 5;\n")
   await Bun.write(join(dir_Project, ".doctor", "config.json"), JSON.stringify({ structures: { js: "doctor:javascript" } }))
@@ -61,25 +61,18 @@ test("the program reads each proposal not read yet by its file's syntax and tell
   try {
     const shell = program.shell
     shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("const ATTEMPTS = 5;\n"), isPresent: true })
-    shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "More tries.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
-    shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-    const job_Shell = shell.jobOf("j-1")
-    const task = shell.taskOf("T-1")
-    const given = job_Shell?.state.kind === "BEING_WORKED_ON" ? job_Shell.state.givens[0] : undefined
-    if (job_Shell === undefined || task === undefined || given === undefined) throw new Error("no job taken")
-    const files = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf("const ATTEMPTS = 6;\n") }]
-    const changes = changesOf__Copy({ readings: [], files })
-    const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], structures: {}, grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: [{ path: "retry.js", first: 1, last: 1, why: "" }], units: [], proposals: [{ aim: { kind: "NEW" }, title: "Try more", why: "Five isn't enough.", changes: changes.map((change) => ({ number: change.number, reading: "AS_READ" as const })), ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "More tries." }] } })
-    expect(checked.issues).toEqual([])
-    shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
-    const readingOf = () => {
-      const task_Now = shell.taskOf("T-1")
-      return task_Now?.kind === "OPEN" ? task_Now.proposals.find((proposal) => proposal.id === "j-1.1")?.reading : undefined
+    shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "More tries.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
+    const changes: [_Change_] = [{ boxed: { kind: "UNREAD" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf("6") }]
+    shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:6", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" }, source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes }] } })
+    const boxedOf = () => {
+      const task = shell.taskOf("T-1")
+      const change = task?.kind === "OPEN" ? task.heads.find((head) => head.path === "retry.js")?.proposed.find((changes_Source) => changes_Source.source === "yours")?.changes[0] : undefined
+      return change?.kind === "REPLACE" ? change.boxed : undefined
     }
-    for (let tries = 0; tries < 200 && readingOf()?.kind !== "READ"; tries += 1) await Bun.sleep(10)
-    const reading = readingOf()
-    expect(reading?.kind === "READ" ? reading.changes.map((change) => [change.before, change.after, change.parts.map((part) => [part.kind, part.side, part.role])]) : reading).toEqual([
-      ["5", "6", [["EDITED", "BEFORE", "TAKEN_OUT"], ["EDITED", "AFTER", "PUT_IN"]]]
+    for (let tries = 0; tries < 200 && boxedOf()?.kind !== "READ"; tries += 1) await Bun.sleep(10)
+    const boxed = boxedOf()
+    expect(boxed?.kind === "READ" ? boxed.boxes.map((box) => [box.kind, box.from_Before, box.to_Before, box.from_After, box.to_After]) : boxed).toEqual([
+      ["REPLACED", 0, 1, 0, 1]
     ])
   }
   finally {

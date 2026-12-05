@@ -18,6 +18,7 @@ import {
   stepsOf__Document,
   carried__Position,
   keptOf__Texts,
+  BOXED_UNREAD,
   flatOf__Text,
   type _TEXT_Step_Transaction_,
   type _Piece_Text_
@@ -798,6 +799,7 @@ function yoursOf__Edit({
           next: joinedOf__Texts(texts),
           reading: "EDITED",
           within: [],
+          boxed: BOXED_UNREAD,
           kept: keptOf__Texts({
             text_Replaced: flatOf__Text(textIn__Range({
               text_Model: model_TextEditor.document,
@@ -1782,6 +1784,7 @@ function groupsOf__Words({
         next: joinedOf__Texts(texts),
         reading: "EDITED",
         within: [],
+        boxed: BOXED_UNREAD,
         kept: keptOf__Texts({
           text_Replaced: flatOf__Text(textIn__Range({
             text_Model: document,

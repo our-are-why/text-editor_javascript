@@ -380,9 +380,6 @@ function taskOf__Content({
         },
         round: {
           kind: "NONE"
-        },
-        reading: {
-          kind: "UNREAD"
         }
       })),
       ...elsewhere.flatMap((counted) => counted.proposals)
@@ -644,9 +641,6 @@ function countedOn__Path({
       },
       round: {
         kind: "NONE" as const
-      },
-      reading: {
-        kind: "UNREAD" as const
       }
     }
   }))

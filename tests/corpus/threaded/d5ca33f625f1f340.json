@@ -1,0 +1,29 @@
+{
+ "message": "{\"document\":{\"lines\":[\"\"],\"marks\":[]},\"proposed\":[{\"source\":\"s0\",\"changes\":[{\"boxed\":{\"kind\":\"COMPARED\"},\"kind\":\"REPLACE\",\"range\":{\"from\":{\"line\":0,\"offset\":0},\"to\":{\"line\":0,\"offset\":0}},\"next\":{\"lines\":[\"\"],\"marks\":[]},\"reading\":\"EDITED\",\"within\":[{\"source\":\"s1\",\"changes\":[{\"boxed\":{\"kind\":\"COMPARED\"},\"kind\":\"REPLACE\",\"range\":{\"from\":{\"line\":0,\"offset\":0},\"to\":{\"line\":0,\"offset\":0}},\"next\":{\"lines\":[\"\"],\"marks\":[]},\"reading\":\"EDITED\",\"within\":[],\"kept\":{\"kind\":\"COMPARED\"}}]}],\"kept\":{\"kind\":\"COMPARED\"}}]}]} edited at {\"kind\":\"CHANGE\",\"source\":\"s1\",\"index\":0,\"on\":{\"kind\":\"CHANGE\",\"source\":\"s0\",\"index\":0,\"on\":{\"kind\":\"DOCUMENT\"}}} 0–0 to \"\" and undone gives {\"document\":{\"lines\":[\"\"],\"marks\":[]},\"proposed\":[{\"source\":\"s0\",\"changes\":[{\"boxed\":{\"kind\":\"UNREAD\"},\"kind\":\"REPLACE\",\"range\":{\"from\":{\"line\":0,\"offset\":0},\"to\":{\"line\":0,\"offset\":0}},\"next\":{\"lines\":[\"\"],\"marks\":[]},\"reading\":\"EDITED\",\"within\":[{\"source\":\"s1\",\"changes\":[{\"boxed\":{\"kind\":\"COMPARED\"},\"kind\":\"REPLACE\",\"range\":{\"from\":{\"line\":0,\"offset\":0},\"to\":{\"line\":0,\"offset\":0}},\"next\":{\"lines\":[\"\"],\"marks\":[]},\"reading\":\"EDITED\",\"within\":[],\"kept\":{\"kind\":\"COMPARED\"}}]}],\"kept\":{\"kind\":\"COMPARED\"}}]}]}",
+ "input": [
+  "",
+  [
+   {
+    "at": 0,
+    "length": 0,
+    "source": 0,
+    "text": "",
+    "within": [
+     {
+      "at": 0,
+      "length": 0,
+      "source": 1,
+      "text": "",
+      "within": []
+     }
+    ]
+   }
+  ],
+  {
+   "path": 1,
+   "at": 0,
+   "length": 0,
+   "text": ""
+  }
+ ]
+}

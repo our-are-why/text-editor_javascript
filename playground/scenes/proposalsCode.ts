@@ -3,7 +3,10 @@ import {
   MODULE_PLAINTEXT,
   MODULE_READING_TEXT
 } from "../../source/ui/editor/index.ts"
-import { parseTexts_Line } from "../../source/core/documents/index.ts"
+import {
+  parseTexts_Line,
+  BOXED_COMPARED
+} from "../../source/core/documents/index.ts"
 import { ACTIONS_REVIEW } from "../../source/ui/host/index.ts"
 import { projectedOf } from "../projected.ts"
 import { readingTime } from "./code.ts"
@@ -35,9 +38,9 @@ const proposalsCode: _Scene_ = {
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT,
     proposed: [
-      { source: "faster", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 11, offset: offset_230 }, to: { line: 11, offset: offset_230 + 3 } }, multilineText: "250", marks: [] }] },
-      { source: "check", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 12, offset: 0 }, to: { line: 15, offset: 0 } }, multilineText: "", marks: [] }] },
-      { source: "minutes", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 15, offset: 0 }, to: { line: 15, offset: (texts_readingTime[15] ?? "").length } }, multilineText: "  const minutes = countWords(text) / wordsPerMinute;\n  return Math.max(1, Math.round(minutes));", marks: [] }] }
+      { source: "faster", changes: [{ boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 11, offset: offset_230 }, to: { line: 11, offset: offset_230 + 3 } }, multilineText: "250", marks: [] }] },
+      { source: "check", changes: [{ boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 12, offset: 0 }, to: { line: 15, offset: 0 } }, multilineText: "", marks: [] }] },
+      { source: "minutes", changes: [{ boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 15, offset: 0 }, to: { line: 15, offset: (texts_readingTime[15] ?? "").length } }, multilineText: "  const minutes = countWords(text) / wordsPerMinute;\n  return Math.max(1, Math.round(minutes));", marks: [] }] }
     ],
     proposals: [
       { source: "faster", title: "A faster reader: 250 words a minute", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "Adults read prose at about 250 words a minute; 230 makes every estimate a little long.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] },

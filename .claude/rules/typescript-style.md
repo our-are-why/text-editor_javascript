@@ -37,7 +37,9 @@ sample in a scene's template literal, is content: leave it as written.
   over the core: `ui/jsx/`, the JSX runtime; `ui/editor/`, the text editor;
   `ui/board/`, every task of the project; `ui/host/`, the editor's and the
   board's host, their asks made into the core's commands and the core's state
-  into what they draw, each editor's file and mode its own; `ui/languages/`,
+  handed to what they draw as the core states it, never interpreted on the
+  way, what's boxed in a change and how the core's to say; each editor's
+  file and mode its own; `ui/languages/`,
   the language modules a host gives an editor, made from TextMate grammars,
   the engine, the grammars and the theme the host's to give; `ui/palette/`,
   doctor's palette, a colour for each thing doctor says, a point a host

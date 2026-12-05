@@ -26,6 +26,14 @@ export {
   type _RECORDED_Kept_Change_,
   type _COMPARED_Kept_Change_,
   type _Stretch_Kept_,
+  type _Boxed_Change_,
+  type _READ_Boxed_Change_,
+  type _COMPARED_Boxed_Change_,
+  type _UNREAD_Boxed_Change_,
+  type _Box_Change_,
+  type _Kind_Box_,
+  BOXED_COMPARED,
+  BOXED_UNREAD,
   KEPT_NONE,
   KEPT_COMPARED,
   keptOf__Texts,
@@ -160,6 +168,7 @@ interface _REPLACE_Change_ extends __BASE_Change_<"REPLACE"> {
   reading: _Reading_Change_
   within: Array<_Changes_Source_>
   kept: _Kept_Change_
+  boxed: _Boxed_Change_
 }
 
 type _Reading_Change_ = "EDITED" | "REWRITTEN"
@@ -181,6 +190,31 @@ interface _Stretch_Kept_ {
   to: number
   at: number
 }
+
+type _Boxed_Change_ = _READ_Boxed_Change_ | _COMPARED_Boxed_Change_ | _UNREAD_Boxed_Change_
+
+interface __BASE_Boxed_Change_<Kind extends string> {
+  kind: Kind
+}
+
+interface _READ_Boxed_Change_ extends __BASE_Boxed_Change_<"READ"> {
+  boxes: Array<_Box_Change_>
+}
+
+interface _COMPARED_Boxed_Change_ extends __BASE_Boxed_Change_<"COMPARED"> {}
+
+interface _UNREAD_Boxed_Change_ extends __BASE_Boxed_Change_<"UNREAD"> {}
+
+interface _Box_Change_ {
+  kind: _Kind_Box_
+  from_Before: number
+  to_Before: number
+  from_After: number
+  to_After: number
+  unit: string
+}
+
+type _Kind_Box_ = "REPLACED" | "INSERTED" | "REMOVED" | "MOVED"
 
 interface _MOVE_Change_ extends __BASE_Change_<"MOVE"> {
   at: _Position_Text_
@@ -256,6 +290,7 @@ interface _REPLACE_Change_Host_ extends __BASE_Change_Host_<"REPLACE"> {
   marks: Array<_Mark_Text_>
   reading: _Reading_Change_
   within: Array<_Changes_Host_>
+  boxed: _Boxed_Change_
 }
 
 interface _MOVE_Change_Host_ extends __BASE_Change_Host_<"MOVE"> {
@@ -453,6 +488,7 @@ function changeOf__Host({
       changes_Host: changes_Within,
       text_On: next
     })),
+    boxed: change_Host.boxed,
     kept: keptOf__Texts({
       text_Replaced: isInside__Range({
         text_Model: text_On,
@@ -1131,7 +1167,7 @@ function appliedOf__Step_Text({
     steps_Inverse: [
       step_Inverse_First,
       ...steps_Inverse_Rest,
-      ...JSON.stringify(kept_Edited) === JSON.stringify(change_Edited.kept)
+      ...JSON.stringify(kept_Edited) === JSON.stringify(change_Edited.kept) && (change_Edited.boxed.kind === "UNREAD" || flatOf__Text(applied.model_TextEditor.document) === flatOf__Text(change_Edited.next))
         ? []
         : [
           {
@@ -1226,7 +1262,8 @@ function modelWith__Text({
           ...change,
           next: model_Text.document,
           within: model_Text.proposed,
-          kept: kept.kind === "EDITED" ? kept.kept : change.kept
+          kept: kept.kind === "EDITED" ? kept.kept : change.kept,
+          boxed: flatOf__Text(model_Text.document) === flatOf__Text(change.next) ? change.boxed : BOXED_UNREAD
         }
       })
     },
@@ -1487,7 +1524,10 @@ function joined__Text_Line(
 
 interface _Api___mapped__NonEmpty_<Item, Mapped> {
   items: _NonEmpty_<Item>
-  map: (item: Item) => Mapped
+  map: (
+    item: Item,
+    index: number
+  ) => Mapped
 }
 
 function mapped__NonEmpty<Item, Mapped>({
@@ -1499,8 +1539,8 @@ function mapped__NonEmpty<Item, Mapped>({
     ...rest
   ] = items
   return [
-    map(first),
-    ...rest.map((item) => map(item))
+    map(first, 0),
+    ...rest.map((item, index) => map(item, index + 1))
   ]
 }
 
@@ -1620,7 +1660,13 @@ function carriedOf__Change({
         range
       })
         ? KEPT_NONE
-        : change.kept
+        : change.kept,
+      boxed: isTouched__Change({
+        change,
+        range
+      })
+        ? BOXED_UNREAD
+        : change.boxed
     }
     : {
       kind: "MOVE",
@@ -2951,6 +2997,14 @@ function splicesCarried__Change_Flat({
         }
       ]
   })
+}
+
+const BOXED_COMPARED: _Boxed_Change_ = {
+  kind: "COMPARED"
+}
+
+const BOXED_UNREAD: _Boxed_Change_ = {
+  kind: "UNREAD"
 }
 
 const KEPT_NONE: _Kept_Change_ = {

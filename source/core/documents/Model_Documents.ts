@@ -24,6 +24,7 @@ import {
   mapped__NonEmpty,
   keptOf__Texts,
   KEPT_NONE,
+  BOXED_UNREAD,
   type _Id_Text_,
   type _CHANGE_Id_Text_,
   type _TEXT_Step_Transaction_
@@ -998,6 +999,7 @@ function changesOf__Texts({
       }),
       reading: "EDITED",
       within: [],
+      boxed: BOXED_UNREAD,
       kept: keptOf__Texts({
         text_Replaced: flatOf__Text(textIn__Range({
           text_Model: text_Before,
@@ -1704,7 +1706,8 @@ function shiftedOf__Change({
       next: change.next,
       reading: change.reading,
       within: change.within,
-      kept: change.kept
+      kept: change.kept,
+      boxed: change.boxed
     }
 }
 
@@ -3249,6 +3252,7 @@ function restatedAt__Text({
           },
           reading: "EDITED",
           within: [],
+          boxed: BOXED_UNREAD,
           kept: KEPT_NONE
         }
       ],
@@ -3588,6 +3592,7 @@ function KEEP_changesOf__Settle({
       }),
       reading: change.kind === "REPLACE" ? change.reading : "EDITED",
       within: [],
+      boxed: BOXED_UNREAD,
       kept: keptOf__Texts({
         text_Replaced: before.slice(
           count_Head,

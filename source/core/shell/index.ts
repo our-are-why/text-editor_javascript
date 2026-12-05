@@ -121,8 +121,12 @@ import {
   type _Note_Handed_
 } from "./Copy_Shell.ts"
 import {
-  type _Api___readingOf__Proposal_,
-  readingOf__Proposal,
+  type _Api___boxedOf__Head_,
+  boxedOf__Head,
+  type _Api___comparedOf__Proposed_,
+  comparedOf__Proposed,
+  type _Api___isUnread__Proposed_,
+  isUnread__Proposed,
   type _Api___problemsOf__Task_,
   problemsOf__Task,
   type _Api___problemsIn__Task_,
@@ -147,8 +151,12 @@ import type {
 
 export {
   _Shell_,
-  type _Api___readingOf__Proposal_,
-  readingOf__Proposal,
+  type _Api___boxedOf__Head_,
+  boxedOf__Head,
+  type _Api___comparedOf__Proposed_,
+  comparedOf__Proposed,
+  type _Api___isUnread__Proposed_,
+  isUnread__Proposed,
   type _Api___problemsOf__Task_,
   problemsOf__Task,
   type _Api___problemsIn__Task_,

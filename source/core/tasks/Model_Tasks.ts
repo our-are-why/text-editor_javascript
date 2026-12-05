@@ -2,9 +2,7 @@ import type {
   _Head_Document_,
   _Selected_Text_,
   _Text_Model_,
-  _Kind_Unit_,
-  _Side_Part_,
-  _Role_Part_
+  _Changes_Source_
 } from "../documents/index.ts"
 
 export {
@@ -57,12 +55,6 @@ export {
   type _ANSWERED_State_Question_,
   type _LAPSED_State_Question_,
   type _Proposal_Tasks_,
-  type _Reading_Proposal_,
-  type _UNREAD_Reading_Proposal_,
-  type _READ_Reading_Proposal_,
-  type _UNREADABLE_Reading_Proposal_,
-  type _Change_Reading_,
-  type _Part_Reading_,
   type _Effect_Proposal_Tasks_,
   type __BASE_Effect_Proposal_Tasks_,
   type _CHANGE_Effect_Proposal_Tasks_,
@@ -129,7 +121,7 @@ export {
   type _RENAME_Command_Tasks_,
   type _MOVE_FILE__Command_Tasks_,
   type _SUMMARIZE_Command_Tasks_,
-  type _READ_PROPOSAL__Command_Tasks_,
+  type _READ_HEAD__Command_Tasks_,
   type _APPLY_Command_Tasks_,
   type _CANCEL_Command_Tasks_,
   type _DISCARD_Command_Tasks_,
@@ -354,37 +346,6 @@ interface _Proposal_Tasks_ {
   decision: _Decision_Proposal_Tasks_
   dismissal: _Dismissal_Proposal_
   round: _Round_Proposal_
-  reading: _Reading_Proposal_
-}
-
-type _Reading_Proposal_ = _UNREAD_Reading_Proposal_ | _READ_Reading_Proposal_ | _UNREADABLE_Reading_Proposal_
-
-interface __BASE_Reading_Proposal_<Kind extends string> {
-  kind: Kind
-}
-
-interface _UNREAD_Reading_Proposal_ extends __BASE_Reading_Proposal_<"UNREAD"> {}
-
-interface _READ_Reading_Proposal_ extends __BASE_Reading_Proposal_<"READ"> {
-  changes: Array<_Change_Reading_>
-}
-
-interface _UNREADABLE_Reading_Proposal_ extends __BASE_Reading_Proposal_<"UNREADABLE"> {}
-
-interface _Change_Reading_ {
-  before: string
-  after: string
-  parts: Array<_Part_Reading_>
-}
-
-interface _Part_Reading_ {
-  unit: number
-  kind: _Kind_Unit_
-  isMoved: boolean
-  side: _Side_Part_
-  role: _Role_Part_
-  from: number
-  to: number
 }
 
 type _Round_Proposal_ = _NONE_Round_Proposal_ | _ASKED_Round_Proposal_
@@ -501,7 +462,7 @@ interface _Resolution_Task_ {
 
 type _How_Resolution_ = "APPLIED" | "CANCELED" | "DISCARDED"
 
-type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _KEEP_Command_Tasks_ | _SEE_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_ | _READ_PROPOSAL__Command_Tasks_
+type _Command_Tasks_ = _DRAFT_Command_Tasks_ | _KEEP_Command_Tasks_ | _SEE_Command_Tasks_ | _REQUEST_Command_Tasks_ | _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _START_Command_Tasks_ | _STOP_Command_Tasks_ | _PROPOSE_Command_Tasks_ | _ADDRESS_Command_Tasks_ | _ASK_Command_Tasks_ | _ANSWER_Command_Tasks_ | _LAPSE_Command_Tasks_ | _DECIDE_Command_Tasks_ | _DISMISS_PROPOSAL__Command_Tasks_ | _BEGIN_ROUND__Command_Tasks_ | _RESTATE_Command_Tasks_ | _RENAME_Command_Tasks_ | _MOVE_FILE__Command_Tasks_ | _SUMMARIZE_Command_Tasks_ | _APPLY_Command_Tasks_ | _CANCEL_Command_Tasks_ | _DISCARD_Command_Tasks_ | _COLLECT_Command_Tasks_ | _READ_HEAD__Command_Tasks_
 
 interface __BASE_Command_Tasks_<Kind extends string> {
   kind: Kind
@@ -675,10 +636,10 @@ interface _SUMMARIZE_Command_Tasks_ extends __BASE_Command_Tasks_<"SUMMARIZE"> {
   summaries_Document: Array<_Summary_Document_>
 }
 
-interface _READ_PROPOSAL__Command_Tasks_ extends __BASE_Command_Tasks_<"READ_PROPOSAL"> {
+interface _READ_HEAD__Command_Tasks_ extends __BASE_Command_Tasks_<"READ_HEAD"> {
   id_Task: string
-  id_Proposal: string
-  reading: _Reading_Proposal_
+  path: string
+  proposed: Array<_Changes_Source_>
 }
 
 interface _APPLY_Command_Tasks_ extends __BASE_Command_Tasks_<"APPLY"> {
@@ -726,7 +687,7 @@ const HANDLERMAP__TASKS: _HandlerMap__Tasks_ = {
   RENAME: RENAME_modelAfter__Command,
   MOVE_FILE: MOVE_FILE_modelAfter__Command,
   SUMMARIZE: SUMMARIZE_modelAfter__Command,
-  READ_PROPOSAL: READ_PROPOSAL_modelAfter__Command,
+  READ_HEAD: READ_HEAD_modelAfter__Command,
   APPLY: APPLY_modelAfter__Command,
   CANCEL: CANCEL_modelAfter__Command,
   DISCARD: DISCARD_modelAfter__Command,
@@ -1123,9 +1084,6 @@ function PROPOSE_modelAfter__Command({
             rationale: command.proposal.rationale,
             decision: {
               kind: "OPEN"
-            },
-            reading: {
-              kind: "UNREAD"
             }
           }
           : proposal)
@@ -1149,9 +1107,6 @@ function PROPOSE_modelAfter__Command({
             },
             round: {
               kind: "NONE"
-            },
-            reading: {
-              kind: "UNREAD"
             }
           }
         ]
@@ -1520,22 +1475,76 @@ function SUMMARIZE_modelAfter__Command({
   })
 }
 
-function READ_PROPOSAL_modelAfter__Command({
+// a head's changes boxed as the core's reading boxed them, the program
+// having run it, taken only where they're the very changes that were read,
+// each still unread; where any has changed since, nothing's taken, and
+// what's unread is read again
+function READ_HEAD_modelAfter__Command({
   model_Tasks,
   command
-}: _Api___modelAfter__Command_<"READ_PROPOSAL">): _Model_Tasks_ {
+}: _Api___modelAfter__Command_<"READ_HEAD">): _Model_Tasks_ {
   return openChangedIn__Model({
     model_Tasks,
     id_Task: command.id_Task,
-    change: (task) => proposalChangedIn__Task({
-      task,
-      id_Proposal: command.id_Proposal,
-      change: (proposal) => ({
-        ...proposal,
-        reading: command.reading
+    change: (task) => ({
+      ...task,
+      heads: task.heads.map((head) => head.path === command.path && isSame__Unboxed({
+        proposed: head.proposed,
+        proposed_Other: command.proposed
       })
+        ? {
+          ...head,
+          proposed: boxedFrom__Read({
+            proposed: head.proposed,
+            proposed_Read: command.proposed
+          })
+        }
+        : head)
     })
   })
+}
+
+interface _Api___isSame__Unboxed_ {
+  proposed: Array<_Changes_Source_>
+  proposed_Other: Array<_Changes_Source_>
+}
+
+// the same changes, however they're boxed
+function isSame__Unboxed({
+  proposed,
+  proposed_Other
+}: _Api___isSame__Unboxed_): boolean {
+  const unboxed = (key: string, value: unknown) => key === "boxed" ? undefined : value
+  return JSON.stringify(proposed, unboxed) === JSON.stringify(proposed_Other, unboxed)
+}
+
+interface _Api___boxedFrom__Read_ {
+  proposed: Array<_Changes_Source_>
+  proposed_Read: Array<_Changes_Source_>
+}
+
+// each change still unread boxed as it was read, what's stated on its words
+// too; every other as it is
+function boxedFrom__Read({
+  proposed,
+  proposed_Read
+}: _Api___boxedFrom__Read_): Array<_Changes_Source_> {
+  return proposed.map((changes_Source, index_Source) => ({
+    ...changes_Source,
+    changes: changes_Source.changes.map((change, index) => {
+      const change_Read = proposed_Read[index_Source]?.changes[index]
+      return change.kind === "REPLACE" && change_Read?.kind === "REPLACE"
+        ? {
+          ...change,
+          boxed: change.boxed.kind === "UNREAD" ? change_Read.boxed : change.boxed,
+          within: boxedFrom__Read({
+            proposed: change.within,
+            proposed_Read: change_Read.within
+          })
+        }
+        : change
+    }) as _Changes_Source_["changes"]
+  }))
 }
 
 function APPLY_modelAfter__Command({

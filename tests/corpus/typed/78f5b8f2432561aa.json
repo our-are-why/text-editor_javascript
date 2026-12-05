@@ -60,12 +60,18 @@
              "within": [],
              "kept": {
               "kind": "COMPARED"
+             },
+             "boxed": {
+              "kind": "COMPARED"
              }
             }
            ]
           }
          ],
          "kept": {
+          "kind": "COMPARED"
+         },
+         "boxed": {
           "kind": "COMPARED"
          }
         },
@@ -90,6 +96,9 @@
          "reading": "EDITED",
          "within": [],
          "kept": {
+          "kind": "COMPARED"
+         },
+         "boxed": {
           "kind": "COMPARED"
          }
         }

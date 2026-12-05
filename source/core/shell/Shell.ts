@@ -14,7 +14,7 @@ import {
   type _REMOVE_Command_Tasks_,
   type _DISMISS_Command_Tasks_,
   type _COLLECT_Command_Tasks_,
-  type _READ_PROPOSAL__Command_Tasks_,
+  type _READ_HEAD__Command_Tasks_,
   type __BASE_Command_Tasks_,
   type _Status_Request_Tasks_,
   type _On_Question_,
@@ -1349,7 +1349,7 @@ interface _STOP_Command_Shell_ extends __BASE_Command_Shell_<"STOP"> {
 }
 
 interface _TASKS_Command_Shell_ extends __BASE_Command_Shell_<"TASKS"> {
-  command_Tasks: _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _COLLECT_Command_Tasks_ | _READ_PROPOSAL__Command_Tasks_
+  command_Tasks: _EDIT_Command_Tasks_ | _REMOVE_Command_Tasks_ | _DISMISS_Command_Tasks_ | _COLLECT_Command_Tasks_ | _READ_HEAD__Command_Tasks_
 }
 
 interface _PROBLEMS_Command_Shell_ extends __BASE_Command_Shell_<"PROBLEMS"> {
@@ -2672,7 +2672,7 @@ const REASONSMAP__COMMAND_TASKS: _ReasonsMap__Command_Tasks_ = {
   REMOVE: reasonsOf__Request,
   DISMISS: reasonsOf__Request,
   COLLECT: () => ["there's no resolved task there to delete"],
-  READ_PROPOSAL: () => ["there's no open proposal there to read"]
+  READ_HEAD: () => ["there's no open task there with that file to read"]
 }
 
 interface _Api___reasonsOf__Request_ {

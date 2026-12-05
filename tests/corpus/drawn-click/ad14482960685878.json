@@ -37,6 +37,9 @@
        },
        "kept": {
         "kind": "COMPARED"
+       },
+       "boxed": {
+        "kind": "COMPARED"
        }
       }
      ]

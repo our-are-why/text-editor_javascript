@@ -3,11 +3,20 @@ import {
   type _Reading_Change_,
   type _Range_Text_,
   type _Text_Model_,
-  type _Position_Text_
+  type _Position_Text_,
+  type _Boxed_Change_,
+  type _Box_Change_,
+  type _Kind_Box_,
+  BOXED_UNREAD
 } from "./Model_TextEditor.ts"
 import { narrowedOf__Run } from "./Model_Documents.ts"
 import { countOf__CodePoints } from "./Frames_TextEditor.ts"
-import { type _Reading_Structure_ } from "./Structure_Documents.ts"
+import {
+  type _Reading_Structure_,
+  type _Kind_Unit_,
+  type _Side_Part_,
+  type _Role_Part_
+} from "./Structure_Documents.ts"
 
 export {
   type _Unit_Reading_,
@@ -28,7 +37,9 @@ export {
   changesOf__Units,
   type _Api___changesOf__Reading_,
   type _Changes_Reading_,
-  changesOf__Reading
+  changesOf__Reading,
+  type _Api___boxedOf__Span_,
+  boxedOf__Span
 }
 
 interface _Unit_Reading_ {
@@ -1041,4 +1052,212 @@ function positionOf__Offset({
     line,
     offset: offset - starts[line]!
   }
+}
+
+interface _Api___boxedOf__Span_ {
+  reading: _Reading_Structure_
+  from_Before: number
+  to_Before: number
+  from_After: number
+  to_After: number
+  before: string
+  after: string
+  reading_Change: _Reading_Change_
+  key: string
+}
+
+interface _Piece_Span_ {
+  unit: number
+  kind_Unit: _Kind_Unit_
+  side: _Side_Part_
+  role: _Role_Part_
+  from: number
+  to: number
+}
+
+// a change's boxes, the core's to say, from the reading of the texts it's
+// in: by code points into the text it replaces, before, and its next text,
+// after, each part of the reading in it, clipped to it; a unit's part taken
+// out and its part put in at one place, as much of the change kept before
+// each, one box, what it was and what it became, resolve and the arrow
+// function put in its place, where the host had boxed each on its own and
+// the arrow function had read as put in; a change read as rewritten one
+// box, whole, as it's drawn. Unread where the reading's parts don't hold
+// every word of it, as a change cut by lines can hold words the reading
+// keeps, so it's read as it stands instead
+function boxedOf__Span({
+  reading,
+  from_Before,
+  to_Before,
+  from_After,
+  to_After,
+  before,
+  after,
+  reading_Change,
+  key
+}: _Api___boxedOf__Span_): _Boxed_Change_ {
+  const length_Before = to_Before - from_Before
+  const length_After = to_After - from_After
+  if (reading_Change === "REWRITTEN") {
+    return {
+      kind: "READ",
+      boxes: [
+        {
+          kind: length_Before === 0 ? "INSERTED" : length_After === 0 ? "REMOVED" : "REPLACED",
+          from_Before: 0,
+          to_Before: length_Before,
+          from_After: 0,
+          to_After: length_After,
+          unit: `${key}whole`
+        }
+      ]
+    }
+  }
+  const pieces = reading.units.flatMap((unit, index) => unit.parts.flatMap((part): Array<_Piece_Span_> => {
+    const from_Span = part.side === "BEFORE" ? from_Before : from_After
+    const to_Span = part.side === "BEFORE" ? to_Before : to_After
+    const from = Math.max(part.from, from_Span)
+    const to = Math.min(part.to, to_Span)
+    return to <= from
+      ? []
+      : [
+        {
+          unit: index,
+          kind_Unit: unit.kind,
+          side: part.side,
+          role: part.role,
+          from: from - from_Span,
+          to: to - from_Span
+        }
+      ]
+  }))
+  const kept_Before = keptOf__Pieces({
+    pieces,
+    side: "BEFORE",
+    length: length_Before
+  })
+  const kept_After = keptOf__Pieces({
+    pieces,
+    side: "AFTER",
+    length: length_After
+  })
+  if (!isHeld__Side({
+    text: before,
+    kept: kept_Before
+  }) || !isHeld__Side({
+    text: after,
+    kept: kept_After
+  })) return BOXED_UNREAD
+  const partners = new Map<_Piece_Span_, _Piece_Span_>()
+  const partners_Put = new Set<_Piece_Span_>()
+  for (const piece of pieces) {
+    if (piece.role !== "TAKEN_OUT") continue
+    const partner = pieces.find((piece_Other) => piece_Other.role === "PUT_IN" && piece_Other.unit === piece.unit && !partners_Put.has(piece_Other) && kept_After.counts[piece_Other.from] === kept_Before.counts[piece.from])
+    if (partner === undefined) continue
+    partners.set(
+      piece,
+      partner
+    )
+    partners_Put.add(partner)
+  }
+  return {
+    kind: "READ",
+    boxes: pieces
+      .toSorted((
+        piece,
+        piece_Other
+      ) => piece.side === piece_Other.side ? piece.from - piece_Other.from : piece.side === "BEFORE" ? -1 : 1)
+      .flatMap((piece): Array<_Box_Change_> => {
+        if (partners_Put.has(piece)) return []
+        const partner = partners.get(piece)
+        const unit = `${key}${piece.unit}`
+        if (partner !== undefined) {
+          return [
+            {
+              kind: "REPLACED",
+              from_Before: piece.from,
+              to_Before: piece.to,
+              from_After: partner.from,
+              to_After: partner.to,
+              unit
+            }
+          ]
+        }
+        const isBefore = piece.side === "BEFORE"
+        const point_Other = piece.from === 0 ? 0 : isBefore ? length_After : length_Before
+        return [
+          {
+            kind: kindOf__Piece(piece),
+            from_Before: isBefore ? piece.from : point_Other,
+            to_Before: isBefore ? piece.to : point_Other,
+            from_After: isBefore ? point_Other : piece.from,
+            to_After: isBefore ? point_Other : piece.to,
+            unit
+          }
+        ]
+      })
+  }
+}
+
+interface _Api___keptOf__Pieces_ {
+  pieces: Array<_Piece_Span_>
+  side: _Side_Part_
+  length: number
+}
+
+interface _Kept_Pieces_ {
+  isInPiece: Array<boolean>
+  counts: Array<number>
+}
+
+// how much of a side of a change no piece holds, before each place on it
+function keptOf__Pieces({
+  pieces,
+  side,
+  length
+}: _Api___keptOf__Pieces_): _Kept_Pieces_ {
+  const isInPiece = new Array<boolean>(length).fill(false)
+  for (const piece of pieces) {
+    if (piece.side !== side) continue
+    for (let index = piece.from; index < piece.to; index += 1) isInPiece[index] = true
+  }
+  const counts = [0]
+  for (let index = 0; index < length; index += 1) counts.push((counts[index] ?? 0) + (isInPiece[index] === true ? 0 : 1))
+  return {
+    isInPiece,
+    counts
+  }
+}
+
+interface _Api___isHeld__Side_ {
+  text: string
+  kept: _Kept_Pieces_
+}
+
+// every character of a side of a change that isn't spacing in a piece
+function isHeld__Side({
+  text,
+  kept
+}: _Api___isHeld__Side_): boolean {
+  return Array.from(text).every((codePoint, index) => kept.isInPiece[index] === true || /^\s$/u.test(codePoint))
+}
+
+// what a piece's box is, by its role and what became of its unit
+function kindOf__Piece(
+  piece: _Piece_Span_
+): _Kind_Box_ {
+  if (piece.role === "MOVED_OUT" || piece.role === "MOVED_IN") return "MOVED"
+  return KINDMAP__KIND_UNIT[piece.kind_Unit]
+}
+
+type _KindMap__Kind_Unit_ = {
+  [Kind in _Kind_Unit_]: _Kind_Box_
+}
+
+const KINDMAP__KIND_UNIT: _KindMap__Kind_Unit_ = {
+  NEW: "INSERTED",
+  REMOVED: "REMOVED",
+  EDITED: "REPLACED",
+  REWRITTEN: "REPLACED",
+  MOVED: "REPLACED"
 }

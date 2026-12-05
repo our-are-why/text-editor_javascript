@@ -153,6 +153,84 @@ read by its structure soundly.
   tokens with its spacing made plain, isn't needed: a text with no
   problems parses to one tree whatever its spacing.
 
+## the facts, from the diff to what's drawn
+
+Decided 2026-12-05 with the user, piloting the retry demo, after three of
+four bugs hid between the reading and the page: "i thought the whole point
+of the determinisit ast stuff was to to make it fact based"; "why isnt the
+change box stuff happening in the core... that seems to be beyond ui
+itself"; "im not against the host wrapping the ui as a concept... but i am
+against it introducing indirectino between core and ui"; "all of this needs
+to be resolved and handled seamlessly and ergonomically and robustly before
+merging".
+
+Three stages, each one's facts the next one's input, the language's
+structure module a hook into the core wherever a language needs its say:
+
+1. **the diff,** deterministic, the core's: the copy as given against the
+   copy, read by the file's structure module, units, parts and moves. What
+   the agent's told, `holds`, is this, and nothing else.
+2. **the agent's judgment,** recorded by the core as it's said: which
+   changes make a proposal, a stretch read in steps, a change stated on
+   another proposal's words, its own units, rewritten over edited.
+3. **what's boxed,** deterministic, the core's, from 1 and 2 at the
+   landing: each change's boxes, what was there and what's there now,
+   replaced, inserted, removed or moved, the unit each belongs to; a unit's
+   part taken out and its part put in at one place one replacement,
+   `resolve` and the arrow function put in its place. Stored on the change
+   itself, relative to its own texts, so it travels with the change.
+
+What changes a change says what becomes of its boxes, each place that makes
+or transforms one, the type requiring it: texts unchanged, shifted or
+carried untouched, its boxes go with it; trimmed, settled, they're sliced;
+texts changed, an edit of yours inside it or a thread restated, it's unread,
+and read again against the text it's stated on by the core's own reading,
+the program running it with the project's structure modules as it reads a
+landing's proposals now, queued, never on every keystroke inside a command;
+what's unread says so till then. A
+change in a file of no module, or one that doesn't parse, says so: compared
+by its words, explicitly, as a fact like any other, never a reading's
+fallback. Steps, each stated on the step before, are read against it; a
+change stated on another's words takes its parts from the one diff that
+read both, by which change holds them.
+
+The UI only draws: the host hands the editor each change as the core
+states it, by its proposal and its number, never looking one up by its
+text, pairing parts, or comparing words in its place; the editor turns
+boxes into rings, colours and gutter marks, comparing words itself only
+for a change the core says is compared. Held at the test boundary: every
+change of a file read by its syntax is drawn from its boxes, the world's
+pages, the properties' landings and the threaded ones' included.
+
+Replaces: the program's reading of each proposal after it lands,
+`readProposals` and `readingOf__Proposal`, a second diff of other texts;
+and `Reading_Host.ts`, which found a change's reading by its text, paired
+parts and fell back to words, silently. State saved before this loads
+through the check: a change without boxes is unread, read as the program
+starts.
+
+**Built 2026-12-05.** Each replacement carries `boxed`, read with its
+boxes, compared, or unread (`_Boxed_Change_`, `_Box_Change_`, the documents'
+model). A copy's change is boxed from the one diff where it's made,
+`boxedOf__Copy` and `boxedOf__Span`, a unit's part taken out and its part
+put in at one place one replaced box, a rewritten change one box whole; a
+landed change keeps them where it replaces the text they were made for,
+`boxedOf__Placed`, else it's unread; a revision's are its own reading's.
+The pieces cut round a move, the agent's own units, steps, an edit of
+yours, a change your edit touched, a thread restated, and what an older
+doctor saved, land or turn unread, and the program has the core's
+`boxedOf__Head` read them, a proposal's unread changes together as it
+stands, its moves applied, as a piece round a move alone doesn't parse,
+each placed by the pieces of the text applying it; one stated on
+another's words read alone in that one's text, together with its outer
+the threads work to come. `READ_HEAD` takes the boxes only for the very
+changes read. The editor draws a read change's boxes as they are,
+`indexedOf__Box_Change`, comparing words only where a change is
+compared. Gone: `Reading_Host.ts`, `readProposals`, `readingOf__Proposal`,
+a proposal's own `reading`. Held: `tests/boxed.ts` after every planted
+hand-back; tests of each in `Copy_Shell`, `Projection_TextEditor`,
+`Model_TextEditor`, `Saved` and `Reading_Program`.
+
 ## the pieces
 
 1. **a structure module**, per kind of file, given in: a text's tree,

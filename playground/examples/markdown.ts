@@ -15,7 +15,8 @@ import {
   parseTexts_Line,
   type _Range_Text_,
   type _Changes_Host_,
-  type _Change_Host_
+  type _Change_Host_,
+  BOXED_COMPARED
 } from "../../source/core/documents/index.ts"
 import { carriedOf__Model, type _Edit_Example_ } from "../projected.ts"
 import { ACTIONS_REVIEW, ACTIONS_REOPEN, ACTIONS_DISMISS, PROPOSAL_YOURS } from "../../source/ui/host/index.ts"
@@ -119,7 +120,7 @@ function replacing(
   range: _Range_Text_,
   multilineText: string
 ): _Change_Host_ {
-  return { kind: "REPLACE", reading: "EDITED", within: [], range, multilineText, marks: [] }
+  return { boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range, multilineText, marks: [] }
 }
 
 // each proposal's changes, as an agent writes them, keeping the README in

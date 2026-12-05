@@ -1,20 +1,22 @@
 import {
   textWith__Sources,
   piecesWith__Sources,
-  indexOf__Position,
-  type _Changes_Source_,
   readOf__Structure,
+  type _Reading_Structure_,
+  boxedOf__Span,
+  indexOf__Position,
+  mapped__NonEmpty,
+  BOXED_COMPARED,
   type _Head_Document_,
   type _Text_Model_,
   type _Module_Structure_,
-  type _Side_Part_,
+  type _Changes_Source_,
+  type _Boxed_Change_,
+  type _Reading_Change_,
   sourcesOf__Proposed
 } from "../documents/index.ts"
 import {
   isOwn__Source,
-  type _Reading_Proposal_,
-  type _Change_Reading_,
-  type _Part_Reading_,
   type _Task_Tasks_
 } from "../tasks/index.ts"
 import {
@@ -24,132 +26,308 @@ import {
 } from "./Shell.ts"
 
 export {
-  type _Api___readingOf__Proposal_,
-  readingOf__Proposal,
+  type _Api___boxedOf__Head_,
+  boxedOf__Head,
+  type _Api___comparedOf__Proposed_,
+  comparedOf__Proposed,
+  type _Api___isUnread__Proposed_,
+  isUnread__Proposed,
   type _Api___problemsOf__Task_,
   problemsOf__Task,
   type _Api___problemsIn__Task_,
   problemsIn__Task
 }
 
-interface _Api___readingOf__Proposal_ {
+interface _Api___boxedOf__Head_ {
   head: _Head_Document_
   text_Document: _Text_Model_
-  id_Proposal: string
   module_Structure: _Module_Structure_
 }
 
-function readingOf__Proposal({
+// a head's changes boxed as the core reads them: each still unread read by
+// the file's syntax, the file against the file with it alone applied, as
+// it's drawn; one stated on another's words against the file with that one
+// applied; its boxes the reading's parts in it; compared by its words where
+// a side doesn't parse or the reading's parts don't hold its words; every
+// other change as it is. Where the program had read each proposal whole
+// after it landed, a second diff, and the host had boxed its changes by
+// their texts
+function boxedOf__Head({
   head,
   text_Document,
-  id_Proposal,
   module_Structure
-}: _Api___readingOf__Proposal_): _Reading_Proposal_ {
-  const changes_Source = head.proposed.find((changes) => changes.source === id_Proposal)
-  if (changes_Source === undefined || changes_Source.changes.some((change) => change.kind === "REPLACE" && change.within.length > 0)) return READING_UNREADABLE
-  const text_After = textWith__Sources({
+}: _Api___boxedOf__Head_): Array<_Changes_Source_> {
+  const codePoints_Document = Array.from(flatOf__Text(text_Document))
+  const starts_Before = startsOf__Lines(text_Document)
+  return head.proposed.map((changes_Source) => {
+    const isUnread = changes_Source.changes.some((change) => change.kind === "REPLACE" && change.boxed.kind === "UNREAD")
+    const read_Source = isUnread
+      ? readOf__Source({
+        module_Structure,
+        text_Document,
+        changes_Source,
+        starts_Before
+      })
+      : READ_SOURCE_NONE
+    return {
+      ...changes_Source,
+      changes: mapped__NonEmpty({
+        items: changes_Source.changes,
+        map: (change, index) => {
+          if (change.kind === "MOVE") return change
+          const from = (starts_Before[change.range.from.line] ?? 0) + change.range.from.offset
+          const to = (starts_Before[change.range.to.line] ?? 0) + change.range.to.offset
+          const codePoints_Next = Array.from(flatOf__Text(change.next))
+          const from_After = read_Source.starts_After[index] ?? 0
+          const key = `${changes_Source.source}:`
+          return {
+            ...change,
+            boxed: change.boxed.kind !== "UNREAD"
+              ? change.boxed
+              : read_Source.reading === undefined
+                ? BOXED_COMPARED
+                : comparedOf__Unread(boxedOf__Span({
+                  reading: read_Source.reading,
+                  from_Before: from,
+                  to_Before: to,
+                  from_After,
+                  to_After: from_After + codePoints_Next.length,
+                  before: codePoints_Document.slice(from, to).join(""),
+                  after: codePoints_Next.join(""),
+                  reading_Change: change.reading,
+                  key
+                })),
+            within: boxedOf__Level({
+              module_Structure,
+              codePoints_Whole: [
+                ...codePoints_Document.slice(0, from),
+                ...codePoints_Next,
+                ...codePoints_Document.slice(to)
+              ],
+              text_Level: change.next,
+              from_Level: from,
+              changes_Sources: change.within,
+              key
+            })
+          }
+        }
+      })
+    }
+  })
+}
+
+interface _Read_Source_ {
+  reading: _Reading_Structure_ | undefined
+  starts_After: Array<number>
+}
+
+const READ_SOURCE_NONE: _Read_Source_ = {
+  reading: undefined,
+  starts_After: []
+}
+
+interface _Api___readOf__Source_ {
+  module_Structure: _Module_Structure_
+  text_Document: _Text_Model_
+  changes_Source: _Changes_Source_
+  starts_Before: Array<number>
+}
+
+// a proposal read as it stands, the file against the file with it applied,
+// its moves too, so what's put in round a move reads with what's moved,
+// where read a change at a time it doesn't parse; and where each of its
+// changes starts in the text applying it leaves. No reading where a side
+// doesn't parse
+function readOf__Source({
+  module_Structure,
+  text_Document,
+  changes_Source,
+  starts_Before
+}: _Api___readOf__Source_): _Read_Source_ {
+  const text_Before = flatOf__Text(text_Document)
+  const text_After = flatOf__Text(textWith__Sources({
     model_TextEditor: {
       document: text_Document,
       proposed: [changes_Source]
     },
-    sources: [id_Proposal]
-  })
-  const flat_Before = flatOf__Text(text_Document)
-  const flat_After = flatOf__Text(text_After)
-  if (module_Structure.problemsOf(flat_Before).length > 0 || module_Structure.problemsOf(flat_After).length > 0) return READING_UNREADABLE
-  const reading = readOf__Structure({
-    module_Structure,
-    text_Before: flat_Before,
-    text_After: flat_After
-  })
-  const codePoints_Before = [...flat_Before]
-  const starts_Before = startsOf__Lines(text_Document)
+    sources: [changes_Source.source]
+  }))
   const starts_After = startsOf__Changes({
     text_Document,
     changes_Source,
     starts_Before
   })
-  const changes = changes_Source.changes.map((change, index): _Change_Reading_ => {
-    const from_Before = (starts_Before[change.range.from.line] ?? 0) + change.range.from.offset
-    const to_Before = (starts_Before[change.range.to.line] ?? 0) + change.range.to.offset
-    const before = codePoints_Before.slice(from_Before, to_Before).join("")
-    if (change.kind === "MOVE") {
-      return {
-        before,
-        after: "",
-        parts: []
-      }
-    }
-    const after = flatOf__Text(change.next)
-    const from_After = starts_After[index] ?? 0
-    const to_After = from_After + [...after].length
-    const parts = reading.units.flatMap((unit, index) => unit.parts.flatMap((part) => {
-      const from_Change = part.side === "BEFORE" ? from_Before : from_After
-      const to_Change = part.side === "BEFORE" ? to_Before : to_After
-      const from = Math.max(part.from, from_Change)
-      const to = Math.min(part.to, to_Change)
-      return to <= from
-        ? []
-        : [
-          {
-            unit: index,
-            kind: unit.kind,
-            isMoved: unit.isMoved,
-            side: part.side,
-            role: part.role,
-            from: from - from_Change,
-            to: to - from_Change
-          }
-        ]
-    }))
+  if (module_Structure.problemsOf(text_Before).length > 0 || module_Structure.problemsOf(text_After).length > 0) {
     return {
-      before,
-      after,
-      parts: isHeld__Text({
-        text: before,
-        parts,
-        side: "BEFORE"
-      }) && isHeld__Text({
-        text: after,
-        parts,
-        side: "AFTER"
-      })
-        ? parts
-        : []
+      reading: undefined,
+      starts_After
     }
-  })
+  }
   return {
-    kind: "READ",
-    changes
+    reading: readOf__Structure({
+      module_Structure,
+      text_Before,
+      text_After
+    }),
+    starts_After
   }
 }
 
-interface _Api___isHeld__Text_ {
-  text: string
-  parts: Array<_Part_Reading_>
-  side: _Side_Part_
+// read, or else compared by its words, never left unread once it's been read
+function comparedOf__Unread(
+  boxed: _Boxed_Change_
+): _Boxed_Change_ {
+  return boxed.kind === "READ" ? boxed : BOXED_COMPARED
 }
 
-// every character of a change's text that isn't spacing in one of its
-// parts, as in a change cut by its file's reading; one cut by lines may hold
-// tokens the reading keeps, which it takes out and puts back, so its parts
-// alone would leave them unboxed, read as untouched
-function isHeld__Text({
-  text,
-  parts,
-  side
-}: _Api___isHeld__Text_): boolean {
-  const codePoints = [...text]
-  const isInPart = new Array<boolean>(codePoints.length).fill(false)
-  for (const part of parts) {
-    if (part.side !== side) continue
-    for (let index = part.from; index < part.to; index += 1) isInPart[index] = true
-  }
-  return codePoints.every((codePoint, index) => isInPart[index] === true || /^\s$/u.test(codePoint))
+interface _Api___boxedOf__Level_ {
+  module_Structure: _Module_Structure_
+  codePoints_Whole: Array<string>
+  text_Level: _Text_Model_
+  from_Level: number
+  changes_Sources: Array<_Changes_Source_>
+  key: string
 }
 
-const READING_UNREADABLE: _Reading_Proposal_ = {
-  kind: "UNREADABLE"
+// the changes stated on one text, the level's, which starts at from_Level
+// in the whole file's text, each read in that whole, and what's stated on
+// its words read in the whole with it applied
+function boxedOf__Level({
+  module_Structure,
+  codePoints_Whole,
+  text_Level,
+  from_Level,
+  changes_Sources,
+  key
+}: _Api___boxedOf__Level_): Array<_Changes_Source_> {
+  return changes_Sources.map((changes_Source) => ({
+    ...changes_Source,
+    changes: mapped__NonEmpty({
+      items: changes_Source.changes,
+      map: (change) => {
+        if (change.kind === "MOVE") return change
+        const from = from_Level + indexOf__Position({
+          text_Model: text_Level,
+          position: change.range.from
+        })
+        const to = from_Level + indexOf__Position({
+          text_Model: text_Level,
+          position: change.range.to
+        })
+        const codePoints_Next = Array.from(flatOf__Text(change.next))
+        const codePoints_After = [
+          ...codePoints_Whole.slice(0, from),
+          ...codePoints_Next,
+          ...codePoints_Whole.slice(to)
+        ]
+        const key_Change = `${key}${changes_Source.source}@${from}:`
+        return {
+          ...change,
+          boxed: change.boxed.kind === "UNREAD"
+            ? boxedOf__Read({
+              module_Structure,
+              codePoints_Before: codePoints_Whole,
+              codePoints_After,
+              from,
+              to,
+              count_Next: codePoints_Next.length,
+              reading_Change: change.reading,
+              key: key_Change
+            })
+            : change.boxed,
+          within: boxedOf__Level({
+            module_Structure,
+            codePoints_Whole: codePoints_After,
+            text_Level: change.next,
+            from_Level: from,
+            changes_Sources: change.within,
+            key: key_Change
+          })
+        }
+      }
+    })
+  }))
+}
+
+interface _Api___comparedOf__Proposed_ {
+  proposed: Array<_Changes_Source_>
+}
+
+// changes in a file of a kind no structure module reads: each still unread
+// compared by its words, as a fact, what's stated on its words too
+function comparedOf__Proposed({
+  proposed
+}: _Api___comparedOf__Proposed_): Array<_Changes_Source_> {
+  return proposed.map((changes_Source) => ({
+    ...changes_Source,
+    changes: mapped__NonEmpty({
+      items: changes_Source.changes,
+      map: (change) => change.kind === "MOVE"
+        ? change
+        : {
+          ...change,
+          boxed: change.boxed.kind === "UNREAD" ? BOXED_COMPARED : change.boxed,
+          within: comparedOf__Proposed({
+            proposed: change.within
+          })
+        }
+    })
+  }))
+}
+
+interface _Api___isUnread__Proposed_ {
+  proposed: Array<_Changes_Source_>
+}
+
+// any change still unread, what's stated on another's words too
+function isUnread__Proposed({
+  proposed
+}: _Api___isUnread__Proposed_): boolean {
+  return proposed.some((changes_Source) => changes_Source.changes.some((change) => change.kind === "REPLACE" && (change.boxed.kind === "UNREAD" || isUnread__Proposed({
+    proposed: change.within
+  }))))
+}
+
+interface _Api___boxedOf__Read_ {
+  module_Structure: _Module_Structure_
+  codePoints_Before: Array<string>
+  codePoints_After: Array<string>
+  from: number
+  to: number
+  count_Next: number
+  reading_Change: _Reading_Change_
+  key: string
+}
+
+function boxedOf__Read({
+  module_Structure,
+  codePoints_Before,
+  codePoints_After,
+  from,
+  to,
+  count_Next,
+  reading_Change,
+  key
+}: _Api___boxedOf__Read_): _Boxed_Change_ {
+  const text_Before = codePoints_Before.join("")
+  const text_After = codePoints_After.join("")
+  if (module_Structure.problemsOf(text_Before).length > 0 || module_Structure.problemsOf(text_After).length > 0) return BOXED_COMPARED
+  const boxed = boxedOf__Span({
+    reading: readOf__Structure({
+      module_Structure,
+      text_Before,
+      text_After
+    }),
+    from_Before: from,
+    to_Before: to,
+    from_After: from,
+    to_After: from + count_Next,
+    before: codePoints_Before.slice(from, to).join(""),
+    after: codePoints_After.slice(from, from + count_Next).join(""),
+    reading_Change,
+    key
+  })
+  return boxed.kind === "READ" ? boxed : BOXED_COMPARED
 }
 
 function flatOf__Text(text: _Text_Model_): string {

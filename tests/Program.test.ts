@@ -440,6 +440,7 @@ const task_Drafted = state_Drafted?.model_Tasks.tasks.find((task) => task.reques
 const document_Drafted = state_Drafted?.documents.find((document) => document.path === "retry.js")
 const character_First = Array.from(document_Drafted?.text.lines[0] ?? "")[0] ?? ""
 const change_Gone: _Change_ = {
+  boxed: { kind: "COMPARED" as const },
   kind: "REPLACE",
   reading: "EDITED",
   within: [],

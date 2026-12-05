@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test"
-import { parseTexts_Line, flatOf__Text, textWith__Sources, textIn__Range, refusalsAcross__Sources, type _Text_Model_, type _Change_, type _Id_Text_, type _Changes_Source_ } from "../source/core/documents/index.ts"
+import { parseTexts_Line, flatOf__Text, textWith__Sources, textIn__Range, refusalsAcross__Sources, type _Text_Model_, type _Head_Document_, type _Change_, type _Id_Text_, type _Changes_Source_ } from "../source/core/documents/index.ts"
 import { _Host_ } from "../source/ui/host/index.ts"
 import { taskHostOf__Task, proposalsHostOf__Task } from "../source/ui/host/Projection_Host.ts"
 import { viewModelOf__Model, MODULE_PLAINTEXT } from "../source/ui/editor/index.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
-import { _Shell_, changesOf__Copy, holdsOf__Changes, movesOf__Holds, stampOf__Changes, landingOf__Grouping, issueOf__Problem, readingOf__Proposal, problemsOf__Task, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
+import { _Shell_, changesOf__Copy, holdsOf__Changes, movesOf__Holds, stampOf__Changes, landingOf__Grouping, issueOf__Problem, boxedOf__Head, problemsOf__Task, movedOf__Changes, framesOf__Copy, previewOf__Landing, readOf__Grouping, LANDING_NONE, type _Grouping_Job_, type _Job_Shell_, type _Landing_Handed_, type _File_Copy_, type _Given_Job_, type _Move_Grouped_, type _Proposal_Grouped_, type _Request_Made_, type _Change_Grouped_, type _Unit_Grouped_ } from "../source/core/shell/index.ts"
 import { onFile } from "./threads.ts"
 import { readingsOf__Copy } from "../source/core/shell/index.ts"
 import { structuresReady } from "./structures.ts"
@@ -97,6 +97,19 @@ test("an agent's changes read by lines: each run of lines changed one change, na
   expect(readFor("pick one apple\npear or two\n", "pick one banana\ncherry or two\n")).toEqual([[], [[2, "apple", "banana"], [3, "pear", "cherry"]]])
 })
 
+// a head's changes as they're drawn: whatever's still unread read by the
+// core, as the program has it read, then each change's boxes, its kind and
+// what it was and what it became
+const boxesOf__Head = (head: _Head_Document_, text_Document: _Text_Model_, source: string) => {
+  const proposed = boxedOf__Head({ head, text_Document, module_Structure: structuresReady["js"]! })
+  return (proposed.find((changes_Source) => changes_Source.source === source)?.changes ?? []).map((change) => {
+    if (change.kind !== "REPLACE") return "MOVE"
+    const before = [...flatOf__Text(textIn__Range({ text_Model: text_Document, range: change.range }))]
+    const after = [...flatOf__Text(change.next)]
+    return change.boxed.kind !== "READ" ? change.boxed.kind : change.boxed.boxes.map((box) => `${box.kind} ${JSON.stringify(before.slice(box.from_Before, box.to_Before).join(""))} ${JSON.stringify(after.slice(box.from_After, box.to_After).join(""))}`)
+  })
+}
+
 // sleep, from the retry demo, its listener let go of, as an agent hands it
 // back; read by its syntax where the program gives its copy a reading
 const SLEEP_BEFORE = "function sleep(ms, signal) {\n  return new Promise((resolve, reject) => {\n    const timer = setTimeout(resolve, ms);\n    signal?.addEventListener(\"abort\", () => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }, { once: true });\n  });\n}\n"
@@ -106,7 +119,36 @@ const SLEEP_AFTER = "function sleep(ms, signal) {\n  return new Promise((resolve
 // wait's own, then, revised, the timer's callback letting it go
 const SLEEP_DONE = SLEEP_BEFORE.replace("    const timer", "    const done = new AbortController();\n    const timer").replace("{ once: true }", "{ once: true, signal: done.signal }")
 const SLEEP_REDONE = SLEEP_DONE.replace("setTimeout(resolve, ms)", "setTimeout(() => {\n      done.abort();\n      resolve();\n    }, ms)")
-test("a revision read by its syntax, as a first hand-back is: its next version, against the file without it, cut by construct, the new declaration put in, resolve replaced by the timer's callback, the signal put in its options, each one change, and the proposal drawn from its reading, each change's parts holding its words; where it had been compared by lines, the declaration and the timer one change of whole lines its reading couldn't box, so drawn by its words, as the retry demo's redone sleep was", () => {
+test("each change landed with its boxes as the core states them, from the one diff of the copy the agent was told of: the new declaration inserted, resolve replaced by the timer's callback as one box, what it was and what it became, the signal inserted in its options; where they'd been worked out after it landed, by a second reading of the proposal alone, then by the host from their texts", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
+  const { job_Shell, givens } = takenOf(shell, "j-1")
+  const given = givens.find((given_Each) => given_Each.path === "sleep.js")
+  const task = shell.taskOf("T-1")
+  if (given === undefined || task === undefined) throw new Error("no given")
+  const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(SLEEP_REDONE) }]
+  const changes = changesOf__Copy({ readings: readingsOf__Copy({ files, structures: structuresReady }), files })
+  const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], structures: structuresReady, grouping: { stamp: stampOf__Changes({ changes }), units: [], moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "NEW" as const }, title: "Let go of the listener", why: "One listener per wait otherwise.", changes: numbered(changes.map((change) => change.number)), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) } })
+  expect(checked.issues).toEqual([])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  const task_Landed = shell.taskOf("T-1")
+  const head = task_Landed?.kind === "OPEN" ? task_Landed.heads.find((head_Each) => head_Each.path === "sleep.js") : undefined
+  const text_Document = shell.documentOf("sleep.js").text
+  const boxesOf = (change: _Change_) => {
+    if (change.kind !== "REPLACE") return "MOVE"
+    const before = [...flatOf__Text(textIn__Range({ text_Model: text_Document, range: change.range }))]
+    const after = [...flatOf__Text(change.next)]
+    return change.boxed.kind !== "READ" ? change.boxed.kind : change.boxed.boxes.map((box) => `${box.kind} ${JSON.stringify(before.slice(box.from_Before, box.to_Before).join(""))} ${JSON.stringify(after.slice(box.from_After, box.to_After).join(""))}`)
+  }
+  expect(head?.proposed.find((changes_Source) => changes_Source.source === "j-1.1")?.changes.map(boxesOf)).toEqual([
+    [`INSERTED "" "const done = new AbortController();"`],
+    [`REPLACED "resolve" "() => {\\n      done.abort();\\n      resolve();\\n    }"`],
+    [`INSERTED "" ", signal: done.signal"`]
+  ])
+})
+
+test("a revision read by its syntax, as a first hand-back is: its next version, against the file without it, cut by construct, the new declaration put in, resolve replaced by the timer's callback, the signal put in its options, each one change, each landed boxed from the revision's own reading, resolve and its callback one replacement; where it had been compared by lines, the declaration and the timer one change of whole lines its reading couldn't box, so drawn by its words, as the retry demo's redone sleep was", () => {
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
@@ -138,11 +180,15 @@ test("a revision read by its syntax, as a first hand-back is: its next version, 
     ["resolve", "() => {\n      done.abort();\n      resolve();\n    }"],
     ["", ", signal: done.signal"]
   ])
-  const reading = readingOf__Proposal({ head, text_Document, id_Proposal: "j-1.1", module_Structure: structuresReady["js"]! })
-  expect(reading.kind === "READ" ? reading.changes.map((change) => change.parts.length > 0) : reading.kind).toEqual([true, true, true])
+  expect(changes_Revised.map((change) => change.kind === "REPLACE" ? change.boxed.kind : "MOVE")).toEqual(["READ", "READ", "READ"])
+  expect(boxesOf__Head(head, text_Document, "j-1.1")).toEqual([
+    [`INSERTED "" "const done = new AbortController();"`],
+    [`REPLACED "resolve" "() => {\\n      done.abort();\\n      resolve();\\n    }"`],
+    [`INSERTED "" ", signal: done.signal"`]
+  ])
 })
 
-test("a revision inside its proposal's own words read by its syntax too, where nothing's stated on them: sleep's proposal stored by lines, as one landed before files were read by their syntax, done renamed listening inside it, landing as three changes by construct, each drawn from its reading; where its edits inside the proposal's words had kept the proposal's changes, one of whole lines its reading couldn't box, as the retry demo's second redo did", () => {
+test("a revision inside its proposal's own words read by its syntax too, where nothing's stated on them: sleep's proposal stored by lines, as one landed before files were read by their syntax, done renamed listening inside it, landing as three changes by construct, each boxed from its reading; where its edits inside the proposal's words had kept the proposal's changes, one of whole lines its reading couldn't box, as the retry demo's second redo did", () => {
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
@@ -175,11 +221,15 @@ test("a revision inside its proposal's own words read by its syntax too, where n
     ["resolve", "() => {\n      listening.abort();\n      resolve();\n    }"],
     ["", ", signal: listening.signal"]
   ])
-  const reading = readingOf__Proposal({ head, text_Document, id_Proposal: "j-1.1", module_Structure: structuresReady["js"]! })
-  expect(reading.kind === "READ" ? reading.changes.map((change) => change.parts.length > 0) : reading.kind).toEqual([true, true, true])
+  expect(changes_Revised.map((change) => change.kind === "REPLACE" ? change.boxed.kind : "MOVE")).toEqual(["READ", "READ", "READ"])
+  expect(boxesOf__Head(head, text_Document, "j-1.1")).toEqual([
+    [`INSERTED "" "const listening = new AbortController();"`],
+    [`REPLACED "resolve" "() => {\\n      listening.abort();\\n      resolve();\\n    }"`],
+    [`INSERTED "" ", signal: listening.signal"`]
+  ])
 })
 
-test("a proposal holding a move read by its syntax: the retry demo's first sleep, the abort handler moved into const onAbort, landed as a move and the replacements round it, each replacement drawn from its reading, placed where it lands past the move, the move drawn as one; where any move had left the whole proposal unread, drawn by its words", () => {
+test("a proposal holding a move boxed as it's drawn: the retry demo's first sleep, the abort handler moved into const onAbort, landed as a move and the replacements round it; resolve and its callback boxed from the one diff as one replacement; the pieces put in round the moved text, unread as they landed, read together with the move as the proposal stands, as a piece alone doesn't parse; the move drawn as one; where any move had left the whole proposal unread, drawn by its words", () => {
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
@@ -198,17 +248,44 @@ test("a proposal holding a move read by its syntax: the retry demo's first sleep
   if (head === undefined) throw new Error("no head")
   const text_Document = shell.documentOf("sleep.js").text
   expect(head.proposed.find((changes_Source) => changes_Source.source === "j-1.1")?.changes.map((change) => change.kind)).toContain("MOVE")
-  const reading = readingOf__Proposal({ head, text_Document, id_Proposal: "j-1.1", module_Structure: structuresReady["js"]! })
-  expect(reading.kind === "READ" ? reading.changes.map((change) => [change.before, change.after, change.parts.map((part) => `${part.kind} ${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? change.before : change.after)].slice(part.from, part.to).join(""))}`)]) : reading.kind).toEqual([
-    ["", " const onAbort =", ["NEW PUT_IN \"const onAbort =\""]],
-    ["", ";\n    ", ["NEW PUT_IN \";\""]],
-    ["resolve", "() => {\n      signal?.removeEventListener(\"abort\", onAbort);\n      resolve();\n    }", ["EDITED TAKEN_OUT \"resolve\"", "EDITED PUT_IN \"() => {\\n      signal?.removeEventListener(\\\"abort\\\", onAbort);\\n      resolve();\\n    }\""]],
-    ["() => {\n      clearTimeout(timer);\n      reject(signal.reason);\n    }", "", []],
-    ["", "onAbort", ["EDITED PUT_IN \"onAbort\""]]
+  expect(boxesOf__Head(head, text_Document, "j-1.1")).toEqual([
+    [`INSERTED "" "const onAbort ="`],
+    [`INSERTED "" ";"`],
+    [`REPLACED "resolve" "() => {\\n      signal?.removeEventListener(\\"abort\\", onAbort);\\n      resolve();\\n    }"`],
+    "MOVE",
+    [`REPLACED "" "onAbort"`]
   ])
 })
 
-test("handed back read by its syntax, then each proposal landed read by it alone, as it's drawn, its changes' parts by unit, a unit's parts in two changes the same unit, as the arrow function moved out of the call and into the new declaration: a file the program's given a reading has its changes cut by it, sleep's four, the guard and new declaration put in at one point, resolve made a callback, the arrow function taken out, onAbort put in where it was; grouped into two proposals as an agent would, the listener let go of and the timer's callback, landing with nothing wrong; where its changes had been two rewritten runs of lines", async () => {
+test("a head's changes boxed as the core read them, taken only for the very changes read: the pieces put in round a move, unread as they landed, boxed once read; a reading of changes since changed taken for none, the head as it was, read again next", () => {
+  const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
+  const { job_Shell, givens } = takenOf(shell, "j-1")
+  const given = givens.find((given_Each) => given_Each.path === "sleep.js")
+  const task = shell.taskOf("T-1")
+  if (given === undefined || task === undefined) throw new Error("no given")
+  const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(SLEEP_AFTER.replace("    if (signal?.aborted) return reject(signal.reason);\n", "")) }]
+  const changes = changesOf__Copy({ readings: readingsOf__Copy({ files, structures: structuresReady }), files })
+  const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], structures: structuresReady, grouping: { stamp: stampOf__Changes({ changes }), units: [], moves: sidesOf(changes), frames: framesWholeOf(files), proposals: [{ aim: { kind: "NEW" as const }, title: "Let go of the listener", why: "One listener per wait otherwise.", changes: numbered(changes.map((change) => change.number)), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  const headOf = () => {
+    const task_Now = shell.taskOf("T-1")
+    const head = task_Now?.kind === "OPEN" ? task_Now.heads.find((head_Each) => head_Each.path === "sleep.js") : undefined
+    if (head === undefined) throw new Error("no head")
+    return head
+  }
+  const kindsOf = () => headOf().proposed.flatMap((changes_Source) => changes_Source.changes.map((change) => change.kind === "REPLACE" ? change.boxed.kind : "MOVE"))
+  expect(kindsOf()).toEqual(["UNREAD", "UNREAD", "READ", "MOVE", "READ"])
+  const read = boxedOf__Head({ head: headOf(), text_Document: shell.documentOf("sleep.js").text, module_Structure: structuresReady["js"]! })
+  const read_Stale = read.map((changes_Source) => ({ ...changes_Source, changes: changes_Source.changes.map((change) => change.kind === "REPLACE" && flatOf__Text(change.next) === "onAbort" ? { ...change, next: textOf("onStop") } : change) as typeof changes_Source.changes }))
+  shell.handle({ kind: "TASKS", command_Tasks: { kind: "READ_HEAD", id_Task: "T-1", path: "sleep.js", proposed: read_Stale } })
+  expect(kindsOf()).toEqual(["UNREAD", "UNREAD", "READ", "MOVE", "READ"])
+  shell.handle({ kind: "TASKS", command_Tasks: { kind: "READ_HEAD", id_Task: "T-1", path: "sleep.js", proposed: read } })
+  expect(kindsOf()).toEqual(["READ", "READ", "READ", "MOVE", "READ"])
+})
+
+test("handed back read by its syntax, each proposal landed with its changes boxed from the one diff, as they.re drawn, moved, inserted or replaced, a unit.s boxes in two changes the same unit, as the arrow function moved out of the call and into the new declaration, resolve and its callback one replacement: a file the program's given a reading has its changes cut by it, sleep's four, the guard and new declaration put in at one point, resolve made a callback, the arrow function taken out, onAbort put in where it was; grouped into two proposals as an agent would, the listener let go of and the timer's callback, landing with nothing wrong; where its changes had been two rewritten runs of lines", async () => {
   const structures = structuresReady
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
@@ -234,22 +311,19 @@ test("handed back read by its syntax, then each proposal landed read by it alone
   const task_Landed = shell.taskOf("T-1")
   const head = task_Landed?.kind === "OPEN" ? task_Landed.heads.find((head_Each) => head_Each.path === "sleep.js") : undefined
   if (head === undefined || structures["js"] === undefined) throw new Error("no head")
-  const summaryOf = (id_Proposal: string) => {
-    const reading = readingOf__Proposal({ head, text_Document: shell.documentOf("sleep.js").text, id_Proposal, module_Structure: structures["js"]! })
-    return reading.kind !== "READ" ? reading.kind : reading.changes.map((change) => change.parts.map((part) => `${part.unit} ${part.kind} ${part.role} ${JSON.stringify([...(part.side === "BEFORE" ? change.before : change.after)].slice(part.from, part.to).join(""))}`))
-  }
+  const summaryOf = (id_Proposal: string) => boxesOf__Head(head, shell.documentOf("sleep.js").text, id_Proposal)
   expect(summaryOf("j-1.1")).toEqual([
     [
-      `0 MOVED MOVED_IN "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }"`,
-      `1 NEW PUT_IN "if (signal?.aborted) return reject(signal.reason);"`,
-      `2 NEW PUT_IN "const onAbort ="`,
-      `2 NEW PUT_IN ";"`
+      `INSERTED "" "if (signal?.aborted) return reject(signal.reason);"`,
+      `INSERTED "" "const onAbort ="`,
+      `MOVED "" "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }"`,
+      `INSERTED "" ";"`
     ],
     [
-      `0 MOVED MOVED_OUT "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }"`
+      `MOVED "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }" ""`
     ],
     [
-      `3 EDITED PUT_IN "onAbort"`
+      `REPLACED "" "onAbort"`
     ]
   ])
   const task_Open = task_Landed?.kind === "OPEN" ? task_Landed : undefined
@@ -279,139 +353,12 @@ test("handed back read by its syntax, then each proposal landed read by it alone
   expect(acceptsOf(hostOf([problem], ["j-1.2"], ["sleep.js"]))).toEqual(["accept-task", "accept-here", "j-1.2 accept"])
   expect(summaryOf("j-1.2")).toEqual([
     [
-      `0 EDITED TAKEN_OUT "resolve"`,
-      `0 EDITED PUT_IN "() => {\\n      signal?.removeEventListener(\\"abort\\", onAbort);\\n      resolve();\\n    }"`
+      `REPLACED "resolve" "() => {\\n      signal?.removeEventListener(\\"abort\\", onAbort);\\n      resolve();\\n    }"`
     ]
   ])
 })
 
-test("a proposal whose changes were cut by lines, as every one was before files were read by their syntax, read with no parts where its parts don't hold all of a change's words: sleep's two runs of lines each take out tokens its reading keeps, the timer's and the call's, and put them back, so its parts alone would leave them unboxed, read as untouched; the change drawn as before", async () => {
-  const structures = structuresReady
-  const shell = shellMade()
-  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
-  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Let go of the listener.", aim: { kind: "DOCUMENT" as const, path: "sleep.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "sleep.js" })
-  const { job_Shell } = takenOf(shell, "j-1")
-  const task = shell.taskOf("T-1")
-  if (task === undefined) throw new Error("no task")
-  const files: Array<_File_Copy_> = [{ given: givenOf(shell, "sleep.js"), effect: { kind: "CHANGE" as const }, text_Copy: textOf(SLEEP_AFTER) }]
-  const changes = changesOf__Copy({ readings: [], files })
-  const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], structures: {}, grouping: { stamp: stampOf__Changes({ changes }), moves: [], frames: framesWholeOf(files), units: [], proposals: [
-    { aim: { kind: "NEW" as const }, title: "Let go of the abort listener", why: "Named, so the timer can take it off.", changes: numbered(changes.map((change) => change.number)), ids_Request: ["r-1"] }
-  ], nothings: [], notes: notesFor(["r-1"]) } })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
-  const task_Landed = shell.taskOf("T-1")
-  const head = task_Landed?.kind === "OPEN" ? task_Landed.heads.find((head_Each) => head_Each.path === "sleep.js") : undefined
-  if (head === undefined || structures["js"] === undefined) throw new Error("no head")
-  const reading = readingOf__Proposal({ head, text_Document: shell.documentOf("sleep.js").text, id_Proposal: "j-1.1", module_Structure: structures["js"] })
-  expect(reading.kind).toBe("READ")
-  expect(reading.kind === "READ" ? reading.changes.map((change) => change.parts.length) : []).toEqual(reading.kind === "READ" ? reading.changes.map(() => 0) : [])
-  expect(reading.kind === "READ" ? reading.changes.length : 0).toBeGreaterThan(0)
-})
-
-test("a task's problems, what applying it now would leave in its files, your edits and what's accepted, by each file's own check: none while it parses; your edit leaving a call unclosed, its problem by its line; told the core, a proposal of it that isn't a fix can't be accepted, nor the task applied, a rejection still taken; told again the same, nothing's told; cleared, nothing's refused for them", async () => {
-  const structures = structuresReady
-  let count_Changed = 0
-  const shell = new _Shell_({ model_Shell: { model_Tasks: { tasks: [] }, model_Documents: { documents: [] }, jobs: [], renames: [], bases_Edit: new Map(), problems_Task: new Map() }, clock: () => 0, observers: [{ changed: () => { count_Changed += 1 }, effected: () => {} }] })
-  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf(TEXT), isPresent: true })
-  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: false, path: "retry.js" })
-  const problemsNow = () => {
-    const task = shell.taskOf("T-1")
-    if (task === undefined) throw new Error("no task")
-    return problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)] })
-  }
-  expect(problemsNow()).toEqual({ id_Task: "T-1", problems: [], ids_Fixing: [], paths_Fixing: [] })
-  const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
-  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
-  const problems_Task = problemsNow()
-  expect(problems_Task.problems.map((problem) => [problem.path, problem.line, problem.label])).toEqual([["retry.js", 1, "missing \")\""]])
-  shell.handle({ kind: "PROBLEMS", problems_Task })
-  expect(shell.state().problems).toEqual([problems_Task])
-  const reasonsOf = (result: ReturnType<typeof shell.handle>) => result.kind === "DECLINED" ? result.reasons : []
-  const isFirst = (reasons: Array<string>) => reasons.some((reason) => reason.startsWith("its problems come first"))
-  expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "ACCEPTED" })))).toBe(true)
-  expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(true)
-  expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "p-1", decision: "REJECTED" })))).toBe(false)
-  const count_Before = count_Changed
-  shell.handle({ kind: "PROBLEMS", problems_Task })
-  expect(count_Changed).toBe(count_Before)
-  shell.handle({ kind: "PROBLEMS", problems_Task: { id_Task: "T-1", problems: [], ids_Fixing: [], paths_Fixing: [] } })
-  expect(shell.state().problems).toEqual([])
-  expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(false)
-})
-
-test("a task's problems fixed by a proposal: a job given the file as the task has it, your edit leaving a call unclosed in it, hands back a fix and a change elsewhere; while the problem stands only the fix is accepted, alone, or with what else is waiting where that leaves the file parsing, and the task isn't applied; once it's accepted the problem's gone and the rest is accepted, the task applied; where every accept had been refused while there were any, a fix's too, so nothing but your own hand could fix them", async () => {
-  const structures = structuresReady
-  const shell = shellMade()
-  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
-  const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
-  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
-  // the task's problems worked out and told the core, as the program does
-  // each time the core changes
-  const told = () => {
-    const task = shell.taskOf("T-1")
-    if (task === undefined) throw new Error("no task")
-    const problems_Task = problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)] })
-    shell.handle({ kind: "PROBLEMS", problems_Task })
-    return problems_Task
-  }
-  expect(told().problems.map((problem) => problem.line)).toEqual([1])
-  const { job_Shell, givens } = takenOf(shell, "j-1")
-  expect(flatOf__Text(givens[0]?.text ?? textOf(""))).toBe(TEXT.replace("= 5;", "= f(5;"))
-  const checked = checkedOf(shell, job_Shell, TEXT.replace("= 5;", "= f(5);").replace("retry() {}", "retry() { return 1 }"), () => ({ units: [], proposals: [{ aim: { kind: "NEW" }, title: "Close the call", why: "It doesn't parse.", changes: numbered([1]), ids_Request: ["r-1"] }, { aim: { kind: "NEW" }, title: "Return one", why: "Callers want a value.", changes: numbered([2]), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) }))
-  expect([checked.issues, checked.reports]).toEqual([[], []])
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
-  expect(told()).toEqual({ id_Task: "T-1", problems: [expect.objectContaining({ line: 1 })], ids_Fixing: ["j-1.1"], paths_Fixing: ["retry.js"] })
-  const reasonsOf = (result: ReturnType<typeof shell.handle>) => result.kind === "DECLINED" ? result.reasons : []
-  const isFirst = (reasons: Array<string>) => reasons.some((reason) => reason.startsWith("its problems come first"))
-  expect(isFirst(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.2", decision: "ACCEPTED" })))).toBe(true)
-  expect(isFirst(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" })))).toBe(true)
-  expect(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.1", decision: "ACCEPTED" }))).toEqual([])
-  const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
-  expect(flatOf__Text(textWith__Sources({ model_TextEditor: { document: shell.documentOf("retry.js").text, proposed: head?.proposed ?? [] }, sources: ["yours", "j-1.1"] }))).toBe(TEXT.replace("= 5;", "= f(5);"))
-  // cleared as it's accepted, as what accepting it would leave was worked out,
-  // and the same once the program works them out again
-  expect(shell.state().problems).toEqual([])
-  expect(told().problems).toEqual([])
-  expect(reasonsOf(shell.handle({ kind: "DECIDE", id_Task: "T-1", id_Proposal: "j-1.2", decision: "ACCEPTED" }))).toEqual([])
-  expect(reasonsOf(shell.handle({ kind: "END", id_Task: "T-1", kind_End: "APPLY" }))).toEqual([])
-  expect(flatOf__Text(shell.documentOf("retry.js").text)).toBe(TEXT.replace("= 5;", "= f(5);").replace("retry() {}", "retry() { return 1 }"))
-})
-
-test("a task's file accepted all at once while it has problems where what's waiting in it leaves it parsing, as that's a fix, and not where it doesn't; a file named beside it with nothing waiting in it no matter", async () => {
-  const structures = structuresReady
-  const shell = shellMade()
-  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "wait.js", text: textOf("const WAIT = 1;\n"), isPresent: true })
-  shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
-  const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 19 } }, next: { lines: parseTexts_Line("const ATTEMPTS = f(5;"), marks: [] } }]
-  shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
-  const told = () => {
-    const task = shell.taskOf("T-1")
-    if (task === undefined) throw new Error("no task")
-    const problems_Task = problemsOf__Task({ task, textOf: (path) => shell.documentOf(path).text, structureOf: (path) => structures[path.slice(path.lastIndexOf(".") + 1)] })
-    shell.handle({ kind: "PROBLEMS", problems_Task })
-    return problems_Task
-  }
-  const { job_Shell } = takenOf(shell, "j-1")
-  // a change elsewhere only: what's waiting leaves the call unclosed
-  const checked = checkedOf(shell, job_Shell, TEXT.replace("= 5;", "= f(5;").replace("retry() {}", "retry() { return 1 }"), () => ({ units: [], proposals: [{ aim: { kind: "NEW" }, title: "Return one", why: "Callers want a value.", changes: numbered([1]), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) }))
-  expect([checked.issues, checked.reports]).toEqual([[], []])
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
-  expect(told()).toEqual({ id_Task: "T-1", problems: [expect.objectContaining({ line: 1 })], ids_Fixing: [], paths_Fixing: [] })
-  const result = shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js"] })
-  expect(result.kind === "DECLINED" ? result.reasons.some((reason) => reason.startsWith("its problems come first")) : false).toBe(true)
-  // and a fix beside it: all of what's waiting, accepted at once, fixes it
-  shell.handle({ kind: "REQUEST", id_Task: "T-1", request: madeOf("r-2", "Close it."), isStarting: true, path: "retry.js" })
-  const { job_Shell: job_Fix } = takenOf(shell, "j-2")
-  const checked_Fix = checkedOf(shell, job_Fix, TEXT.replace("= 5;", "= f(5);"), () => ({ units: [], proposals: [{ aim: { kind: "NEW" }, title: "Close the call", why: "It doesn't parse.", changes: numbered([1]), ids_Request: ["r-2"] }], nothings: [], notes: notesFor(["r-2"]) }))
-  expect([checked_Fix.issues, checked_Fix.reports]).toEqual([[], []])
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-2", landing: checked_Fix.landing })
-  expect(told()).toEqual({ id_Task: "T-1", problems: [expect.objectContaining({ line: 1 })], ids_Fixing: ["j-2.1"], paths_Fixing: ["retry.js"] })
-  expect(shell.handle({ kind: "ACCEPT", id_Task: "T-1", paths: ["retry.js", "wait.js"] }).kind).not.toBe("DECLINED")
-  expect(shell.state().problems).toEqual([])
-  expect(told().problems).toEqual([])
-})
-
-test("handed back with a file it changed that doesn't parse, refused, each problem named by its file and line, as a proposal's read by its syntax and a task's problems come first; where a copy with broken syntax had been taken as any other", () => {
+test("a proposal whose changes were cut by lines, as every one was before files were read by their syntax, loaded unread and read as it stands, each change compared by its words, explicitly, where its words aren't all in what the reading changed: sleep's two runs of lines each take out tokens its reading keeps, the timer's and the call's, and put them back; where its reading's parts had been dropped, silently, and the host had compared it by its words in their place", () => {
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell } = takenOf(shell, "j-1")
@@ -564,8 +511,8 @@ test("a file made in the copy lands as a new file: one change, its whole text, r
   expect(changes.map((change) => [change.number, change.path, change.effect.kind, change.before, change.after])).toEqual([[1, "docs/backoff.md", "MAKE", "", BACKOFF], [2, "docs/jitter.md", "MAKE", "", "# Jitter\n"]])
   expect(checked.issues).toEqual([])
   expect(checked.landing.proposals.map((proposal) => [proposal.id, proposal.path, proposal.effect.kind, proposal.changes.map((change_Landed) => change_Landed.change)])).toEqual([
-    ["j-1.1", "docs/backoff.md", "MAKE", [{ kind: "REPLACE", reading: "REWRITTEN", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf(BACKOFF) }]],
-    ["j-1.2", "docs/jitter.md", "MAKE", [{ kind: "REPLACE", reading: "REWRITTEN", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("# Jitter\n") }]]
+    ["j-1.1", "docs/backoff.md", "MAKE", [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "REWRITTEN", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf(BACKOFF) }]],
+    ["j-1.2", "docs/jitter.md", "MAKE", [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "REWRITTEN", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("# Jitter\n") }]]
   ])
   expect(itemsDrawnOf(shell, "docs/backoff.md")).toEqual([["j-1.1", "New file"]])
   expect(shell.documentOf("docs/backoff.md").isPresent).toBe(false)
@@ -996,7 +943,7 @@ test("a preview frames what the editor will: a proposal taking out a line's brea
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: true, path: "retry.js" })
   const { job_Shell, givens } = takenOf(shell, "j-1")
-  const landing: _Landing_Handed_ = { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Joined", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 21 }, to: { line: 2, offset: 0 } }, next: textOf("") }, { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 6 } }, next: textOf(" // joined\nexport default") }]), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]), frames: [] }
+  const landing: _Landing_Handed_ = { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Joined", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 21 }, to: { line: 2, offset: 0 } }, next: textOf("") }, { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 6 } }, next: textOf(" // joined\nexport default") }]), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]), frames: [] }
   const preview = previewOf__Landing({ task: shell.taskOf("T-1")!, job_Shell, files: [{ given: givens[0]!, effect: { kind: "CHANGE" as const }, text_Copy: givens[0]!.text }], landing })
   shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing })
   expect(preview.flatMap((file) => file.frames.map((frame) => frame.lines))).toEqual([{ first: 2, last: 4 }])
@@ -1019,7 +966,7 @@ const landedBy = (shell: _Shell_, id_Job: string, id_Proposal: string, changes: 
   shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: id_Proposal, path: "retry.js", effect: { kind: "CHANGE" as const }, title: id_Proposal, rationale: "", version: shell.documentOf("retry.js").version, changes: onFile(changes), ids_Request: [] }], nothings: [], notes: notesFor([]), frames: [] } })
 }
 const yoursBy = (shell: _Shell_, changes: [_Change_, ...Array<_Change_>]) => shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes }] } })
-const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
+const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line, offset: from }, to: { line, offset: to } }, next: textOf(next) })
 // a change as a landing makes it, keeping none of the words it replaces
 const keptNoneOf = (change: _Change_): _Change_ => change.kind === "REPLACE" ? { ...change, kept: { kind: "RECORDED", stretches: [] } } : change
 // two proposals threaded on one line, as an agent hands them back: the
@@ -1030,7 +977,7 @@ const threadedBy = (shell: _Shell_, id_Job: string) => {
   const at = capped.indexOf("DELAY_MS", capped.indexOf("("))
   shell.handle({ kind: "TAKE", id_Job, note: "" })
   shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [
-    { id: "cap", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Cap the delay", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE" as const, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: TEXT.split("\n")[1]!.length } }, next: textOf(capped), reading: "REWRITTEN" as const, within: [{ source: "rename", changes: [replaceOf(0, at, at + "DELAY_MS".length, "BASE_DELAY_MS")] }], kept: { kind: "COMPARED" as const } }]), ids_Request: [] },
+    { id: "cap", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Cap the delay", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE" as const, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: TEXT.split("\n")[1]!.length } }, next: textOf(capped), reading: "REWRITTEN" as const, within: [{ source: "rename", changes: [replaceOf(0, at, at + "DELAY_MS".length, "BASE_DELAY_MS")] }], kept: { kind: "COMPARED" as const } }]), ids_Request: [] },
     { id: "rename", path: "retry.js", effect: { kind: "CHANGE" as const }, title: "Name the base delay", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([]), ids_Request: [] }
   ], nothings: [], notes: notesFor([]), frames: [] } })
   return capped
@@ -1089,7 +1036,7 @@ const sourcesDrawnOf = (shell: _Shell_) => {
   return [...new Set(viewModel.blocks.flatMap((block) => block.kind === "FRAME" ? block.parts.flatMap((part) => part.kind === "PROPOSAL_LIST" ? part.items.map((item) => item.source) : []) : []))].toSorted()
 }
 
-test("around your edits, as the editor nests: a change taking in the whole of what you typed and more lands with yours nested in it; one with just your span, or in part of it, stated on what you typed, as a change falling in another's words is, where they had been refused, as a clash and as no change going in another's text", () => {
+test("around your edits, as the editor nests: a change taking in the whole of what you typed and more lands with yours nested in it, unread, as it lands on text other than the copy's; one with just your span, or in part of it, stated on what you typed, as a change falling in another's words is, where they had been refused, as a clash and as no change going in another's text", () => {
   const shell = shellMade()
   shell.handle({ kind: "DRAFT", request: madeOf("r-1", "Tidy it."), isStarting: false, path: "retry.js" })
   yoursBy(shell, [replaceOf(0, 6, 14, "MAX_ATTEMPTS = 7")])
@@ -1098,7 +1045,7 @@ test("around your edits, as the editor nests: a change taking in the whole of wh
   const same = handedOf(shell, job.job_Shell, "r-2", (text) => text.replace("MAX_ATTEMPTS = 7", "TRIES"))
   const part = handedOf(shell, job.job_Shell, "r-2", (text) => text.replace("= 7", "= 3"))
   expect(flatOf__Text(job.givens[0]!.text).startsWith("const MAX_ATTEMPTS = 7 = 5;")).toBe(true)
-  expect([around.checked.issues, around.clashes, around.checked.landing.proposals[0]?.changes.map((change_Landed) => change_Landed.change)]).toEqual([[], [], [keptNoneOf(replaceOf(0, 6, 18, "RETRIES = 3"))]])
+  expect([around.checked.issues, around.clashes, around.checked.landing.proposals[0]?.changes.map((change_Landed) => change_Landed.change)]).toEqual([[], [], [{ ...(keptNoneOf(replaceOf(0, 6, 18, "RETRIES = 3")) as Extract<_Change_, { kind: "REPLACE" }>), boxed: { kind: "UNREAD" as const } }]])
   const yours = { kind: "CHANGE" as const, source: "yours", index: 0, on: { kind: "DOCUMENT" as const } }
   expect([same.checked.issues, same.clashes, same.checked.landing.proposals[0]?.changes]).toEqual([[], [], [{ on: yours, change: keptNoneOf(replaceOf(0, 0, 16, "TRIES")), edits: { kind: "NONE" } }]])
   expect([part.checked.issues, part.clashes, part.checked.landing.proposals[0]?.changes]).toEqual([[], [], [{ on: yours, change: keptNoneOf(replaceOf(0, 15, 16, "3")), edits: { kind: "NONE" } }]])
@@ -1180,7 +1127,7 @@ test("an accepted move, in the copy where it lands: a change inside the text it 
   const inside = handedOf(shell, job.job_Shell, "r-2", (text) => text.replace("retry()", "retry(attempt)"))
   const across = handedOf(shell, job.job_Shell, "r-2", (text) => text.replace("retry() {}\nconst ATTEMPTS", "retryAttempts"))
   expect(flatOf__Text(job.givens[0]!.text).startsWith("export function retry() {}\nconst ATTEMPTS")).toBe(true)
-  expect([inside.checked.issues, inside.clashes, inside.checked.landing.proposals[0]?.changes.map((change_Landed) => change_Landed.change)]).toEqual([[], [], [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: { from: { line: 3, offset: 22 }, to: { line: 3, offset: 22 } }, next: textOf("attempt") }]])
+  expect([inside.checked.issues, inside.clashes, inside.checked.landing.proposals[0]?.changes.map((change_Landed) => change_Landed.change)]).toEqual([[], [], [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: { from: { line: 3, offset: 22 }, to: { line: 3, offset: 22 } }, next: textOf("attempt") }]])
   expect(across.checked.issues).toEqual(["change 1 reaches across the edge of a move, taking in text from two places: change what's moved and what's around it apart"])
   const drawn = drawableAfter(shell, job.job_Shell, inside.checked.landing)
   expect([drawn.refusals, drawn.sources_Drawn]).toEqual([[], ["j-2.1", "m"]])
@@ -1362,19 +1309,19 @@ test("an accepted change inside a proposal's span carried into its words where t
   expect([kept.textWith([all]), kept.textWith([wait_Later, all])]).toEqual(["retryAll(load, 5, 100);\n", "retryAll(load, 5, 250);\n"])
 })
 
-test("a proposal's reading by its file's syntax: read, a plain replacement of the document's own text, and one that's a move, the move drawn as one, where a move had left it unread; unreadable, one carrying another source's changes within it, or one leaving its file not parsing, a single problem enough", () => {
-  const replacementOf = (from: number, to: number, next: string, within: Array<_Changes_Source_>): _Change_ => ({ kind: "REPLACE", reading: "EDITED", within, kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: from }, to: { line: 0, offset: to } }, next: textOf(next) })
-  const kindOf = (change: _Change_) => readingOf__Proposal({
+test("a head's unread changes read by the core, each as its proposal stands: a plain replacement of the document's own text read, its boxes the reading's; a move a move, never boxed; a change stated within another's words read in that one's text, both read, where one holding another's had been unreadable whole; one leaving its file not parsing compared by its words, explicitly, a single problem enough", () => {
+  const replacementOf = (from: number, to: number, next: string, within: Array<_Changes_Source_>): _Change_ => ({ boxed: { kind: "UNREAD" as const }, kind: "REPLACE", reading: "EDITED", within, kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: from }, to: { line: 0, offset: to } }, next: textOf(next) })
+  const boxedOf = (change: _Change_) => boxedOf__Head({
     head: { path: "retry.js", version: "v", proposed: [{ source: "p-1", changes: [change] }], stale: [], frames: [] },
     text_Document: textOf(TEXT),
-    id_Proposal: "p-1",
     module_Structure: structuresReady["js"]!
-  }).kind
-  expect(kindOf(replacementOf(17, 18, "9", []))).toBe("READ")
-  expect(kindOf({ kind: "MOVE", range: { from: { line: 0, offset: 0 }, to: { line: 1, offset: 0 } }, at: { line: 2, offset: 0 } })).toBe("READ")
-  expect(kindOf(replacementOf(17, 18, "9", [{ source: "q-1", changes: [replacementOf(0, 1, "x", [])] }]))).toBe("UNREADABLE")
+  })[0]!.changes[0]!
+  const kindsOf = (change: _Change_): Array<string> => change.kind === "MOVE" ? ["MOVE"] : [change.boxed.kind, ...change.within.flatMap((changes_Source) => changes_Source.changes.flatMap(kindsOf))]
+  expect(kindsOf(boxedOf(replacementOf(17, 18, "9", [])))).toEqual(["READ"])
+  expect(kindsOf(boxedOf({ kind: "MOVE", range: { from: { line: 0, offset: 0 }, to: { line: 1, offset: 0 } }, at: { line: 2, offset: 0 } }))).toEqual(["MOVE"])
+  expect(kindsOf(boxedOf(replacementOf(17, 18, "9", [{ source: "q-1", changes: [replacementOf(0, 1, "x", [])] }])))).toEqual(["READ", "READ"])
   expect(structuresReady["js"]!.problemsOf("const ATTEMPTS = f(9;\nconst DELAY_MS = 100;\n\nexport function retry() {}\n")).toHaveLength(1)
-  expect(kindOf(replacementOf(17, 18, "f(9", []))).toBe("UNREADABLE")
+  expect(kindsOf(boxedOf(replacementOf(17, 18, "f(9", [])))).toEqual(["COMPARED"])
 })
 
 test("a task's problem is on the line it starts on, one starting at a line's very start on that line, not the one before", () => {
@@ -1436,12 +1383,12 @@ test("a copy's file read by its syntax only where both its texts parse: one prob
   expect(readingsOf__Copy({ files: [fileOf("const a = f(1;\n", "const a = 2;\n")], structures: structuresReady })).toEqual([])
 })
 
-test("a proposal's change keeps its parts only where they hold all its text either side, each side by its own parts: one keeping a token the reading kept, its parts leaving it unboxed, has none, though the other side's parts fall where it is", () => {
-  const change: _Change_ = { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 10 }, to: { line: 0, offset: 15 } }, next: textOf("ccc + d") }
-  expect(readingOf__Proposal({
+test("an unread change whose span holds a token its reading keeps compared by its words, explicitly, as its boxes alone would leave that token unboxed, read as untouched, though it may be the token kept elsewhere: a + b made ccc + d, the reading keeping +; where its parts had been dropped, silently, the host comparing it in their place", () => {
+  const change: _Change_ = { boxed: { kind: "UNREAD" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 10 }, to: { line: 0, offset: 15 } }, next: textOf("ccc + d") }
+  const proposed = boxedOf__Head({
     head: { path: "a.js", version: "v", proposed: [{ source: "p-1", changes: [change] }], stale: [], frames: [] },
     text_Document: textOf("const x = a + b;\n"),
-    id_Proposal: "p-1",
     module_Structure: structuresReady["js"]!
-  })).toEqual({ kind: "READ", changes: [{ before: "a + b", after: "ccc + d", parts: [] }] })
+  })
+  expect(proposed[0]!.changes.map((change_Each) => change_Each.kind === "REPLACE" ? change_Each.boxed : change_Each.kind)).toEqual([{ kind: "COMPARED" }])
 })

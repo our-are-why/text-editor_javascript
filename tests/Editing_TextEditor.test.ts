@@ -18,7 +18,7 @@ function on(
 // "one two three", a proposal, "digit", replacing its "two" with "2", in the
 // state given
 function modelOf(): _Model_TextEditor_ {
-  const result = parseModel_TextEditor({ multilineText: "one two three\nfour", marks: [], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 7), multilineText: "2", marks: [] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "one two three\nfour", marks: [], proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 7), multilineText: "2", marks: [] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   return result.model_TextEditor
 }
@@ -113,7 +113,7 @@ test("typing runs together into one undo while the caret's where the last left i
 // fuzz found; locked there, its edges too, as the document isn't, the change's
 // own words typed in instead; apart from it, typed as anywhere in the words
 test("typing in a proposal's words at the point a change stated on them sits refused, its edges locked as the document's aren't, where what's typed had landed on the other side of it from the caret; apart from it, typed", () => {
-  const result = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [{ source: "two", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 1, 1), multilineText: "0", marks: [] }] }], range: on(0, 4, 7), multilineText: "2", marks: [] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "one two three", marks: [], proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [{ source: "two", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 1, 1), multilineText: "0", marks: [] }] }], range: on(0, 4, 7), multilineText: "2", marks: [] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   const model_TextEditor = result.model_TextEditor
   const proposals = [...proposalsIn("OPEN"), { source: "two", title: "Two digits", state: "OPEN" as const, effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] }]
@@ -216,7 +216,7 @@ test("an edit of yours that would cross a proposal not shown, rejected or withdr
 })
 
 test("typed just after another proposal's words put in, a change of yours takes in the next character too, as no two changes can be the same span, and so the word it's in, its text coming after theirs", () => {
-  const result = parseModel_TextEditor({ multilineText: "one three", marks: [], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 4), multilineText: "two ", marks: [] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "one three", marks: [], proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 4), multilineText: "two ", marks: [] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   const edited = typedIn(result.model_TextEditor, HISTORY_EMPTY, "OPEN", document_Text, on(0, 4, 4), "X")
   expect(edited?.model_TextEditor.proposed[1]?.changes).toMatchObject([{ range: on(0, 4, 9), next: { lines: ["Xthree"] } }])
@@ -244,7 +244,7 @@ test("typed over a selection across texts, a proposal's words and the document's
 })
 
 test("across texts, the pieces after the first are edited first, so a change of yours the first makes, before your others, doesn't change which one a later piece names; a later piece with nothing in it is left be", () => {
-  const result = parseModel_TextEditor({ multilineText: "abc def", marks: [], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 3, 4), multilineText: "", marks: [] }] }, { source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 4), multilineText: "\n", marks: [] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "abc def", marks: [], proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 3, 4), multilineText: "", marks: [] }] }, { source: "yours", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 4), multilineText: "\n", marks: [] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   expect<unknown>(textWith__Sources({ model_TextEditor: result.model_TextEditor, sources: ["digit", "yours"] }).lines).toEqual(["abc", "def"])
   const edited = typedAcross(result.model_TextEditor, [{ id_Text: document_Text, range: on(0, 2, 3) }, { id_Text: digit_Text, range: on(0, 0, 0) }, { id_Text: { kind: "CHANGE", source: "yours", index: 0 , on: { kind: "DOCUMENT" as const } }, range: { from: { line: 0, offset: 0 }, to: { line: 1, offset: 0 } } }], "_")
@@ -259,7 +259,7 @@ function typedBetween(
   multilineText: string,
   module_Words: typeof MODULE_WORDS_TEXT
 ): _Edited_Model_ | null {
-  const result = parseModel_TextEditor({ multilineText: "one three", marks: [], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 3, 3), multilineText: " two", marks: [] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "one three", marks: [], proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 3, 3), multilineText: " two", marks: [] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   return editedOf__Request({ model_TextEditor: result.model_TextEditor, proposals: proposalsIn("OPEN"), source_Yours: "yours", isHeld_Document: false, module_Words, history: HISTORY_EMPTY, request_Edit: { kind: "TEXT", id_Text: digit_Text, range: on(0, 0, 0), multilineText, id_Run: "run", selection_Before: caretAt(digit_Text, 0, 0), isTyping: true, isProposed: true, places_Caret: { place_Before: { id_Text: document_Text, position: { line: 0, offset: 3 } }, place_After: { id_Text: digit_Text, position: { line: 0, offset: 0 } } } } })
 }
@@ -272,7 +272,7 @@ test("where two texts meet, what's typed goes to the text whose word it joins: a
   const spaced = typedBetween(",", MODULE_WORDS_TEXT)
   expect(linesOf(spaced)).toEqual(["one, two three"])
   expect(spaced?.model_TextEditor.proposed[0]?.changes).toMatchObject([{ next: { lines: [" two"] } }])
-  const result = parseModel_TextEditor({ multilineText: "one three", marks: [], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 4), multilineText: "two ", marks: [] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "one three", marks: [], proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 4), multilineText: "two ", marks: [] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   const prefixed = editedOf__Request({ model_TextEditor: result.model_TextEditor, proposals: proposalsIn("OPEN"), source_Yours: "yours", isHeld_Document: false, module_Words: MODULE_WORDS_TEXT, history: HISTORY_EMPTY, request_Edit: { kind: "TEXT", id_Text: digit_Text, range: on(0, 0, 0), multilineText: "X", id_Run: "run", selection_Before: caretAt(digit_Text, 0, 0), isTyping: true, isProposed: true, places_Caret: { place_Before: { id_Text: document_Text, position: { line: 0, offset: 4 } }, place_After: { id_Text: digit_Text, position: { line: 0, offset: 0 } } } } })
   expect(linesOf(prefixed)).toEqual(["one Xtwo three"])
@@ -310,7 +310,7 @@ test("each edit says what it did, its own transaction, the model before made the
 })
 
 test("where a move leaves, a change of yours put in just after the gap, and one deleting what's after it, meet as they're drawn, side by side, so they run together; only one inside what the move carries is kept apart from one outside", () => {
-  const result = parseModel_TextEditor({ multilineText: "a\nb\nc d", marks: [], proposed: [{ source: "lift", changes: [{ kind: "MOVE", range: { from: { line: 1, offset: 0 }, to: { line: 2, offset: 0 } }, at: { line: 0, offset: 0 } }] }, { source: "yours", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(2, 0, 0), multilineText: "Q", marks: [] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "a\nb\nc d", marks: [], proposed: [{ source: "lift", changes: [{ kind: "MOVE", range: { from: { line: 1, offset: 0 }, to: { line: 2, offset: 0 } }, at: { line: 0, offset: 0 } }] }, { source: "yours", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(2, 0, 0), multilineText: "Q", marks: [] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   const proposals: Array<_Proposal_Host_> = [{ source: "lift", title: "Lift b", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {}, questions: [] }, { source: "yours", title: "Your edits", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "", requests: [], actions: [], attributes: {}, questions: [] }]
   const deleted = editedOf__Request({ model_TextEditor: result.model_TextEditor, proposals, source_Yours: "yours", isHeld_Document: false, module_Words: MODULE_WORDS_TEXT, history: HISTORY_EMPTY, request_Edit: { kind: "TEXT", id_Text: document_Text, range: on(2, 0, 1), multilineText: "", id_Run: "run", selection_Before: caretAt(document_Text, 2, 0), isTyping: false, isProposed: true, places_Caret: null } })

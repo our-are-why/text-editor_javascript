@@ -21,7 +21,7 @@ import type {
 const result = parseModel_TextEditor({
   multilineText: "one two three\nfour\n\nfive 👍🏽 six",
   marks: [],
-  proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
+  proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] }]
 })
 if (result.kind === "REFUSED") throw new Error("refused")
 const viewModel = viewModelOf__Model({
@@ -307,7 +307,7 @@ function viewModelWith(
 const yours_Text = { kind: "CHANGE" as const, source: "yours", index: 0 , on: { kind: "DOCUMENT" as const } }
 
 test("at a line's end, where nothing on it comes after, a position's in the text whose line break comes next, the one going on at the next line's start", () => {
-  const viewModel_Break = viewModelWith("ab\ncd", [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 1 }, to: { line: 0, offset: 1 } }, multilineText: "\n", marks: [] }])
+  const viewModel_Break = viewModelWith("ab\ncd", [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 1 }, to: { line: 0, offset: 1 } }, multilineText: "\n", marks: [] }])
   const [line_First, line_Second] = viewModel_Break.runs.find((run_Lines) => run_Lines.id === "frame-1-proposed")?.lines ?? []
   if (line_First === undefined || line_Second === undefined) throw new Error("no lines as proposed")
   expect([textOf__Line(line_First), textOf__Line(line_Second)]).toEqual(["a", "b"])
@@ -325,7 +325,7 @@ function afterIn(
 }
 
 test("a caret's put where it's drawn back: after words of yours put in a blank line, where the blank line's place is drawn before them too, it's at their end, not the line's", () => {
-  const viewModel_Blank = viewModelWith("one\n\nthree", [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, multilineText: "x", marks: [] }])
+  const viewModel_Blank = viewModelWith("one\n\nthree", [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 0 } }, multilineText: "x", marks: [] }])
   const before_X: _End_Selection_ = { id_Run: "frame-2-proposed", id_Text: yours_Text, position: { line: 0, offset: 0 } }
   expect(said(afterIn(viewModel_Blank, { anchor: before_X, head: before_X }, [{ kind: "MOVE", by: "CHARACTER", direction: "FORWARD" }]).selection)).toBe("frame-2-proposed yours#0 0:1")
 })
@@ -345,7 +345,7 @@ function requestedIn(
 }
 
 test("where words of yours took the document's out, deleting on takes the character before that spot, its range ending where the document's text before it does; typed at the spot, from the document's side, it goes in there", () => {
-  const viewModel_Deleted = viewModelWith("abcd efg\nh", [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 4 } }, multilineText: "", marks: [] }])
+  const viewModel_Deleted = viewModelWith("abcd efg\nh", [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 3 }, to: { line: 0, offset: 4 } }, multilineText: "", marks: [] }])
   const line_Run = viewModel_Deleted.runs.find((run_Lines) => run_Lines.id === "frame-1-proposed")?.lines[0]
   expect(line_Run === undefined ? "" : textOf__Line(line_Run)).toBe("abc efg")
   const in_Deletion: _End_Selection_ = { id_Run: "frame-1-proposed", id_Text: yours_Text, position: { line: 0, offset: 0 } }

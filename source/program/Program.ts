@@ -43,7 +43,9 @@ import {
   savedOf__Model_Shell,
   checkedOf__Saved_Shell,
   modelOf__Saved_Shell,
-  readingOf__Proposal,
+  boxedOf__Head,
+  comparedOf__Proposed,
+  isUnread__Proposed,
   problemsOf__Task
 } from "../core/shell/index.ts"
 import {
@@ -872,7 +874,7 @@ class _Program_ {
     this.promise_Structures
       .then((structures) => {
         this.isQueued_Reading = false
-        this.readProposals(structures)
+        this.readHeads(structures)
         this.checkProblems(structures)
       })
       .catch((error: unknown) => {
@@ -897,31 +899,31 @@ class _Program_ {
     }
   }
 
-  readProposals(
+  readHeads(
     structures: _Structures_Program_
   ): void {
     for (const task of this.shell.model_Shell.model_Tasks.tasks) {
       if (task.kind !== "OPEN") continue
-      for (const proposal of task.proposals) {
-        if (proposal.reading.kind !== "UNREAD") continue
-        const head = task.heads.find((head_Each) => head_Each.path === proposal.path)
-        const document = this.shell.isKept(proposal.path) ? this.shell.documentOf(proposal.path) : undefined
-        if (head === undefined || document === undefined || head.version !== document.version) continue
-        const module_Structure = structures[proposal.path.slice(proposal.path.lastIndexOf(".") + 1)]
+      for (const head of task.heads) {
+        if (!isUnread__Proposed({
+          proposed: head.proposed
+        })) continue
+        const document = this.shell.isKept(head.path) ? this.shell.documentOf(head.path) : undefined
+        if (document === undefined || head.version !== document.version) continue
+        const module_Structure = structures[head.path.slice(head.path.lastIndexOf(".") + 1)]
         this.shell.handle({
           kind: "TASKS",
           command_Tasks: {
-            kind: "READ_PROPOSAL",
+            kind: "READ_HEAD",
             id_Task: task.id,
-            id_Proposal: proposal.id,
-            reading: module_Structure === undefined
-              ? {
-                kind: "UNREADABLE"
-              }
-              : readingOf__Proposal({
+            path: head.path,
+            proposed: module_Structure === undefined
+              ? comparedOf__Proposed({
+                proposed: head.proposed
+              })
+              : boxedOf__Head({
                 head,
                 text_Document: document.text,
-                id_Proposal: proposal.id,
                 module_Structure
               })
           }

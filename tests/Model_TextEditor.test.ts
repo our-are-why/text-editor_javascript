@@ -88,17 +88,17 @@ function spanOf(
 
 test("a model is the document, and each source's changes in the document's order, each recording what of its words are the words it replaces, here none; a source proposing nothing is left out", () => {
   expect<unknown>(modelOf("one two\nthree", [
-    { source: "late", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(1, 0, 5), multilineText: "THREE", marks: [] }, { kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), multilineText: "ONE", marks: [] }] },
+    { source: "late", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(1, 0, 5), multilineText: "THREE", marks: [] }, { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), multilineText: "ONE", marks: [] }] },
     { source: "none", changes: [] }
   ])).toEqual({
     document: { lines: ["one two", "three"], marks: [] },
-    proposed: [{ source: "late", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(0, 0, 3), next: { lines: ["ONE"], marks: [] } }, { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(1, 0, 5), next: { lines: ["THREE"], marks: [] } }] }]
+    proposed: [{ source: "late", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(0, 0, 3), next: { lines: ["ONE"], marks: [] } }, { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(1, 0, 5), next: { lines: ["THREE"], marks: [] } }] }]
   })
 })
 
 test("a model's refused, each refusal its source and why: a span outside the document, or backwards; a source's changes overlapping; two sources' the same span, or crossing; a move of nothing, or to where it is, or inside another's span, or landing inside one. One source's change inside another's, a replacement in a replacement or in a move, is nested, not refused", () => {
   const text = "let n = 1;\nn <= attempts"
-  const replace = (range: _Range_Text_) => ({ kind: "REPLACE" as const, reading: "EDITED" as const, within: [], range, multilineText: "x", marks: [] })
+  const replace = (range: _Range_Text_) => ({ boxed: { kind: "COMPARED" as const }, kind: "REPLACE" as const, reading: "EDITED" as const, within: [], range, multilineText: "x", marks: [] })
   expect(refusalsOf(text, [{ source: "far", changes: [replace(on(4, 0, 1))] }])).toEqual(["far: its change at 4:0 to 4:1 isn't inside the document, or ends before it starts"])
   expect(refusalsOf(text, [{ source: "past", changes: [replace(on(0, 0, 11))] }])).toEqual(["past: its change at 0:0 to 0:11 isn't inside the document, or ends before it starts"])
   expect(refusalsOf(text, [{ source: "backwards", changes: [replace(on(0, 5, 2))] }])).toEqual(["backwards: its change at 0:5 to 0:2 isn't inside the document, or ends before it starts"])
@@ -120,10 +120,10 @@ test("a model's refused, each refusal its source and why: a span outside the doc
 const options = " * @param {{ attempts?: number, signal?: AbortSignal, onRetry?: (error: unknown, n: number) => void }} [options]"
 const condition = "      if (n === attempts || !isRetryable(error)) break;"
 const model_Retry = modelOf(`${options}\n${condition}`, [
-  { source: "hook", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, options, ", onRetry?: (error: unknown, n: number) => void"), multilineText: "", marks: [] }] },
-  { source: "round", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, options, "n", options.indexOf("n: number")), multilineText: "round", marks: [] }, { kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(1, condition, "n"), multilineText: "round", marks: [] }] },
+  { source: "hook", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, options, ", onRetry?: (error: unknown, n: number) => void"), multilineText: "", marks: [] }] },
+  { source: "round", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, options, "n", options.indexOf("n: number")), multilineText: "round", marks: [] }, { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(1, condition, "n"), multilineText: "round", marks: [] }] },
   { source: "order", changes: [{ kind: "MOVE", range: spanOf(1, condition, "n === attempts"), at: spanOf(1, condition, "!isRetryable(error)").to }, { kind: "MOVE", range: spanOf(1, condition, "!isRetryable(error)"), at: spanOf(1, condition, "n === attempts").from }] },
-  { source: "aborted", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(1, condition.indexOf(") break"), condition.indexOf(") break")), multilineText: " || signal?.aborted", marks: [] }] }
+  { source: "aborted", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(1, condition.indexOf(") break"), condition.indexOf(") break")), multilineText: " || signal?.aborted", marks: [] }] }
 ])
 
 test("the document with some sources' changes applied: each its own; one inside another's removal gone with it, where both are; one inside a move carried where it lands; two at one point, the move's landing first", () => {
@@ -156,8 +156,8 @@ test("the document with some sources' changes applied, as pieces, each saying wh
 // it applies only with the cap
 const line_Delay = "const delay = DELAY_MS * 2 ** n;"
 const line_Capped = "const delay = Math.min(DELAY_MS * 2 ** n, MAX_DELAY_MS);"
-const renameOn = (text: string, source: string) => ({ source, changes: [{ kind: "REPLACE" as const, reading: "EDITED" as const, within: [], range: spanOf(0, text, "DELAY_MS"), multilineText: "BASE_DELAY_MS", marks: [] }] })
-const capWith = (within: Array<_Changes_Host_>) => ({ source: "cap", changes: [{ kind: "REPLACE" as const, reading: "REWRITTEN" as const, within, range: on(0, 0, line_Delay.length), multilineText: line_Capped, marks: [] }] })
+const renameOn = (text: string, source: string) => ({ source, changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE" as const, reading: "EDITED" as const, within: [], range: spanOf(0, text, "DELAY_MS"), multilineText: "BASE_DELAY_MS", marks: [] }] })
+const capWith = (within: Array<_Changes_Host_>) => ({ source: "cap", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE" as const, reading: "REWRITTEN" as const, within, range: on(0, 0, line_Delay.length), multilineText: line_Capped, marks: [] }] })
 
 test("a change stated on another's text applies only with the change it's within: the cap alone its text, the cap and the rename stated on its text both, the rename alone nothing; and its pieces say the text they're on, the cap's", () => {
   const model_TextEditor = modelOf(line_Delay, [capWith([renameOn(line_Capped, "rename")])])
@@ -176,7 +176,7 @@ test("a change stated on another's text applies only with the change it's within
 
 test("a model with changes stated on another's text refused, each refusal its source and why, said within the change it's on: a source stating a change on its own change's text, or on one it's itself within; a move within; a change outside the text it's on", () => {
   const move = { source: "move", changes: [{ kind: "MOVE" as const, range: spanOf(0, line_Capped, "DELAY_MS"), at: { line: 0, offset: 0 } }] }
-  const past = { source: "past", changes: [{ kind: "REPLACE" as const, reading: "EDITED" as const, within: [], range: on(0, 60, 61), multilineText: "x", marks: [] }] }
+  const past = { source: "past", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE" as const, reading: "EDITED" as const, within: [], range: on(0, 60, 61), multilineText: "x", marks: [] }] }
   expect(refusalsOf(line_Delay, [capWith([renameOn(line_Capped, "cap")])])).toEqual(["cap: within cap's change at 0:0 to 0:32, it states a change on text it's itself in"])
   expect(refusalsOf(line_Delay, [capWith([{ source: "rename", changes: [{ ...renameOn(line_Capped, "rename").changes[0]!, multilineText: "BASE_DELAY_MS", within: [renameOn("BASE_DELAY_MS", "cap")] }] }])])).toEqual(["cap: within cap's change at 0:0 to 0:32, within rename's change at 0:23 to 0:31, it states a change on text it's itself in"])
   expect(refusalsOf(line_Delay, [capWith([move])])).toEqual(["move: within cap's change at 0:0 to 0:32, its move at 0:23 to 0:31 is within another's change, which a move can't be yet"])
@@ -198,7 +198,7 @@ test("an edit inside the text a change is stated on carries that change, as an e
 // where nothing of its words had been left to draw a caret in, as the typing
 // fuzz found
 test("a change whose words a change stated on them takes out keeps an empty piece of its own words at each edge, so its places there are drawn, where nothing of them had been left to draw a caret in", () => {
-  const model_TextEditor = modelOf("ab", [{ source: "put", changes: [{ kind: "REPLACE", reading: "EDITED", within: [{ source: "out", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 1), multilineText: "", marks: [] }] }], range: on(0, 1, 1), multilineText: "x", marks: [] }] }])
+  const model_TextEditor = modelOf("ab", [{ source: "put", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [{ source: "out", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 1), multilineText: "", marks: [] }] }], range: on(0, 1, 1), multilineText: "x", marks: [] }] }])
   const pieces = piecesWith__Sources({ model_TextEditor, sources: ["put", "out"], isOpen_Start: false, isOpen_End: false, range: on(0, 0, 2) })
   expect(pieces.map((piece) => `${piece.kind === "CHANGE" ? `${piece.source}${piece.on.kind === "CHANGE" ? ` on ${piece.on.source}` : ""} ${piece.range.from.offset}-${piece.range.to.offset}` : "document"} ${JSON.stringify(piece.text)}`)).toEqual([
     'document "a"',
@@ -212,7 +212,7 @@ test("a change whose words a change stated on them takes out keeps an empty piec
 test("lines moved, the changes inside them carried with them, at either end of the move, or none", () => {
   const model_TextEditor = modelOf("retry()\nfunction sleep(ms) {\n  return ms;\n}\n", [
     { source: "sleep", changes: [{ kind: "MOVE", range: { from: { line: 1, offset: 0 }, to: { line: 4, offset: 0 } }, at: { line: 0, offset: 0 } }] },
-    { source: "delay", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(1, 15, 17), multilineText: "delayMs", marks: [] }, { kind: "REPLACE", reading: "EDITED", within: [], range: on(2, 9, 11), multilineText: "delayMs", marks: [] }] }
+    { source: "delay", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(1, 15, 17), multilineText: "delayMs", marks: [] }, { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(2, 9, 11), multilineText: "delayMs", marks: [] }] }
   ])
   const linesWith = (sources: Array<string>): Array<string> => textWith__Sources({ model_TextEditor, sources }).lines
   expect(linesWith(["sleep"])).toEqual(["function sleep(ms) {", "  return ms;", "}", "retry()", ""])
@@ -222,20 +222,20 @@ test("lines moved, the changes inside them carried with them, at either end of t
 
 test("a change inside another's span, where the outer keeps its words, applies inside the outer's text too; where the outer replaces them, only without it", () => {
   const model_TextEditor = modelOf(condition, [
-    { source: "keeps", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, condition.length), multilineText: condition.replace("break", "return"), marks: [] }] },
-    { source: "round", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, condition, "n"), multilineText: "round", marks: [] }] }
+    { source: "keeps", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, condition.length), multilineText: condition.replace("break", "return"), marks: [] }] },
+    { source: "round", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, condition, "n"), multilineText: "round", marks: [] }] }
   ])
   expect<Array<string>>(textWith__Sources({ model_TextEditor, sources: ["keeps", "round"] }).lines).toEqual(["      if (round === attempts || !isRetryable(error)) return;"])
   expect<Array<string>>(textWith__Sources({ model_TextEditor, sources: ["keeps"] }).lines).toEqual(["      if (n === attempts || !isRetryable(error)) return;"])
   const model_Replacing = modelOf(condition, [
-    { source: "renames", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, condition.length), multilineText: condition.replace("(n ===", "(attempt ==="), marks: [] }] },
-    { source: "round", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, condition, "n"), multilineText: "round", marks: [] }] }
+    { source: "renames", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, condition.length), multilineText: condition.replace("(n ===", "(attempt ==="), marks: [] }] },
+    { source: "round", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: spanOf(0, condition, "n"), multilineText: "round", marks: [] }] }
   ])
   expect<Array<string>>(textWith__Sources({ model_TextEditor: model_Replacing, sources: ["renames", "round"] }).lines).toEqual([condition.replace("(n ===", "(attempt ===")])
   expect<Array<string>>(textWith__Sources({ model_TextEditor: model_Replacing, sources: ["round"] }).lines).toEqual([condition.replace("(n ===", "(round ===")])
 })
 
-const document_Step = modelOf("one two three\nfour", [{ source: "two", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 7), multilineText: "TWO", marks: [] }] }])
+const document_Step = modelOf("one two three\nfour", [{ source: "two", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 4, 7), multilineText: "TWO", marks: [] }] }])
 const atDocument = (range: _Range_Text_, multilineText: string): _Step_Transaction_ => ({ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range, next: { lines: parseTexts_Line(multilineText), marks: [] } })
 
 test("a step on the document carries every change's span with the text round it: what's typed at a span's edges stays out of it; and the transaction that undoes it gives back the model as it was", () => {
@@ -254,24 +254,38 @@ test("a step on the document carries every change's span with the text round it:
   }
 })
 
-test("a step in what a change proposes edits that text alone, the document and the change's span as they were, what it keeps of the words it replaces recorded from then on, the step's words none of them; a transaction's steps apply in order, and its inverse undoes them all, what's kept too; a step outside its text, or setting a change that isn't there, or to one outside the document, throws", () => {
+test("a step in what a change proposes edits that text alone, the document and the change's span as they were, what it keeps of the words it replaces recorded from then on, the step's words none of them, and it unread, to be read again; a transaction's steps apply in order, and its inverse undoes them all, what's kept and how it's boxed too; a step outside its text, or setting a change that isn't there, or to one outside the document, throws", () => {
   const atChange = (range: _Range_Text_, multilineText: string): _Step_Transaction_ => ({ kind: "TEXT", id_Text: { kind: "CHANGE", source: "two", index: 0 , on: { kind: "DOCUMENT" as const } }, range, next: { lines: parseTexts_Line(multilineText), marks: [] } })
   const applied = applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [atChange(on(0, 3, 3), "S"), atDocument(on(1, 4, 4), "!")] } })
   expect<unknown>(applied.model_TextEditor).toEqual({
     document: { lines: ["one two three", "four!"], marks: [] },
-    proposed: [{ source: "two", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, range: on(0, 4, 7), next: { lines: ["TWOS"], marks: [] } }] }]
+    proposed: [{ source: "two", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "RECORDED" as const, stretches: [] }, boxed: { kind: "UNREAD" as const }, range: on(0, 4, 7), next: { lines: ["TWOS"], marks: [] } }] }]
   })
   expect(applied__Transaction({ model_TextEditor: applied.model_TextEditor, transaction: applied.transaction_Inverse }).model_TextEditor).toEqual(document_Step)
   expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [atChange(on(0, 4, 4), "!")] } })).toThrow()
   expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [atDocument(on(2, 0, 0), "!")] } })).toThrow()
-  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "none", index: 0, change: { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: on(0, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
-  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "two", index: 0, change: { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: on(5, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
+  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "none", index: 0, change: { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: on(0, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
+  expect(() => applied__Transaction({ model_TextEditor: document_Step, transaction: { steps: [{ kind: "CHANGE", on: { kind: "DOCUMENT" as const }, source: "two", index: 0, change: { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: on(5, 0, 0), next: { lines: parseTexts_Line(""), marks: [] } } }] } })).toThrow()
+})
+
+test("an edit inside a change stated on another's words makes that change unread, its own text changed, and leaves the one it's stated on boxed as it was, its own texts the same; undone, the very model back; where the one it's stated on had been made unread too, and undoing left it so", () => {
+  const boxed_Read = { kind: "READ" as const, boxes: [{ kind: "REPLACED" as const, from_Before: 0, to_Before: 1, from_After: 0, to_After: 2, unit: "0" }] }
+  const model_TextEditor: _Model_TextEditor_ = {
+    document: { lines: parseTexts_Line("a b"), marks: [] },
+    proposed: [{ source: "outer", changes: [{ boxed: boxed_Read, kind: "REPLACE", reading: "EDITED", kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("xy"), marks: [] }, within: [{ source: "inner", changes: [{ boxed: boxed_Read, kind: "REPLACE", reading: "EDITED", kept: { kind: "COMPARED" }, within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("zz"), marks: [] } }] }] }] }]
+  }
+  const id_Inner = { kind: "CHANGE" as const, source: "inner", index: 0, on: { kind: "CHANGE" as const, source: "outer", index: 0, on: { kind: "DOCUMENT" as const } } }
+  const applied = applied__Transaction({ model_TextEditor, transaction: { steps: [{ kind: "TEXT", id_Text: id_Inner, range: { from: { line: 0, offset: 2 }, to: { line: 0, offset: 2 } }, next: { lines: parseTexts_Line("!"), marks: [] } }] } })
+  const outer = applied.model_TextEditor.proposed[0]?.changes[0]
+  const inner = outer?.kind === "REPLACE" ? outer.within[0]?.changes[0] : undefined
+  expect([outer?.kind === "REPLACE" ? outer.boxed.kind : outer?.kind, inner?.kind === "REPLACE" ? inner.boxed.kind : inner?.kind]).toEqual(["READ", "UNREAD"])
+  expect(applied__Transaction({ model_TextEditor: applied.model_TextEditor, transaction: applied.transaction_Inverse }).model_TextEditor).toEqual(model_TextEditor)
 })
 
 test("undoing taking text out puts each point where a change puts text in back where it was, though taking it out carried both its ends' to one place; and undoing the undo gives back what taking it out left", () => {
   const model_TextEditor = modelOf("ab cd", [
-    { source: "start", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 0), multilineText: "<", marks: [] }] },
-    { source: "end", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 2, 2), multilineText: ">", marks: [] }] }
+    { source: "start", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 0), multilineText: "<", marks: [] }] },
+    { source: "end", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 2, 2), multilineText: ">", marks: [] }] }
   ])
   const pointsOf = (model: _Model_TextEditor_) => model.proposed.map((changes_Source) => `${changes_Source.source} at ${changes_Source.changes[0].range.from.offset}`)
   const applied = applied__Transaction({ model_TextEditor, transaction: { steps: [atDocument(on(0, 0, 2), "")] } })
@@ -299,7 +313,7 @@ test("a step on the document is its text spliced in where the step says; the ste
       const [from, to] = [one % (text.length + 1), other % (text.length + 1)].toSorted((a, b) => a - b) as [number, number]
       const [span_From, span_To] = [span_One % (text.length + 1), span_Other % (text.length + 1)].toSorted((a, b) => a - b) as [number, number]
       const isApart = to <= span_From || from >= span_To
-      const model_TextEditor = modelOf(text, isApart ? [{ source: "span", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: positionAt(text, span_From), to: positionAt(text, span_To) }, multilineText: "", marks: [] }] }] : [])
+      const model_TextEditor = modelOf(text, isApart ? [{ source: "span", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: { from: positionAt(text, span_From), to: positionAt(text, span_To) }, multilineText: "", marks: [] }] }] : [])
       const applied = applied__Transaction({ model_TextEditor, transaction: { steps: [atDocument({ from: positionAt(text, from), to: positionAt(text, to) }, inserted)] } })
       const text_After = applied.model_TextEditor.document.lines.join("\n")
       expect(text_After).toBe(text.slice(0, from) + inserted + text.slice(to))
@@ -443,13 +457,13 @@ test("a step on a marked document, and what undoes it, give back the document an
 })
 
 test("the document as it'd be with a change, with its marks: the document's, carried round it, and the change's, where it puts its text", () => {
-  const result = parseModel_TextEditor({ multilineText: "one two", marks: [{ range: on(0, 4, 7), data: bold }], proposed: [{ source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), multilineText: "1", marks: [{ range: on(0, 0, 1), data: italic }] }] }] })
+  const result = parseModel_TextEditor({ multilineText: "one two", marks: [{ range: on(0, 4, 7), data: bold }], proposed: [{ source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), multilineText: "1", marks: [{ range: on(0, 0, 1), data: italic }] }] }] })
   if (result.kind === "REFUSED") throw new Error("refused")
   expect<unknown>(textWith__Sources({ model_TextEditor: result.model_TextEditor, sources: ["digit"] })).toEqual({ lines: ["1 two"], marks: [{ range: on(0, 0, 1), data: italic }, { range: on(0, 2, 5), data: bold }] })
 })
 
 test("a change's marks outside its text are refused, and why; the document's, the host's own, throw", () => {
-  expect(refusalsOf("one", [{ source: "far", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), multilineText: "two", marks: [{ range: on(0, 0, 9), data: bold }] }] }])).toEqual(["far: its change at 0:0 to 0:3 has a mark at 0:0 to 0:9 isn't inside its text, or ends before it starts"])
+  expect(refusalsOf("one", [{ source: "far", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: on(0, 0, 3), multilineText: "two", marks: [{ range: on(0, 0, 9), data: bold }] }] }])).toEqual(["far: its change at 0:0 to 0:3 has a mark at 0:0 to 0:9 isn't inside its text, or ends before it starts"])
   expect(() => parseModel_TextEditor({ multilineText: "one", marks: [{ range: on(0, 2, 9), data: bold }], proposed: [] })).toThrow()
 })
 
@@ -458,8 +472,8 @@ test("a round written on an older document lands on the one there is now: its ch
     multilineText: "one two three four",
     marks: [],
     proposed: [
-      { source: "digit", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] },
-      { source: "last", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 14 }, to: { line: 0, offset: 18 } }, multilineText: "4", marks: [] }] },
+      { source: "digit", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 4 }, to: { line: 0, offset: 7 } }, multilineText: "2", marks: [] }] },
+      { source: "last", changes: [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], range: { from: { line: 0, offset: 14 }, to: { line: 0, offset: 18 } }, multilineText: "4", marks: [] }] },
       { source: "moved", changes: [{ kind: "MOVE", range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 4 } }, at: { line: 0, offset: 18 } }] }
     ]
   })

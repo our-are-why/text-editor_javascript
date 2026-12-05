@@ -59,6 +59,12 @@ import {
   type _RECORDED_Kept_Change_,
   type _COMPARED_Kept_Change_,
   type _Stretch_Kept_,
+  type _Boxed_Change_,
+  type _READ_Boxed_Change_,
+  type _COMPARED_Boxed_Change_,
+  type _UNREAD_Boxed_Change_,
+  type _Box_Change_,
+  type _Kind_Box_,
   type _Reading_Change_,
   type _MOVE_Change_,
   type _SOURCE_Step_Transaction_,
@@ -383,9 +389,10 @@ function checkedOf__Change({
         "REWRITTEN"
       ]),
       within: checkOf__Array(checkedOf__Changes_Source),
-      kept: checkedOf__Kept_Change
+      kept: checkedOf__Kept_Change,
+      boxed: checkedOf__Boxed_Change
     })({
-      value: keptOf__Unrecorded(withinOf__Unthreaded(readOf__Unread(value_Replace))),
+      value: boxedOf__Unboxed(keptOf__Unrecorded(withinOf__Unthreaded(readOf__Unread(value_Replace)))),
       path: path_Replace
     }),
     MOVE: checkOf__Record<_MOVE_Change_>({
@@ -438,6 +445,54 @@ function keptOf__Unrecorded(
       }
     }
     : value
+}
+
+// a replacement as doctor saved it before it said what's boxed in it and how:
+// unread, so it's read once it's loaded, as every one's read now
+function boxedOf__Unboxed(
+  value: unknown
+): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && !("boxed" in value)
+    ? {
+      ...value,
+      boxed: {
+        kind: "UNREAD"
+      }
+    }
+    : value
+}
+
+function checkedOf__Boxed_Change({
+  value,
+  path
+}: _Api___check_): _Checked_<_Boxed_Change_> {
+  return checkOf__Kinds<_Boxed_Change_>({
+    READ: checkOf__Record<_READ_Boxed_Change_>({
+      kind: checkOf__Literal("READ"),
+      boxes: checkOf__Array(checkOf__Record<_Box_Change_>({
+        kind: checkOf__Literals<_Kind_Box_>([
+          "REPLACED",
+          "INSERTED",
+          "REMOVED",
+          "MOVED"
+        ]),
+        from_Before: CHECK_INDEX,
+        to_Before: CHECK_INDEX,
+        from_After: CHECK_INDEX,
+        to_After: CHECK_INDEX,
+        unit: CHECK_STRING
+      }))
+    }),
+    COMPARED: checkOf__Record<_COMPARED_Boxed_Change_>({
+      kind: checkOf__Literal("COMPARED")
+    }),
+    UNREAD: checkOf__Record<_UNREAD_Boxed_Change_>({
+      kind: checkOf__Literal("UNREAD")
+    })
+  })({
+    value,
+    path
+  })
 }
 
 function checkedOf__Kept_Change({

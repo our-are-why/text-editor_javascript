@@ -111,6 +111,7 @@ function changeOf__Lines({
   ).map(([one, other, next, reading]): _Change_Host_ => {
     const isOrdered = one.line < other.line || (one.line === other.line && one.offset <= other.offset)
     return {
+      boxed: { kind: "COMPARED" as const },
       kind: "REPLACE",
       reading,
       within: [],
@@ -297,6 +298,7 @@ function threadedOf({
               source: SOURCE_THREADED,
               changes: [
                 {
+                  boxed: { kind: "COMPARED" as const },
                   kind: "REPLACE",
                   reading: "EDITED",
                   within: [],

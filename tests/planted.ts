@@ -22,6 +22,7 @@ import {
 } from "../source/agent/protocol/index.ts"
 import { readingsOf__Copy } from "../source/core/shell/index.ts"
 import { structuresReady } from "./structures.ts"
+import { issuesOf__Boxed } from "./boxed.ts"
 
 export {
   arbitrary_Planted,
@@ -267,7 +268,12 @@ function issuesOf__Grouped({
     })
       ? []
       : [`idea ${index}'s proposal, applied alone, isn't the file with that idea alone`]),
-    ...textWith(ids_Proposal) === planted.text_After ? [] : ["every idea's proposal applied isn't the copy"]
+    ...textWith(ids_Proposal) === planted.text_After ? [] : ["every idea's proposal applied isn't the copy"],
+    ...issuesOf__Boxed({
+      head,
+      text_Document: shell.documentOf(PATH_PLANTED).text,
+      module_Structure: MODULE_PLANTED
+    })
   ]
 }
 
@@ -542,7 +548,11 @@ function issuesOf__Threaded({
         sources
       }))
       return text === textAt(index + 1) ? [] : [`the first ${index + 1} ideas' proposals applied aren't the file as those ideas left it`]
-    })
+    }).concat(issuesOf__Boxed({
+      head,
+      text_Document: shell.documentOf(PATH_PLANTED).text,
+      module_Structure: MODULE_PLANTED
+    }))
   }
 }
 
@@ -734,6 +744,10 @@ function wiredOf__Planted({
 }
 
 const PATH_PLANTED = "planted.js"
+
+// the planted file's structure module, as the program gives the core its
+// project's, by its kind of file
+const MODULE_PLANTED = structuresReady["js"]!
 
 interface _Api___ideasOf__Changes_ {
   planted: _Planted_

@@ -36,7 +36,10 @@ import {
   positionOf__Index,
   indexOf__Position,
   sourcesOf__Proposed,
-  piecesWith__Sources
+  piecesWith__Sources,
+  type _Boxed_Change_,
+  type _Box_Change_,
+  type _Kind_Box_
 } from "../../core/documents/index.ts"
 import {
   isLines__Part_Frame,
@@ -1948,6 +1951,7 @@ function placedOf__Changes({
         : change.kind === "REPLACE"
           ? readOf__Change({
             module_Reading,
+            boxed: change.boxed,
             text_Before,
             text_After: change.next,
             runs: runs_Comparison,
@@ -2056,6 +2060,7 @@ function withinOf__Placed({
         ? READ_NONE
         : readOf__Change({
           module_Reading,
+          boxed: change_Within.boxed,
           text_Before,
           text_After: change_Within.next,
           runs: RUNSMAP__READING_CHANGE[change_Within.reading]({
@@ -2168,6 +2173,7 @@ const READ_NONE: _Read_Change_ = {
 
 interface _Api___readOf__Change_ {
   module_Reading: _Module_Reading_
+  boxed: _Boxed_Change_
   text_Before: _Text_Model_
   text_After: _Text_Model_
   runs: Array<_Run_Comparison_>
@@ -2184,6 +2190,7 @@ interface _Api___readOf__Change_ {
 // counted for nothing
 function readOf__Change({
   module_Reading,
+  boxed,
   text_Before,
   text_After,
   runs,
@@ -2191,16 +2198,22 @@ function readOf__Change({
 }: _Api___readOf__Change_): _Read_Change_ {
   const codePoints_Before = Array.from(text_Before.lines.join("\n"))
   const codePoints_After = Array.from(text_After.lines.join("\n"))
-  const boxes = module_Reading.boxesOf__Replacement({
-    text_Before,
-    text_After,
-    runs
-  })
-    .map((box_Reading) => indexedOf__Box({
-      box_Reading,
-      text_Before,
-      text_After
+  const boxes_Indexed = boxed.kind === "READ"
+    ? boxed.boxes.map((box_Change) => indexedOf__Box_Change({
+      box_Change,
+      word_Move: module_Reading.word_Move
     }))
+    : module_Reading.boxesOf__Replacement({
+      text_Before,
+      text_After,
+      runs
+    })
+      .map((box_Reading) => indexedOf__Box({
+        box_Reading,
+        text_Before,
+        text_After
+      }))
+  const boxes = boxes_Indexed
     .flatMap((box_Indexed) => spacedOf__Box({
       box_Indexed,
       codePoints_Before,
@@ -2242,6 +2255,49 @@ interface _Box_Indexed_ {
   to_After: number
   word: string
   group: _Group_Box_
+}
+
+interface _Api___indexedOf__Box_Change_ {
+  box_Change: _Box_Change_
+  word_Move: string
+}
+
+// a box as the core states it, by code points into the change's texts,
+// drawn as it is: its word its kind's, its group its unit
+function indexedOf__Box_Change({
+  box_Change,
+  word_Move
+}: _Api___indexedOf__Box_Change_): _Box_Indexed_ {
+  return {
+    from_Before: box_Change.from_Before,
+    to_Before: box_Change.to_Before,
+    from_After: box_Change.from_After,
+    to_After: box_Change.to_After,
+    word: WORDMAP__KIND_BOX[box_Change.kind]({
+      word_Move
+    }),
+    group: {
+      kind: "UNIT",
+      key: box_Change.unit
+    }
+  }
+}
+
+interface _Api___wordOf__Kind_Box_ {
+  word_Move: string
+}
+
+type _WordMap__Kind_Box_ = {
+  [Kind in _Kind_Box_]: (api_Word: _Api___wordOf__Kind_Box_) => string
+}
+
+const WORDMAP__KIND_BOX: _WordMap__Kind_Box_ = {
+  REPLACED: () => "replaced",
+  INSERTED: () => "inserted",
+  REMOVED: () => "removed",
+  MOVED: ({
+    word_Move
+  }) => word_Move
 }
 
 interface _Api___indexedOf__Box_ {

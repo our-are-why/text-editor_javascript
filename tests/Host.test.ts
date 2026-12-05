@@ -212,7 +212,7 @@ test("the rest of a page's commands declined too, each with why, changing nothin
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Keep every error.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: true, path: "README.md" })
   shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "Say so in the README.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   const model_Before = shell.model_Shell.model_Tasks
   const results = [
     shell.handle({ kind: "TASKS", command_Tasks: { kind: "EDIT", id_Task: "T-1", id_Request: "r-1", notes: "Keep them all." } }),
@@ -292,7 +292,7 @@ const racedIn = (id_Task: string) => {
   host_Typing.showing()
   let proposed_Page: Array<_Changes_Source_> = []
   const typed = (next: string) => {
-    const change = { kind: "REPLACE" as const, reading: "EDITED" as const, within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf(next) }
+    const change = { boxed: { kind: "COMPARED" as const }, kind: "REPLACE" as const, reading: "EDITED" as const, within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf(next) }
     const transaction = { steps: [{ kind: "SOURCE" as const, on: { kind: "DOCUMENT" as const }, source: "yours", changes: [change] }] } satisfies _Transaction_Model_
     const proposed_After: Array<_Changes_Source_> = [{ source: "yours", changes: [change] }]
     host_Typing.edited({ request_Edit: { kind: "UNDO" }, transaction, transaction_Inverse: transaction, model_Before: { document: textOf("let n = 1\n"), proposed: proposed_Page }, model_After: { document: textOf("let n = 1\n"), proposed: proposed_After }, sources_Changed: ["yours"], isChanged_Document: false })
@@ -762,7 +762,7 @@ test("the file an editor shows, deleted by a task applied, nothing proposing it,
     shell.handle({ kind: "TAKE", id_Job, note: "" })
     const document = shell.documentOf(path)
     const lines = document.text.lines
-    shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: `${id_Job}.1`, path, effect, title: effect.kind, rationale: "", version: document.version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: lines.length - 1, offset: (lines.at(-1) ?? "").length } }, next: textOf(next) }]), ids_Request: [`r-${id_Job}`] }], nothings: [], notes: [], frames: [] } })
+    shell.handle({ kind: "HAND_BACK", id_Job, landing: { proposals: [{ id: `${id_Job}.1`, path, effect, title: effect.kind, rationale: "", version: document.version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: lines.length - 1, offset: (lines.at(-1) ?? "").length } }, next: textOf(next) }]), ids_Request: [`r-${id_Job}`] }], nothings: [], notes: [], frames: [] } })
     return shell.taskOf(`T-${id_Job.slice(2)}`)?.id ?? ""
   }
   host.asked({ kind: "OPEN_FILE", path: "retry.js", where: "HOST" })
@@ -861,7 +861,7 @@ test("the editor's frames asked of the host, in a task, set as the task's frames
   })
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: { lines: parseTexts_Line("one\ntwo\nthree\nfour\nfive\nsix\n"), marks: [] }, isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Tidy it.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: false, path: "retry.js" })
-  const changes_Yours: [_Change_] = [{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, next: { lines: parseTexts_Line("2"), marks: [] } }]
+  const changes_Yours: [_Change_] = [{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 0 }, to: { line: 1, offset: 3 } }, next: { lines: parseTexts_Line("2"), marks: [] } }]
   shell.handle({ kind: "EDIT", path: "retry.js", version: shell.documentOf("retry.js").version, id_After: "test:yours", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: changes_Yours }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: [{ source: "yours", changes: changes_Yours }] } })
   host = new _Host_({
     at: Date.now(),
@@ -919,7 +919,7 @@ const pagesOn = (text_File: string, count_Pages: number) => {
     const update = host?.showing()?.update_Host
     if (host === undefined || update === undefined) throw new Error(`no page ${index}`)
     const length_Line = (update.model_TextEditor.document.lines[line] ?? "").length
-    const change: _Change_ = { kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line, offset: 0 }, to: { line, offset: length_Line } }, next: textOf(next) }
+    const change: _Change_ = { boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line, offset: 0 }, to: { line, offset: length_Line } }, next: textOf(next) }
     const proposed_Before = update.model_TextEditor.proposed
     const changes_Yours = [...(proposed_Before.find((changes_Source) => changes_Source.source === "yours")?.changes ?? []).filter((change_Each) => change_Each.range.from.line !== line), change].toSorted((change_One, change_Other) => change_One.range.from.line - change_Other.range.from.line)
     const [change_First, ...changes_Rest] = changes_Yours
@@ -965,7 +965,7 @@ test("what you type while the agent's proposal lands on the same file is merged,
   const pages = pagesOn("let n = 1\nlet m = 2\n", 1)
   pages.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   pages.typed(0, 0, "let n = 5")
-  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   const results = pages.delivered(0)
   const head = pages.shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
   expect(results).toEqual([{ kind: "DONE" }])
@@ -1010,7 +1010,7 @@ test("an agent's round that lands while a page's edit is on its way is shown to 
   pages.hosts[0]?.observers.push({ sent: () => {}, opening: () => {}, gone: () => {}, shown: (update_Host) => shown.push(update_Host), boarded: () => {} })
   pages.shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
   pages.typed(0, 0, "let n = 5")
-  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  pages.shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: pages.shell.documentOf("retry.js").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 1, offset: 8 }, to: { line: 1, offset: 9 } }, next: { lines: parseTexts_Line("9"), marks: [] } }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   const sources_Ahead = shown.at(-1)?.model_TextEditor.proposed.map((changes_Source) => changes_Source.source)
   pages.delivered(0)
   expect(sources_Ahead).toEqual(["yours"])
@@ -1078,7 +1078,7 @@ test("a proposal rerun by a page that hasn't heard its file's been renamed: the 
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "retry.js", text: textOf("let n = 1\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   shell.handle({ kind: "MOVE_FILE", path: "retry.js", path_To: "tries.js", text: textOf("let n = 1\n"), ending: "LF" })
   const rerun = shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" })
   const job = shell.jobOf("j-2")
@@ -1097,7 +1097,7 @@ test("a file renamed back onto its old path, where a task still has changes stat
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "MOVE_FILE", path: "retry.js", path_To: "tries.js", text: textOf("let n = 1\n"), ending: "LF" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Say so", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("// gone\n") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Say so", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 0 } }, next: textOf("// gone\n") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   shell.handle({ kind: "MOVE_FILE", path: "tries.js", path_To: "retry.js", text: textOf("let n = 1\n"), ending: "LF" })
   const head = shell.taskOf("T-1")?.heads.find((head_Each) => head_Each.path === "retry.js")
   expect(head?.version).toBe(shell.documentOf("retry.js").version)
@@ -1115,7 +1115,7 @@ test("a task started from a page on another of its files, with a proposal's reru
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "README.md", text: textOf("# retry\n"), isPresent: true })
   shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Retry more.", aim: { kind: "DOCUMENT", path: "retry.js", words: { kind: "ALL" } } }, isStarting: true, path: "retry.js" })
   shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
-  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Retry more", rationale: "", version: shell.documentOf("retry.js").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 8 }, to: { line: 0, offset: 9 } }, next: textOf("5") }]), ids_Request: ["r-1"] }], nothings: [], notes: [], frames: [] } })
   shell.handle({ kind: "RERUN", id_Task: "T-1", id_Proposal: "j-1.1", path: "retry.js" })
   shell.handle({ kind: "STOP", id_Task: "T-1", scope: { kind: "TASK" } })
   const started = shell.handle({ kind: "START", id_Task: "T-1", scope: { kind: "TASK" }, path: "README.md" })
@@ -1190,8 +1190,8 @@ test("a task whose last undecided proposal this window accepts or rejects is app
       shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Say it.", aim: { kind: "DOCUMENT", path: "README.md", words: { kind: "ALL" } } }, isStarting: true, path: "README.md" })
       shell.handle({ kind: "TAKE", id_Job: "j-1", note: "starting" })
       shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [
-        { id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }]), ids_Request: ["r-1"] },
-        { id: "j-1.2", path: "NOTES.md", effect: { kind: "CHANGE" }, title: "Note it", rationale: "", version: shell.documentOf("NOTES.md").version, changes: onFile([{ kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# notes, kept") }]), ids_Request: ["r-1"] }
+        { id: "j-1.1", path: "README.md", effect: { kind: "CHANGE" }, title: "Say it", rationale: "", version: shell.documentOf("README.md").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# retry, every error") }]), ids_Request: ["r-1"] },
+        { id: "j-1.2", path: "NOTES.md", effect: { kind: "CHANGE" }, title: "Note it", rationale: "", version: shell.documentOf("NOTES.md").version, changes: onFile([{ boxed: { kind: "COMPARED" as const }, kind: "REPLACE", reading: "EDITED", within: [], kept: { kind: "COMPARED" as const }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 7 } }, next: textOf("# notes, kept") }]), ids_Request: ["r-1"] }
       ], nothings: [], notes: [], frames: [] } })
       if (isStaged) shell.handle({ kind: "REQUEST", id_Task: "T-1", request: { id: "r-2", notes: "And the notes.", aim: { kind: "DOCUMENT", path: "NOTES.md", words: { kind: "ALL" } } }, isStarting: false, path: "README.md" })
       const shown: Array<_Update_Host_> = []

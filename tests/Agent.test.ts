@@ -185,9 +185,9 @@ test("asked what it changed with its moves said, each change says its part in a 
   const wrong = called("CHANGES", { moves: [{ from: 1, to: 1 }, { to: 2 }] }, copy)
   const listedOf = (answer: _Answer_Agent_) => answer.kind === "CHANGES" ? { stamp: answer.stamp, changes: answer.changes.map((change) => [change.number, change.move, change.lines, change.before.length, change.after]), issues: answer.issues } : answer.kind
   const SLEEP = "function sleep(ms) { // moved\n  return new Promise((resolve) => setTimeout(resolve, ms))\n}\n\n"
-  expect(listedOf(plain)).toEqual({ stamp: "decdc6d2", changes: [[1, "", "1", 0, SLEEP], [2, "", "13–16", 83, ""]], issues: [] })
-  expect(listedOf(moved)).toEqual({ stamp: "decdc6d2", changes: [[1, "move 2 to 1 puts its text here", "1", 0, SLEEP], [2, "move 2 to 1 takes its text from here", "13–16", 83, ""], [3, "an edit in the text move 2 to 1 moves", "15", 0, " // moved"]], issues: [] })
-  expect(listedOf(wrong)).toEqual({ stamp: "decdc6d2", changes: [[1, "", "1", 0, SLEEP], [2, "", "13–16", 83, ""]], issues: ["move 2 isn't {\"from\": <the change taking its text out>, \"to\": <the change putting it in>}", "change 1 isn't only text taken out, so move 1 to 1 can't take its text from there", "change 1 is in more than one move, or both sides of one"] })
+  expect(listedOf(plain)).toEqual({ stamp: "0547f316", changes: [[1, "", "1", 0, SLEEP], [2, "", "13–16", 83, ""]], issues: [] })
+  expect(listedOf(moved)).toEqual({ stamp: "0547f316", changes: [[1, "move 2 to 1 puts its text here", "1", 0, SLEEP], [2, "move 2 to 1 takes its text from here", "13–16", 83, ""], [3, "an edit in the text move 2 to 1 moves", "15", 0, " // moved"]], issues: [] })
+  expect(listedOf(wrong)).toEqual({ stamp: "0547f316", changes: [[1, "", "1", 0, SLEEP], [2, "", "13–16", 83, ""]], issues: ["move 2 isn't {\"from\": <the change taking its text out>, \"to\": <the change putting it in>}", "change 1 isn't only text taken out, so move 1 to 1 can't take its text from there", "change 1 is in more than one move, or both sides of one"] })
   expect(plain.kind === "CHANGES" && plain.next.includes("say every move, edited or not, under \"moves\"")).toBe(true)
   expect(plain.kind === "CHANGES" && plain.next.includes("{\"change\": 3, \"as\": \"rewritten\"}") && plain.next.includes("read them yourself, under \"units\"") && plain.next.includes("read its lines removed and new as units") && plain.next.includes("read it in steps, \"steps\" in place of its \"as\"") && plain.next.includes("put first what stands alone")).toBe(true)
 })

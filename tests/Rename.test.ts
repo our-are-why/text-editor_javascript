@@ -189,6 +189,7 @@ program.shell.handle({
   path: "README.md"
 })
 const change_Yours: _Change_ = {
+  boxed: { kind: "COMPARED" as const },
   kind: "REPLACE",
   reading: "EDITED",
   within: [],

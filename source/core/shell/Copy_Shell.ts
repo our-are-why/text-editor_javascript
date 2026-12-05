@@ -44,6 +44,10 @@ import {
   textAt__Id,
   changeAt__Id,
   keptOf__Texts,
+  BOXED_UNREAD,
+  BOXED_COMPARED,
+  boxedOf__Span,
+  type _Boxed_Change_,
   keptAfter__Edit,
   proposedAt__Text,
   rootOf__Id_Text,
@@ -202,6 +206,7 @@ interface _Change_Copy_ {
   after: string
   unit: _Unit_Reading_
   steps: Array<_Change_Copy_>
+  boxed: _Boxed_Change_
 }
 
 function changesOf__Copy({
@@ -233,7 +238,8 @@ function changesOf__Copy({
               before: "",
               after: "",
               unit: UNIT_NONE,
-              steps: []
+              steps: [],
+              boxed: BOXED_COMPARED
             }
           ]
           : []),
@@ -269,25 +275,36 @@ function changesOf__Copy({
               range_After: run_Whole.range_After
             }
           ])
-          .map((change_Unit) => ({
-            path: file.given.path,
-            effect: effect.kind === "RENAME"
-              ? {
-                kind: "CHANGE" as const
-              }
-              : effect,
-            range: change_Unit.range_Before,
-            before: flatOf__Text(textIn__Range({
+          .map((change_Unit) => {
+            const before = flatOf__Text(textIn__Range({
               text_Model: file.given.text,
               range: change_Unit.range_Before
-            })),
-            after: flatOf__Text(textIn__Range({
+            }))
+            const after = flatOf__Text(textIn__Range({
               text_Model: file.text_Copy,
               range: change_Unit.range_After
-            })),
-            unit: change_Unit.unit,
-            steps: []
-          }))
+            }))
+            return {
+              path: file.given.path,
+              effect: effect.kind === "RENAME"
+                ? {
+                  kind: "CHANGE" as const
+                }
+                : effect,
+              range: change_Unit.range_Before,
+              before,
+              after,
+              unit: change_Unit.unit,
+              steps: [],
+              boxed: boxedOf__Copy({
+                file,
+                readings,
+                change_Unit,
+                before,
+                after
+              })
+            }
+          })
       ]
     })
     .map((change, index) => ({
@@ -482,6 +499,51 @@ function changesOf__File({
       lines_Before,
       lines_After
     })
+  })
+}
+
+interface _Api___boxedOf__Copy_ {
+  file: _File_Copy_
+  readings: Array<_Reading_Copy_>
+  change_Unit: _Change_Unit_
+  before: string
+  after: string
+}
+
+// a change in a copy boxed by its file's reading, the one diff of the copy
+// as given against the copy, the facts the agent's told it holds; compared
+// by its words where its file has no module or a side doesn't parse
+function boxedOf__Copy({
+  file,
+  readings,
+  change_Unit,
+  before,
+  after
+}: _Api___boxedOf__Copy_): _Boxed_Change_ {
+  const reading = readings.find((reading_Each) => reading_Each.path === file.given.path)
+  if (reading === undefined) return BOXED_COMPARED
+  return boxedOf__Span({
+    reading: reading.reading,
+    from_Before: indexOf__Position({
+      text_Model: file.given.text,
+      position: change_Unit.range_Before.from
+    }),
+    to_Before: indexOf__Position({
+      text_Model: file.given.text,
+      position: change_Unit.range_Before.to
+    }),
+    from_After: indexOf__Position({
+      text_Model: file.text_Copy,
+      position: change_Unit.range_After.from
+    }),
+    to_After: indexOf__Position({
+      text_Model: file.text_Copy,
+      position: change_Unit.range_After.to
+    }),
+    before,
+    after,
+    reading_Change: change_Unit.unit.reading,
+    key: ""
   })
 }
 
@@ -1024,7 +1086,8 @@ function readOf__Grouping({
         after: unit_Grouped.after,
         reading: readings.get(number_Step) ?? reading
       },
-      steps: []
+      steps: [],
+      boxed: BOXED_UNREAD
     })
     return [
       {
@@ -2157,7 +2220,8 @@ function shapeOf__Texts({
             after: [
               ...head_To.slice(-1),
               ...head_To.slice(0, -1)
-            ].join("")
+            ].join(""),
+            boxed: BOXED_UNREAD
           }
         ]
         : [],
@@ -2166,7 +2230,8 @@ function shapeOf__Texts({
           {
             ...change_From,
             range: rangeOf(index_From, index_From + index_Start),
-            before: characters_From.slice(0, index_Start).join("")
+            before: characters_From.slice(0, index_Start).join(""),
+            boxed: BOXED_UNREAD
           }
         ]
         : [],
@@ -2175,7 +2240,8 @@ function shapeOf__Texts({
           {
             ...change_From,
             range: rangeOf(index_From + index_End, index_From + count_From),
-            before: characters_From.slice(index_End).join("")
+            before: characters_From.slice(index_End).join(""),
+            boxed: BOXED_UNREAD
           }
         ]
         : [],
@@ -2184,7 +2250,8 @@ function shapeOf__Texts({
           {
             ...change_To,
             range: rangeOf(index_At, index_At),
-            after: characters_To.slice(index_End_To).join("")
+            after: characters_To.slice(index_End_To).join(""),
+            boxed: BOXED_UNREAD
           }
         ]
         : []
@@ -2203,7 +2270,8 @@ function shapeOf__Texts({
           ...change_To.unit,
           reading: "EDITED" as const
         },
-        steps: []
+        steps: [],
+        boxed: BOXED_UNREAD
       }))
   }
 }
@@ -2642,7 +2710,7 @@ function revisedOf__Changes({
   // so one stored by lines is cut by construct, where it had kept those
   // lines; by its words where another's stated on them, to carry it, or
   // where reading it finds nothing changed, which its words say
-  const changes_Read = isStatedOn__Source({
+  const read_Revised = isStatedOn__Source({
     given,
     source
   })
@@ -2653,7 +2721,7 @@ function revisedOf__Changes({
       text_Without: given_Without.text,
       text_Revised
     })
-  if (changes_Read === undefined || changes_Read.length === 0) {
+  if (read_Revised === undefined || read_Revised.changes.length === 0) {
     const revised_Words = revisedIn__Words({
       given,
       source,
@@ -2667,7 +2735,7 @@ function revisedOf__Changes({
       }
     }
   }
-  const changes_Revised = changes_Read ?? revisedBy__Lines({
+  const changes_Revised = read_Revised?.changes ?? revisedBy__Lines({
     given,
     text_Without: given_Without.text,
     text_Revised,
@@ -2679,25 +2747,54 @@ function revisedOf__Changes({
     given: given_Without,
     moves: [],
     idOf,
-    changes: changes_Revised.map((change_Unit, index) => ({
-      number: index + 1,
-      name: `change ${index + 1}`,
-      path: given.path,
-      effect: {
-        kind: "CHANGE" as const
-      },
-      range: change_Unit.range_Before,
-      before: flatOf__Text(textIn__Range({
+    changes: changes_Revised.map((change_Unit, index) => {
+      const before = flatOf__Text(textIn__Range({
         text_Model: given_Without.text,
         range: change_Unit.range_Before
-      })),
-      after: flatOf__Text(textIn__Range({
+      }))
+      const after = flatOf__Text(textIn__Range({
         text_Model: text_Revised,
         range: change_Unit.range_After
-      })),
-      unit: change_Unit.unit,
-      steps: []
-    }))
+      }))
+      return {
+        number: index + 1,
+        name: `change ${index + 1}`,
+        path: given.path,
+        effect: {
+          kind: "CHANGE" as const
+        },
+        range: change_Unit.range_Before,
+        before,
+        after,
+        unit: change_Unit.unit,
+        steps: [],
+        boxed: read_Revised === undefined
+          ? BOXED_UNREAD
+          : boxedOf__Span({
+            reading: read_Revised.reading,
+            from_Before: indexOf__Position({
+              text_Model: given_Without.text,
+              position: change_Unit.range_Before.from
+            }),
+            to_Before: indexOf__Position({
+              text_Model: given_Without.text,
+              position: change_Unit.range_Before.to
+            }),
+            from_After: indexOf__Position({
+              text_Model: text_Revised,
+              position: change_Unit.range_After.from
+            }),
+            to_After: indexOf__Position({
+              text_Model: text_Revised,
+              position: change_Unit.range_After.to
+            }),
+            before,
+            after,
+            reading_Change: change_Unit.unit.reading,
+            key: ""
+          })
+      }
+    })
   })
 }
 
@@ -2732,7 +2829,7 @@ function revisedBy__Reading({
   path,
   text_Without,
   text_Revised
-}: _Api___revisedBy__Reading_): Array<_Change_Unit_> | undefined {
+}: _Api___revisedBy__Reading_): _Read_Revised_ | undefined {
   const reading = readingOf__Texts({
     structures,
     path,
@@ -2745,7 +2842,17 @@ function revisedBy__Reading({
     text_After: text_Revised,
     reading
   })
-  return read.kind === "READ" ? read.changes : undefined
+  return read.kind === "READ"
+    ? {
+      reading,
+      changes: read.changes
+    }
+    : undefined
+}
+
+interface _Read_Revised_ {
+  reading: _Reading_Structure_
+  changes: Array<_Change_Unit_>
 }
 
 interface _Api___revisedBy__Lines_ {
@@ -2920,7 +3027,8 @@ function revisedIn__Words({
         lines: parseTexts_Line(codePoints.join("")),
         marks: []
       },
-      kept
+      kept,
+      boxed: BOXED_UNREAD
     }
   })
   return changes_Revised.some((change) => change.kind === "REPLACE" && flatOf__Text(change.next) === flatOf__Text(textIn__Range({
@@ -3056,6 +3164,12 @@ function placedOf__Changes({
               segments,
               change: replace.change,
               from_Span: replace.span.from
+            }),
+            boxed: boxedOf__Placed({
+              given,
+              change: replace.change,
+              from: replace.span.from,
+              to: replace.span.to
             })
           }
         ]
@@ -3081,6 +3195,26 @@ function placedOf__Changes({
     ...placed,
     edits: placed.changes.map(() => EDITS_NONE)
   }
+}
+
+interface _Api___boxedOf__Placed_ {
+  given: _Given_Job_
+  change: _Change_Copy_
+  from: number
+  to: number
+}
+
+// a change landed with the boxes its copy's reading gave it, where the text
+// it replaces in the file is the text they were made for; unread where
+// it's landed on other text, to be read as it stands
+function boxedOf__Placed({
+  given,
+  change,
+  from,
+  to
+}: _Api___boxedOf__Placed_): _Boxed_Change_ {
+  const replaced = Array.from(flatOf__Text(given.text_Document)).slice(from, to).join("")
+  return replaced === change.before ? change.boxed : BOXED_UNREAD
 }
 
 interface _Api___keptOf__Copy_ {
@@ -3167,6 +3301,7 @@ function withinOf__Steps({
               lines: parseTexts_Line(step_First.after),
               marks: []
             },
+            boxed: BOXED_UNREAD,
             kept: keptOf__Texts({
               text_Replaced: step_First.before,
               text_Next: step_First.after
@@ -3543,7 +3678,8 @@ function slidOf__Insertion({
       from: position,
       to: position
     },
-    after: candidate_Best.after.join("")
+    after: candidate_Best.after.join(""),
+    boxed: BOXED_UNREAD
   }
 }
 

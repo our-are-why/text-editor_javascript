@@ -78,6 +78,9 @@
          },
          "kept": {
           "kind": "COMPARED"
+         },
+         "boxed": {
+          "kind": "COMPARED"
          }
         },
         {
@@ -101,6 +104,9 @@
           "marks": []
          },
          "kept": {
+          "kind": "COMPARED"
+         },
+         "boxed": {
           "kind": "COMPARED"
          }
         }

@@ -52,6 +52,7 @@ await program.kept("retry.js")
 await program.kept("README.md")
 const text_Retry = await Bun.file(join(dir_Demo, "retry.js")).text()
 const replaceOf = (line: number, from: number, to: number, next: string): _Change_ => ({
+  boxed: { kind: "COMPARED" as const },
   kind: "REPLACE",
   reading: "EDITED",
   within: [],

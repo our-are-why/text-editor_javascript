@@ -3,7 +3,10 @@ import {
   MODULE_PLAINTEXT,
   MODULE_READING_TEXT
 } from "../../source/ui/editor/index.ts"
-import { type _Range_Text_ } from "../../source/core/documents/index.ts"
+import {
+  type _Range_Text_,
+  BOXED_COMPARED
+} from "../../source/core/documents/index.ts"
 import { ACTIONS_REVIEW } from "../../source/ui/host/index.ts"
 import { attributesOf__Marks } from "../looks.ts"
 import { projectedOf } from "../projected.ts"
@@ -43,10 +46,10 @@ const proposalsProse: _Scene_ = {
     module_Language: MODULE_PLAINTEXT,
     module_Reading: MODULE_READING_TEXT,
     proposed: [
-      { source: "bold", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: quoted("can't slip"), multilineText: "can't slip", marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 10 } }, data: attributesOf__Marks("bold") }] }] },
-      { source: "reason", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: quoted(", because without the three-phase supply the lathe can't run"), multilineText: "", marks: [] }] },
-      { source: "most", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: quoted("half"), multilineText: "most of", marks: [] }, { kind: "REPLACE", reading: "EDITED", within: [], range: quoted("finished"), multilineText: "sent out", marks: [] }] },
-      { source: "weeks", changes: [{ kind: "REPLACE", reading: "EDITED", within: [], range: quoted("a week"), multilineText: "two weeks", marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 9 } }, data: attributesOf__Marks("bold") }] }] }
+      { source: "bold", changes: [{ boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: quoted("can't slip"), multilineText: "can't slip", marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 10 } }, data: attributesOf__Marks("bold") }] }] },
+      { source: "reason", changes: [{ boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: quoted(", because without the three-phase supply the lathe can't run"), multilineText: "", marks: [] }] },
+      { source: "most", changes: [{ boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: quoted("half"), multilineText: "most of", marks: [] }, { boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: quoted("finished"), multilineText: "sent out", marks: [] }] },
+      { source: "weeks", changes: [{ boxed: BOXED_COMPARED, kind: "REPLACE", reading: "EDITED", within: [], range: quoted("a week"), multilineText: "two weeks", marks: [{ range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 9 } }, data: attributesOf__Marks("bold") }] }] }
     ],
     proposals: [
       { source: "bold", title: "Make “can't slip” bold", state: "OPEN", effect: { kind: "CHANGE" as const }, status: "", rationale: "It's the one thing in the note that can't move, so it should be the first thing anyone skimming it sees.", requests: [], actions: ACTIONS_REVIEW, attributes: {}, questions: [] },

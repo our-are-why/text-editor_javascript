@@ -19,6 +19,11 @@ layer, starting a fuzz run or picking the next area to reach.
   `tests/steps.ts`, the world's events in `tests/events.ts`, models in
   `tests/arbitraries.ts`, JSON with comments in `tests/jsonc.ts`, an agent's
   readings of the line pass's units in `tests/units.ts`.
+- **What's drawn is the core's facts**, `tests/boxed.ts`: a landing's head
+  read as the program reads it, by the core's own reading, leaves no change
+  unread, and each change read has boxes within its texts holding every word
+  of it, so the editor draws it from them alone; held after every hand-back
+  of `planted`, `planted-grouped` and `planted-threaded`.
 - **The world**, `tests/world.ts`: the real core, the program's real side of
   its pages' sockets (`_Pages_Program_`), pages each a real host and the
   editor without a DOM, an agent through the real endpoint (`_Agent_`), the

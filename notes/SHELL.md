@@ -688,6 +688,83 @@ In five steps, each proven by the suite before the next:
    doctor never writes a state that would fail the check it'd be read back
    by, keeping the one it last wrote and saying why.
 
+## facts made outside the core
+
+Audited 2026-12-05, from the user's, after the host's reading had been
+found reshaping the core's: "can we identify and note other places in the
+codebase where we are introducing indirection similiar to how host was
+contorting / modifying / spinning core output... and as a part of that work
+that should maybe be in the core that isnt". The rule the audit holds them
+to, in `.claude/rules/typescript-style.md`: the host hands the UI the
+core's state as the core states it, never interpreted on the way; an
+adapter, the host, the board, the protocol or the program, makes nothing
+the core's facts are made of. A first pass, by reading each adapter's
+derivations, not exhaustive. Ranked by the harm of each staying as it is:
+
+1. **A task's commands, decided by the board, disagreeing with the core.**
+   `actionsOf__Task_Open`, `source/ui/board/Projection_Board.ts`, offers
+   Apply only when nothing's undecided, staged, running, quiet or waiting;
+   the core's `APPLY` refuses only while a request's with the agent or a
+   conflict stands. One rule in two places, already apart. The core to
+   state each task's commands open to it, and why each that isn't, the
+   board and the card drawing them.
+2. **Where each job and request stands, made in the host and again in the
+   protocol.** `stateHostOf__Task`, `standingHostOf__Request`,
+   `standingWithAgentOf__Job` and `MS_QUIET__JOB`, five minutes,
+   `source/ui/host/Projection_Host.ts`, make a task working, your turn,
+   quiet or waiting, and a request's standing; `standingOf__Job` and
+   `MS_LAPSE__OFFER`, a minute, `source/agent/protocol/Protocol_Agent.ts`,
+   make an offer lapse. The layer rule gives the shell "the jobs a Start
+   sets going, where each stands, whoever does it"; two clocks and two
+   rules for one job's standing. The core to state each job's standing and
+   when it next changes, as it states its state.
+3. **A task's problems placed on the text the editor draws, by the
+   editor.** `piecesOf__Problems`, `source/ui/editor/Projection_TextEditor.ts`,
+   walks the pieces of the text applying the task to map each problem onto
+   the document and the changes drawn; the squiggle bug fixed in 6110564
+   lived there. The core to state each problem's place in each text it's
+   drawn in, by the text's id and a range, the editor only drawing it.
+4. **Whether an agent's file can be placed, decided by the program.** The
+   copy's building, `isTraced` and the unplaceables' reasons,
+   `source/program/Program.ts`, decide from versions and presence that a
+   file changed in a copy can't be placed and say why; placing changes is
+   the core's, `spanOf__Change`. The program to read the disk and say
+   what it found, the core to decide.
+5. **Accepting under problems, the core's rule copied in the host.**
+   `isAcceptable` in `taskHostOf__Task`, `Projection_Host.ts`, repeats
+   `REASON_PROBLEMS`'s rule, `source/core/shell/Shell.ts`, from the core's
+   own facts, `paths_Fixing`; the smaller of these, the facts the core's,
+   the rule twice. The core to state per proposal whether it can be
+   accepted, and why not.
+6. **Words compared, and spacing paired, in the editor.** A change the
+   core says is compared is still compared by the editor,
+   `RUNSMAP__READING_CHANGE` and `MODULE_READING_TEXT`, explicitly now,
+   but a reading the UI makes; `spacedOf__Box` decides which spacing is a
+   box of its own, a reading's decision. The core to box a compared change
+   too, `comparisonOf__Texts` being its own, the editor never deciding
+   what's boxed.
+7. **A change's words followed by comparing characters.** `kept`,
+   `keptOf__Texts` and `runsBetween__Flat`, `source/core/documents/`, is
+   the core's, but a proposal stated on another's words follows them by a
+   character comparison, not by the one diff; with the threads work, kept
+   from the reading.
+8. **A revision's lines, stated loosely, in the core.** Not an adapter's:
+   `linesIn__Copy`, `source/core/shell/Preview_Shell.ts`, labels each change
+   of a revision inside its proposal's words with the line the old change
+   starts on, line 44 for one on 48, as the demo showed the agent.
+
+The user, after: "we need to view the board as editor ui subcomponent... and
+not so much of it being its own unique view... at least for now... and those
+are all good canidates for refactoring/simplfying/removing-indirection/removing-
+unnecessary-syncronization". So the board's findings are read as the
+editor's UI's, drawing what the core states as the editor does, and every
+finding here is a candidate, when to take each up the user's to say.
+
+Done already: the host's `Reading_Host.ts`, which found a change's reading
+by its text, paired parts and fell back to words, gone, each change's boxes
+the core's; the program's second reading of each proposal, `readProposals`
+and `readingOf__Proposal`, gone, the core reading only what's unread.
+
 ## open
 
 Under **what's to decide**, 1 to 3 decided 2026-11-26; 4 to 7 left as they
