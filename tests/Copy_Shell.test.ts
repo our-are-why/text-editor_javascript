@@ -148,6 +148,30 @@ test("each change landed with its boxes as the core states them, from the one di
   ])
 })
 
+test("what's put in round what's kept boxed as inserted, nothing replaced where nothing's taken out: the retry demo's delay given Math.min( before it and , maxDelayMs) after, two inserted boxes; where each had been called replaced, its statement edited", () => {
+  const BACKOFF_BEFORE = "function backoff(n) {\n  const delay = DELAY_MS * 2 ** (n - 1);\n  return delay + Math.random() * (delay / 2);\n}\n"
+  const BACKOFF_AFTER = BACKOFF_BEFORE.replace("return delay + Math.random() * (delay / 2);", "return Math.min(delay + Math.random() * (delay / 2), maxDelayMs);")
+  const shell = shellMade()
+  shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "backoff.js", text: textOf(BACKOFF_BEFORE), isPresent: true })
+  shell.handle({ kind: "DRAFT", request: { id: "r-1", notes: "Cap it.", aim: { kind: "DOCUMENT" as const, path: "backoff.js", words: { kind: "ALL" as const } } }, isStarting: true, path: "backoff.js" })
+  const { job_Shell, givens } = takenOf(shell, "j-1")
+  const given = givens.find((given_Each) => given_Each.path === "backoff.js")
+  const task = shell.taskOf("T-1")
+  if (given === undefined || task === undefined) throw new Error("no given")
+  const files: Array<_File_Copy_> = [{ given, effect: { kind: "CHANGE" as const }, text_Copy: textOf(BACKOFF_AFTER) }]
+  const changes = changesOf__Copy({ readings: readingsOf__Copy({ files, structures: structuresReady }), files })
+  const checked = landingOf__Grouping({ task, job_Shell, files, unplaceables: [], problems: [], structures: structuresReady, grouping: { stamp: stampOf__Changes({ changes }), units: [], moves: [], frames: framesWholeOf(files), proposals: [{ aim: { kind: "NEW" as const }, title: "Cap the wait", why: "Never longer than maxDelayMs.", changes: numbered(changes.map((change) => change.number)), ids_Request: ["r-1"] }], nothings: [], notes: notesFor(["r-1"]) } })
+  expect(checked.issues).toEqual([])
+  shell.handle({ kind: "HAND_BACK", id_Job: "j-1", landing: checked.landing })
+  const task_Landed = shell.taskOf("T-1")
+  const head = task_Landed?.kind === "OPEN" ? task_Landed.heads.find((head_Each) => head_Each.path === "backoff.js") : undefined
+  if (head === undefined) throw new Error("no head")
+  expect(boxesOf__Head(head, shell.documentOf("backoff.js").text, "j-1.1")).toEqual([
+    [`INSERTED "" "Math.min("`],
+    [`INSERTED "" ", maxDelayMs)"`]
+  ])
+})
+
 test("a revision read by its syntax, as a first hand-back is: its next version, against the file without it, cut by construct, the new declaration put in, resolve replaced by the timer's callback, the signal put in its options, each one change, each landed boxed from the revision's own reading, resolve and its callback one replacement; where it had been compared by lines, the declaration and the timer one change of whole lines its reading couldn't box, so drawn by its words, as the retry demo's redone sleep was", () => {
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
@@ -253,7 +277,7 @@ test("a proposal holding a move boxed as it's drawn: the retry demo's first slee
     [`INSERTED "" ";"`],
     [`REPLACED "resolve" "() => {\\n      signal?.removeEventListener(\\"abort\\", onAbort);\\n      resolve();\\n    }"`],
     "MOVE",
-    [`REPLACED "" "onAbort"`]
+    [`INSERTED "" "onAbort"`]
   ])
 })
 
@@ -323,7 +347,7 @@ test("handed back read by its syntax, each proposal landed with its changes boxe
       `MOVED "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }" ""`
     ],
     [
-      `REPLACED "" "onAbort"`
+      `INSERTED "" "onAbort"`
     ]
   ])
   const task_Open = task_Landed?.kind === "OPEN" ? task_Landed : undefined

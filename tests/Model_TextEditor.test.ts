@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import fc from "fast-check"
-import { parseTexts_Line, type _Changes_Host_, type _Model_TextEditor_, parseModel_TextEditor, type _Range_Text_, textWith__Sources, piecesWith__Sources, type _Step_Transaction_, applied__Transaction, rebasedOf__Changes, type _Position_Text_, carried__Position, comparisonOf__Texts } from "../source/core/documents/Model_TextEditor.ts"
+import { parseTexts_Line, type _Changes_Host_, type _Model_TextEditor_, parseModel_TextEditor, VERSION_BOXES, type _Range_Text_, textWith__Sources, piecesWith__Sources, type _Step_Transaction_, applied__Transaction, rebasedOf__Changes, type _Position_Text_, carried__Position, comparisonOf__Texts } from "../source/core/documents/Model_TextEditor.ts"
 
 // every way a line can end: each ends a line, "\r\n" as one
 const lineBreaks = ["\r\n", "\n", "\r"]
@@ -269,7 +269,7 @@ test("a step in what a change proposes edits that text alone, the document and t
 })
 
 test("an edit inside a change stated on another's words makes that change unread, its own text changed, and leaves the one it's stated on boxed as it was, its own texts the same; undone, the very model back; where the one it's stated on had been made unread too, and undoing left it so", () => {
-  const boxed_Read = { kind: "READ" as const, boxes: [{ kind: "REPLACED" as const, from_Before: 0, to_Before: 1, from_After: 0, to_After: 2, unit: "0" }] }
+  const boxed_Read = { kind: "READ" as const, boxes: [{ kind: "REPLACED" as const, from_Before: 0, to_Before: 1, from_After: 0, to_After: 2, unit: "0" }], version: VERSION_BOXES }
   const model_TextEditor: _Model_TextEditor_ = {
     document: { lines: parseTexts_Line("a b"), marks: [] },
     proposed: [{ source: "outer", changes: [{ boxed: boxed_Read, kind: "REPLACE", reading: "EDITED", kept: { kind: "COMPARED" }, range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("xy"), marks: [] }, within: [{ source: "inner", changes: [{ boxed: boxed_Read, kind: "REPLACE", reading: "EDITED", kept: { kind: "COMPARED" }, within: [], range: { from: { line: 0, offset: 0 }, to: { line: 0, offset: 1 } }, next: { lines: parseTexts_Line("zz"), marks: [] } }] }] }] }]

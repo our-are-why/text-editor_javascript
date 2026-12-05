@@ -34,6 +34,7 @@ export {
   type _Kind_Box_,
   BOXED_COMPARED,
   BOXED_UNREAD,
+  VERSION_BOXES,
   KEPT_NONE,
   KEPT_COMPARED,
   keptOf__Texts,
@@ -199,6 +200,7 @@ interface __BASE_Boxed_Change_<Kind extends string> {
 
 interface _READ_Boxed_Change_ extends __BASE_Boxed_Change_<"READ"> {
   boxes: Array<_Box_Change_>
+  version: number
 }
 
 interface _COMPARED_Boxed_Change_ extends __BASE_Boxed_Change_<"COMPARED"> {}
@@ -1539,8 +1541,17 @@ function mapped__NonEmpty<Item, Mapped>({
     ...rest
   ] = items
   return [
-    map(first, 0),
-    ...rest.map((item, index) => map(item, index + 1))
+    map(
+      first,
+      0
+    ),
+    ...rest.map((
+      item,
+      index
+    ) => map(
+      item,
+      index + 1
+    ))
   ]
 }
 
@@ -2998,6 +3009,8 @@ function splicesCarried__Change_Flat({
       ]
   })
 }
+
+const VERSION_BOXES = 2
 
 const BOXED_COMPARED: _Boxed_Change_ = {
   kind: "COMPARED"

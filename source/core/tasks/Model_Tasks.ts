@@ -1529,9 +1529,15 @@ function boxedFrom__Read({
   proposed,
   proposed_Read
 }: _Api___boxedFrom__Read_): Array<_Changes_Source_> {
-  return proposed.map((changes_Source, index_Source) => ({
+  return proposed.map((
+    changes_Source,
+    index_Source
+  ) => ({
     ...changes_Source,
-    changes: changes_Source.changes.map((change, index) => {
+    changes: changes_Source.changes.map((
+      change,
+      index
+    ) => {
       const change_Read = proposed_Read[index_Source]?.changes[index]
       return change.kind === "REPLACE" && change_Read?.kind === "REPLACE"
         ? {

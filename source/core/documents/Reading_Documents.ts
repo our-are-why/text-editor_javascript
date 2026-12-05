@@ -7,13 +7,13 @@ import {
   type _Boxed_Change_,
   type _Box_Change_,
   type _Kind_Box_,
-  BOXED_UNREAD
+  BOXED_UNREAD,
+  VERSION_BOXES
 } from "./Model_TextEditor.ts"
 import { narrowedOf__Run } from "./Model_Documents.ts"
 import { countOf__CodePoints } from "./Frames_TextEditor.ts"
 import {
   type _Reading_Structure_,
-  type _Kind_Unit_,
   type _Side_Part_,
   type _Role_Part_
 } from "./Structure_Documents.ts"
@@ -1068,7 +1068,6 @@ interface _Api___boxedOf__Span_ {
 
 interface _Piece_Span_ {
   unit: number
-  kind_Unit: _Kind_Unit_
   side: _Side_Part_
   role: _Role_Part_
   from: number
@@ -1110,10 +1109,14 @@ function boxedOf__Span({
           to_After: length_After,
           unit: `${key}whole`
         }
-      ]
+      ],
+      version: VERSION_BOXES
     }
   }
-  const pieces = reading.units.flatMap((unit, index) => unit.parts.flatMap((part): Array<_Piece_Span_> => {
+  const pieces = reading.units.flatMap((
+    unit,
+    index
+  ) => unit.parts.flatMap((part): Array<_Piece_Span_> => {
     const from_Span = part.side === "BEFORE" ? from_Before : from_After
     const to_Span = part.side === "BEFORE" ? to_Before : to_After
     const from = Math.max(part.from, from_Span)
@@ -1123,7 +1126,6 @@ function boxedOf__Span({
       : [
         {
           unit: index,
-          kind_Unit: unit.kind,
           side: part.side,
           role: part.role,
           from: from - from_Span,
@@ -1195,7 +1197,8 @@ function boxedOf__Span({
             unit
           }
         ]
-      })
+      }),
+    version: VERSION_BOXES
   }
 }
 
@@ -1239,25 +1242,30 @@ function isHeld__Side({
   text,
   kept
 }: _Api___isHeld__Side_): boolean {
-  return Array.from(text).every((codePoint, index) => kept.isInPiece[index] === true || /^\s$/u.test(codePoint))
+  return Array.from(text).every((
+    codePoint,
+    index
+  ) => kept.isInPiece[index] === true || /^\s$/u.test(codePoint))
 }
 
-// what a piece's box is, by its role and what became of its unit
+// what a piece's box is, alone, with no part at its place on the other
+// side: put in, inserted; taken out, removed; moved, moved. Replaced only
+// where a part taken out and one put in share a place, so Math.min( put in
+// round what's kept is inserted, where it had been called replaced as its
+// statement was edited
 function kindOf__Piece(
   piece: _Piece_Span_
 ): _Kind_Box_ {
-  if (piece.role === "MOVED_OUT" || piece.role === "MOVED_IN") return "MOVED"
-  return KINDMAP__KIND_UNIT[piece.kind_Unit]
+  return KINDMAP__ROLE_PART[piece.role]
 }
 
-type _KindMap__Kind_Unit_ = {
-  [Kind in _Kind_Unit_]: _Kind_Box_
+type _KindMap__Role_Part_ = {
+  [Role in _Role_Part_]: _Kind_Box_
 }
 
-const KINDMAP__KIND_UNIT: _KindMap__Kind_Unit_ = {
-  NEW: "INSERTED",
-  REMOVED: "REMOVED",
-  EDITED: "REPLACED",
-  REWRITTEN: "REPLACED",
-  MOVED: "REPLACED"
+const KINDMAP__ROLE_PART: _KindMap__Role_Part_ = {
+  TAKEN_OUT: "REMOVED",
+  PUT_IN: "INSERTED",
+  MOVED_OUT: "MOVED",
+  MOVED_IN: "MOVED"
 }

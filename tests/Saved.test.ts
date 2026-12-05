@@ -14,6 +14,7 @@ import { madeOf__Demo } from "../scripts/demo.ts"
 import {
   parseTexts_Line,
   flatOf__Text,
+  VERSION_BOXES,
   type _Change_
 } from "../source/core/documents/index.ts"
 import {
@@ -164,7 +165,7 @@ const richOf = () => {
     () => ({ kind: "ASK", id_Job: "j-1", id_Question: "q-1", on: { kind: "REQUEST", id_Request: "r-1" }, text: "How long?" }),
     () => ({ kind: "ANSWER", id_Task: "T-1", id_Question: "q-1", text: "Twice." }),
     () => ({ kind: "ASK", id_Job: "j-1", id_Question: "q-2", on: { kind: "TASK" }, text: "The README too?" }),
-    () => ({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "Twice as long.", version: versionOf("retry.js"), changes: onFile([{ ...replaceOf(1, 17, 20, "200"), boxed: { kind: "READ" as const, boxes: [{ kind: "REPLACED" as const, from_Before: 0, to_Before: 3, from_After: 0, to_After: 3, unit: "0" }] } }]), ids_Request: ["r-1"] }, { id: "j-1.2", path: "notes.md", effect: { kind: "RENAME", path_To: "docs/notes.md" }, title: "Move the notes", rationale: "", version: versionOf("notes.md"), changes: onFile([]), ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "Doubled the delay." }], frames: [] } }),
+    () => ({ kind: "HAND_BACK", id_Job: "j-1", landing: { proposals: [{ id: "j-1.1", path: "retry.js", effect: { kind: "CHANGE" }, title: "Wait longer", rationale: "Twice as long.", version: versionOf("retry.js"), changes: onFile([{ ...replaceOf(1, 17, 20, "200"), boxed: { kind: "READ" as const, boxes: [{ kind: "REPLACED" as const, from_Before: 0, to_Before: 3, from_After: 0, to_After: 3, unit: "0" }], version: VERSION_BOXES } }]), ids_Request: ["r-1"] }, { id: "j-1.2", path: "notes.md", effect: { kind: "RENAME", path_To: "docs/notes.md" }, title: "Move the notes", rationale: "", version: versionOf("notes.md"), changes: onFile([]), ids_Request: ["r-1"] }], nothings: [], notes: [{ id_Request: "r-1", note: "Doubled the delay." }], frames: [] } }),
     () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:1", transaction: { steps: [{ kind: "SOURCE", on: { kind: "DOCUMENT" as const }, source: "yours", changes: [replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }] }] }, mode: { kind: "TASK", id_Task: "T-1", proposed_Before: [], proposed: yoursOf([replaceOf(0, 17, 18, "7"), { kind: "MOVE", range: { from: { line: 2, offset: 0 }, to: { line: 3, offset: 0 } }, at: { line: 0, offset: 0 } }]) } }),
     () => ({ kind: "EDIT", path: "retry.js", version: versionOf("retry.js"), id_After: "rich:2", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 0, offset: 17 }, to: { line: 0, offset: 18 } }, next: textOf_Rich("9") }] }, mode: { kind: "MANUAL" } }),
     () => ({ kind: "EDIT", path: "README.md", version: versionOf("README.md"), id_After: "rich:3", transaction: { steps: [{ kind: "TEXT", id_Text: { kind: "DOCUMENT" }, range: { from: { line: 2, offset: 0 }, to: { line: 2, offset: 0 } }, next: textOf_Rich("It ") }] }, mode: { kind: "MANUAL" } }),
@@ -234,12 +235,12 @@ const damagedOf = (saved: unknown, keys: Array<string | number>, damage: (parent
 }
 // a field what was saved before lacks, read back as it was then: a
 // replacement's reading, what's within a replacement, what it keeps of the
-// words it replaces, what's boxed in it, and the text a step or a text's id
-// is on, a question's own `on` not among them
+// words it replaces, what's boxed in it and by which version of the rule, and
+// the text a step or a text's id is on, a question's own `on` not among them
 const isUnsaved = (saved: unknown, keys: Array<string | number>) => {
   const key = keys.at(-1)
   const parent = keys.slice(0, -1).reduce<unknown>((value, key_Each) => (value as Record<string | number, unknown>)[key_Each], saved) as Record<string, unknown>
-  return key === "reading" || key === "within" || key === "kept" || key === "boxed" || (key === "on" && (((parent["kind"] === "CHANGE" || parent["kind"] === "SOURCE") && "source" in parent) || ("index" in parent && "over" in parent)))
+  return key === "reading" || key === "within" || key === "kept" || key === "boxed" || (key === "version" && parent["kind"] === "READ" && "boxes" in parent) || (key === "on" && (((parent["kind"] === "CHANGE" || parent["kind"] === "SOURCE") && "source" in parent) || ("index" in parent && "over" in parent)))
 }
 
 test("whatever's damaged in what's saved, a field missing, one of the wrong type, one it doesn't know, a line broken, it's refused, never read, the issue named at its place; but for what was saved before lacks, a replacement's reading, read as edited, what's within a replacement, read as nothing, what's boxed in it, read as unread, and the text a step or a text's id is on, read as the document", () => {
@@ -298,7 +299,7 @@ test("what doctor saved while each proposal kept a reading of its own, read whol
 
 test("what doctor saved before a change could be stated on another's text, read back: every replacement with nothing within it, the same as what's saved now", () => {
   const saved = JSON.parse(text_Rich)
-  const keys$_Unthreaded = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) !== "reading" && place.keys.at(-1) !== "kept" && place.keys.at(-1) !== "boxed" && isUnsaved(saved, place.keys)).map((place) => place.keys)
+  const keys$_Unthreaded = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) !== "reading" && place.keys.at(-1) !== "kept" && place.keys.at(-1) !== "boxed" && place.keys.at(-1) !== "version" && isUnsaved(saved, place.keys)).map((place) => place.keys)
   const unthreaded = keys$_Unthreaded.toReversed().reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { delete parent[key] }), saved)
   const checked = modelOf__Saved_Shell({ saved })
   const checked_Unthreaded = modelOf__Saved_Shell({ saved: unthreaded })
@@ -307,16 +308,18 @@ test("what doctor saved before a change could be stated on another's text, read 
   expect(checked_Unthreaded).toEqual(checked)
 })
 
-test("what doctor saved before a replacement said what's boxed in it and how, read back: each unread, to be read once it's loaded; one read read as read, its boxes as saved; one boxed wrong refused at its place", () => {
+test("what doctor saved before a replacement said what's boxed in it and how, read back: each unread, to be read once it's loaded; one read read as read, its boxes as saved, made by this version of the rule; one made by another unread, to be made again; one boxed wrong refused at its place", () => {
   const saved = JSON.parse(text_Rich)
   const keys$_Boxed = placesOf(saved, "saved", []).filter((place) => place.keys.at(-1) === "boxed").map((place) => place.keys)
   const unboxed = keys$_Boxed.toReversed().reduce((damaged, keys) => damagedOf(damaged, keys, (parent, key) => { delete parent[key] }), saved)
   const boxedsOf = (checked: ReturnType<typeof modelOf__Saved_Shell>) => checked.kind === "VALID" ? checked.value.model_Tasks.tasks.flatMap((task) => task.kind === "OPEN" ? task.heads.flatMap((head) => head.proposed.flatMap((changes_Source) => changes_Source.changes.flatMap((change) => change.kind === "REPLACE" ? [change.boxed.kind] : []))) : []) : []
   const keys_Read = keys$_Boxed.find((keys) => (keys.reduce<unknown>((value, key) => (value as Record<string | number, unknown>)[key], saved) as { kind: string }).kind === "READ") ?? []
-  const checked_Wrong = modelOf__Saved_Shell({ saved: damagedOf(saved, keys_Read, (parent, key) => { parent[key] = { kind: "READ", boxes: [{ kind: "SWAPPED", from_Before: 0, to_Before: 1, from_After: 0, to_After: 1, unit: "0" }] } }) })
+  const checked_Wrong = modelOf__Saved_Shell({ saved: damagedOf(saved, keys_Read, (parent, key) => { parent[key] = { kind: "READ", boxes: [{ kind: "SWAPPED", from_Before: 0, to_Before: 1, from_After: 0, to_After: 1, unit: "0" }], version: VERSION_BOXES } }) })
   expect(keys$_Boxed.length).toBeGreaterThan(0)
   expect([...new Set(boxedsOf(modelOf__Saved_Shell({ saved: unboxed })))]).toEqual(["UNREAD"])
   expect([...new Set(boxedsOf(modelOf__Saved_Shell({ saved })))].toSorted()).toEqual(["COMPARED", "READ"])
+  const outdated = damagedOf(saved, keys_Read, (parent, key) => { parent[key] = { ...(parent[key] as object), version: VERSION_BOXES - 1 } })
+  expect([...new Set(boxedsOf(modelOf__Saved_Shell({ saved: outdated })))].toSorted()).toEqual(["COMPARED", "UNREAD"])
   expect(checked_Wrong.kind === "INVALID" ? checked_Wrong.issues.some((issue) => issue.startsWith(`saved.${keys_Read.join(".").replace(/\.(\d+)/g, "[$1]")}`)) : checked_Wrong.kind).toBe(true)
 })
 

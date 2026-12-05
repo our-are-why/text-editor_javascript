@@ -73,7 +73,10 @@ function boxedOf__Head({
       ...changes_Source,
       changes: mapped__NonEmpty({
         items: changes_Source.changes,
-        map: (change, index) => {
+        map: (
+          change,
+          index
+        ) => {
           if (change.kind === "MOVE") return change
           const from = (starts_Before[change.range.from.line] ?? 0) + change.range.from.offset
           const to = (starts_Before[change.range.to.line] ?? 0) + change.range.to.offset

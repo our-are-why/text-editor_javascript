@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { parseModel_TextEditor, parseTexts_Line, type _Changes_Host_, type _Change_Host_, type _Model_TextEditor_, type _Boxed_Change_ } from "../source/core/documents/Model_TextEditor.ts"
+import { parseModel_TextEditor, parseTexts_Line, type _Changes_Host_, type _Change_Host_, type _Model_TextEditor_, type _Boxed_Change_, VERSION_BOXES } from "../source/core/documents/Model_TextEditor.ts"
 import { type _Over_Change_ } from "../source/core/documents/Model_Documents.ts"
 import { viewModelOf__Model, type _Proposal_Host_, type _Task_Host_, type _Mode_Host_, type _Standing_Task_, type _Counts_Proposals_, type _Counts_Requests_ } from "../source/ui/editor/Projection_TextEditor.ts"
 import { MODULE_READING_TEXT } from "../source/ui/editor/readings/text.ts"
@@ -256,7 +256,7 @@ test("a change the core has read drawn from its boxes as it states them, never c
     walk(viewModel)
     return [...new Set(markers)].toSorted()
   }
-  expect(markersOf({ kind: "READ", boxes: [{ kind: "REPLACED", from_Before: 0, to_Before: 7, from_After: 0, to_After: [...next].length, unit: "0" }] })).toEqual(["changed"])
+  expect(markersOf({ kind: "READ", boxes: [{ kind: "REPLACED", from_Before: 0, to_Before: 7, from_After: 0, to_After: [...next].length, unit: "0" }], version: VERSION_BOXES })).toEqual(["changed"])
   expect(markersOf({ kind: "COMPARED" })).toContain("inserted")
 })
 

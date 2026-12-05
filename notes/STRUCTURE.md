@@ -231,6 +231,15 @@ a proposal's own `reading`. Held: `tests/boxed.ts` after every planted
 hand-back; tests of each in `Copy_Shell`, `Projection_TextEditor`,
 `Model_TextEditor`, `Saved` and `Reading_Program`.
 
+A box's kind is by pairing, not by its unit, from the user's, the demo's
+`Math.min(` and `, maxDelayMs)` drawn as replaced: "the math.min parts
+arent a replacement... those are new... tough i imagine thow will be
+wrapps maybe in the future". Replaced only where a part taken out and one
+put in share a place; alone, put in is inserted, taken out removed; moved,
+moved. Read boxes carry the version of the rule that made them,
+`VERSION_BOXES`, and boxes of another load unread, made again by this one,
+so a change in the rule reaches what's saved.
+
 ## the pieces
 
 1. **a structure module**, per kind of file, given in: a text's tree,

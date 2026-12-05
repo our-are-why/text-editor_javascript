@@ -2747,7 +2747,10 @@ function revisedOf__Changes({
     given: given_Without,
     moves: [],
     idOf,
-    changes: changes_Revised.map((change_Unit, index) => {
+    changes: changes_Revised.map((
+      change_Unit,
+      index
+    ) => {
       const before = flatOf__Text(textIn__Range({
         text_Model: given_Without.text,
         range: change_Unit.range_Before

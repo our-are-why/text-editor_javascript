@@ -65,6 +65,7 @@ import {
   type _UNREAD_Boxed_Change_,
   type _Box_Change_,
   type _Kind_Box_,
+  VERSION_BOXES,
   type _Reading_Change_,
   type _MOVE_Change_,
   type _SOURCE_Step_Transaction_,
@@ -392,7 +393,7 @@ function checkedOf__Change({
       kept: checkedOf__Kept_Change,
       boxed: checkedOf__Boxed_Change
     })({
-      value: boxedOf__Unboxed(keptOf__Unrecorded(withinOf__Unthreaded(readOf__Unread(value_Replace)))),
+      value: boxedOf__Outdated(boxedOf__Unboxed(keptOf__Unrecorded(withinOf__Unthreaded(readOf__Unread(value_Replace))))),
       path: path_Replace
     }),
     MOVE: checkOf__Record<_MOVE_Change_>({
@@ -462,6 +463,26 @@ function boxedOf__Unboxed(
     : value
 }
 
+// a replacement's boxes made by another version of the rule that makes
+// them, or by none named: unread, so they're made again by this one, where
+// a doctor whose rule changed had drawn what an older rule had boxed, a
+// part put in round what's kept called replaced
+function boxedOf__Outdated(
+  value: unknown
+): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value) || !("boxed" in value)) return value
+  const boxed = value.boxed
+  const isOutdated = typeof boxed === "object" && boxed !== null && "kind" in boxed && boxed.kind === "READ" && (!("version" in boxed) || (typeof boxed.version === "number" && boxed.version !== VERSION_BOXES))
+  return isOutdated
+    ? {
+      ...value,
+      boxed: {
+        kind: "UNREAD"
+      }
+    }
+    : value
+}
+
 function checkedOf__Boxed_Change({
   value,
   path
@@ -481,7 +502,8 @@ function checkedOf__Boxed_Change({
         from_After: CHECK_INDEX,
         to_After: CHECK_INDEX,
         unit: CHECK_STRING
-      }))
+      })),
+      version: CHECK_INDEX
     }),
     COMPARED: checkOf__Record<_COMPARED_Boxed_Change_>({
       kind: checkOf__Literal("COMPARED")

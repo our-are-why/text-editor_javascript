@@ -760,6 +760,12 @@ unnecessary-syncronization". So the board's findings are read as the
 editor's UI's, drawing what the core states as the editor does, and every
 finding here is a candidate, when to take each up the user's to say.
 
+Which are semantic-units', checked against `development`: 3 and 5, the
+problems' places and the rule about accepting under them, came with the
+rule this branch made, that a file a task changes must parse; 8, the loose
+lines, is older code that shows now that a revision's cut by construct.
+The rest, 1, 2, 4, 6 and 7, are older than the branch.
+
 Done already: the host's `Reading_Host.ts`, which found a change's reading
 by its text, paired parts and fell back to words, gone, each change's boxes
 the core's; the program's second reading of each proposal, `readProposals`
