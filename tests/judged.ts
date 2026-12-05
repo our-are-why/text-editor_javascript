@@ -89,9 +89,9 @@ const cases_Judged: Array<_Case_Judged_> = [
     id: "09",
     file: "guard.js",
     name: "Two statements put in",
-    verdict: "yay",
+    verdict: "yay to two boxes in round 1; then, piloting, \"when there isnt any established ast node between new ast nodes... those new ast change boxes should unify/fuse into a singular one\", so one box",
     before: "function sleep(ms, signal) {\n  const timer = setTimeout(resolve, ms);\n}\n",
-    after: "function sleep(ms, signal) {\n  ⟪I:if (signal?.aborted) return reject(signal.reason);⟫\n  ⟪I:const started = Date.now();⟫\n  const timer = setTimeout(resolve, ms);\n}\n"
+    after: "function sleep(ms, signal) {\n  ⟪I:if (signal?.aborted) return reject(signal.reason);\n  const started = Date.now();⟫\n  const timer = setTimeout(resolve, ms);\n}\n"
   },
   {
     id: "10",
@@ -329,9 +329,9 @@ const cases_Judged: Array<_Case_Judged_> = [
     id: "38",
     file: "result.js",
     name: "A value moved out to a name",
-    verdict: "round 3: yay",
+    verdict: "round 3: yay, the declaration and the log two boxes; then, piloting, \"when there isnt any established ast node between new ast nodes... those new ast change boxes should unify/fuse into a singular one\", so one box",
     before: "function run(x) {\n  return ⟪R:compute(x)⟫;\n}\n",
-    after: "function run(x) {\n  ⟪I:const result = compute(x);⟫\n  ⟪I:log(result);⟫\n  return ⟪R:result⟫;\n}\n"
+    after: "function run(x) {\n  ⟪I:const result = compute(x);\n  log(result);⟫\n  return ⟪R:result⟫;\n}\n"
   },
   {
     id: "39",
@@ -532,5 +532,13 @@ const cases_Judged: Array<_Case_Judged_> = [
     verdict: "round 6: \"const documents statement is replace with const opened statement and documents.handle is removed\"",
     before: "const ⟪R:documents⟫ = ⟪R:new Documents({\n  model: {\n    a: []\n  },\n  observers: []\n})⟫\n⟪D:documents.handle({\n  kind: \"OPEN\",\n  text⟫\n})\n",
     after: "const ⟪R:opened⟫ = ⟪R:after({\n  model: {\n    a: []\n  },\n  command: {\n    kind: \"OPEN\",\n    text\n  }⟫\n})\n"
+  },
+  {
+    id: "35b",
+    file: "order2.js",
+    name: "A function moved past two others and edited",
+    verdict: "round 6: nay to the move cut round its edit; \"the move change box around the whole function block.. with the replacement nested embedded within it\", drawn so by doctor's own reading, whether an agent says the move or not",
+    before: "⟪M:function a() {\n  return compute(1, 2, ⟪R:3⟫);\n}⟫\n\nfunction b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n",
+    after: "function b() {\n  return 2;\n}\n\nfunction c() {\n  return 3;\n}\n\n⟪M:function a() {\n  return compute(1, 2, ⟪R:4⟫);\n}⟫\n"
   }
 ]

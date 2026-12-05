@@ -780,15 +780,20 @@ function cutOf__Region({
     index_Before = end_Before
     index_After = end_After
   }
-  // the units a group takes out, each moved whole, and where the first of
-  // them lands and the last ends, in what's proposed; none if it puts
-  // anything in, or takes out what isn't moved
+  // a unit that moves, whole or edited, a function moved with a number in
+  // it changed: its parts put in where it lands
+  const isMoving = (unit: number) => reading.units[unit]?.parts.some((part) => part.role === "MOVED_IN") === true
+  // the units a group takes out, each moving, edited or not, and where the
+  // first of them lands and the last ends, in what's proposed; none if it
+  // puts anything in, or takes out what isn't moving. Where a function moved
+  // and edited inside hadn't counted, so its comment, moved with it, was a
+  // change apart and no move could be said of the two
   const landingOf = (group: (typeof groups)[number]) => {
     if (group.end_After !== group.first_After || group.end_Before === group.first_Before) return undefined
     const units = [...new Set(segments_Before.slice(group.first_Before, group.end_Before).map((segment) => segment.unit).filter((unit) => unit !== -1))]
     const parts_In = units.flatMap((unit) => {
       const unit_Reading = reading.units[unit]
-      return unit_Reading === undefined || unit_Reading.kind !== "MOVED" ? [undefined] : unit_Reading.parts.filter((part) => part.role === "MOVED_IN")
+      return unit_Reading === undefined || !isMoving(unit) ? [undefined] : unit_Reading.parts.filter((part) => part.role === "MOVED_IN")
     })
     if (parts_In.length === 0 || parts_In.some((part) => part === undefined)) return undefined
     return {
@@ -799,6 +804,9 @@ function cutOf__Region({
   const merged = groups.reduce<typeof groups>((done, group) => {
     const last = done.at(-1)
     const isSpace = (segments: Array<_Segment_Region_>, first: number, end: number) => segments.slice(first, end).every((segment) => segment.unit === -1)
+    // what's put in at one point one change, as two there would have no
+    // order between them
+    const isAtOnePoint = last !== undefined && last.end_Before === last.first_Before && group.end_Before === group.first_Before
     // two taken out side by side, each only moves, landing side by side in
     // the same order, one stretch moved, so one change, as a move's said of
     // one change each side; where an extraction's statements had been a
@@ -807,7 +815,7 @@ function cutOf__Region({
     const landing_Last = last === undefined ? undefined : landingOf(last)
     const landing = landingOf(group)
     const isMovedTogether = landing_Last !== undefined && landing !== undefined && landing_Last.to <= landing.from && side_After.chars.slice(landing_Last.to, landing.from).every((char) => char.trim() === "")
-    if (last !== undefined && (isMovedTogether || (last.end_Before === last.first_Before && group.end_Before === group.first_Before) || (isSpace(segments_Before, group.first_Before, group.end_Before) && isSpace(segments_After, group.first_After, group.end_After)))) {
+    if (last !== undefined && (isMovedTogether || isAtOnePoint || (isSpace(segments_Before, group.first_Before, group.end_Before) && isSpace(segments_After, group.first_After, group.end_After)))) {
       last.end_Before = group.end_Before
       last.end_After = group.end_After
       return done
@@ -1364,33 +1372,47 @@ function boxedOf__Span({
           }
         ]
   })
-  // a move drawn as one only where it stands alone; inside what a slot
-  // draws, a new statement holding what moved, a replacement that lost it,
-  // it's drawn as that slot is
-  const isCovered = (piece: _Piece_Span_) => pieces_Slot.some((piece_Slot) => piece_Slot.side === piece.side && piece_Slot.from < piece.to && piece.from < piece_Slot.to)
+  // what moves drawn as one box either side, round all of it, from its
+  // first moved part to its last, what's edited inside it boxed within it,
+  // a function moved and a number in it changed the move round the whole
+  // function, the number's replacement inside: judged by the user on
+  // doctor's drawings, "the move change box around the whole function
+  // block.. with the replacement nested embedded within it", and, piloting,
+  // that doctor's own reading draws it so whether an agent says the move or
+  // not; where the move had been pieces cut round each edit. A move inside
+  // what a slot draws, a new statement holding what moved, a replacement
+  // that lost it, is drawn as that slot is, so dropped where a slot holds it
+  const isHeld__Slot = (piece: _Piece_Span_) => pieces_Slot.some((piece_Slot) => piece_Slot.side === piece.side && piece_Slot.from <= piece.from && piece.to <= piece_Slot.to)
+  const pieces_Move = reading.units.flatMap((
+    unit,
+    index
+  ) => (["BEFORE", "AFTER"] as const).flatMap((side): Array<_Piece_Span_> => {
+    const clipped = unit.parts
+      .filter((part) => part.side === side && (part.role === "MOVED_OUT" || part.role === "MOVED_IN"))
+      .flatMap((part) => {
+        const each = clip(
+          part.side,
+          part.from,
+          part.to
+        )
+        return each === null ? [] : [each]
+      })
+    const first = clipped[0]
+    return first === undefined
+      ? []
+      : [
+        {
+          group: `m${index}`,
+          kind: "MOVED",
+          side,
+          from: Math.min(...clipped.map((each) => each.from)),
+          to: Math.max(...clipped.map((each) => each.to))
+        }
+      ]
+  }))
   const pieces: Array<_Piece_Span_> = [
     ...pieces_Slot,
-    ...reading.units.flatMap((
-      unit,
-      index
-    ) => unit.parts.flatMap((part): Array<_Piece_Span_> => {
-      if (part.role !== "MOVED_OUT" && part.role !== "MOVED_IN") return []
-      const clipped = clip(
-        part.side,
-        part.from,
-        part.to
-      )
-      return clipped === null
-        ? []
-        : [
-          {
-            group: `m${index}`,
-            kind: "MOVED",
-            side: part.side,
-            ...clipped
-          }
-        ]
-    })).filter((piece) => !isCovered(piece))
+    ...pieces_Move.filter((piece) => !isHeld__Slot(piece))
   ]
   if (!isHeld__Side({
     text: before,

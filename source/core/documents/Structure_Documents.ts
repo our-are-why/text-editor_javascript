@@ -2339,6 +2339,7 @@ function slotsOf__Roles({
       tree_Before,
       tree_After,
       matching,
+      roles,
       id_Before,
       id_After: Math.max(
         0,
@@ -2435,6 +2436,7 @@ interface _Api___gapsOf__Pair_ {
   tree_Before: _Tree_Flat_
   tree_After: _Tree_Flat_
   matching: _Matching_Trees_
+  roles: _Roles_Leaves_
   id_Before: number
   id_After: number
 }
@@ -2449,17 +2451,30 @@ interface _Gaps_Pair_ {
 
 // a stable pair's children either side cut into gaps by the ones that
 // stayed paired to each other, in order, of the same type, a word the same
-// word: each other child the gap it's in, each gap's children either side,
-// and its kind, what it holds either side
+// word, not moved as the roles say, holding words moved and none kept:
+// each other child the gap it's in, each gap's children either side, and its kind, what it holds either
+// side. Kept as the roles keep it, so a function moved past one edited
+// where it is is what's moved, where the first in reading order had been
+// kept and the one edited in place read as replaced by what was put in
+// after the move, found piloting the retry demo, 2026-12-05
 function gapsOf__Pair({
   tree_Before,
   tree_After,
   matching,
+  roles,
   id_Before,
   id_After
 }: _Api___gapsOf__Pair_): _Gaps_Pair_ {
   const children_Before = tree_Before.nodes[id_Before]!.children
   const children_After = tree_After.nodes[id_After]!.children
+  // the roles say what moved against what was kept, so only a parent that
+  // kept words of its own can tell a child moved; inside one moved whole,
+  // every word moved, its children are in order as they stand
+  const node_Parent = tree_Before.nodes[id_Before]!
+  const isKept_Parent = roles.before.slice(
+    node_Parent.first_Leaf,
+    node_Parent.end_Leaf
+  ).includes("KEPT")
   const bounds: Array<[number, number]> = []
   let index_Last = -1
   children_Before.forEach((
@@ -2473,6 +2488,11 @@ function gapsOf__Pair({
     const node_Pair = tree_After.nodes[pair]!
     const isSame = node.type === node_Pair.type && (node.children.length > 0 || node.text === node_Pair.text)
     if (!isSame) return
+    const roles_Child = roles.before.slice(
+      node.first_Leaf,
+      node.end_Leaf
+    )
+    if (isKept_Parent && roles_Child.includes("MOVED") && !roles_Child.includes("KEPT")) return
     bounds.push([
       index,
       index_Pair
@@ -3004,9 +3024,14 @@ interface _Api___runsOf__Members_ {
   key: string
 }
 
-// what a gap that only gains or loses holds: each statement a slot of its
-// own, everything else between them one run, a mark that only separates
-// with what follows it, or what's before where nothing follows. A member
+// what a gap that only gains or loses holds: one run, statements and all,
+// as nothing kept stands between them, a mark that only separates with what
+// follows it, or what's before where nothing follows, so a statement put in
+// and the comment after it on its line are one box, and new declarations one
+// after another one: judged by the user, piloting, "when there isnt any
+// established ast node between new ast nodes... those new ast change boxes
+// should unify/fuse into a singular one", where each statement had been a
+// box of its own. A member
 // paired elsewhere is moved, no part of a run, drawn as the move it is, and
 // a mark that went with it a slot of its own: a property moved to the front
 // is the property moved, its comma its own box, where it had been taken out
@@ -3046,7 +3071,7 @@ function runsOf__Members({
       continue
     }
     const last = groups.at(-1)
-    const isFused = !isUnit(member) && last !== undefined && !isAfterMoved && !isUnit(last.at(-1)!)
+    const isFused = last !== undefined && !isAfterMoved
     if (isFused) last.push(
       ...marks,
       member
@@ -3180,12 +3205,16 @@ function unitsOf__Kept({
   }
   const seen = new Set<number>()
   let run: _Slot_Structure_ | null = null
+  // a new statement right after another, nothing kept between, one box with
+  // it, as in a run
+  let unit_Last: _Slot_Structure_ | null = null
   for (const member of members) {
     const node_Member = tree.nodes[member]!
     for (let index = node_Member.first_Leaf; index < node_Member.end_Leaf; index += 1) {
       const leaf = tree.leaves[index]!
       if (!leaves.has(index)) {
         run = null
+        unit_Last = null
         continue
       }
       const unit = tree.nodes[leaf]!.isUnit ? leaf : unitOf(leaf, member)
@@ -3194,15 +3223,21 @@ function unitsOf__Kept({
         run = null
         if (seen.has(unit)) continue
         seen.add(unit)
-        slots.push({
+        if (unit_Last !== null) {
+          unit_Last.to = tree.nodes[unit]!.to
+          continue
+        }
+        unit_Last = {
           side,
           from: tree.nodes[unit]!.from,
           to: tree.nodes[unit]!.to,
           key: `${key}.u${unit}`,
           kind
-        })
+        }
+        slots.push(unit_Last)
         continue
       }
+      unit_Last = null
       const key_Run = unit === -1 ? `${key}.wrap` : `${key}.in${keyOf(unit)}`
       const kind_Run: _Kind_Slot_ = unit === -1 ? kind : "REPLACED"
       if (run !== null && run.key === key_Run) {

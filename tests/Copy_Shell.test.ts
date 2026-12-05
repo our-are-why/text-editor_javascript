@@ -313,7 +313,7 @@ test("a head's changes boxed as the core read them, taken only for the very chan
   expect(kindsOf()).toEqual(["MOVE", "READ", "READ", "READ", "READ"])
 })
 
-test("handed back read by its syntax, each proposal landed with its changes boxed from the one diff, as they.re drawn, inserted or replaced, resolve and its callback one replacement: a file the program's given a reading has its changes cut by it, sleep's three, the guard and new declaration put in at one point, each whole, resolve made a callback, the arrow function replaced by onAbort where it was, the move inside the new declaration and the replacement drawn as they are, by the user's rule judging doctor's drawings; where the arrow function taken out and onAbort put in had been two changes, its move drawn in each; grouped into two proposals as an agent would, the listener let go of and the timer's callback, landing with nothing wrong; where its changes had been two rewritten runs of lines", async () => {
+test("handed back read by its syntax, each proposal landed with its changes boxed from the one diff, as they.re drawn, inserted or replaced, resolve and its callback one replacement: a file the program's given a reading has its changes cut by it, sleep's three, the guard and new declaration put in at one point, one box, nothing kept between them, resolve made a callback, the arrow function replaced by onAbort where it was, the move inside the new declaration and the replacement drawn as they are, by the user's rule judging doctor's drawings; where the arrow function taken out and onAbort put in had been two changes, its move drawn in each; grouped into two proposals as an agent would, the listener let go of and the timer's callback, landing with nothing wrong; where its changes had been two rewritten runs of lines", async () => {
   const structures = structuresReady
   const shell = shellMade()
   shell.handle({ kind: "OPEN_DOCUMENT", ending: "LF", path: "sleep.js", text: textOf(SLEEP_BEFORE), isPresent: true })
@@ -341,8 +341,7 @@ test("handed back read by its syntax, each proposal landed with its changes boxe
   const summaryOf = (id_Proposal: string) => boxesOf__Head(head, shell.documentOf("sleep.js").text, id_Proposal)
   expect(summaryOf("j-1.1")).toEqual([
     [
-      `INSERTED "" "if (signal?.aborted) return reject(signal.reason);"`,
-      `INSERTED "" "const onAbort = () => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    };"`
+      `INSERTED "" "if (signal?.aborted) return reject(signal.reason);\\n    const onAbort = () => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    };"`
     ],
     [
       `REPLACED "() => {\\n      clearTimeout(timer);\\n      reject(signal.reason);\\n    }" "onAbort"`

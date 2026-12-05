@@ -172,7 +172,7 @@ const mirrored: _Mirrored_Kind_ = {
   REMOVED: "INSERTED"
 }
 
-test("a change read by the slot it fills, not by runs of text, by the rules the user set judging doctor's drawings: a slot that held something and holds something replaced whole either side, the timer's argument, resolve, by the callback; the return's value, the sum, by Math.min round it, the sum carried inside, and its mirror; an option put in, with its comma; an argument taken out, with its comma; a rename; an array made a name; an if's body given a block, the statement it held kept inside, log() put in, a statement of its own, the braces their own, together; an edit inside the statement kept, what it was and what it became one replacement; two statements put in, two things; the handler moved out, the new declaration put in whole, the handler's slot replaced by onAbort, the move inside it drawn as the slot is; every kind read backwards its mirror; where Math.min( and , maxDelayMs) had been pieces of a replacement with nothing across from them, the braces one with log(), and the new declaration's pieces round what moved", () => {
+test("a change read by the slot it fills, not by runs of text, by the rules the user set judging doctor's drawings: a slot that held something and holds something replaced whole either side, the timer's argument, resolve, by the callback; the return's value, the sum, by Math.min round it, the sum carried inside, and its mirror; an option put in, with its comma; an argument taken out, with its comma; a rename; an array made a name; an if's body given a block, the statement it held kept inside, log() put in, a statement of its own, the braces their own, together; an edit inside the statement kept, what it was and what it became one replacement; two statements put in one after another one thing, nothing kept between them; the handler moved out, the new declaration put in whole, the handler's slot replaced by onAbort, the move inside it drawn as the slot is; every kind read backwards its mirror; where Math.min( and , maxDelayMs) had been pieces of a replacement with nothing across from them, the braces one with log(), and the new declaration's pieces round what moved", () => {
   const cases: Array<[string, string, Array<string>]> = [
     ["setTimeout(resolve, ms);\n", "setTimeout(() => {\n  done.abort();\n  resolve();\n}, ms);\n", [`REPLACED BEFORE "resolve" #0`, `REPLACED AFTER "() => {\\n  done.abort();\\n  resolve();\\n}" #0`]],
     ["function b() {\n  return delay + Math.random() * (delay / 2);\n}\n", "function b() {\n  return Math.min(delay + Math.random() * (delay / 2), maxDelayMs);\n}\n", [`REPLACED BEFORE "delay + Math.random() * (delay / 2)" #0`, `REPLACED AFTER "Math.min(delay + Math.random() * (delay / 2), maxDelayMs)" #0`]],
@@ -183,7 +183,7 @@ test("a change read by the slot it fills, not by runs of text, by the rules the 
     ["throw new AggregateError([lastError], m);\n", "throw new AggregateError(errors, m);\n", [`REPLACED BEFORE "[lastError]" #0`, `REPLACED AFTER "errors" #0`]],
     ["if (ready) startEngine(config, options);\n", "if (ready) {\n  startEngine(config, options);\n  log();\n}\n", [`INSERTED AFTER "{" #0`, `INSERTED AFTER "log();" #1`, `INSERTED AFTER "}" #0`]],
     ["if (ready) startEngine(config, options);\n", "if (ready) {\n  startEngine(config, opts);\n  log();\n}\n", [`REPLACED BEFORE "options" #0`, `REPLACED AFTER "opts" #0`, `INSERTED AFTER "{" #1`, `INSERTED AFTER "log();" #2`, `INSERTED AFTER "}" #1`]],
-    ["function s() {\n  go();\n}\n", "function s() {\n  if (x) return;\n  const y = 1;\n  go();\n}\n", [`INSERTED AFTER "if (x) return;" #0`, `INSERTED AFTER "const y = 1;" #1`]],
+    ["function s() {\n  go();\n}\n", "function s() {\n  if (x) return;\n  const y = 1;\n  go();\n}\n", [`INSERTED AFTER "if (x) return;\\n  const y = 1;" #0`]],
     ["s.on(\"abort\", () => {\n  clearTimeout(timer);\n  reject(signal.reason);\n}, { once: true });\n", "const onAbort = () => {\n  clearTimeout(timer);\n  reject(signal.reason);\n};\ns.on(\"abort\", onAbort, { once: true });\n", [`INSERTED AFTER "const onAbort = () => {\\n  clearTimeout(timer);\\n  reject(signal.reason);\\n};" #0`, `REPLACED BEFORE "() => {\\n  clearTimeout(timer);\\n  reject(signal.reason);\\n}" #1`, `REPLACED AFTER "onAbort" #1`]]
   ]
   for (const [before, after, slots] of cases) {
@@ -331,6 +331,34 @@ test("a slot replaced whole joins the changes it touches only where what's kept 
   ]) : changes.kind).toEqual([
     ["a", "x"],
     ["c", "y"]
+  ])
+})
+
+test("a function moved past one edited where it is: the one moved is what's moved, the one edited read in place, its edit put in, what's put in after the move put in on its own; where the gaps had been bounded by what came first in reading order, the moved function kept, the one edited read as replaced by what was put in after the move, found piloting the retry demo", () => {
+  expect(drawingOf__Change({
+    module_Structure: module_JavaScript,
+    text_Before: "export function backoff(n) {\n  return n * 2;\n}\n\nfunction isRetryable(status) {\n  return status === 429;\n}\n\nfunction sleep(ms) {\n  return ms;\n}\n",
+    text_After: "function isRetryable(status) {\n  return status === 408 || status === 429;\n}\n\nexport function backoff(n) {\n  return n * 2;\n}\n\nconst SPREADS = { full: 1 };\n\nfunction sleep(ms) {\n  return ms;\n}\n"
+  })).toEqual({
+    before: "⟪M:export function backoff(n) {\n  return n * 2;\n}⟫\n\nfunction isRetryable(status) {\n  return status === 429;\n}\n\nfunction sleep(ms) {\n  return ms;\n}\n",
+    after: "function isRetryable(status) {\n  return ⟪I:status === 408 ||⟫ status === 429;\n}\n\n⟪M:export function backoff(n) {\n  return n * 2;\n}⟫\n\n⟪I:const SPREADS = { full: 1 };⟫\n\nfunction sleep(ms) {\n  return ms;\n}\n",
+    unread: []
+  })
+})
+
+test("a function moved with its comment and edited inside it is taken out as one change, the comment with it, and put in as one, so a move can be said of the two and drawn round them whole, the edit inside; where the edit had kept it from counting as moving, its comment taken out a change apart, so no move was offered and its edit wasn't drawn inside the move, found piloting the retry demo: \"what happened to all of our styling where separate changes are embedded inside a move\"", () => {
+  expect(changesOf(
+    "// half of n, then some\nexport function backoff(n) {\n  return n / 2;\n}\n\nfunction isRetryable(status) {\n  const code = status ?? 0;\n  return code === 429 || code >= 500;\n}\n",
+    "function isRetryable(status) {\n  const code = status ?? 0;\n  return code === 429 || code >= 500;\n}\n\n// half of n, then some\nexport function backoff(n) {\n  return n * 2;\n}\n"
+  )).toEqual([
+    [
+      "// half of n, then some\nexport function backoff(n) {\n  return n / 2;\n}\n\n",
+      ""
+    ],
+    [
+      "",
+      "\n// half of n, then some\nexport function backoff(n) {\n  return n * 2;\n}\n"
+    ]
   ])
 })
 

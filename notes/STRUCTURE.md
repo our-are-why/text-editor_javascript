@@ -457,6 +457,30 @@ the round's frame had said no move, so the frames now say moves as an
 agent would. Rounds are now a rule of their own, `.claude/rules/judging.md`,
 yay, kinda, nay and maybe.
 
+**Piloting the demo in VS Code, 2026-12-05 evening, and built.** Three
+hand-backs, an agent's extravagant set among them, found what the judged
+cases hadn't. Gaps were bounded by what came first in reading order, so a
+function moved past one edited in place was kept and the one edited read as
+replaced by what was put in after the move; now a child whose words all
+moved, under a parent that kept words, is no bound, `gapsOf__Pair`. A
+function moved with an edit inside it didn't count as moving, so its
+comment was taken out a change apart and no move offered; now any unit with
+moved-in parts moves, `landingOf` in the cut. The move was drawn as pieces
+cut round each edit, "what happened to all of our styling where separate
+changes are embedded inside a move"; now doctor's own reading draws what
+moves as one box round all of it, its edits boxed inside, whether an agent
+says the move or not, `boxedOf__Span`; where it's said, the landing threads
+the edits as a proposal inside the move, as before. New nodes with no kept
+node between them are one box, statements too, "when there isnt any
+established ast node between new ast nodes... those new ast change boxes
+should unify/fuse into a singular one", `runsOf__Members` and
+`unitsOf__Kept`; 09 and 38 flipped to one box; braces round a kept statement
+stay apart. `VERSION_BOXES` 5, so proposals saved with the older rules'
+boxes are drawn again by these. Tried and taken back: keeping a moved
+arrival apart from what's new beside it at one point, which broke the
+cut's "none two at one point". As the agent, I'd left a move unsaid against
+doctor's own guidance; the frames now say every move doctor offers.
+
 **To come after the branch, soon:** wrapped and unwrapped as change kinds of
 their own, a colour of their own that overloads none of the eight, burgundy
 the user's thought, the box whole as a replacement's, "not the edges
